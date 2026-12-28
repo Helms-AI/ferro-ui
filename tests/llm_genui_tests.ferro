@@ -1,0 +1,135 @@
+// Ferro UI — Step 3 Live Ollama / Replay LLM GenUI Transport & Workbench CLI TDD Suite.
+namespace ui.tests;
+
+priv fn lg_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_22_llm_transport_contract_and_replay_a2ui_openui_pipeline" {
+    assert ui_llm_transport_contract_id() == "@ferro/llm-transport@1"
+
+    let tokens: ThemeTokens = resolve_theme_by_id("ferro")
+    let reg: ExtensionRegistry = ExtensionRegistry.new()
+
+    // 1. ReplayLlmTransport -> A2UiProtocol -> genui_materialize -> UiAuditVisitor -> 3 renderers
+    let llm_a: ReplayLlmTransport = ReplayLlmTransport.new()
+    assert llm_a.transport_id() == "replay"
+    let a2: A2UiProtocol = A2UiProtocol.new()
+    let res_a: Result<UiNode, str> = run_prompt_to_genui(mut llm_a, a2, "Show disk health", "qwen2.5:7b", tokens, reg)
+    let ok_a: bool = match res_a { .Ok(_) => true, .Err(_) => false }
+    assert ok_a
+
+    let node_a: UiNode = match res_a {
+        .Ok(n) => n,
+        .Err(_) => UiNode.Text(UiText { content: "", variant: TextVariant.Body }),
+    }
+    let ba: AppShellBuilder = AppShellBuilder.new("Replay A2UI")
+    ba.add_center_node(node_a)
+    let shell_a: AppShellTemplate = ba.build()
+    assert audit_app_shell(shell_a).ok
+
+    let html_a: str = HtmlCssRenderer.new().render_shell(shell_a, tokens)
+    assert html_a.contains("Show disk health")
+    let tui_a: str = TuiAnsiRenderer.new().render_shell(shell_a, tokens)
+    assert tui_a.contains("Show disk health")
+    let ir_a: str = SwiftUiIrRenderer.new().render_shell(shell_a, tokens)
+    assert ir_a.contains("Show disk health")
+
+    // 2. ReplayLlmTransport -> OpenUiProtocol -> genui_materialize -> UiAuditVisitor -> 3 renderers
+    let llm_o: ReplayLlmTransport = ReplayLlmTransport.new()
+    let ou: OpenUiProtocol = OpenUiProtocol.new()
+    let res_o: Result<UiNode, str> = run_prompt_to_genui(mut llm_o, ou, "Show memory usage", "qwen2.5:7b", tokens, reg)
+    let ok_o: bool = match res_o { .Ok(_) => true, .Err(_) => false }
+    assert ok_o
+
+    let node_o: UiNode = match res_o {
+        .Ok(n) => n,
+        .Err(_) => UiNode.Text(UiText { content: "", variant: TextVariant.Body }),
+    }
+    let bo: AppShellBuilder = AppShellBuilder.new("Replay OpenUI")
+    bo.add_center_node(node_o)
+    let shell_o: AppShellTemplate = bo.build()
+    assert audit_app_shell(shell_o).ok
+
+    let html_o: str = HtmlCssRenderer.new().render_shell(shell_o, tokens)
+    assert html_o.contains("Show memory usage")
+    let tui_o: str = TuiAnsiRenderer.new().render_shell(shell_o, tokens)
+    assert tui_o.contains("Show memory usage")
+    let ir_o: str = SwiftUiIrRenderer.new().render_shell(shell_o, tokens)
+    assert ir_o.contains("Show memory usage")
+}
+
+test "ui_23_ollama_and_openai_payload_builder_and_offline_graceful_error" {
+    let req: LlmPromptRequest = LlmPromptRequest {
+        model: "qwen2.5:7b",
+        system_prompt: "Emit A2UI JSONL only.",
+        user_prompt: "Show \"disk\" health",
+        catalog_json: "{\"protocol\":\"a2ui/0.9\"}",
+        protocol_id: "a2ui/0.9",
+    }
+
+    // Ollama JSON payload builder escapes quotes cleanly and disables streaming
+    let o_body: str = ollama_build_request_json(req)
+    assert o_body.contains("\"model\":\"qwen2.5:7b\"")
+    assert o_body.contains("\"stream\":false")
+    assert o_body.contains("Show \\\"disk\\\" health")
+
+    // OpenAI JSON payload builder produces valid chat completions body
+    let oa_body: str = openai_build_request_json(req)
+    assert oa_body.contains("\"model\":\"qwen2.5:7b\"")
+    assert oa_body.contains("\"messages\":[")
+    assert oa_body.contains("\"stream\":false")
+
+    // Frame extractor strips markdown fences and keeps JSONL lines
+    let raw: str = "```jsonl\n{\"surfaceUpdate\":{\"surfaceId\":\"s1\"}}\nnot json\n{\"beginRendering\":{\"surfaceId\":\"s1\",\"root\":\"r1\"}}\n```\n"
+    let frames: Vec<str> = extract_jsonl_frames(raw)
+    assert frames.len() == 2u64
+    assert frames[0u64].contains("surfaceUpdate")
+    assert frames[1u64].contains("beginRendering")
+
+    // Graceful offline error on unreachable port 127.0.0.1:1
+    let ol: OllamaHttpTransport = OllamaHttpTransport.with_endpoint("http://127.0.0.1:1/api/generate", 2u32)
+    assert ol.transport_id() == "ollama-http"
+    let err_ok: bool = match ol.stream_genui(req) {
+        .Ok(_) => false,
+        .Err(msg) => msg.len() > 0u64,
+    }
+    assert err_ok
+
+    let oa: OpenAiSseTransport = OpenAiSseTransport.new("http://127.0.0.1:1/v1/chat/completions", "")
+    assert oa.transport_id() == "openai-sse"
+    let oa_err_ok: bool = match oa.stream_genui(req) {
+        .Ok(_) => false,
+        .Err(msg) => msg.len() > 0u64,
+    }
+    assert oa_err_ok
+}
+
+test "ui_24_workbench_cli_prompt_replay_a2ui_rtl_svg_and_reduced_motion" {
+    let fbin: str = lg_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui24_workbench"
+    let out_html: str = "/tmp/fu_ui24_rtl.html"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/workbench/plugger.lock examples/workbench/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let rrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --prompt \"Show disk health\" --llm replay --genui a2ui --locale ar-SA --reduced-motion --renderer html --out '${out_html}'")
+    assert rrc == 0i32
+
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("dir=\"rtl\"")
+    assert html.contains("<svg")
+    assert html.contains("Show disk health")
+    assert html.contains("0ms")
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}'")
+}
