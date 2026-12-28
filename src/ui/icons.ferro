@@ -1,0 +1,202 @@
+// Ferro UI — Pluggable @ferro/icons@1 Providers & Executable TCK (Zero Vtables).
+// Concrete providers: SvgInlineIcons, SfSymbolsIcons, AsciiAnsiIcons.
+namespace ui;
+
+pub trait IconProvider {
+    fn pack_id(self) -> str
+    fn render_icon_html(self, name: str) -> str
+    fn render_icon_tui(self, name: str) -> str
+    fn sf_symbol_name(self, name: str) -> str
+}
+
+@noinline
+priv fn canonical_sf_symbol(name: str) -> str {
+    if name == "search" { return "magnifyingglass" }
+    if name == "check" { return "checkmark.circle" }
+    if name == "alert" { return "exclamationmark.triangle" }
+    if name == "bolt" { return "bolt.fill" }
+    if name == "layers" { return "square.stack.3d.up" }
+    if name == "sparkle" { return "sparkles" }
+    if name == "terminal" { return "terminal" }
+    if name == "theme" { return "paintpalette" }
+    if name == "close" { return "xmark" }
+    if name == "play" { return "play.fill" }
+    "questionmark.circle"
+}
+
+@noinline
+priv fn canonical_ascii_glyph(name: str) -> str {
+    if name == "search" { return "?" }
+    if name == "check" { return "✓" }
+    if name == "alert" { return "!" }
+    if name == "bolt" { return "⚡" }
+    if name == "layers" { return "≡" }
+    if name == "sparkle" { return "✦" }
+    if name == "terminal" { return ">_" }
+    if name == "theme" { return "◐" }
+    if name == "close" { return "×" }
+    if name == "play" { return "▶" }
+    "·"
+}
+
+@noinline
+priv fn canonical_svg_body(name: str) -> str {
+    if name == "search" { return "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20 20l-4.2-4.2\"/>" }
+    if name == "check" { return "<path d=\"M5 13l4 4L19 7\"/>" }
+    if name == "alert" { return "<path d=\"M12 4L2 20h20L12 4zm0 6v4m0 3h.01\"/>" }
+    if name == "bolt" { return "<path d=\"M13 2L4 14h7l-1 8 9-12h-7l1-8z\"/>" }
+    if name == "layers" { return "<path d=\"M12 3l9 5-9 5-9-5 9-5zm-9 9l9 5 9-5m-18 4l9 5 9-5\"/>" }
+    if name == "sparkle" { return "<path d=\"M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z\"/>" }
+    if name == "terminal" { return "<path d=\"M4 17l6-5-6-5m8 12h8\"/>" }
+    if name == "theme" { return "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 3a9 9 0 0 1 0 18z\" fill=\"currentColor\"/>" }
+    if name == "close" { return "<path d=\"M6 6l12 12M18 6L6 18\"/>" }
+    if name == "play" { return "<path d=\"M7 5l12 7-12 7V5z\" fill=\"currentColor\"/>" }
+    "<circle cx=\"12\" cy=\"12\" r=\"4\"/>"
+}
+
+// ---- 1. SvgInlineIcons ----
+
+@derive(Copy)
+pub struct SvgInlineIcons { pub tag: u8 }
+pub fn SvgInlineIcons.new() -> SvgInlineIcons { SvgInlineIcons { tag: 1u8 } }
+
+impl IconProvider for SvgInlineIcons {
+    fn pack_id(self) -> str { "svg-inline" }
+
+    fn render_icon_html(self, name: str) -> str {
+        let out: str = "<svg class=\"ui-icon\" data-icon=\""
+        push_html_esc(mut out, name)
+        out.push("\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">")
+        out.push(canonical_svg_body(name))
+        out.push("</svg>")
+        out
+    }
+
+    fn render_icon_tui(self, name: str) -> str {
+        canonical_ascii_glyph(name)
+    }
+
+    fn sf_symbol_name(self, name: str) -> str {
+        canonical_sf_symbol(name)
+    }
+}
+
+// ---- 2. SfSymbolsIcons ----
+
+@derive(Copy)
+pub struct SfSymbolsIcons { pub tag: u8 }
+pub fn SfSymbolsIcons.new() -> SfSymbolsIcons { SfSymbolsIcons { tag: 2u8 } }
+
+impl IconProvider for SfSymbolsIcons {
+    fn pack_id(self) -> str { "sf-symbols" }
+
+    fn render_icon_html(self, name: str) -> str {
+        let sym: str = canonical_sf_symbol(name)
+        let out: str = "<span class=\"ui-icon ui-icon-sf\" data-sf-symbol=\""
+        push_html_esc(mut out, sym)
+        out.push("\" aria-hidden=\"true\">")
+        push_html_esc(mut out, canonical_ascii_glyph(name))
+        out.push("</span>")
+        out
+    }
+
+    fn render_icon_tui(self, name: str) -> str {
+        canonical_ascii_glyph(name)
+    }
+
+    fn sf_symbol_name(self, name: str) -> str {
+        canonical_sf_symbol(name)
+    }
+}
+
+// ---- 3. AsciiAnsiIcons ----
+
+@derive(Copy)
+pub struct AsciiAnsiIcons { pub tag: u8 }
+pub fn AsciiAnsiIcons.new() -> AsciiAnsiIcons { AsciiAnsiIcons { tag: 3u8 } }
+
+impl IconProvider for AsciiAnsiIcons {
+    fn pack_id(self) -> str { "ascii-ansi" }
+
+    fn render_icon_html(self, name: str) -> str {
+        let out: str = "<span class=\"ui-icon ui-icon-ascii\" aria-hidden=\"true\">"
+        push_html_esc(mut out, canonical_ascii_glyph(name))
+        out.push("</span>")
+        out
+    }
+
+    fn render_icon_tui(self, name: str) -> str {
+        canonical_ascii_glyph(name)
+    }
+
+    fn sf_symbol_name(self, name: str) -> str {
+        canonical_sf_symbol(name)
+    }
+}
+
+// ---- Executable @ferro/icons@1 TCK ----
+
+pub struct IconTckCheck {
+    pub name: str,
+    pub passed: bool,
+    pub detail: str,
+}
+
+pub struct IconTckReport {
+    pub contract_id: str,
+    pub pack_id: str,
+    pub passed: u64,
+    pub failed: u64,
+    pub ok: bool,
+    pub checks: Vec<IconTckCheck>,
+}
+
+priv fn push_icon_check(mut rep: IconTckReport, name: str, ok: bool, detail: str) {
+    if ok { rep.passed = rep.passed + 1u64 } else { rep.failed = rep.failed + 1u64 }
+    rep.checks.push(IconTckCheck { name: name, passed: ok, detail: detail })
+}
+
+priv fn canonical_icon_names() -> Vec<str> {
+    let xs: Vec<str> = Vec.new()
+    xs.push("search"); xs.push("check"); xs.push("alert"); xs.push("bolt"); xs.push("layers")
+    xs.push("sparkle"); xs.push("terminal"); xs.push("theme"); xs.push("close"); xs.push("play")
+    xs
+}
+
+pub fn run_icon_tck<I: IconProvider>(provider: I) -> IconTckReport {
+    let pid: str = provider.pack_id()
+    let rep: IconTckReport = IconTckReport {
+        contract_id: ui_icons_contract_id(),
+        pack_id: pid,
+        passed: 0u64,
+        failed: 0u64,
+        ok: false,
+        checks: Vec.new(),
+    }
+
+    push_icon_check(mut rep, "pack_id_non_empty", pid.len() > 0u64, pid)
+
+    let names: Vec<str> = canonical_icon_names()
+    let html_ok: bool = true
+    let tui_ok: bool = true
+    let sf_ok: bool = true
+    let i: u64 = 0u64
+    while i < names.len() {
+        let nm: str = names[i]
+        if provider.render_icon_html(nm).len() == 0u64 { html_ok = false }
+        if provider.render_icon_tui(nm).len() == 0u64 { tui_ok = false }
+        if provider.sf_symbol_name(nm).len() == 0u64 { sf_ok = false }
+        i = i + 1u64
+    }
+    push_icon_check(mut rep, "canonical_10_icons_html_non_empty", html_ok, "10 canonical icons")
+    push_icon_check(mut rep, "canonical_10_icons_tui_non_empty", tui_ok, "10 canonical icons")
+    push_icon_check(mut rep, "canonical_10_icons_sf_symbol_non_empty", sf_ok, "10 canonical icons")
+
+    let fb_ok: bool = provider.render_icon_html("nonexistent_icon_xyz").len() > 0u64
+        && provider.render_icon_tui("nonexistent_icon_xyz").len() > 0u64
+        && provider.sf_symbol_name("nonexistent_icon_xyz").len() > 0u64
+    push_icon_check(mut rep, "unknown_icon_safe_fallback", fb_ok, "fallback rendered")
+
+    rep.ok = rep.failed == 0u64
+    rep
+}

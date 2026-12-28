@@ -1,0 +1,378 @@
+// Ferro UI — Pluggable @ferro/state-store@1 Providers & Executable TCK (Zero Vtables).
+// Concrete providers: MemoryStateStore, JsonlFileStateStore (disk JSONL log + compaction),
+// and EdgeKvStateStore (in-memory wasm32 / Cloudflare KV adapter).
+namespace ui;
+
+pub trait StateStore {
+    fn store_id(self) -> str
+    fn put_state(mut self, key: str, value: str) -> Result<bool, str>
+    fn get_state(self, key: str) -> Option<str>
+    fn delete_state(mut self, key: str) -> bool
+    fn list_keys(self) -> Vec<str>
+}
+
+// ---- Shared Key/Value Table Helpers ----
+
+@noinline
+priv fn kv_find_idx(keys: Vec<str>, key: str) -> i64 {
+    let i: u64 = 0u64
+    while i < keys.len() {
+        if keys[i] == key { return i.to_i64() }
+        i = i + 1u64
+    }
+    -1i64
+}
+
+@noinline
+priv fn kv_put(mut keys: Vec<str>, mut values: Vec<str>, key: str, value: str) {
+    let idx: i64 = kv_find_idx(keys, key)
+    if idx >= 0i64 {
+        values[idx.to_u64()] = value
+    } else {
+        keys.push(key)
+        values.push(value)
+    }
+}
+
+@noinline
+priv fn kv_get(keys: Vec<str>, values: Vec<str>, key: str) -> Option<str> {
+    let idx: i64 = kv_find_idx(keys, key)
+    if idx >= 0i64 {
+        return Option<str>.Some(values[idx.to_u64()])
+    }
+    Option<str>.None
+}
+
+@noinline
+priv fn kv_delete(mut keys: Vec<str>, mut values: Vec<str>, key: str) -> bool {
+    let idx: i64 = kv_find_idx(keys, key)
+    if idx < 0i64 { return false }
+    let skip: u64 = idx.to_u64()
+    let nk: Vec<str> = Vec.new()
+    let nv: Vec<str> = Vec.new()
+    let i: u64 = 0u64
+    while i < keys.len() {
+        if i != skip {
+            nk.push(keys[i])
+            nv.push(values[i])
+        }
+        i = i + 1u64
+    }
+    keys = nk
+    values = nv
+    true
+}
+
+@noinline
+priv fn kv_clone_keys(keys: Vec<str>) -> Vec<str> {
+    let out: Vec<str> = Vec.new()
+    let i: u64 = 0u64
+    while i < keys.len() {
+        out.push(keys[i])
+        i = i + 1u64
+    }
+    out
+}
+
+// ---- 1. MemoryStateStore ----
+
+pub struct MemoryStateStore {
+    pub keys: Vec<str>,
+    pub values: Vec<str>,
+}
+
+pub fn MemoryStateStore.new() -> MemoryStateStore {
+    MemoryStateStore { keys: Vec.new(), values: Vec.new() }
+}
+
+impl StateStore for MemoryStateStore {
+    fn store_id(self) -> str { "memory" }
+
+    fn put_state(mut self, key: str, value: str) -> Result<bool, str> {
+        if key.len() == 0u64 { return Result<bool, str>.Err("empty state key") }
+        kv_put(mut self.keys, mut self.values, key, value)
+        Result<bool, str>.Ok(true)
+    }
+
+    fn get_state(self, key: str) -> Option<str> {
+        kv_get(self.keys, self.values, key)
+    }
+
+    fn delete_state(mut self, key: str) -> bool {
+        kv_delete(mut self.keys, mut self.values, key)
+    }
+
+    fn list_keys(self) -> Vec<str> {
+        kv_clone_keys(self.keys)
+    }
+}
+
+// ---- 2. JsonlFileStateStore (Append + Compact Disk Persistence) ----
+
+@noinline
+priv fn jsonl_encode_put(key: str, value: str) -> str {
+    let out: str = "{\"op\":\"put\",\"k\":\""
+    push_ui_json_esc(mut out, key)
+    out.push("\",\"v\":\"")
+    push_ui_json_esc(mut out, value)
+    out.push("\"}\n")
+    out
+}
+
+@noinline
+priv fn jsonl_encode_del(key: str) -> str {
+    let out: str = "{\"op\":\"del\",\"k\":\""
+    push_ui_json_esc(mut out, key)
+    out.push("\"}\n")
+    out
+}
+
+@noinline
+priv fn jsonl_unescape_at(line: str, q_start: u64, end: u64) -> str {
+    let out: str = ""
+    let i: u64 = q_start + 1u64
+    while i < end {
+        let b: u8 = line.byte(i)
+        if b == 34u8 { break }
+        if b == 92u8 && i + 1u64 < end {
+            let nx: u8 = line.byte(i + 1u64)
+            if nx == 34u8 { out.push_byte(34u8) }
+            else if nx == 92u8 { out.push_byte(92u8) }
+            else if nx == 110u8 { out.push_byte(10u8) }
+            else if nx == 114u8 { out.push_byte(13u8) }
+            else if nx == 116u8 { out.push_byte(9u8) }
+            else { out.push_byte(nx) }
+            i = i + 2u64
+        } else {
+            out.push_byte(b)
+            i = i + 1u64
+        }
+    }
+    out
+}
+
+@noinline
+priv fn jsonl_find_str_field(line: str, field_pat: str) -> Option<str> {
+    let n: u64 = line.len()
+    let pn: u64 = field_pat.len()
+    if pn == 0u64 || n < pn + 2u64 { return Option<str>.None }
+    let i: u64 = 0u64
+    while i + pn < n {
+        let matched: bool = true
+        let j: u64 = 0u64
+        while j < pn {
+            if line.byte(i + j) != field_pat.byte(j) {
+                matched = false
+                break
+            }
+            j = j + 1u64
+        }
+        if matched && line.byte(i + pn) == 34u8 {
+            return Option<str>.Some(jsonl_unescape_at(line, i + pn, n))
+        }
+        i = i + 1u64
+    }
+    Option<str>.None
+}
+
+@noinline
+priv fn jsonl_replay_line(mut keys: Vec<str>, mut values: Vec<str>, line: str) {
+    let trimmed: str = line.trim()
+    if trimmed.len() == 0u64 { return () }
+    let op: str = match jsonl_find_str_field(trimmed, "\"op\":") {
+        .Some(s) => s,
+        .None => "",
+    }
+    let k: str = match jsonl_find_str_field(trimmed, "\"k\":") {
+        .Some(s) => s,
+        .None => "",
+    }
+    if k.len() == 0u64 { return () }
+    if op == "put" {
+        let v: str = match jsonl_find_str_field(trimmed, "\"v\":") {
+            .Some(s) => s,
+            .None => "",
+        }
+        kv_put(mut keys, mut values, k, v)
+    } else if op == "del" {
+        let _ = kv_delete(mut keys, mut values, k)
+    }
+}
+
+pub struct JsonlFileStateStore {
+    pub path: str,
+    pub keys: Vec<str>,
+    pub values: Vec<str>,
+}
+
+@noinline
+pub fn JsonlFileStateStore.open(path: str) -> JsonlFileStateStore {
+    let ks: Vec<str> = Vec.new()
+    let vs: Vec<str> = Vec.new()
+    if path.len() > 0u64 && std.sys.Fs.exists(path) {
+        let raw: str = std.sys.Fs.read_str(path)
+        let n: u64 = raw.len()
+        let start: u64 = 0u64
+        let i: u64 = 0u64
+        while i <= n {
+            if i == n || raw.byte(i) == 10u8 {
+                if i > start {
+                    let line: str = genui_slice(raw, start, i)
+                    jsonl_replay_line(mut ks, mut vs, line)
+                }
+                start = i + 1u64
+            }
+            i = i + 1u64
+        }
+    }
+    JsonlFileStateStore { path: path, keys: ks, values: vs }
+}
+
+impl JsonlFileStateStore {
+    @noinline
+    priv fn append_line(self, line: str) -> bool {
+        if self.path.len() == 0u64 { return false }
+        let buf: str = if std.sys.Fs.exists(self.path) { std.sys.Fs.read_str(self.path) } else { "" }
+        buf.push(line)
+        std.sys.Fs.write_str(self.path, buf)
+    }
+
+    @noinline
+    pub fn compact(mut self) -> Result<bool, str> {
+        if self.path.len() == 0u64 { return Result<bool, str>.Err("empty store path") }
+        let out: str = ""
+        let i: u64 = 0u64
+        while i < self.keys.len() {
+            out.push(jsonl_encode_put(self.keys[i], self.values[i]))
+            i = i + 1u64
+        }
+        if !std.sys.Fs.write_str(self.path, out) {
+            return Result<bool, str>.Err("failed to compact state store")
+        }
+        Result<bool, str>.Ok(true)
+    }
+}
+
+impl StateStore for JsonlFileStateStore {
+    fn store_id(self) -> str { "jsonl-file" }
+
+    fn put_state(mut self, key: str, value: str) -> Result<bool, str> {
+        if key.len() == 0u64 { return Result<bool, str>.Err("empty state key") }
+        if self.path.len() == 0u64 { return Result<bool, str>.Err("empty store path") }
+        if !self.append_line(jsonl_encode_put(key, value)) {
+            return Result<bool, str>.Err("failed to persist state record")
+        }
+        kv_put(mut self.keys, mut self.values, key, value)
+        Result<bool, str>.Ok(true)
+    }
+
+    fn get_state(self, key: str) -> Option<str> {
+        kv_get(self.keys, self.values, key)
+    }
+
+    fn delete_state(mut self, key: str) -> bool {
+        if !kv_delete(mut self.keys, mut self.values, key) { return false }
+        let _ = self.append_line(jsonl_encode_del(key))
+        true
+    }
+
+    fn list_keys(self) -> Vec<str> {
+        kv_clone_keys(self.keys)
+    }
+}
+
+// ---- 3. EdgeKvStateStore (In-Memory KV Adapter for wasm32 / Cloudflare) ----
+
+pub struct EdgeKvStateStore {
+    pub ns: str,
+    pub keys: Vec<str>,
+    pub values: Vec<str>,
+}
+
+pub fn EdgeKvStateStore.new(ns: str) -> EdgeKvStateStore {
+    EdgeKvStateStore { ns: ns, keys: Vec.new(), values: Vec.new() }
+}
+
+impl StateStore for EdgeKvStateStore {
+    fn store_id(self) -> str { "edge-kv" }
+
+    fn put_state(mut self, key: str, value: str) -> Result<bool, str> {
+        if key.len() == 0u64 { return Result<bool, str>.Err("empty state key") }
+        kv_put(mut self.keys, mut self.values, key, value)
+        Result<bool, str>.Ok(true)
+    }
+
+    fn get_state(self, key: str) -> Option<str> {
+        kv_get(self.keys, self.values, key)
+    }
+
+    fn delete_state(mut self, key: str) -> bool {
+        kv_delete(mut self.keys, mut self.values, key)
+    }
+
+    fn list_keys(self) -> Vec<str> {
+        kv_clone_keys(self.keys)
+    }
+}
+
+// ---- Executable @ferro/state-store@1 TCK ----
+
+pub struct StateStoreTckCheck {
+    pub name: str,
+    pub passed: bool,
+    pub detail: str,
+}
+
+pub struct StateStoreTckReport {
+    pub contract_id: str,
+    pub store_id: str,
+    pub passed: u64,
+    pub failed: u64,
+    pub ok: bool,
+    pub checks: Vec<StateStoreTckCheck>,
+}
+
+priv fn push_store_check(mut rep: StateStoreTckReport, name: str, ok: bool, detail: str) {
+    if ok { rep.passed = rep.passed + 1u64 } else { rep.failed = rep.failed + 1u64 }
+    rep.checks.push(StateStoreTckCheck { name: name, passed: ok, detail: detail })
+}
+
+pub fn run_state_store_tck<S: StateStore>(mut store: S) -> StateStoreTckReport {
+    let sid: str = store.store_id()
+    let rep: StateStoreTckReport = StateStoreTckReport {
+        contract_id: ui_state_store_contract_id(),
+        store_id: sid,
+        passed: 0u64,
+        failed: 0u64,
+        ok: false,
+        checks: Vec.new(),
+    }
+
+    push_store_check(mut rep, "store_id_non_empty", sid.len() > 0u64, sid)
+
+    let p1: bool = match store.put_state("tck.theme", "ferro") { .Ok(b) => b, .Err(_) => false }
+    let g1: bool = match store.get_state("tck.theme") { .Some(v) => v == "ferro", .None => false }
+    push_store_check(mut rep, "put_and_get_roundtrip", p1 && g1, "tck.theme=ferro")
+
+    let p2: bool = match store.put_state("tck.theme", "obsidian") { .Ok(b) => b, .Err(_) => false }
+    let g2: bool = match store.get_state("tck.theme") { .Some(v) => v == "obsidian", .None => false }
+    let keys: Vec<str> = store.list_keys()
+    let found_cnt: u64 = 0u64
+    let ki: u64 = 0u64
+    while ki < keys.len() {
+        if keys[ki] == "tck.theme" { found_cnt = found_cnt + 1u64 }
+        ki = ki + 1u64
+    }
+    push_store_check(mut rep, "overwrite_no_duplicate_keys", p2 && g2 && found_cnt == 1u64, "tck.theme=obsidian")
+
+    let d1: bool = store.delete_state("tck.theme")
+    let g3: bool = match store.get_state("tck.theme") { .Some(_) => false, .None => true }
+    let d2: bool = !store.delete_state("tck.theme")
+    push_store_check(mut rep, "delete_and_missing_key", d1 && g3 && d2, "deleted cleanly")
+
+    let empty_err: bool = match store.put_state("", "x") { .Ok(_) => false, .Err(_) => true }
+    push_store_check(mut rep, "reject_empty_key", empty_err, "empty key rejected")
+
+    rep.ok = rep.failed == 0u64
+    rep
+}

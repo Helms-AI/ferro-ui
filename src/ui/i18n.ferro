@@ -1,0 +1,185 @@
+// Ferro UI — Pluggable @ferro/i18n@1 Providers, TextDir & Executable TCK (Zero Vtables).
+// Concrete providers: EnUsLocale (Ltr), JaJpLocale (Ltr), ArSaRtlLocale (Rtl).
+namespace ui;
+
+@derive(Copy)
+pub enum TextDir {
+    Ltr,
+    Rtl,
+}
+
+pub fn text_dir_attr(dir: TextDir) -> str {
+    match dir {
+        .Ltr => "ltr",
+        .Rtl => "rtl",
+    }
+}
+
+pub trait LocaleProvider {
+    fn locale_id(self) -> str
+    fn dir(self) -> TextDir
+    fn translate(self, key: str) -> str
+}
+
+// ---- 1. EnUsLocale (Ltr) ----
+
+@derive(Copy)
+pub struct EnUsLocale { pub tag: u8 }
+pub fn EnUsLocale.new() -> EnUsLocale { EnUsLocale { tag: 1u8 } }
+
+@noinline
+priv fn tr_en_us(key: str) -> str {
+    if key == "app.title" { return "Ferro UI Workbench" }
+    if key == "action.search" { return "Search" }
+    if key == "action.reload" { return "Reload" }
+    if key == "action.close" { return "Close" }
+    if key == "action.save" { return "Save" }
+    if key == "nav.overview" { return "Overview" }
+    if key == "nav.themes" { return "Themes" }
+    if key == "status.ready" { return "Ready" }
+    if key == "theme.label" { return "Theme" }
+    key
+}
+
+impl LocaleProvider for EnUsLocale {
+    fn locale_id(self) -> str { "en-US" }
+    fn dir(self) -> TextDir { TextDir.Ltr }
+    fn translate(self, key: str) -> str { tr_en_us(key) }
+}
+
+// ---- 2. JaJpLocale (Ltr) ----
+
+@derive(Copy)
+pub struct JaJpLocale { pub tag: u8 }
+pub fn JaJpLocale.new() -> JaJpLocale { JaJpLocale { tag: 2u8 } }
+
+@noinline
+priv fn tr_ja_jp(key: str) -> str {
+    if key == "app.title" { return "Ferro UI ワークベンチ" }
+    if key == "action.search" { return "検索" }
+    if key == "action.reload" { return "再読み込み" }
+    if key == "action.close" { return "閉じる" }
+    if key == "action.save" { return "保存" }
+    if key == "nav.overview" { return "概要" }
+    if key == "nav.themes" { return "テーマ" }
+    if key == "status.ready" { return "準備完了" }
+    if key == "theme.label" { return "テーマ" }
+    key
+}
+
+impl LocaleProvider for JaJpLocale {
+    fn locale_id(self) -> str { "ja-JP" }
+    fn dir(self) -> TextDir { TextDir.Ltr }
+    fn translate(self, key: str) -> str { tr_ja_jp(key) }
+}
+
+// ---- 3. ArSaRtlLocale (Rtl) ----
+
+@derive(Copy)
+pub struct ArSaRtlLocale { pub tag: u8 }
+pub fn ArSaRtlLocale.new() -> ArSaRtlLocale { ArSaRtlLocale { tag: 3u8 } }
+
+@noinline
+priv fn tr_ar_sa(key: str) -> str {
+    if key == "app.title" { return "منصة Ferro UI" }
+    if key == "action.search" { return "بحث" }
+    if key == "action.reload" { return "إعادة تحميل" }
+    if key == "action.close" { return "إغلاق" }
+    if key == "action.save" { return "حفظ" }
+    if key == "nav.overview" { return "نظرة عامة" }
+    if key == "nav.themes" { return "السمات" }
+    if key == "status.ready" { return "جاهز" }
+    if key == "theme.label" { return "السمة" }
+    key
+}
+
+impl LocaleProvider for ArSaRtlLocale {
+    fn locale_id(self) -> str { "ar-SA" }
+    fn dir(self) -> TextDir { TextDir.Rtl }
+    fn translate(self, key: str) -> str { tr_ar_sa(key) }
+}
+
+// ---- Strategy Lookup by Locale ID (Zero Vtables) ----
+
+@derive(Copy)
+pub struct ResolvedLocale {
+    pub code: u8,
+}
+
+impl LocaleProvider for ResolvedLocale {
+    fn locale_id(self) -> str {
+        if self.code == 2u8 { return "ja-JP" }
+        if self.code == 3u8 { return "ar-SA" }
+        "en-US"
+    }
+
+    fn dir(self) -> TextDir {
+        if self.code == 3u8 { return TextDir.Rtl }
+        TextDir.Ltr
+    }
+
+    fn translate(self, key: str) -> str {
+        if self.code == 2u8 { return tr_ja_jp(key) }
+        if self.code == 3u8 { return tr_ar_sa(key) }
+        tr_en_us(key)
+    }
+}
+
+pub fn resolve_locale_by_id(id: str) -> ResolvedLocale {
+    if id == "ja-JP" || id == "ja" { return ResolvedLocale { code: 2u8 } }
+    if id == "ar-SA" || id == "ar" { return ResolvedLocale { code: 3u8 } }
+    ResolvedLocale { code: 1u8 }
+}
+
+// ---- Executable @ferro/i18n@1 TCK ----
+
+pub struct I18nTckCheck {
+    pub name: str,
+    pub passed: bool,
+    pub detail: str,
+}
+
+pub struct I18nTckReport {
+    pub contract_id: str,
+    pub locale_id: str,
+    pub passed: u64,
+    pub failed: u64,
+    pub ok: bool,
+    pub checks: Vec<I18nTckCheck>,
+}
+
+priv fn push_i18n_check(mut rep: I18nTckReport, name: str, ok: bool, detail: str) {
+    if ok { rep.passed = rep.passed + 1u64 } else { rep.failed = rep.failed + 1u64 }
+    rep.checks.push(I18nTckCheck { name: name, passed: ok, detail: detail })
+}
+
+pub fn run_i18n_tck<L: LocaleProvider>(loc: L) -> I18nTckReport {
+    let lid: str = loc.locale_id()
+    let rep: I18nTckReport = I18nTckReport {
+        contract_id: ui_i18n_contract_id(),
+        locale_id: lid,
+        passed: 0u64,
+        failed: 0u64,
+        ok: false,
+        checks: Vec.new(),
+    }
+
+    push_i18n_check(mut rep, "locale_id_non_empty", lid.len() > 0u64, lid)
+
+    let d_attr: str = text_dir_attr(loc.dir())
+    let dir_ok: bool = d_attr == "ltr" || d_attr == "rtl"
+    push_i18n_check(mut rep, "dir_attr_valid", dir_ok, d_attr)
+
+    let keys_ok: bool = loc.translate("app.title").len() > 0u64
+        && loc.translate("action.search").len() > 0u64
+        && loc.translate("action.reload").len() > 0u64
+        && loc.translate("action.close").len() > 0u64
+        && loc.translate("status.ready").len() > 0u64
+    push_i18n_check(mut rep, "canonical_keys_translated", keys_ok, "core UI keys present")
+
+    let fb: str = loc.translate("unknown.missing.key")
+    push_i18n_check(mut rep, "unknown_key_fallback", fb == "unknown.missing.key", fb)
+
+    rep.ok = rep.failed == 0u64
+    rep
+}
