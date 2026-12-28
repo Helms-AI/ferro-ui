@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  ci:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify SemVer parity (VERSION == version.ferro == CHANGELOG.md)
+        run: |
+          set -euo pipefail
+          VER="$(tr -d '[:space:]' < VERSION)"
+          echo "Checking SemVer $VER"
+          echo "$VER" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
+          grep -Fq "pub fn ferro_ui_version() -> str { \"$VER\" }" src/ui/version.ferro
+          grep -Fq "## [$VER]" CHANGELOG.md
+
+      - name: Install Ferro v0.2.0
+        run: |
+          set -euo pipefail
+          curl -fsSL https://github.com/Helms-AI/ferro/releases/download/v0.2.0/ferro-v0.2.0-macos-arm64.tar.gz | tar -xz -C /tmp
+          chmod +x /tmp/ferro
+          /tmp/ferro --version
+
+      - name: Check & Test Ferro UI
+        run: |
+          set -euo pipefail
+          /tmp/ferro check --json .
+          /tmp/ferro test .

@@ -1,0 +1,8 @@
+target/
+.build/
+.ferro-plugger/
+*.o
+*.obj
+*.wasm
+*.ll
+.DS_Store
