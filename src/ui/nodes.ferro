@@ -179,151 +179,32 @@ pub struct AppShellTemplate {
     pub status_bar: Vec<UiNode>,
 }
 
-pub struct AppShellBuilder {
-    pub title: str,
-    pub theme_id: str,
-    pub toolbars: Vec<Toolbar>,
-    pub sidebar_width: u32,
-    pub min_center_width: u32,
-    pub sidebar: Vec<UiNode>,
-    pub center: Vec<UiNode>,
-    pub inspector_title: str,
-    pub inspector_visible: bool,
-    pub inspector_sections: Vec<UiNode>,
-    pub modal: ModalDialog,
-    pub status_bar: Vec<UiNode>,
+pub fn ui_push_node(mut xs: Vec<UiNode>, mut node: UiNode) {
+    xs.push(node)
 }
 
-pub fn AppShellBuilder.new(title: str) -> AppShellBuilder {
-    AppShellBuilder {
-        title: title,
-        theme_id: "ferro",
-        toolbars: Vec.new(),
-        sidebar_width: 248u32,
-        min_center_width: 520u32,
-        sidebar: Vec.new(),
-        center: Vec.new(),
-        inspector_title: "Inspector",
-        inspector_visible: false,
-        inspector_sections: Vec.new(),
-        modal: ModalDialog {
-            id: "",
-            title: "",
-            open: false,
-            body: Vec.new(),
-            actions: Vec.new(),
-        },
-        status_bar: Vec.new(),
-    }
-}
-
-impl AppShellBuilder {
-    fn with_theme(mut self, theme_id: str) {
-        self.theme_id = theme_id
-    }
-
-    fn with_sidebar_width(mut self, w: u32) {
-        self.sidebar_width = w
-    }
-
-    fn with_min_center_width(mut self, w: u32) {
-        self.min_center_width = w
-    }
-
-    fn add_toolbar(mut self, tb: Toolbar) {
-        self.toolbars.push(tb)
-    }
-
-    fn add_sidebar_node(mut self, node: UiNode) {
-        self.sidebar.push(node)
-    }
-
-    fn add_center_node(mut self, node: UiNode) {
-        self.center.push(node)
-    }
-
-    fn with_inspector_visible(mut self, title: str, visible: bool) {
-        self.inspector_title = title
-        self.inspector_visible = visible
-    }
-
-    fn add_inspector_node(mut self, node: UiNode) {
-        self.inspector_sections.push(node)
-    }
-
-    fn with_modal(mut self, modal: ModalDialog) {
-        self.modal = modal
-    }
-
-    fn add_status_node(mut self, node: UiNode) {
-        self.status_bar.push(node)
-    }
-
-    fn apply_extensions(mut self, reg: ExtensionRegistry) {
-        let lead: Vec<UiNode> = reg.resolve_slot("toolbar.leading")
-        let trail: Vec<UiNode> = reg.resolve_slot("toolbar.trailing")
-        if (lead.len() > 0u64 || trail.len() > 0u64) && self.toolbars.len() > 0u64 {
-            let tb0: Toolbar = self.toolbars[0u64]
-            let merged: Vec<UiNode> = Vec.new()
-            let i: u64 = 0u64
-            while i < lead.len() { merged.push(lead[i]); i = i + 1u64 }
-            let j: u64 = 0u64
-            while j < tb0.items.len() { merged.push(tb0.items[j]); j = j + 1u64 }
-            let k: u64 = 0u64
-            while k < trail.len() { merged.push(trail[k]); k = k + 1u64 }
-            self.toolbars[0u64] = Toolbar { id: tb0.id, items: merged }
-        }
-        let sf: Vec<UiNode> = reg.resolve_slot("sidebar.footer")
-        let si: u64 = 0u64
-        while si < sf.len() { self.sidebar.push(sf[si]); si = si + 1u64 }
-
-        let ie: Vec<UiNode> = reg.resolve_slot("inspector.extra")
-        let ii: u64 = 0u64
-        while ii < ie.len() { self.inspector_sections.push(ie[ii]); ii = ii + 1u64 }
-
-        let sb: Vec<UiNode> = reg.resolve_slot("status.bar")
-        let bi: u64 = 0u64
-        while bi < sb.len() { self.status_bar.push(sb[bi]); bi = bi + 1u64 }
-    }
-
-    fn build(self) -> AppShellTemplate {
-        AppShellTemplate {
-            title: self.title,
-            theme_id: self.theme_id,
-            toolbars: self.toolbars,
-            split: SplitPane {
-                sidebar_width: self.sidebar_width,
-                min_center_width: self.min_center_width,
-                sidebar: self.sidebar,
-                center: self.center,
-            },
-            inspector: InspectorPanel {
-                title: self.inspector_title,
-                visible: self.inspector_visible,
-                sections: self.inspector_sections,
-            },
-            modal: self.modal,
-            status_bar: self.status_bar,
-        }
-    }
-}
-
-pub fn app_shell_to_root_node(shell: AppShellTemplate) -> UiNode {
-    let kids: Vec<UiNode> = Vec.new()
+@noinline
+pub fn ui_copy_nodes(mut dst: Vec<UiNode>, mut src: Vec<UiNode>, idxs: Vec<u64>, use_idxs: bool) {
+    let n: u64 = if use_idxs { idxs.len() } else { src.len() }
     let i: u64 = 0u64
-    while i < shell.toolbars.len() {
-        kids.push(UiNode.Toolbar(shell.toolbars[i]))
+    while i < n {
+        let k: u64 = if use_idxs { idxs[i] } else { i }
+        dst.push(src[k])
         i = i + 1u64
     }
-    kids.push(UiNode.SplitPane(shell.split))
-    if shell.inspector.visible {
-        kids.push(UiNode.InspectorPanel(shell.inspector))
+}
+
+@noinline
+pub fn apply_extensions_to_shell(mut shell: AppShellTemplate, mut reg: ExtensionRegistry) {
+    if shell.toolbars.len() > 0u64 {
+        let tb0: Toolbar = shell.toolbars[0u64]
+        let merged: Vec<UiNode> = Vec.new()
+        reg.resolve_slot_into("toolbar.leading", mut merged)
+        ui_copy_nodes(mut merged, mut tb0.items, Vec.new(), false)
+        reg.resolve_slot_into("toolbar.trailing", mut merged)
+        shell.toolbars[0u64] = Toolbar { id: tb0.id, items: merged }
     }
-    if shell.modal.open {
-        kids.push(UiNode.ModalDialog(shell.modal))
-    }
-    if shell.status_bar.len() > 0u64 {
-        kids.push(UiNode.Stack { gap: 8u32, horizontal: true, children: shell.status_bar })
-    }
-    UiNode.Stack { gap: 0u32, horizontal: false, children: kids }
+    reg.resolve_slot_into("sidebar.footer", mut shell.split.sidebar)
+    reg.resolve_slot_into("inspector.extra", mut shell.inspector.sections)
+    reg.resolve_slot_into("status.bar", mut shell.status_bar)
 }

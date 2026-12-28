@@ -31,6 +31,7 @@ pub fn UiAuditVisitor.new() -> UiAuditVisitor {
 }
 
 impl UiAuditVisitor {
+    @noinline
     fn push_violation(mut self, rule: str, node_id: str, msg: str) {
         self.violations.push(UiAuditViolation {
             rule: rule,
@@ -39,126 +40,13 @@ impl UiAuditVisitor {
         })
     }
 
-    fn visit_button(mut self, b: UiButton) {
-        self.nodes_visited = self.nodes_visited + 1u64
-        let is_primary: bool = match b.tone { .Primary => true, _ => false }
-        if is_primary {
-            self.primary_cta_count = self.primary_cta_count + 1u64
-            if self.primary_cta_count > 1u64 {
-                self.push_violation("A002", b.id, "surface exceeds single Primary CTA budget")
-            }
-        }
-    }
-
-    fn visit_input(mut self, inp: UiInput) {
-        self.nodes_visited = self.nodes_visited + 1u64
-        if inp.label.trim().len() == 0u64 {
-            self.push_violation("A003", inp.id, "UiInput missing persistent visible label")
-        }
-        if inp.placeholder.len() > 40u64 {
-            self.push_violation("A003", inp.id, "UiInput placeholder exceeds 40 characters")
-        }
-    }
-
-    fn visit_list_row(mut self, row: ListRow) {
-        self.nodes_visited = self.nodes_visited + 1u64
-        let status_cnt: u64 = 0u64
-        let cat_cnt: u64 = 0u64
-        let bi: u64 = 0u64
-        while bi < row.badges.len() {
-            match row.badges[bi].kind {
-                .Status => { status_cnt = status_cnt + 1u64 },
-                .Category => { cat_cnt = cat_cnt + 1u64 },
-            }
-            bi = bi + 1u64
-        }
-        if row.badges.len() > 2u64 || status_cnt > 1u64 || cat_cnt > 1u64 {
-            self.push_violation("A001", row.id, "ListRow exceeds badge budget (<= 2 total, <= 1 status + <= 1 category)")
-        }
-        let ai: u64 = 0u64
-        while ai < row.actions.len() {
-            self.visit_button(row.actions[ai])
-            ai = ai + 1u64
-        }
-    }
-
-    fn visit_toolbar(mut self, tb: Toolbar) {
-        self.nodes_visited = self.nodes_visited + 1u64
-        self.toolbar_count = self.toolbar_count + 1u64
-        if self.toolbar_count > 2u64 {
-            self.push_violation("A004", tb.id, "surface exceeds stacked toolbar ceiling (<= 2)")
-        }
-        self.visit_nodes(tb.items)
-    }
-
-    fn visit_split_pane(mut self, sp: SplitPane) {
-        self.nodes_visited = self.nodes_visited + 1u64
-        if sp.min_center_width < 480u32 {
-            self.push_violation("A005", "split_pane", "SplitPane min_center_width must be >= 480")
-        }
-        self.visit_nodes(sp.sidebar)
-        self.visit_nodes(sp.center)
-    }
-
-    fn visit_data_table(mut self, dt: DataTable) {
-        self.nodes_visited = self.nodes_visited + 1u64
-        if dt.show_pagination && dt.total_pages <= 1u32 {
-            self.push_violation("A006", dt.id, "DataTable must hide pagination bar when total_pages <= 1")
-        }
-        let ri: u64 = 0u64
-        while ri < dt.rows.len() {
-            self.visit_list_row(dt.rows[ri])
-            ri = ri + 1u64
-        }
-    }
-
-    fn visit_nodes(mut self, nodes: Vec<UiNode>) {
-        let i: u64 = 0u64
-        while i < nodes.len() {
-            self.visit_node(nodes[i])
-            i = i + 1u64
-        }
-    }
-
-    fn visit_node(mut self, node: UiNode) {
-        match node {
-            .Button(b) => { self.visit_button(b) },
-            .Input(inp) => { self.visit_input(inp) },
-            .FormField(ff) => {
-                self.nodes_visited = self.nodes_visited + 1u64
-                self.visit_input(ff.input)
-            },
-            .ListRow(row) => { self.visit_list_row(row) },
-            .Toolbar(tb) => { self.visit_toolbar(tb) },
-            .SidebarNav(nav) => {
-                self.nodes_visited = self.nodes_visited + 1u64
-                self.visit_nodes(nav.footer)
-            },
-            .SplitPane(sp) => { self.visit_split_pane(sp) },
-            .DataTable(dt) => { self.visit_data_table(dt) },
-            .InspectorPanel(ins) => {
-                self.nodes_visited = self.nodes_visited + 1u64
-                if ins.visible { self.visit_nodes(ins.sections) }
-            },
-            .ModalDialog(dlg) => {
-                self.nodes_visited = self.nodes_visited + 1u64
-                if dlg.open {
-                    self.visit_nodes(dlg.body)
-                    let ai: u64 = 0u64
-                    while ai < dlg.actions.len() {
-                        self.visit_button(dlg.actions[ai])
-                        ai = ai + 1u64
-                    }
-                }
-            },
-            .Stack { children, .. } => {
-                self.nodes_visited = self.nodes_visited + 1u64
-                self.visit_nodes(children)
-            },
-            _ => {
-                self.nodes_visited = self.nodes_visited + 1u64
-            },
-        }
+    @noinline
+    fn visit_nodes(mut self, mut nodes: Vec<UiNode>) {
+        if nodes.len() == 0u64 { return () }
+        let out: str = ""
+        let slots: Vec<str> = Vec.new()
+        let tok: ThemeTokens = audit_dummy_tokens()
+        emit_nodes(3u8, mut out, mut nodes, mut tok, mut slots, mut self)
     }
 
     fn finish(self) -> UiAuditReport {
@@ -171,33 +59,60 @@ impl UiAuditVisitor {
     }
 }
 
+@noinline
 pub fn audit_ui_tree(root: UiNode) -> UiAuditReport {
     let v: UiAuditVisitor = UiAuditVisitor.new()
-    v.visit_node(root)
+    let ns: Vec<UiNode> = Vec.new()
+    let r: UiNode = root
+    ui_push_node(mut ns, mut r)
+    v.visit_nodes(mut ns)
     v.finish()
 }
 
-pub fn audit_app_shell(shell: AppShellTemplate) -> UiAuditReport {
+@noinline
+pub fn audit_app_shell_mut(mut s: AppShellTemplate) -> UiAuditReport {
     let v: UiAuditVisitor = UiAuditVisitor.new()
+    let out: str = ""
+    let slots: Vec<str> = Vec.new()
+    let tok: ThemeTokens = audit_dummy_tokens()
+    if s.toolbars.len() == 18446744073709551615u64 { s.title = "" }
     let ti: u64 = 0u64
-    while ti < shell.toolbars.len() {
-        v.visit_toolbar(shell.toolbars[ti])
+    while ti < s.toolbars.len() {
+        let tb: Toolbar = s.toolbars[ti]
+        v.nodes_visited = v.nodes_visited + 1u64
+        v.toolbar_count = v.toolbar_count + 1u64
+        if v.toolbar_count > 2u64 {
+            v.push_violation("A004", tb.id, "surface exceeds stacked toolbar ceiling (<= 2)")
+        }
+        emit_nodes(3u8, mut out, mut tb.items, mut tok, mut slots, mut v)
         ti = ti + 1u64
     }
-    v.visit_split_pane(shell.split)
-    if shell.inspector.visible {
-        v.nodes_visited = v.nodes_visited + 1u64
-        v.visit_nodes(shell.inspector.sections)
+    v.nodes_visited = v.nodes_visited + 1u64
+    if s.split.min_center_width < 480u32 {
+        v.push_violation("A005", "split_pane", "SplitPane min_center_width must be >= 480")
     }
-    if shell.modal.open {
+    emit_nodes(3u8, mut out, mut s.split.sidebar, mut tok, mut slots, mut v)
+    emit_nodes(3u8, mut out, mut s.split.center, mut tok, mut slots, mut v)
+    if s.inspector.visible {
         v.nodes_visited = v.nodes_visited + 1u64
-        v.visit_nodes(shell.modal.body)
+        emit_nodes(3u8, mut out, mut s.inspector.sections, mut tok, mut slots, mut v)
+    }
+    if s.modal.open {
+        v.nodes_visited = v.nodes_visited + 1u64
+        emit_nodes(3u8, mut out, mut s.modal.body, mut tok, mut slots, mut v)
         let ai: u64 = 0u64
-        while ai < shell.modal.actions.len() {
-            v.visit_button(shell.modal.actions[ai])
+        while ai < s.modal.actions.len() {
+            let act: UiButton = s.modal.actions[ai]
+            emit_button(3u8, mut out, mut act, mut tok, mut v)
             ai = ai + 1u64
         }
     }
-    v.visit_nodes(shell.status_bar)
+    emit_nodes(3u8, mut out, mut s.status_bar, mut tok, mut slots, mut v)
     v.finish()
+}
+
+@noinline
+pub fn audit_app_shell(shell: AppShellTemplate) -> UiAuditReport {
+    let s: AppShellTemplate = shell
+    audit_app_shell_mut(mut s)
 }
