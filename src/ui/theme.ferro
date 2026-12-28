@@ -9,6 +9,7 @@ pub struct Rgb {
     pub b: u8,
 }
 
+@noinline
 priv fn push_hex_byte(mut out: str, b: u8) {
     let lut: str = "0123456789abcdef"
     out.push_byte(lut.byte((b >> 4u8).to_u64()))
@@ -150,6 +151,7 @@ pub trait ThemeProvider {
     fn tokens(self) -> ThemeTokens
 }
 
+@noinline
 priv fn push_css_rgb(mut out: str, name: str, c: Rgb) {
     out.push("  --ui-")
     out.push(name)
@@ -158,6 +160,7 @@ priv fn push_css_rgb(mut out: str, name: str, c: Rgb) {
     out.push(";\n")
 }
 
+@noinline
 priv fn push_css_px(mut out: str, name: str, v: u32) {
     out.push("  --ui-")
     out.push(name)

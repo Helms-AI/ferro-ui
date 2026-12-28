@@ -96,23 +96,20 @@ priv fn wb_add_chrome(mut b: AppShellBuilder, mut tokens: ThemeTokens) {
 }
 
 @noinline
+priv fn wb_make_row(id: str, title: str, sub: str, st: str, cat: str, act_id: str) -> ListRow {
+    let bs: Vec<UiBadge> = Vec.new()
+    bs.push(UiBadge { label: st, kind: BadgeKind.Status })
+    bs.push(UiBadge { label: cat, kind: BadgeKind.Category })
+    let acts: Vec<UiButton> = Vec.new()
+    acts.push(UiButton { id: act_id, label: "Preview", tone: ButtonTone.Ghost, action_id: act_id, disabled: false })
+    ListRow { id: id, title: title, subtitle: sub, badges: bs, actions: acts }
+}
+
+@noinline
 priv fn wb_add_table(mut b: AppShellBuilder) {
-    let b1: Vec<UiBadge> = Vec.new()
-    b1.push(UiBadge { label: "AA 4.83:1", kind: BadgeKind.Status })
-    b1.push(UiBadge { label: "ferro", kind: BadgeKind.Category })
-    let a1: Vec<UiButton> = Vec.new()
-    a1.push(UiButton { id: "row_ferro", label: "Preview", tone: ButtonTone.Ghost, action_id: "theme_ferro", disabled: false })
-
-    let b2: Vec<UiBadge> = Vec.new()
-    b2.push(UiBadge { label: "AAA >= 7:1", kind: BadgeKind.Status })
-    b2.push(UiBadge { label: "high-contrast", kind: BadgeKind.Category })
-    let a2: Vec<UiButton> = Vec.new()
-    a2.push(UiButton { id: "row_hc", label: "Preview", tone: ButtonTone.Ghost, action_id: "theme_hc", disabled: false })
-
     let rows: Vec<ListRow> = Vec.new()
-    rows.push(ListRow { id: "r_ferro", title: "FerroTheme", subtitle: "Forged Iron + Ferrous Heme Crimson", badges: b1, actions: a1 })
-    rows.push(ListRow { id: "r_hc", title: "HighContrastTheme", subtitle: "WCAG 2.1 AAA High Contrast", badges: b2, actions: a2 })
-
+    rows.push(wb_make_row("r_ferro", "FerroTheme", "Forged Iron + Ferrous Heme Crimson", "AA 4.83:1", "ferro", "theme_ferro"))
+    rows.push(wb_make_row("r_hc", "HighContrastTheme", "WCAG 2.1 AAA High Contrast", "AAA >= 7:1", "high-contrast", "theme_hc"))
     let cols: Vec<str> = Vec.new()
     cols.push("Provider")
     cols.push("Compliance")

@@ -129,18 +129,14 @@ impl UiAuditVisitor {
     fn visit_nodes(mut self, mut nodes: Vec<UiNode>) {
         let i: u64 = 0u64
         while i < nodes.len() {
-            let nd: UiNode = nodes[i]
-            self.visit_node(mut nd)
+            self.visit_node_at(mut nodes, i)
             i = i + 1u64
         }
     }
 
     @noinline
-    fn visit_node(mut self, mut node: UiNode) {
-        if self.nodes_visited == 18446744073709551615u64 {
-            node = UiNode.Divider(UiDivider { label: "" })
-        }
-        match node {
+    fn visit_node_at(mut self, mut nodes: Vec<UiNode>, idx: u64) {
+        match nodes[idx] {
             .Button(b) => { self.visit_button(mut b) },
             .Input(inp) => { self.visit_input(mut inp) },
             .FormField(ff) => {
@@ -194,8 +190,10 @@ impl UiAuditVisitor {
 @noinline
 pub fn audit_ui_tree(root: UiNode) -> UiAuditReport {
     let v: UiAuditVisitor = UiAuditVisitor.new()
+    let ns: Vec<UiNode> = Vec.new()
     let r: UiNode = root
-    v.visit_node(mut r)
+    ui_push_node(mut ns, mut r)
+    v.visit_nodes(mut ns)
     v.finish()
 }
 

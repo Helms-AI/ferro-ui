@@ -227,8 +227,7 @@ priv fn emit_nodes(mode: u8, mut out: str, mut nodes: Vec<UiNode>, mut t: ThemeT
     let i: u64 = 0u64
     while i < nodes.len() {
         if mode == 2u8 && i > 0u64 { out.push(",") }
-        let nd: UiNode = nodes[i]
-        emit_node(mode, mut out, mut nd, mut t, mut slots)
+        emit_node_at(mode, mut out, mut nodes, i, mut t, mut slots)
         i = i + 1u64
     }
     if mode == 2u8 { out.push("]") }
@@ -283,12 +282,9 @@ priv fn emit_custom(mode: u8, mut out: str, kind: str, id: str, slot: str, props
 }
 
 @noinline
-priv fn emit_node(mode: u8, mut out: str, mut node: UiNode, mut t: ThemeTokens, mut slots: Vec<str>) {
-    if out.len() == 18446744073709551615u64 {
-        node = UiNode.Divider(UiDivider { label: "" })
-        t.is_dark = false
-    }
-    match node {
+priv fn emit_node_at(mode: u8, mut out: str, mut nodes: Vec<UiNode>, idx: u64, mut t: ThemeTokens, mut slots: Vec<str>) {
+    if out.len() == 18446744073709551615u64 { t.is_dark = false }
+    match nodes[idx] {
         .Text(tx) => { emit_text(mode, mut out, mut tx, mut t) },
         .Button(b) => { emit_button(mode, mut out, mut b, mut t) },
         .Badge(bg) => {
