@@ -1,0 +1,116 @@
+// Ferro UI — Zero-Vtable Extensibility Seams (`@ferro/ui-control@1`).
+// Enables user/plugin CustomControl, NodeDecorator, WCAG-verified ThemePatch & Slot Registry.
+namespace ui;
+
+// ---- Custom Control Seam (`@ferro/ui-control@1`) ----
+
+pub trait CustomControl {
+    fn control_kind(self) -> str
+    fn slot_name(self) -> str
+    fn audit_control(self) -> Vec<UiAuditViolation>
+    fn to_custom_node(self, tokens: ThemeTokens) -> UiNode
+}
+
+// ---- GoF Decorator Seam for Built-In or Custom Nodes ----
+
+pub trait NodeDecorator {
+    fn decorate_node(self, node: UiNode, tokens: ThemeTokens) -> UiNode
+}
+
+pub fn apply_node_decorator<D: NodeDecorator>(dec: D, node: UiNode, tokens: ThemeTokens) -> UiNode {
+    dec.decorate_node(node, tokens)
+}
+
+// ---- WCAG-Verified ThemePatch Seam ----
+
+pub trait ThemePatch {
+    fn patch_tokens(self, base: ThemeTokens) -> ThemeTokens
+}
+
+pub struct PatchedThemeProvider {
+    pub inner: ThemeTokens,
+}
+
+impl ThemeProvider for PatchedThemeProvider {
+    fn theme_id(self) -> str { self.inner.id }
+    fn tokens(self) -> ThemeTokens { self.inner }
+}
+
+pub fn apply_theme_patch<T: ThemeProvider, P: ThemePatch>(base_prov: T, patch: P) -> Result<ThemeTokens, ThemeTckReport> {
+    let patched: ThemeTokens = patch.patch_tokens(base_prov.tokens())
+    let rep: ThemeTckReport = run_theme_tck(PatchedThemeProvider { inner: patched })
+    if !rep.ok {
+        return Result<ThemeTokens, ThemeTckReport>.Err(rep)
+    }
+    Result<ThemeTokens, ThemeTckReport>.Ok(patched)
+}
+
+// ---- Named Slot Contribution Registry ----
+// Standard slots: "sidebar.footer", "toolbar.leading", "toolbar.trailing", "inspector.extra", "status.bar".
+
+pub struct SlotContribution {
+    pub slot: str,
+    pub priority: i32,
+    pub node: UiNode,
+}
+
+pub struct ExtensionRegistry {
+    pub contributions: Vec<SlotContribution>,
+}
+
+pub fn ExtensionRegistry.new() -> ExtensionRegistry {
+    ExtensionRegistry { contributions: Vec.new() }
+}
+
+impl ExtensionRegistry {
+    fn register_slot(mut self, slot: str, priority: i32, node: UiNode) {
+        self.contributions.push(SlotContribution {
+            slot: slot,
+            priority: priority,
+            node: node,
+        })
+    }
+
+    fn resolve_slot(self, slot: str) -> Vec<UiNode> {
+        let matched: Vec<SlotContribution> = Vec.new()
+        let i: u64 = 0u64
+        while i < self.contributions.len() {
+            let c: SlotContribution = self.contributions[i]
+            if c.slot == slot {
+                matched.push(c)
+            }
+            i = i + 1u64
+        }
+        // Stable descending priority insertion sort (higher priority renders first)
+        let si: u64 = 1u64
+        while si < matched.len() {
+            let key: SlotContribution = matched[si]
+            let sj: u64 = si
+            while sj > 0u64 && matched[sj - 1u64].priority < key.priority {
+                matched[sj] = matched[sj - 1u64]
+                sj = sj - 1u64
+            }
+            matched[sj] = key
+            si = si + 1u64
+        }
+        let out: Vec<UiNode> = Vec.new()
+        let oi: u64 = 0u64
+        while oi < matched.len() {
+            out.push(matched[oi].node)
+            oi = oi + 1u64
+        }
+        out
+    }
+}
+
+pub fn register_custom_control<C: CustomControl>(
+    mut reg: ExtensionRegistry,
+    ctrl: C,
+    priority: i32,
+    tokens: ThemeTokens,
+) -> Vec<UiAuditViolation> {
+    let viols: Vec<UiAuditViolation> = ctrl.audit_control()
+    let node: UiNode = ctrl.to_custom_node(tokens)
+    reg.register_slot(ctrl.slot_name(), priority, node)
+    viols
+}
