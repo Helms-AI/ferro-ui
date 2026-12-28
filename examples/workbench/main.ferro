@@ -76,8 +76,7 @@ impl NodeDecorator for ActionLabelDecorator {
 priv fn wb_add_chrome(mut b: AppShellBuilder, mut tokens: ThemeTokens) {
     if tokens.radius_sm == 4294967295u32 { tokens.is_dark = false }
     let dec: ActionLabelDecorator = ActionLabelDecorator { suffix: " · TCK" }
-    let primary_btn: UiNode = apply_node_decorator(
-        dec,
+    let primary_btn: UiNode = dec.decorate_node(
         UiNode.Button(UiButton { id: "btn_run", label: "Verify", tone: ButtonTone.Primary, action_id: "verify_tck", disabled: false }),
         tokens,
     )
@@ -152,7 +151,8 @@ priv fn build_workbench(mut t: ThemeTokens) -> AppShellTemplate {
     pts.push(12u32); pts.push(18u32); pts.push(15u32); pts.push(21u32)
     let spark: SparklineControl = SparklineControl { id: "spark_budget", label: "Render Budget", samples: pts }
     let reg: ExtensionRegistry = ExtensionRegistry.new()
-    let _ = register_custom_control(mut reg, spark, 10i32, t)
+    let spark_n: UiNode = spark.to_custom_node(t)
+    reg.register_slot_mut(spark.slot_name(), 10i32, mut spark_n)
     b.apply_extensions(reg)
     b.build()
 }
