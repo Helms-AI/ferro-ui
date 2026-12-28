@@ -31,9 +31,9 @@ pub fn rgb_to_hex(c: Rgb) -> str {
 }
 
 @noinline
-pub fn push_ansi_fg(mut out: str, c: Rgb) {
+priv fn push_ansi_rgb(mut out: str, code: str, c: Rgb) {
     out.push_byte(27u8)
-    out.push("[38;2;")
+    out.push(code)
     out.push_u64(c.r.to_u64())
     out.push(";")
     out.push_u64(c.g.to_u64())
@@ -42,17 +42,8 @@ pub fn push_ansi_fg(mut out: str, c: Rgb) {
     out.push("m")
 }
 
-@noinline
-pub fn push_ansi_bg(mut out: str, c: Rgb) {
-    out.push_byte(27u8)
-    out.push("[48;2;")
-    out.push_u64(c.r.to_u64())
-    out.push(";")
-    out.push_u64(c.g.to_u64())
-    out.push(";")
-    out.push_u64(c.b.to_u64())
-    out.push("m")
-}
+pub fn push_ansi_fg(mut out: str, c: Rgb) { push_ansi_rgb(mut out, "[38;2;", c) }
+pub fn push_ansi_bg(mut out: str, c: Rgb) { push_ansi_rgb(mut out, "[48;2;", c) }
 
 @noinline
 pub fn push_ansi_reset(mut out: str) {

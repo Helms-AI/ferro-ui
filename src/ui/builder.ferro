@@ -1,0 +1,130 @@
+// Ferro UI — GoF Fluent AppShellBuilder for composing AppShellTemplate surfaces.
+namespace ui;
+
+pub struct AppShellBuilder {
+    pub title: str,
+    pub theme_id: str,
+    pub toolbars: Vec<Toolbar>,
+    pub sidebar_width: u32,
+    pub min_center_width: u32,
+    pub sidebar: Vec<UiNode>,
+    pub center: Vec<UiNode>,
+    pub inspector_title: str,
+    pub inspector_visible: bool,
+    pub inspector_sections: Vec<UiNode>,
+    pub modal: ModalDialog,
+    pub status_bar: Vec<UiNode>,
+}
+
+@noinline
+pub fn AppShellBuilder.new(title: str) -> AppShellBuilder {
+    AppShellBuilder {
+        title: title,
+        theme_id: "ferro",
+        toolbars: Vec.new(),
+        sidebar_width: 248u32,
+        min_center_width: 520u32,
+        sidebar: Vec.new(),
+        center: Vec.new(),
+        inspector_title: "Inspector",
+        inspector_visible: false,
+        inspector_sections: Vec.new(),
+        modal: ModalDialog {
+            id: "",
+            title: "",
+            open: false,
+            body: Vec.new(),
+            actions: Vec.new(),
+        },
+        status_bar: Vec.new(),
+    }
+}
+
+impl AppShellBuilder {
+    fn with_theme(mut self, theme_id: str) {
+        self.theme_id = theme_id
+    }
+
+    fn with_sidebar_width(mut self, w: u32) {
+        self.sidebar_width = w
+    }
+
+    fn with_min_center_width(mut self, w: u32) {
+        self.min_center_width = w
+    }
+
+    fn add_toolbar(mut self, tb: Toolbar) {
+        self.toolbars.push(tb)
+    }
+
+    fn add_sidebar_node(mut self, node: UiNode) {
+        self.sidebar.push(node)
+    }
+
+    fn push_sidebar(mut self, mut node: UiNode) {
+        self.sidebar.push(node)
+    }
+
+    fn add_center_node(mut self, node: UiNode) {
+        self.center.push(node)
+    }
+
+    fn push_center(mut self, mut node: UiNode) {
+        self.center.push(node)
+    }
+
+    fn with_inspector_visible(mut self, title: str, visible: bool) {
+        self.inspector_title = title
+        self.inspector_visible = visible
+    }
+
+    fn add_inspector_node(mut self, node: UiNode) {
+        self.inspector_sections.push(node)
+    }
+
+    fn push_inspector(mut self, mut node: UiNode) {
+        self.inspector_sections.push(node)
+    }
+
+    fn with_modal(mut self, modal: ModalDialog) {
+        self.modal = modal
+    }
+
+    fn add_status_node(mut self, node: UiNode) {
+        self.status_bar.push(node)
+    }
+
+    @noinline
+    fn apply_extensions(mut self, reg: ExtensionRegistry) {
+        let r: ExtensionRegistry = reg
+        let s: AppShellTemplate = self.build()
+        apply_extensions_to_shell(mut s, mut r)
+        self.toolbars = s.toolbars
+        self.sidebar = s.split.sidebar
+        self.center = s.split.center
+        self.inspector_sections = s.inspector.sections
+        self.status_bar = s.status_bar
+    }
+
+    @noinline
+    fn build(self) -> AppShellTemplate {
+        AppShellTemplate {
+            title: self.title,
+            theme_id: self.theme_id,
+            toolbars: self.toolbars,
+            split: SplitPane {
+                sidebar_width: self.sidebar_width,
+                min_center_width: self.min_center_width,
+                sidebar: self.sidebar,
+                center: self.center,
+            },
+            inspector: InspectorPanel {
+                title: self.inspector_title,
+                visible: self.inspector_visible,
+                sections: self.inspector_sections,
+            },
+            modal: self.modal,
+            status_bar: self.status_bar,
+        }
+    }
+}

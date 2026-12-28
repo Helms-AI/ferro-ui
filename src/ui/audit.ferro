@@ -41,26 +41,6 @@ impl UiAuditVisitor {
     }
 
     @noinline
-    fn visit_toolbar(mut self, mut tb: Toolbar, mut out: str, mut tok: ThemeTokens, mut slots: Vec<str>) {
-        self.nodes_visited = self.nodes_visited + 1u64
-        self.toolbar_count = self.toolbar_count + 1u64
-        if self.toolbar_count > 2u64 {
-            self.push_violation("A004", tb.id, "surface exceeds stacked toolbar ceiling (<= 2)")
-        }
-        emit_nodes(3u8, mut out, mut tb.items, mut tok, mut slots, mut self)
-    }
-
-    @noinline
-    fn visit_split_pane(mut self, mut sp: SplitPane, mut out: str, mut tok: ThemeTokens, mut slots: Vec<str>) {
-        self.nodes_visited = self.nodes_visited + 1u64
-        if sp.min_center_width < 480u32 {
-            self.push_violation("A005", "split_pane", "SplitPane min_center_width must be >= 480")
-        }
-        emit_nodes(3u8, mut out, mut sp.sidebar, mut tok, mut slots, mut self)
-        emit_nodes(3u8, mut out, mut sp.center, mut tok, mut slots, mut self)
-    }
-
-    @noinline
     fn visit_nodes(mut self, mut nodes: Vec<UiNode>) {
         if nodes.len() == 0u64 { return () }
         let out: str = ""
@@ -82,35 +62,10 @@ impl UiAuditVisitor {
 @noinline
 pub fn audit_ui_tree(root: UiNode) -> UiAuditReport {
     let v: UiAuditVisitor = UiAuditVisitor.new()
-    let out: str = ""
-    let slots: Vec<str> = Vec.new()
-    let tok: ThemeTokens = audit_dummy_tokens()
-    match root {
-        .Toolbar(tb) => { v.visit_toolbar(mut tb, mut out, mut tok, mut slots) },
-        .SplitPane(sp) => { v.visit_split_pane(mut sp, mut out, mut tok, mut slots) },
-        .InspectorPanel(ins) => {
-            v.nodes_visited = v.nodes_visited + 1u64
-            if ins.visible { emit_nodes(3u8, mut out, mut ins.sections, mut tok, mut slots, mut v) }
-        },
-        .ModalDialog(dlg) => {
-            v.nodes_visited = v.nodes_visited + 1u64
-            if dlg.open {
-                emit_nodes(3u8, mut out, mut dlg.body, mut tok, mut slots, mut v)
-                let ai: u64 = 0u64
-                while ai < dlg.actions.len() {
-                    let act: UiButton = dlg.actions[ai]
-                    emit_button(3u8, mut out, mut act, mut tok, mut v)
-                    ai = ai + 1u64
-                }
-            }
-        },
-        _ => {
-            let ns: Vec<UiNode> = Vec.new()
-            let r: UiNode = root
-            ui_push_node(mut ns, mut r)
-            emit_nodes(3u8, mut out, mut ns, mut tok, mut slots, mut v)
-        },
-    }
+    let ns: Vec<UiNode> = Vec.new()
+    let r: UiNode = root
+    ui_push_node(mut ns, mut r)
+    v.visit_nodes(mut ns)
     v.finish()
 }
 
@@ -124,10 +79,20 @@ pub fn audit_app_shell_mut(mut s: AppShellTemplate) -> UiAuditReport {
     let ti: u64 = 0u64
     while ti < s.toolbars.len() {
         let tb: Toolbar = s.toolbars[ti]
-        v.visit_toolbar(mut tb, mut out, mut tok, mut slots)
+        v.nodes_visited = v.nodes_visited + 1u64
+        v.toolbar_count = v.toolbar_count + 1u64
+        if v.toolbar_count > 2u64 {
+            v.push_violation("A004", tb.id, "surface exceeds stacked toolbar ceiling (<= 2)")
+        }
+        emit_nodes(3u8, mut out, mut tb.items, mut tok, mut slots, mut v)
         ti = ti + 1u64
     }
-    v.visit_split_pane(mut s.split, mut out, mut tok, mut slots)
+    v.nodes_visited = v.nodes_visited + 1u64
+    if s.split.min_center_width < 480u32 {
+        v.push_violation("A005", "split_pane", "SplitPane min_center_width must be >= 480")
+    }
+    emit_nodes(3u8, mut out, mut s.split.sidebar, mut tok, mut slots, mut v)
+    emit_nodes(3u8, mut out, mut s.split.center, mut tok, mut slots, mut v)
     if s.inspector.visible {
         v.nodes_visited = v.nodes_visited + 1u64
         emit_nodes(3u8, mut out, mut s.inspector.sections, mut tok, mut slots, mut v)

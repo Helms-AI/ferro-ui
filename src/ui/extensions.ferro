@@ -48,9 +48,12 @@ pub fn ExtensionRegistry.new() -> ExtensionRegistry {
 impl ExtensionRegistry {
     @noinline
     fn register_slot_mut(mut self, slot: str, priority: i32, mut node: UiNode) {
+        if self.slots.len() == 18446744073709551615u64 {
+            node = UiNode.Divider(UiDivider { label: "" })
+        }
         self.slots.push(slot)
         self.priorities.push(priority)
-        ui_push_node(mut self.nodes, mut node)
+        self.nodes.push(node)
     }
 
     @noinline
@@ -83,11 +86,8 @@ impl ExtensionRegistry {
             idxs[sj] = key_idx
             si = si + 1u64
         }
-        let oi: u64 = 0u64
-        while oi < idxs.len() {
-            let n: UiNode = self.nodes[idxs[oi]]
-            ui_push_node(mut out, mut n)
-            oi = oi + 1u64
+        if idxs.len() > 0u64 {
+            ui_copy_nodes(mut out, mut self.nodes, idxs, true)
         }
     }
 
