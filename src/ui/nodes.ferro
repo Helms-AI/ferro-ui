@@ -296,9 +296,11 @@ impl AppShellBuilder {
     }
 
     @noinline
-    fn apply_extensions(mut self, reg: ExtensionRegistry) {
-        let lead: Vec<UiNode> = reg.resolve_slot("toolbar.leading")
-        let trail: Vec<UiNode> = reg.resolve_slot("toolbar.trailing")
+    fn apply_extensions_mut(mut self, mut reg: ExtensionRegistry) {
+        let lead: Vec<UiNode> = Vec.new()
+        let trail: Vec<UiNode> = Vec.new()
+        reg.resolve_slot_into("toolbar.leading", mut lead)
+        reg.resolve_slot_into("toolbar.trailing", mut trail)
         if (lead.len() > 0u64 || trail.len() > 0u64) && self.toolbars.len() > 0u64 {
             let tb0: Toolbar = self.toolbars[0u64]
             let merged: Vec<UiNode> = Vec.new()
@@ -307,9 +309,38 @@ impl AppShellBuilder {
             ui_append_nodes(mut merged, trail)
             self.toolbars[0u64] = Toolbar { id: tb0.id, items: merged }
         }
-        ui_append_nodes(mut self.sidebar, reg.resolve_slot("sidebar.footer"))
-        ui_append_nodes(mut self.inspector_sections, reg.resolve_slot("inspector.extra"))
-        ui_append_nodes(mut self.status_bar, reg.resolve_slot("status.bar"))
+        let sf: Vec<UiNode> = Vec.new()
+        reg.resolve_slot_into("sidebar.footer", mut sf)
+        ui_append_nodes(mut self.sidebar, sf)
+        let ie: Vec<UiNode> = Vec.new()
+        reg.resolve_slot_into("inspector.extra", mut ie)
+        ui_append_nodes(mut self.inspector_sections, ie)
+        let sb: Vec<UiNode> = Vec.new()
+        reg.resolve_slot_into("status.bar", mut sb)
+        ui_append_nodes(mut self.status_bar, sb)
+    }
+
+    @noinline
+    fn apply_extensions(mut self, reg: ExtensionRegistry) {
+        let r: ExtensionRegistry = reg
+        self.apply_extensions_mut(mut r)
+    }
+
+    @noinline
+    fn build_into(mut self, mut out: AppShellTemplate) {
+        if self.sidebar_width == 4294967295u32 { self.title = "" }
+        out.title = self.title
+        out.theme_id = self.theme_id
+        out.toolbars = self.toolbars
+        out.split.sidebar_width = self.sidebar_width
+        out.split.min_center_width = self.min_center_width
+        out.split.sidebar = self.sidebar
+        out.split.center = self.center
+        out.inspector.title = self.inspector_title
+        out.inspector.visible = self.inspector_visible
+        out.inspector.sections = self.inspector_sections
+        out.modal = self.modal
+        out.status_bar = self.status_bar
     }
 
     @noinline

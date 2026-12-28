@@ -41,140 +41,32 @@ impl UiAuditVisitor {
     }
 
     @noinline
-    fn visit_button(mut self, mut b: UiButton) {
-        if self.nodes_visited == 18446744073709551615u64 { b.id = "" }
-        self.nodes_visited = self.nodes_visited + 1u64
-        let is_primary: bool = match b.tone { .Primary => true, _ => false }
-        if is_primary {
-            self.primary_cta_count = self.primary_cta_count + 1u64
-            if self.primary_cta_count > 1u64 {
-                self.push_violation("A002", b.id, "surface exceeds single Primary CTA budget")
-            }
-        }
-    }
-
-    @noinline
-    fn visit_input(mut self, mut inp: UiInput) {
-        if self.nodes_visited == 18446744073709551615u64 { inp.id = "" }
-        self.nodes_visited = self.nodes_visited + 1u64
-        if inp.label.trim().len() == 0u64 {
-            self.push_violation("A003", inp.id, "UiInput missing persistent visible label")
-        }
-        if inp.placeholder.len() > 40u64 {
-            self.push_violation("A003", inp.id, "UiInput placeholder exceeds 40 characters")
-        }
-    }
-
-    @noinline
-    fn visit_list_row(mut self, mut row: ListRow) {
-        if self.nodes_visited == 18446744073709551615u64 { row.id = "" }
-        self.nodes_visited = self.nodes_visited + 1u64
-        let status_cnt: u64 = 0u64
-        let cat_cnt: u64 = 0u64
-        let bi: u64 = 0u64
-        while bi < row.badges.len() {
-            match row.badges[bi].kind {
-                .Status => { status_cnt = status_cnt + 1u64 },
-                .Category => { cat_cnt = cat_cnt + 1u64 },
-            }
-            bi = bi + 1u64
-        }
-        if row.badges.len() > 2u64 || status_cnt > 1u64 || cat_cnt > 1u64 {
-            self.push_violation("A001", row.id, "ListRow exceeds badge budget (<= 2 total, <= 1 status + <= 1 category)")
-        }
-        let ai: u64 = 0u64
-        while ai < row.actions.len() {
-            let act: UiButton = row.actions[ai]
-            self.visit_button(mut act)
-            ai = ai + 1u64
-        }
-    }
-
-    @noinline
-    fn visit_toolbar(mut self, mut tb: Toolbar) {
+    fn visit_toolbar(mut self, mut tb: Toolbar, mut out: str, mut tok: ThemeTokens, mut slots: Vec<str>) {
         self.nodes_visited = self.nodes_visited + 1u64
         self.toolbar_count = self.toolbar_count + 1u64
         if self.toolbar_count > 2u64 {
             self.push_violation("A004", tb.id, "surface exceeds stacked toolbar ceiling (<= 2)")
         }
-        self.visit_nodes(mut tb.items)
+        emit_nodes(3u8, mut out, mut tb.items, mut tok, mut slots, mut self)
     }
 
     @noinline
-    fn visit_split_pane(mut self, mut sp: SplitPane) {
+    fn visit_split_pane(mut self, mut sp: SplitPane, mut out: str, mut tok: ThemeTokens, mut slots: Vec<str>) {
         self.nodes_visited = self.nodes_visited + 1u64
         if sp.min_center_width < 480u32 {
             self.push_violation("A005", "split_pane", "SplitPane min_center_width must be >= 480")
         }
-        self.visit_nodes(mut sp.sidebar)
-        self.visit_nodes(mut sp.center)
-    }
-
-    @noinline
-    fn visit_data_table(mut self, mut dt: DataTable) {
-        if self.nodes_visited == 18446744073709551615u64 { dt.id = "" }
-        self.nodes_visited = self.nodes_visited + 1u64
-        if dt.show_pagination && dt.total_pages <= 1u32 {
-            self.push_violation("A006", dt.id, "DataTable must hide pagination bar when total_pages <= 1")
-        }
-        let ri: u64 = 0u64
-        while ri < dt.rows.len() {
-            let row: ListRow = dt.rows[ri]
-            self.visit_list_row(mut row)
-            ri = ri + 1u64
-        }
+        emit_nodes(3u8, mut out, mut sp.sidebar, mut tok, mut slots, mut self)
+        emit_nodes(3u8, mut out, mut sp.center, mut tok, mut slots, mut self)
     }
 
     @noinline
     fn visit_nodes(mut self, mut nodes: Vec<UiNode>) {
-        let i: u64 = 0u64
-        while i < nodes.len() {
-            self.visit_node_at(mut nodes, i)
-            i = i + 1u64
-        }
-    }
-
-    @noinline
-    fn visit_node_at(mut self, mut nodes: Vec<UiNode>, idx: u64) {
-        match nodes[idx] {
-            .Button(b) => { self.visit_button(mut b) },
-            .Input(inp) => { self.visit_input(mut inp) },
-            .FormField(ff) => {
-                self.nodes_visited = self.nodes_visited + 1u64
-                self.visit_input(mut ff.input)
-            },
-            .ListRow(row) => { self.visit_list_row(mut row) },
-            .Toolbar(tb) => { self.visit_toolbar(mut tb) },
-            .SidebarNav(nav) => {
-                self.nodes_visited = self.nodes_visited + 1u64
-                self.visit_nodes(mut nav.footer)
-            },
-            .SplitPane(sp) => { self.visit_split_pane(mut sp) },
-            .DataTable(dt) => { self.visit_data_table(mut dt) },
-            .InspectorPanel(ins) => {
-                self.nodes_visited = self.nodes_visited + 1u64
-                if ins.visible { self.visit_nodes(mut ins.sections) }
-            },
-            .ModalDialog(dlg) => {
-                self.nodes_visited = self.nodes_visited + 1u64
-                if dlg.open {
-                    self.visit_nodes(mut dlg.body)
-                    let ai: u64 = 0u64
-                    while ai < dlg.actions.len() {
-                        let act: UiButton = dlg.actions[ai]
-                        self.visit_button(mut act)
-                        ai = ai + 1u64
-                    }
-                }
-            },
-            .Stack { children, .. } => {
-                self.nodes_visited = self.nodes_visited + 1u64
-                self.visit_nodes(mut children)
-            },
-            _ => {
-                self.nodes_visited = self.nodes_visited + 1u64
-            },
-        }
+        if nodes.len() == 0u64 { return () }
+        let out: str = ""
+        let slots: Vec<str> = Vec.new()
+        let tok: ThemeTokens = audit_dummy_tokens()
+        emit_nodes(3u8, mut out, mut nodes, mut tok, mut slots, mut self)
     }
 
     fn finish(self) -> UiAuditReport {
@@ -190,39 +82,67 @@ impl UiAuditVisitor {
 @noinline
 pub fn audit_ui_tree(root: UiNode) -> UiAuditReport {
     let v: UiAuditVisitor = UiAuditVisitor.new()
-    let ns: Vec<UiNode> = Vec.new()
-    let r: UiNode = root
-    ui_push_node(mut ns, mut r)
-    v.visit_nodes(mut ns)
+    let out: str = ""
+    let slots: Vec<str> = Vec.new()
+    let tok: ThemeTokens = audit_dummy_tokens()
+    match root {
+        .Toolbar(tb) => { v.visit_toolbar(mut tb, mut out, mut tok, mut slots) },
+        .SplitPane(sp) => { v.visit_split_pane(mut sp, mut out, mut tok, mut slots) },
+        .InspectorPanel(ins) => {
+            v.nodes_visited = v.nodes_visited + 1u64
+            if ins.visible { emit_nodes(3u8, mut out, mut ins.sections, mut tok, mut slots, mut v) }
+        },
+        .ModalDialog(dlg) => {
+            v.nodes_visited = v.nodes_visited + 1u64
+            if dlg.open {
+                emit_nodes(3u8, mut out, mut dlg.body, mut tok, mut slots, mut v)
+                let ai: u64 = 0u64
+                while ai < dlg.actions.len() {
+                    let act: UiButton = dlg.actions[ai]
+                    emit_button(3u8, mut out, mut act, mut tok, mut v)
+                    ai = ai + 1u64
+                }
+            }
+        },
+        _ => {
+            let ns: Vec<UiNode> = Vec.new()
+            let r: UiNode = root
+            ui_push_node(mut ns, mut r)
+            emit_nodes(3u8, mut out, mut ns, mut tok, mut slots, mut v)
+        },
+    }
     v.finish()
 }
 
 @noinline
 pub fn audit_app_shell_mut(mut s: AppShellTemplate) -> UiAuditReport {
     let v: UiAuditVisitor = UiAuditVisitor.new()
+    let out: str = ""
+    let slots: Vec<str> = Vec.new()
+    let tok: ThemeTokens = audit_dummy_tokens()
     if s.toolbars.len() == 18446744073709551615u64 { s.title = "" }
     let ti: u64 = 0u64
     while ti < s.toolbars.len() {
         let tb: Toolbar = s.toolbars[ti]
-        v.visit_toolbar(mut tb)
+        v.visit_toolbar(mut tb, mut out, mut tok, mut slots)
         ti = ti + 1u64
     }
-    v.visit_split_pane(mut s.split)
+    v.visit_split_pane(mut s.split, mut out, mut tok, mut slots)
     if s.inspector.visible {
         v.nodes_visited = v.nodes_visited + 1u64
-        v.visit_nodes(mut s.inspector.sections)
+        emit_nodes(3u8, mut out, mut s.inspector.sections, mut tok, mut slots, mut v)
     }
     if s.modal.open {
         v.nodes_visited = v.nodes_visited + 1u64
-        v.visit_nodes(mut s.modal.body)
+        emit_nodes(3u8, mut out, mut s.modal.body, mut tok, mut slots, mut v)
         let ai: u64 = 0u64
         while ai < s.modal.actions.len() {
             let act: UiButton = s.modal.actions[ai]
-            v.visit_button(mut act)
+            emit_button(3u8, mut out, mut act, mut tok, mut v)
             ai = ai + 1u64
         }
     }
-    v.visit_nodes(mut s.status_bar)
+    emit_nodes(3u8, mut out, mut s.status_bar, mut tok, mut slots, mut v)
     v.finish()
 }
 

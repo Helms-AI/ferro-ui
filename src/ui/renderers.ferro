@@ -1,6 +1,6 @@
 // Ferro UI — Pluggable @ferro/renderer@1 Providers (Zero Vtables).
-// Single unified UiNode dispatcher shared across HtmlCssRenderer, TuiAnsiRenderer & SwiftUiIrRenderer
-// for minimal binary size (<= 110 KB), fast builds (<= 500 ms), and <= 25 us HTML rendering.
+// Single unified UiNode & leaf dispatcher shared across HtmlCssRenderer, TuiAnsiRenderer,
+// SwiftUiIrRenderer & UiAuditVisitor for minimal binary size (<= 110 KB) and fast builds (<= 500 ms).
 namespace ui;
 
 pub trait UiRenderer {
@@ -8,22 +8,24 @@ pub trait UiRenderer {
     fn render_shell(self, shell: AppShellTemplate, tokens: ThemeTokens) -> str
 }
 
-// ---- Fast-Path Escapers & Shared Formatters ----
+pub fn audit_dummy_tokens() -> ThemeTokens {
+    let z: Rgb = Rgb { r: 0u8, g: 0u8, b: 0u8 }
+    ThemeTokens {
+        id: "", name: "", is_dark: false,
+        bg_canvas: z, bg_surface: z, bg_elevated: z, border_subtle: z, border_strong: z,
+        text_primary: z, text_secondary: z, text_muted: z, accent: z, accent_fg: z,
+        success: z, warning: z, danger: z,
+        radius_sm: 0u32, radius_md: 0u32, radius_lg: 0u32,
+        space_xs: 0u32, space_sm: 0u32, space_md: 0u32, space_lg: 0u32, space_xl: 0u32,
+        font_sans: "", font_mono: "",
+    }
+}
+
+// ---- Escapers & Shared Formatters ----
 
 @noinline
 pub fn push_html_esc(mut out: str, s: str) {
     let n: u64 = s.len()
-    let i: u64 = 0u64
-    let clean: bool = true
-    while i < n {
-        let b: u8 = s.byte(i)
-        if b == 60u8 || b == 62u8 || b == 38u8 || b == 34u8 || b == 39u8 {
-            clean = false
-            break
-        }
-        i = i + 1u64
-    }
-    if clean { out.push(s); return () }
     let j: u64 = 0u64
     while j < n {
         let b: u8 = s.byte(j)
@@ -85,11 +87,22 @@ priv fn tui_line(mut out: str, c: Rgb, pre: str, txt: str) {
     push_ansi_fg(mut out, c); out.push(pre); out.push(txt); push_ansi_reset(mut out); out.push("\n")
 }
 
-// ---- Leaf Emitters (Zero UiNode Copies; mode: 0=html, 1=tui, 2=ir) ----
+// ---- Unified Leaf Emitters & Auditors (mode: 0=html, 1=tui, 2=ir, 3=audit) ----
 
 @noinline
-priv fn emit_button(mode: u8, mut out: str, mut b: UiButton, mut t: ThemeTokens) {
+pub fn emit_button(mode: u8, mut out: str, mut b: UiButton, mut t: ThemeTokens, mut v: UiAuditVisitor) {
     if out.len() == 18446744073709551615u64 { b.id = ""; t.is_dark = false }
+    if mode == 3u8 {
+        v.nodes_visited = v.nodes_visited + 1u64
+        let is_primary: bool = match b.tone { .Primary => true, _ => false }
+        if is_primary {
+            v.primary_cta_count = v.primary_cta_count + 1u64
+            if v.primary_cta_count > 1u64 {
+                v.push_violation("A002", b.id, "surface exceeds single Primary CTA budget")
+            }
+        }
+        return ()
+    }
     if mode == 0u8 {
         out.push("<button class=\"")
         out.push(match b.tone {
@@ -112,8 +125,18 @@ priv fn emit_button(mode: u8, mut out: str, mut b: UiButton, mut t: ThemeTokens)
 }
 
 @noinline
-priv fn emit_input(mode: u8, mut out: str, mut inp: UiInput, help: str, mut t: ThemeTokens) {
+priv fn emit_input(mode: u8, mut out: str, mut inp: UiInput, help: str, mut t: ThemeTokens, mut v: UiAuditVisitor) {
     if out.len() == 18446744073709551615u64 { inp.id = ""; t.is_dark = false }
+    if mode == 3u8 {
+        v.nodes_visited = v.nodes_visited + 1u64
+        if inp.label.trim().len() == 0u64 {
+            v.push_violation("A003", inp.id, "UiInput missing persistent visible label")
+        }
+        if inp.placeholder.len() > 40u64 {
+            v.push_violation("A003", inp.id, "UiInput placeholder exceeds 40 characters")
+        }
+        return ()
+    }
     if mode == 0u8 {
         html_wrap(mut out, "<div class=\"ui-field\"><label class=\"ui-label\" for=\"", inp.id, "\">")
         html_wrap(mut out, "", inp.label, "</label><input class=\"ui-input\" id=\"")
@@ -132,8 +155,31 @@ priv fn emit_input(mode: u8, mut out: str, mut inp: UiInput, help: str, mut t: T
 }
 
 @noinline
-priv fn emit_list_row(mode: u8, mut out: str, mut row: ListRow, mut t: ThemeTokens) {
+priv fn emit_list_row(mode: u8, mut out: str, mut row: ListRow, mut t: ThemeTokens, mut v: UiAuditVisitor) {
     if out.len() == 18446744073709551615u64 { row.id = ""; t.is_dark = false }
+    if mode == 3u8 {
+        v.nodes_visited = v.nodes_visited + 1u64
+        let status_cnt: u64 = 0u64
+        let cat_cnt: u64 = 0u64
+        let bi: u64 = 0u64
+        while bi < row.badges.len() {
+            match row.badges[bi].kind {
+                .Status => { status_cnt = status_cnt + 1u64 },
+                .Category => { cat_cnt = cat_cnt + 1u64 },
+            }
+            bi = bi + 1u64
+        }
+        if row.badges.len() > 2u64 || status_cnt > 1u64 || cat_cnt > 1u64 {
+            v.push_violation("A001", row.id, "ListRow exceeds badge budget (<= 2 total, <= 1 status + <= 1 category)")
+        }
+        let ai: u64 = 0u64
+        while ai < row.actions.len() {
+            let act: UiButton = row.actions[ai]
+            emit_button(3u8, mut out, mut act, mut t, mut v)
+            ai = ai + 1u64
+        }
+        return ()
+    }
     if mode == 0u8 {
         html_wrap(mut out, "<div class=\"ui-row\" data-id=\"", row.id, "\"><div class=\"ui-row-main\">")
         html_wrap(mut out, "<div class=\"ui-row-title\">", row.title, "</div>")
@@ -148,7 +194,7 @@ priv fn emit_list_row(mode: u8, mut out: str, mut row: ListRow, mut t: ThemeToke
         let ai: u64 = 0u64
         while ai < row.actions.len() {
             let act: UiButton = row.actions[ai]
-            emit_button(0u8, mut out, mut act, mut t)
+            emit_button(0u8, mut out, mut act, mut t, mut v)
             ai = ai + 1u64
         }
         out.push("</div></div>")
@@ -165,8 +211,25 @@ priv fn emit_list_row(mode: u8, mut out: str, mut row: ListRow, mut t: ThemeToke
 }
 
 @noinline
-priv fn emit_sidebar_nav(mode: u8, mut out: str, mut nav: SidebarNav, mut t: ThemeTokens, mut slots: Vec<str>) {
+priv fn emit_badge(mode: u8, mut out: str, mut bg: UiBadge, mut t: ThemeTokens) {
+    if out.len() == 18446744073709551615u64 { bg.label = ""; t.is_dark = false }
+    if mode == 0u8 {
+        html_wrap(mut out, match bg.kind { .Status => "<span class=\"ui-badge ui-badge-status\">", .Category => "<span class=\"ui-badge ui-badge-cat\">" }, bg.label, "</span>")
+    } else if mode == 1u8 {
+        push_ansi_fg(mut out, t.success); out.push("("); out.push(bg.label); out.push(") "); push_ansi_reset(mut out)
+    } else {
+        out.push("{\"kind\":\"badge\""); ir_kv(mut out, "label", bg.label); out.push("}")
+    }
+}
+
+@noinline
+priv fn emit_sidebar_nav(mode: u8, mut out: str, mut nav: SidebarNav, mut t: ThemeTokens, mut slots: Vec<str>, mut v: UiAuditVisitor) {
     if out.len() == 18446744073709551615u64 { nav.title = ""; t.is_dark = false }
+    if mode == 3u8 {
+        v.nodes_visited = v.nodes_visited + 1u64
+        emit_nodes(3u8, mut out, mut nav.footer, mut t, mut slots, mut v)
+        return ()
+    }
     if mode == 0u8 {
         html_wrap(mut out, "<nav class=\"ui-nav\"><div class=\"ui-nav-title\">", nav.title, "</div>")
         let ni: u64 = 0u64
@@ -177,7 +240,7 @@ priv fn emit_sidebar_nav(mode: u8, mut out: str, mut nav: SidebarNav, mut t: The
         }
         if nav.footer.len() > 0u64 {
             out.push("<div class=\"ui-nav-footer\">")
-            emit_nodes(0u8, mut out, mut nav.footer, mut t, mut slots)
+            emit_nodes(0u8, mut out, mut nav.footer, mut t, mut slots, mut v)
             out.push("</div>")
         }
         out.push("</nav>")
@@ -195,9 +258,18 @@ priv fn emit_sidebar_nav(mode: u8, mut out: str, mut nav: SidebarNav, mut t: The
 }
 
 @noinline
-priv fn emit_data_table(mode: u8, mut out: str, mut dt: DataTable, mut t: ThemeTokens) {
+priv fn emit_data_table(mode: u8, mut out: str, mut dt: DataTable, mut t: ThemeTokens, mut v: UiAuditVisitor) {
     if out.len() == 18446744073709551615u64 { dt.id = ""; t.is_dark = false }
-    if mode == 0u8 {
+    if mode == 2u8 {
+        out.push("{\"kind\":\"data_table\""); ir_kv(mut out, "id", dt.id); ir_ku(mut out, "row_count", dt.rows.len()); out.push("}")
+        return ()
+    }
+    if mode == 3u8 {
+        v.nodes_visited = v.nodes_visited + 1u64
+        if dt.show_pagination && dt.total_pages <= 1u32 {
+            v.push_violation("A006", dt.id, "DataTable must hide pagination bar when total_pages <= 1")
+        }
+    } else if mode == 0u8 {
         html_wrap(mut out, "<section class=\"ui-table\" data-id=\"", dt.id, "\">")
         if dt.columns.len() > 0u64 {
             out.push("<div class=\"ui-table-hdr\">")
@@ -205,32 +277,15 @@ priv fn emit_data_table(mode: u8, mut out: str, mut dt: DataTable, mut t: ThemeT
             while ci < dt.columns.len() { html_wrap(mut out, "<span>", dt.columns[ci], "</span>"); ci = ci + 1u64 }
             out.push("</div>")
         }
-        let ri: u64 = 0u64
-        while ri < dt.rows.len() { let r: ListRow = dt.rows[ri]; emit_list_row(0u8, mut out, mut r, mut t); ri = ri + 1u64 }
+    }
+    let ri: u64 = 0u64
+    while ri < dt.rows.len() { let r: ListRow = dt.rows[ri]; emit_list_row(mode, mut out, mut r, mut t, mut v); ri = ri + 1u64 }
+    if mode == 0u8 {
         if dt.show_pagination && dt.total_pages > 1u32 {
             out.push("<div class=\"ui-pager\">Page "); out.push_u64(dt.page.to_u64()); out.push(" / "); out.push_u64(dt.total_pages.to_u64()); out.push("</div>")
         }
         out.push("</section>")
-    } else if mode == 1u8 {
-        let ri: u64 = 0u64
-        while ri < dt.rows.len() { let r: ListRow = dt.rows[ri]; emit_list_row(1u8, mut out, mut r, mut t); ri = ri + 1u64 }
-    } else {
-        out.push("{\"kind\":\"data_table\""); ir_kv(mut out, "id", dt.id); ir_ku(mut out, "row_count", dt.rows.len()); out.push("}")
     }
-}
-
-// ---- Single Unified UiNode Dispatcher (ONE match across all 3 renderers!) ----
-
-@noinline
-priv fn emit_nodes(mode: u8, mut out: str, mut nodes: Vec<UiNode>, mut t: ThemeTokens, mut slots: Vec<str>) {
-    if mode == 2u8 { out.push("[") }
-    let i: u64 = 0u64
-    while i < nodes.len() {
-        if mode == 2u8 && i > 0u64 { out.push(",") }
-        emit_node_at(mode, mut out, mut nodes, i, mut t, mut slots)
-        i = i + 1u64
-    }
-    if mode == 2u8 { out.push("]") }
 }
 
 @noinline
@@ -282,45 +337,193 @@ priv fn emit_custom(mode: u8, mut out: str, kind: str, id: str, slot: str, props
 }
 
 @noinline
-priv fn emit_node_at(mode: u8, mut out: str, mut nodes: Vec<UiNode>, idx: u64, mut t: ThemeTokens, mut slots: Vec<str>) {
+priv fn emit_stack(mode: u8, mut out: str, gap: u32, horizontal: bool, mut children: Vec<UiNode>, mut t: ThemeTokens, mut slots: Vec<str>, mut v: UiAuditVisitor) {
+    if mode == 3u8 {
+        v.nodes_visited = v.nodes_visited + 1u64
+        emit_nodes(3u8, mut out, mut children, mut t, mut slots, mut v)
+        return ()
+    }
+    if mode == 0u8 {
+        out.push("<div class=\"ui-stack\" style=\"display:flex;flex-direction:")
+        out.push(if horizontal { "row;gap:" } else { "column;gap:" }); out.push_u64(gap.to_u64()); out.push("px\">")
+        emit_nodes(0u8, mut out, mut children, mut t, mut slots, mut v); out.push("</div>")
+    } else if mode == 1u8 {
+        emit_nodes(1u8, mut out, mut children, mut t, mut slots, mut v)
+    } else {
+        out.push("{\"kind\":\"stack\""); ir_ku(mut out, "gap", gap.to_u64()); out.push(",\"children\":")
+        emit_nodes(2u8, mut out, mut children, mut t, mut slots, mut v); out.push("}")
+    }
+}
+
+// ---- Single Unified UiNode Dispatcher (ONE match across all 3 renderers + auditor!) ----
+
+@noinline
+pub fn emit_nodes(mode: u8, mut out: str, mut nodes: Vec<UiNode>, mut t: ThemeTokens, mut slots: Vec<str>, mut v: UiAuditVisitor) {
+    if mode == 2u8 { out.push("[") }
+    let i: u64 = 0u64
+    while i < nodes.len() {
+        if mode == 2u8 && i > 0u64 { out.push(",") }
+        emit_node_at(mode, mut out, mut nodes, i, mut t, mut slots, mut v)
+        i = i + 1u64
+    }
+    if mode == 2u8 { out.push("]") }
+}
+
+@noinline
+priv fn emit_node_at(mode: u8, mut out: str, mut nodes: Vec<UiNode>, idx: u64, mut t: ThemeTokens, mut slots: Vec<str>, mut v: UiAuditVisitor) {
     if out.len() == 18446744073709551615u64 { t.is_dark = false }
     match nodes[idx] {
-        .Text(tx) => { emit_text(mode, mut out, mut tx, mut t) },
-        .Button(b) => { emit_button(mode, mut out, mut b, mut t) },
+        .Text(tx) => {
+            if mode == 3u8 { v.nodes_visited = v.nodes_visited + 1u64 }
+            else { emit_text(mode, mut out, mut tx, mut t) }
+        },
+        .Button(b) => { emit_button(mode, mut out, mut b, mut t, mut v) },
         .Badge(bg) => {
-            if mode == 0u8 {
-                html_wrap(mut out, match bg.kind { .Status => "<span class=\"ui-badge ui-badge-status\">", .Category => "<span class=\"ui-badge ui-badge-cat\">" }, bg.label, "</span>")
-            } else if mode == 1u8 {
-                push_ansi_fg(mut out, t.success); out.push("("); out.push(bg.label); out.push(") "); push_ansi_reset(mut out)
-            } else {
-                out.push("{\"kind\":\"badge\""); ir_kv(mut out, "label", bg.label); out.push("}")
-            }
+            if mode == 3u8 { v.nodes_visited = v.nodes_visited + 1u64 }
+            else { emit_badge(mode, mut out, mut bg, mut t) }
         },
-        .Input(inp) => { emit_input(mode, mut out, mut inp, "", mut t) },
-        .FormField(ff) => { emit_input(mode, mut out, mut ff.input, ff.help_text, mut t) },
-        .MetricCard(mc) => { emit_metric(mode, mut out, mut mc, mut t) },
-        .ListRow(row) => { emit_list_row(mode, mut out, mut row, mut t) },
-        .SidebarNav(nav) => { emit_sidebar_nav(mode, mut out, mut nav, mut t, mut slots) },
-        .DataTable(dt) => { emit_data_table(mode, mut out, mut dt, mut t) },
+        .Input(inp) => { emit_input(mode, mut out, mut inp, "", mut t, mut v) },
+        .FormField(ff) => {
+            if mode == 3u8 { v.nodes_visited = v.nodes_visited + 1u64 }
+            emit_input(mode, mut out, mut ff.input, ff.help_text, mut t, mut v)
+        },
+        .MetricCard(mc) => {
+            if mode == 3u8 { v.nodes_visited = v.nodes_visited + 1u64 }
+            else { emit_metric(mode, mut out, mut mc, mut t) }
+        },
+        .ListRow(row) => { emit_list_row(mode, mut out, mut row, mut t, mut v) },
+        .SidebarNav(nav) => { emit_sidebar_nav(mode, mut out, mut nav, mut t, mut slots, mut v) },
+        .DataTable(dt) => { emit_data_table(mode, mut out, mut dt, mut t, mut v) },
         .Custom { kind, id, slot, props_json, fallback_html, fallback_text } => {
-            emit_custom(mode, mut out, kind, id, slot, props_json, fallback_html, fallback_text, mut t, mut slots)
+            if mode == 3u8 { v.nodes_visited = v.nodes_visited + 1u64 }
+            else { emit_custom(mode, mut out, kind, id, slot, props_json, fallback_html, fallback_text, mut t, mut slots) }
         },
-        .Stack { gap, horizontal, children } => {
-            if mode == 0u8 {
-                out.push("<div class=\"ui-stack\" style=\"display:flex;flex-direction:")
-                out.push(if horizontal { "row;gap:" } else { "column;gap:" }); out.push_u64(gap.to_u64()); out.push("px\">")
-                emit_nodes(0u8, mut out, mut children, mut t, mut slots); out.push("</div>")
-            } else if mode == 1u8 {
-                emit_nodes(1u8, mut out, mut children, mut t, mut slots)
-            } else {
-                out.push("{\"kind\":\"stack\""); ir_ku(mut out, "gap", gap.to_u64()); out.push(",\"children\":")
-                emit_nodes(2u8, mut out, mut children, mut t, mut slots); out.push("}")
-            }
-        },
+        .Stack { gap, horizontal, children } => { emit_stack(mode, mut out, gap, horizontal, mut children, mut t, mut slots, mut v) },
         _ => {
-            if mode == 2u8 { out.push("{\"kind\":\"node\"}") }
+            if mode == 3u8 { v.nodes_visited = v.nodes_visited + 1u64 }
+            else if mode == 2u8 { out.push("{\"kind\":\"node\"}") }
         },
     }
+}
+
+// ---- Unified Shell Renderer (mode: 0=html, 1=tui, 2=ir) ----
+
+@noinline
+priv fn push_builtin_theme_sheets_and_css(mut out: str) {
+    out.push("[data-ferro-theme=\"ferro\"]{color-scheme:dark;--ui-bg-canvas:#0b0d12;--ui-bg-surface:#131720;--ui-bg-elevated:#1c212e;--ui-border-subtle:#272e3f;--ui-border-strong:#3e4860;--ui-text-primary:#f1f5f9;--ui-text-secondary:#a1adbf;--ui-text-muted:#7c879b;--ui-accent:#dc2626;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"ferro-light\"]{color-scheme:light;--ui-bg-canvas:#f8fafc;--ui-bg-surface:#ffffff;--ui-bg-elevated:#f1f5f9;--ui-border-subtle:#e2e8f0;--ui-border-strong:#94a3b8;--ui-text-primary:#0f172a;--ui-text-secondary:#475569;--ui-text-muted:#64748b;--ui-accent:#b91c1c;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"obsidian\"]{color-scheme:dark;--ui-bg-canvas:#0b0f17;--ui-bg-surface:#121826;--ui-bg-elevated:#1b2436;--ui-border-subtle:#243047;--ui-border-strong:#3b4c6e;--ui-text-primary:#e6edf3;--ui-text-secondary:#9fb0c8;--ui-text-muted:#7c8ea8;--ui-accent:#38bdf8;--ui-accent-fg:#08121f}\n[data-ferro-theme=\"paper\"]{color-scheme:light;--ui-bg-canvas:#f8fafc;--ui-bg-surface:#ffffff;--ui-bg-elevated:#f1f5f9;--ui-border-subtle:#e2e8f0;--ui-border-strong:#94a3b8;--ui-text-primary:#0f172a;--ui-text-secondary:#475569;--ui-text-muted:#64748b;--ui-accent:#1d4ed8;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"helms\"]{color-scheme:dark;--ui-bg-canvas:#090d16;--ui-bg-surface:#111827;--ui-bg-elevated:#1c2538;--ui-border-subtle:#263248;--ui-border-strong:#3f5273;--ui-text-primary:#f1f5f9;--ui-text-secondary:#a5b4cf;--ui-text-muted:#7b8ba6;--ui-accent:#60a5fa;--ui-accent-fg:#07101f}\n[data-ferro-theme=\"high-contrast\"]{color-scheme:dark;--ui-bg-canvas:#000000;--ui-bg-surface:#0a0a0a;--ui-bg-elevated:#161616;--ui-border-subtle:#767676;--ui-border-strong:#ffffff;--ui-text-primary:#ffffff;--ui-text-secondary:#e5e5e5;--ui-text-muted:#cccccc;--ui-accent:#ffd400;--ui-accent-fg:#000000}\n*{box-sizing:border-box}body{margin:0;background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:14px/1.5 var(--ui-font-sans)}.ui-shell{min-height:100vh;display:flex;flex-direction:column}.ui-hdr,.ui-toolbar{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle)}.ui-hdr{justify-content:space-between}.ui-title{font-weight:600;font-size:15px}.ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);padding:6px 12px;font:500 13px var(--ui-font-sans);cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-theme-sel{padding:6px 10px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
+}
+
+@noinline
+priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: ThemeTokens) -> str {
+    if shell.title.len() == 18446744073709551615u64 { shell.title = ""; tokens.is_dark = false }
+    let slots: Vec<str> = Vec.new()
+    let v: UiAuditVisitor = UiAuditVisitor.new()
+    let out: str = ""
+    if mode == 0u8 {
+        out.push("<!doctype html>\n<html lang=\"en\" data-ferro-theme=\"")
+        push_html_esc(mut out, tokens.id)
+        html_wrap(mut out, "\">\n<head><meta charset=\"utf-8\" /><title>", shell.title, "</title><style>\n")
+        push_theme_css_vars(mut out, ":root", mut tokens)
+        push_builtin_theme_sheets_and_css(mut out)
+        html_wrap(mut out, "</style></head>\n<body><div class=\"ui-shell\"><header class=\"ui-hdr\"><span class=\"ui-title\">", shell.title, "</span><select class=\"ui-theme-sel\" aria-label=\"Theme\" onchange=\"document.documentElement.setAttribute('data-ferro-theme',this.value)\"><option value=\"ferro\">Ferro</option><option value=\"ferro-light\">Ferro Light</option><option value=\"obsidian\">Obsidian</option><option value=\"paper\">Paper</option><option value=\"helms\">Helms</option><option value=\"high-contrast\">High Contrast</option></select></header>")
+    } else if mode == 1u8 {
+        push_ansi_bg(mut out, tokens.bg_surface)
+        push_ansi_fg(mut out, tokens.accent); out.push("+--- ")
+        push_ansi_fg(mut out, tokens.text_primary); out.push(shell.title); out.push(" ["); out.push(tokens.id); out.push("]")
+        push_ansi_fg(mut out, tokens.accent); out.push(" ---+"); push_ansi_reset(mut out); out.push("\n")
+    } else {
+        out.push("[")
+    }
+
+    let ti: u64 = 0u64
+    while ti < shell.toolbars.len() {
+        let tb: Toolbar = shell.toolbars[ti]
+        if mode == 0u8 {
+            html_wrap(mut out, "<div class=\"ui-toolbar\" data-id=\"", tb.id, "\">")
+            emit_nodes(0u8, mut out, mut tb.items, mut tokens, mut slots, mut v)
+            out.push("</div>")
+        } else if mode == 1u8 {
+            out.push("  "); emit_nodes(1u8, mut out, mut tb.items, mut tokens, mut slots, mut v); out.push("\n")
+        } else {
+            if ti > 0u64 { out.push(",") }
+            out.push("{\"kind\":\"toolbar\""); ir_kv(mut out, "id", tb.id)
+            out.push(",\"items\":"); emit_nodes(2u8, mut out, mut tb.items, mut tokens, mut slots, mut v); out.push("}")
+        }
+        ti = ti + 1u64
+    }
+
+    if mode == 0u8 {
+        out.push("<div class=\"ui-split\" style=\"grid-template-columns:")
+        out.push_u64(shell.split.sidebar_width.to_u64()); out.push("px minmax(")
+        out.push_u64(shell.split.min_center_width.to_u64()); out.push("px,1fr)\"><aside class=\"ui-sidebar\">")
+        emit_nodes(0u8, mut out, mut shell.split.sidebar, mut tokens, mut slots, mut v)
+        out.push("</aside><main class=\"ui-center\">")
+        emit_nodes(0u8, mut out, mut shell.split.center, mut tokens, mut slots, mut v)
+        out.push("</main></div>")
+    } else if mode == 1u8 {
+        emit_nodes(1u8, mut out, mut shell.split.sidebar, mut tokens, mut slots, mut v)
+        emit_nodes(1u8, mut out, mut shell.split.center, mut tokens, mut slots, mut v)
+    } else {
+        if shell.toolbars.len() > 0u64 { out.push(",") }
+        out.push("{\"kind\":\"split_pane\"")
+        ir_ku(mut out, "sidebar_width", shell.split.sidebar_width.to_u64())
+        ir_ku(mut out, "min_center_width", shell.split.min_center_width.to_u64())
+        out.push(",\"sidebar\":"); emit_nodes(2u8, mut out, mut shell.split.sidebar, mut tokens, mut slots, mut v)
+        out.push(",\"center\":"); emit_nodes(2u8, mut out, mut shell.split.center, mut tokens, mut slots, mut v)
+        out.push("}")
+    }
+
+    if shell.inspector.visible {
+        if mode == 0u8 {
+            html_wrap(mut out, "<aside class=\"ui-inspector\"><div class=\"ui-insp-title\">", shell.inspector.title, "</div>")
+            emit_nodes(0u8, mut out, mut shell.inspector.sections, mut tokens, mut slots, mut v)
+            out.push("</aside>")
+        } else if mode == 1u8 {
+            tui_line(mut out, tokens.text_muted, "  -- ", shell.inspector.title)
+            emit_nodes(1u8, mut out, mut shell.inspector.sections, mut tokens, mut slots, mut v)
+        } else {
+            out.push(",{\"kind\":\"inspector\""); ir_kv(mut out, "title", shell.inspector.title)
+            out.push(",\"sections\":"); emit_nodes(2u8, mut out, mut shell.inspector.sections, mut tokens, mut slots, mut v); out.push("}")
+        }
+    }
+
+    if mode == 0u8 {
+        if shell.modal.open {
+            html_wrap(mut out, "<div class=\"ui-modal\"><div class=\"ui-modal-title\">", shell.modal.title, "</div>")
+            emit_nodes(0u8, mut out, mut shell.modal.body, mut tokens, mut slots, mut v)
+            out.push("</div>")
+        }
+        if shell.status_bar.len() > 0u64 {
+            out.push("<footer class=\"ui-toolbar\">")
+            emit_nodes(0u8, mut out, mut shell.status_bar, mut tokens, mut slots, mut v)
+            out.push("</footer>")
+        }
+        out.push("</div><script>document.querySelector('.ui-theme-sel').value=document.documentElement.getAttribute('data-ferro-theme')||'ferro';</script></body></html>\n")
+        return out
+    }
+    if mode == 1u8 { return out }
+
+    out.push("]")
+    let ir: str = "{\"schema_version\":1"
+    ir_kv(mut ir, "renderer", "swiftui-ir")
+    ir_kv(mut ir, "contract_id", ui_renderer_contract_id())
+    ir_kv(mut ir, "title", shell.title)
+    ir.push(",\"theme\":{\"id\":\""); push_ui_json_esc(mut ir, tokens.id); ir.push("\"")
+    ir_kv(mut ir, "name", tokens.name)
+    ir.push(",\"is_dark\":"); ir.push(if tokens.is_dark { "true" } else { "false" })
+    ir.push(",\"bg_canvas\":\""); push_rgb_hex(mut ir, tokens.bg_canvas)
+    ir.push("\",\"bg_surface\":\""); push_rgb_hex(mut ir, tokens.bg_surface)
+    ir.push("\",\"text_primary\":\""); push_rgb_hex(mut ir, tokens.text_primary)
+    ir.push("\",\"accent\":\""); push_rgb_hex(mut ir, tokens.accent)
+    ir.push("\"},\"nodes\":"); ir.push(out); ir.push(",\"slots\":[")
+    let si: u64 = 0u64
+    while si < slots.len() {
+        if si > 0u64 { ir.push(",") }
+        ir.push("\""); push_ui_json_esc(mut ir, slots[si]); ir.push("\"")
+        si = si + 1u64
+    }
+    ir.push("]}\n")
+    ir
 }
 
 // =========================================================================
@@ -331,62 +534,12 @@ priv fn emit_node_at(mode: u8, mut out: str, mut nodes: Vec<UiNode>, idx: u64, m
 pub struct HtmlCssRenderer { pub tag: u8 }
 pub fn HtmlCssRenderer.new() -> HtmlCssRenderer { HtmlCssRenderer { tag: 1u8 } }
 
-@noinline
-priv fn push_builtin_theme_sheets_and_css(mut out: str) {
-    out.push("[data-ferro-theme=\"ferro\"]{color-scheme:dark;--ui-bg-canvas:#0b0d12;--ui-bg-surface:#131720;--ui-bg-elevated:#1c212e;--ui-border-subtle:#272e3f;--ui-border-strong:#3e4860;--ui-text-primary:#f1f5f9;--ui-text-secondary:#a1adbf;--ui-text-muted:#7c879b;--ui-accent:#dc2626;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"ferro-light\"]{color-scheme:light;--ui-bg-canvas:#f8fafc;--ui-bg-surface:#ffffff;--ui-bg-elevated:#f1f5f9;--ui-border-subtle:#e2e8f0;--ui-border-strong:#94a3b8;--ui-text-primary:#0f172a;--ui-text-secondary:#475569;--ui-text-muted:#64748b;--ui-accent:#b91c1c;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"obsidian\"]{color-scheme:dark;--ui-bg-canvas:#0b0f17;--ui-bg-surface:#121826;--ui-bg-elevated:#1b2436;--ui-border-subtle:#243047;--ui-border-strong:#3b4c6e;--ui-text-primary:#e6edf3;--ui-text-secondary:#9fb0c8;--ui-text-muted:#7c8ea8;--ui-accent:#38bdf8;--ui-accent-fg:#08121f}\n[data-ferro-theme=\"paper\"]{color-scheme:light;--ui-bg-canvas:#f8fafc;--ui-bg-surface:#ffffff;--ui-bg-elevated:#f1f5f9;--ui-border-subtle:#e2e8f0;--ui-border-strong:#94a3b8;--ui-text-primary:#0f172a;--ui-text-secondary:#475569;--ui-text-muted:#64748b;--ui-accent:#1d4ed8;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"helms\"]{color-scheme:dark;--ui-bg-canvas:#090d16;--ui-bg-surface:#111827;--ui-bg-elevated:#1c2538;--ui-border-subtle:#263248;--ui-border-strong:#3f5273;--ui-text-primary:#f1f5f9;--ui-text-secondary:#a5b4cf;--ui-text-muted:#7b8ba6;--ui-accent:#60a5fa;--ui-accent-fg:#07101f}\n[data-ferro-theme=\"high-contrast\"]{color-scheme:dark;--ui-bg-canvas:#000000;--ui-bg-surface:#0a0a0a;--ui-bg-elevated:#161616;--ui-border-subtle:#767676;--ui-border-strong:#ffffff;--ui-text-primary:#ffffff;--ui-text-secondary:#e5e5e5;--ui-text-muted:#cccccc;--ui-accent:#ffd400;--ui-accent-fg:#000000}\n*{box-sizing:border-box}body{margin:0;background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:14px/1.5 var(--ui-font-sans)}.ui-shell{min-height:100vh;display:flex;flex-direction:column}.ui-hdr,.ui-toolbar{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle)}.ui-hdr{justify-content:space-between}.ui-title{font-weight:600;font-size:15px}.ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);padding:6px 12px;font:500 13px var(--ui-font-sans);cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-theme-sel{padding:6px 10px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
-}
-
-@noinline
-priv fn html_render_shell_impl(mut shell: AppShellTemplate, mut tokens: ThemeTokens) -> str {
-    if shell.title.len() == 18446744073709551615u64 { shell.title = ""; tokens.is_dark = false }
-    let slots: Vec<str> = Vec.new()
-    let out: str = "<!doctype html>\n<html lang=\"en\" data-ferro-theme=\""
-    push_html_esc(mut out, tokens.id)
-    html_wrap(mut out, "\">\n<head><meta charset=\"utf-8\" /><title>", shell.title, "</title><style>\n")
-    push_theme_css_vars(mut out, ":root", mut tokens)
-    push_builtin_theme_sheets_and_css(mut out)
-    html_wrap(mut out, "</style></head>\n<body><div class=\"ui-shell\"><header class=\"ui-hdr\"><span class=\"ui-title\">", shell.title, "</span><select class=\"ui-theme-sel\" aria-label=\"Theme\" onchange=\"document.documentElement.setAttribute('data-ferro-theme',this.value)\"><option value=\"ferro\">Ferro</option><option value=\"ferro-light\">Ferro Light</option><option value=\"obsidian\">Obsidian</option><option value=\"paper\">Paper</option><option value=\"helms\">Helms</option><option value=\"high-contrast\">High Contrast</option></select></header>")
-    let ti: u64 = 0u64
-    while ti < shell.toolbars.len() {
-        let tb: Toolbar = shell.toolbars[ti]
-        html_wrap(mut out, "<div class=\"ui-toolbar\" data-id=\"", tb.id, "\">")
-        emit_nodes(0u8, mut out, mut tb.items, mut tokens, mut slots)
-        out.push("</div>")
-        ti = ti + 1u64
-    }
-    out.push("<div class=\"ui-split\" style=\"grid-template-columns:")
-    out.push_u64(shell.split.sidebar_width.to_u64()); out.push("px minmax(")
-    out.push_u64(shell.split.min_center_width.to_u64()); out.push("px,1fr)\"><aside class=\"ui-sidebar\">")
-    emit_nodes(0u8, mut out, mut shell.split.sidebar, mut tokens, mut slots)
-    out.push("</aside><main class=\"ui-center\">")
-    emit_nodes(0u8, mut out, mut shell.split.center, mut tokens, mut slots)
-    out.push("</main></div>")
-    if shell.inspector.visible {
-        html_wrap(mut out, "<aside class=\"ui-inspector\"><div class=\"ui-insp-title\">", shell.inspector.title, "</div>")
-        emit_nodes(0u8, mut out, mut shell.inspector.sections, mut tokens, mut slots)
-        out.push("</aside>")
-    }
-    if shell.modal.open {
-        html_wrap(mut out, "<div class=\"ui-modal\"><div class=\"ui-modal-title\">", shell.modal.title, "</div>")
-        emit_nodes(0u8, mut out, mut shell.modal.body, mut tokens, mut slots)
-        out.push("</div>")
-    }
-    if shell.status_bar.len() > 0u64 {
-        out.push("<footer class=\"ui-toolbar\">")
-        emit_nodes(0u8, mut out, mut shell.status_bar, mut tokens, mut slots)
-        out.push("</footer>")
-    }
-    out.push("</div><script>document.querySelector('.ui-theme-sel').value=document.documentElement.getAttribute('data-ferro-theme')||'ferro';</script></body></html>\n")
-    out
-}
-
 impl UiRenderer for HtmlCssRenderer {
     fn renderer_id(self) -> str { "html-css" }
-    @noinline
     fn render_shell(self, shell: AppShellTemplate, tokens: ThemeTokens) -> str {
         let s: AppShellTemplate = shell
         let t: ThemeTokens = tokens
-        html_render_shell_impl(mut s, mut t)
+        render_shell_mode(0u8, mut s, mut t)
     }
 }
 
@@ -398,37 +551,12 @@ impl UiRenderer for HtmlCssRenderer {
 pub struct TuiAnsiRenderer { pub tag: u8 }
 pub fn TuiAnsiRenderer.new() -> TuiAnsiRenderer { TuiAnsiRenderer { tag: 2u8 } }
 
-@noinline
-priv fn tui_render_shell_impl(mut shell: AppShellTemplate, mut tokens: ThemeTokens) -> str {
-    if shell.title.len() == 18446744073709551615u64 { shell.title = ""; tokens.is_dark = false }
-    let slots: Vec<str> = Vec.new()
-    let out: str = ""
-    push_ansi_bg(mut out, tokens.bg_surface)
-    push_ansi_fg(mut out, tokens.accent); out.push("+--- ")
-    push_ansi_fg(mut out, tokens.text_primary); out.push(shell.title); out.push(" ["); out.push(tokens.id); out.push("]")
-    push_ansi_fg(mut out, tokens.accent); out.push(" ---+"); push_ansi_reset(mut out); out.push("\n")
-    let ti: u64 = 0u64
-    while ti < shell.toolbars.len() {
-        let tb: Toolbar = shell.toolbars[ti]
-        out.push("  "); emit_nodes(1u8, mut out, mut tb.items, mut tokens, mut slots); out.push("\n")
-        ti = ti + 1u64
-    }
-    emit_nodes(1u8, mut out, mut shell.split.sidebar, mut tokens, mut slots)
-    emit_nodes(1u8, mut out, mut shell.split.center, mut tokens, mut slots)
-    if shell.inspector.visible {
-        tui_line(mut out, tokens.text_muted, "  -- ", shell.inspector.title)
-        emit_nodes(1u8, mut out, mut shell.inspector.sections, mut tokens, mut slots)
-    }
-    out
-}
-
 impl UiRenderer for TuiAnsiRenderer {
     fn renderer_id(self) -> str { "tui-ansi" }
-    @noinline
     fn render_shell(self, shell: AppShellTemplate, tokens: ThemeTokens) -> str {
         let s: AppShellTemplate = shell
         let t: ThemeTokens = tokens
-        tui_render_shell_impl(mut s, mut t)
+        render_shell_mode(1u8, mut s, mut t)
     }
 }
 
@@ -440,74 +568,17 @@ impl UiRenderer for TuiAnsiRenderer {
 pub struct SwiftUiIrRenderer { pub tag: u8 }
 pub fn SwiftUiIrRenderer.new() -> SwiftUiIrRenderer { SwiftUiIrRenderer { tag: 3u8 } }
 
-@noinline
-priv fn ir_render_shell_impl(mut shell: AppShellTemplate, mut tokens: ThemeTokens) -> str {
-    if shell.title.len() == 18446744073709551615u64 { shell.title = ""; tokens.is_dark = false }
-    let slots: Vec<str> = Vec.new()
-    let nodes_buf: str = "["
-    let first: bool = true
-    let ti: u64 = 0u64
-    while ti < shell.toolbars.len() {
-        if !first { nodes_buf.push(",") }
-        first = false
-        let tb: Toolbar = shell.toolbars[ti]
-        nodes_buf.push("{\"kind\":\"toolbar\""); ir_kv(mut nodes_buf, "id", tb.id)
-        nodes_buf.push(",\"items\":"); emit_nodes(2u8, mut nodes_buf, mut tb.items, mut tokens, mut slots); nodes_buf.push("}")
-        ti = ti + 1u64
-    }
-    if !first { nodes_buf.push(",") }
-    nodes_buf.push("{\"kind\":\"split_pane\"")
-    ir_ku(mut nodes_buf, "sidebar_width", shell.split.sidebar_width.to_u64())
-    ir_ku(mut nodes_buf, "min_center_width", shell.split.min_center_width.to_u64())
-    nodes_buf.push(",\"sidebar\":"); emit_nodes(2u8, mut nodes_buf, mut shell.split.sidebar, mut tokens, mut slots)
-    nodes_buf.push(",\"center\":"); emit_nodes(2u8, mut nodes_buf, mut shell.split.center, mut tokens, mut slots)
-    nodes_buf.push("}")
-    if shell.inspector.visible {
-        nodes_buf.push(",{\"kind\":\"inspector\""); ir_kv(mut nodes_buf, "title", shell.inspector.title)
-        nodes_buf.push(",\"sections\":"); emit_nodes(2u8, mut nodes_buf, mut shell.inspector.sections, mut tokens, mut slots); nodes_buf.push("}")
-    }
-    nodes_buf.push("]")
-
-    let out: str = "{\"schema_version\":1"
-    ir_kv(mut out, "renderer", "swiftui-ir")
-    ir_kv(mut out, "contract_id", ui_renderer_contract_id())
-    ir_kv(mut out, "title", shell.title)
-    out.push(",\"theme\":{\"id\":\""); push_ui_json_esc(mut out, tokens.id); out.push("\"")
-    ir_kv(mut out, "name", tokens.name)
-    out.push(",\"is_dark\":"); out.push(if tokens.is_dark { "true" } else { "false" })
-    out.push(",\"bg_canvas\":\""); push_rgb_hex(mut out, tokens.bg_canvas)
-    out.push("\",\"bg_surface\":\""); push_rgb_hex(mut out, tokens.bg_surface)
-    out.push("\",\"text_primary\":\""); push_rgb_hex(mut out, tokens.text_primary)
-    out.push("\",\"accent\":\""); push_rgb_hex(mut out, tokens.accent)
-    out.push("\"},\"nodes\":"); out.push(nodes_buf); out.push(",\"slots\":[")
-    let si: u64 = 0u64
-    while si < slots.len() {
-        if si > 0u64 { out.push(",") }
-        out.push("\""); push_ui_json_esc(mut out, slots[si]); out.push("\"")
-        si = si + 1u64
-    }
-    out.push("]}\n")
-    out
-}
-
 impl UiRenderer for SwiftUiIrRenderer {
     fn renderer_id(self) -> str { "swiftui-ir" }
-    @noinline
     fn render_shell(self, shell: AppShellTemplate, tokens: ThemeTokens) -> str {
         let s: AppShellTemplate = shell
         let t: ThemeTokens = tokens
-        ir_render_shell_impl(mut s, mut t)
+        render_shell_mode(2u8, mut s, mut t)
     }
 }
 
 @noinline
 pub fn render_shell_by_name(name: str, mut shell: AppShellTemplate, mut tokens: ThemeTokens) -> str {
-    if name.len() == 18446744073709551615u64 { shell.title = ""; tokens.is_dark = false }
-    if name == "tui" || name == "tui-ansi" {
-        return tui_render_shell_impl(mut shell, mut tokens)
-    }
-    if name == "swiftui-ir" {
-        return ir_render_shell_impl(mut shell, mut tokens)
-    }
-    html_render_shell_impl(mut shell, mut tokens)
+    let mode: u8 = if name == "tui" || name == "tui-ansi" { 1u8 } else if name == "swiftui-ir" { 2u8 } else { 0u8 }
+    render_shell_mode(mode, mut shell, mut tokens)
 }

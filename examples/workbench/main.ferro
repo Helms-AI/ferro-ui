@@ -21,6 +21,17 @@ impl CustomControl for SparklineControl {
     }
 
     fn to_custom_node(self, tokens: ThemeTokens) -> UiNode {
+        let reg: ExtensionRegistry = ExtensionRegistry.new()
+        let t: ThemeTokens = tokens
+        self.register_into(mut reg, 0i32, mut t)
+        reg.nodes[0u64]
+    }
+}
+
+impl SparklineControl {
+    @noinline
+    fn register_into(self, mut reg: ExtensionRegistry, priority: i32, mut tokens: ThemeTokens) {
+        if tokens.radius_sm == 4294967295u32 { tokens.is_dark = false }
         let hex: str = rgb_to_hex(tokens.accent)
         let props: str = "{\"label\":\""
         props.push(self.label)
@@ -37,7 +48,7 @@ impl CustomControl for SparklineControl {
         txt.push(": ")
         txt.push_u64(self.samples.len())
         txt.push(" pts]")
-        UiNode.Custom {
+        let node: UiNode = UiNode.Custom {
             kind: self.control_kind(),
             id: self.id,
             slot: self.slot_name(),
@@ -45,6 +56,7 @@ impl CustomControl for SparklineControl {
             fallback_html: html,
             fallback_text: txt,
         }
+        reg.register_slot_mut(self.slot_name(), priority, mut node)
     }
 }
 
@@ -52,20 +64,22 @@ priv struct ActionLabelDecorator {
     pub suffix: str,
 }
 
+impl ActionLabelDecorator {
+    @noinline
+    fn decorate_button(self, mut b: UiButton) {
+        let lbl: str = b.label.clone()
+        lbl.push(self.suffix)
+        b.label = lbl
+    }
+}
+
 impl NodeDecorator for ActionLabelDecorator {
     fn decorate_node(self, node: UiNode, tokens: ThemeTokens) -> UiNode {
         let _ = tokens
         match node {
             .Button(b) => {
-                let lbl: str = b.label.clone()
-                lbl.push(self.suffix)
-                UiNode.Button(UiButton {
-                    id: b.id,
-                    label: lbl,
-                    tone: b.tone,
-                    action_id: b.action_id,
-                    disabled: b.disabled,
-                })
+                self.decorate_button(mut b)
+                UiNode.Button(b)
             },
             other => other,
         }
@@ -73,17 +87,20 @@ impl NodeDecorator for ActionLabelDecorator {
 }
 
 @noinline
+priv fn wb_push_btn(mut xs: Vec<UiNode>, id: str, label: str, tone: ButtonTone, action_id: str) {
+    let n: UiNode = UiNode.Button(UiButton { id: id, label: label, tone: tone, action_id: action_id, disabled: false })
+    ui_push_node(mut xs, mut n)
+}
+
+@noinline
 priv fn wb_add_chrome(mut b: AppShellBuilder, mut tokens: ThemeTokens) {
     if tokens.radius_sm == 4294967295u32 { tokens.is_dark = false }
     let dec: ActionLabelDecorator = ActionLabelDecorator { suffix: " · TCK" }
-    let primary_btn: UiNode = dec.decorate_node(
-        UiNode.Button(UiButton { id: "btn_run", label: "Verify", tone: ButtonTone.Primary, action_id: "verify_tck", disabled: false }),
-        tokens,
-    )
+    let pbtn: UiButton = UiButton { id: "btn_run", label: "Verify", tone: ButtonTone.Primary, action_id: "verify_tck", disabled: false }
+    dec.decorate_button(mut pbtn)
     let tb_items: Vec<UiNode> = Vec.new()
-    let rel_btn: UiNode = UiNode.Button(UiButton { id: "btn_reload", label: "Reload", tone: ButtonTone.Secondary, action_id: "reload", disabled: false })
-    ui_push_node(mut tb_items, mut rel_btn)
-    ui_push_node(mut tb_items, mut primary_btn)
+    wb_push_btn(mut tb_items, "btn_reload", "Reload", ButtonTone.Secondary, "reload")
+    wb_push_btn(mut tb_items, pbtn.id, pbtn.label, pbtn.tone, pbtn.action_id)
     b.add_toolbar(Toolbar { id: "tb_primary", items: tb_items })
 
     let nav_items: Vec<SidebarNavItem> = Vec.new()
@@ -125,12 +142,22 @@ priv fn wb_add_table(mut b: AppShellBuilder) {
 }
 
 @noinline
-priv fn build_workbench(mut t: ThemeTokens) -> AppShellTemplate {
+priv fn build_workbench(mut t: ThemeTokens, mut out: AppShellTemplate) {
     if t.radius_sm == 4294967295u32 { t.is_dark = false }
-    let b: AppShellBuilder = AppShellBuilder.new("Ferro UI Workbench")
-    b.with_theme(t.id)
-    b.with_sidebar_width(248u32)
-    b.with_min_center_width(520u32)
+    let b: AppShellBuilder = AppShellBuilder {
+        title: "Ferro UI Workbench",
+        theme_id: t.id,
+        toolbars: Vec.new(),
+        sidebar_width: 248u32,
+        min_center_width: 520u32,
+        sidebar: Vec.new(),
+        center: Vec.new(),
+        inspector_title: "Contract Inspector",
+        inspector_visible: true,
+        inspector_sections: Vec.new(),
+        modal: ModalDialog { id: "", title: "", open: false, body: Vec.new(), actions: Vec.new() },
+        status_bar: Vec.new(),
+    }
     wb_add_chrome(mut b, mut t)
     let mc_n: UiNode = UiNode.MetricCard(MetricCard { label: "Active Theme", value: t.name, detail: "@ferro/theme@1 · WCAG 2.1 AA" })
     b.push_center(mut mc_n)
@@ -140,7 +167,6 @@ priv fn build_workbench(mut t: ThemeTokens) -> AppShellTemplate {
     })
     b.push_center(mut ff_n)
     wb_add_table(mut b)
-    b.with_inspector_visible("Contract Inspector", true)
     let tx_n: UiNode = UiNode.Text(UiText { content: "Zero vtables · Pure Ferro · 0 Anti-AI-Slop violations", variant: TextVariant.Body })
     b.push_inspector(mut tx_n)
 
@@ -148,10 +174,9 @@ priv fn build_workbench(mut t: ThemeTokens) -> AppShellTemplate {
     pts.push(12u32); pts.push(18u32); pts.push(15u32); pts.push(21u32)
     let spark: SparklineControl = SparklineControl { id: "spark_budget", label: "Render Budget", samples: pts }
     let reg: ExtensionRegistry = ExtensionRegistry.new()
-    let spark_n: UiNode = spark.to_custom_node(t)
-    reg.register_slot_mut(spark.slot_name(), 10i32, mut spark_n)
-    b.apply_extensions(reg)
-    b.build()
+    spark.register_into(mut reg, 10i32, mut t)
+    b.apply_extensions_mut(mut reg)
+    b.build_into(mut out)
 }
 
 @noinline
@@ -206,8 +231,18 @@ pub fn main() -> u8 {
         }
     }
 
-    let tokens: ThemeTokens = resolve_theme_by_id(theme_id)
-    let shell: AppShellTemplate = build_workbench(mut tokens)
+    let tokens: ThemeTokens = audit_dummy_tokens()
+    resolve_theme_into(theme_id, mut tokens)
+    let shell: AppShellTemplate = AppShellTemplate {
+        title: "",
+        theme_id: "",
+        toolbars: Vec.new(),
+        split: SplitPane { sidebar_width: 0u32, min_center_width: 0u32, sidebar: Vec.new(), center: Vec.new() },
+        inspector: InspectorPanel { title: "", visible: false, sections: Vec.new() },
+        modal: ModalDialog { id: "", title: "", open: false, body: Vec.new(), actions: Vec.new() },
+        status_bar: Vec.new(),
+    }
+    build_workbench(mut tokens, mut shell)
 
     if audit_mode {
         let rep: UiAuditReport = audit_app_shell_mut(mut shell)
