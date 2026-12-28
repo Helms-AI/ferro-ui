@@ -1,0 +1,783 @@
+// Ferro UI — Protocol-Agnostic Generative UI Core (`@ferro/genui@1`).
+// Zero-vtable GoF Adapter / EIP Message Translator trait, reactive /path data model,
+// fail-closed allowlisted materializer, cycle detector & UiAuditVisitor Anti-AI-Slop firewall.
+namespace ui;
+
+// ---- Canonical EIP Data Model ----
+
+pub enum GenUiBoundValue {
+    Literal(str),
+    Path(str),
+}
+
+pub struct GenUiComponent {
+    pub id: str,
+    pub kind: str,
+    pub label: GenUiBoundValue,
+    pub text: GenUiBoundValue,
+    pub action_id: str,
+    pub children: Vec<str>,
+    pub props_json: str,
+}
+
+pub struct GenUiDataEntry {
+    pub path: str,
+    pub value: str,
+}
+
+pub enum GenUiPatch {
+    UpsertComponents { surface_id: str, components: Vec<GenUiComponent> },
+    UpdateData { surface_id: str, entries: Vec<GenUiDataEntry> },
+    CommitSurface { surface_id: str, root_id: str },
+    DeleteSurface { surface_id: str },
+    Noop,
+}
+
+pub struct GenUiUserEvent {
+    pub surface_id: str,
+    pub component_id: str,
+    pub action_name: str,
+    pub payload_json: str,
+}
+
+pub struct GenUiSurface {
+    pub surface_id: str,
+    pub root_id: str,
+    pub committed: bool,
+    pub components: Vec<GenUiComponent>,
+    pub data: Vec<GenUiDataEntry>,
+}
+
+pub struct GenUiSurfaceStore {
+    pub surfaces: Vec<GenUiSurface>,
+    pub last_surface_id: str,
+}
+
+// ---- Zero-Vtable GoF Adapter / EIP Message Translator Trait ----
+
+pub trait GenUiProtocol {
+    fn protocol_id(self) -> str
+    fn decode_frame(self, raw_frame: str) -> Result<GenUiPatch, str>
+    fn encode_user_action(self, evt: GenUiUserEvent) -> str
+    fn export_catalog(self, reg: ExtensionRegistry) -> str
+}
+
+// ---- Pure-Ferro Zero-Dependency JSON Scanner (Shared by Protocol Adapters) ----
+
+@noinline
+pub fn genui_slice(s: str, lo: u64, hi: u64) -> str {
+    let n: u64 = s.len()
+    let end: u64 = if hi > n { n } else { hi }
+    if lo >= end { return "" }
+    let out: str = ""
+    let i: u64 = lo
+    while i < end {
+        out.push_byte(s.byte(i))
+        i = i + 1u64
+    }
+    out
+}
+
+priv fn genui_is_ws(b: u8) -> bool {
+    b == 32u8 || b == 9u8 || b == 10u8 || b == 13u8
+}
+
+@noinline
+pub fn genui_skip_ws(s: str, pos: u64, end: u64) -> u64 {
+    let i: u64 = pos
+    while i < end && genui_is_ws(s.byte(i)) {
+        i = i + 1u64
+    }
+    i
+}
+
+@noinline
+pub fn genui_skip_str(s: str, start: u64, end: u64) -> u64 {
+    if start >= end || s.byte(start) != 34u8 { return start }
+    let i: u64 = start + 1u64
+    while i < end {
+        let b: u8 = s.byte(i)
+        if b == 92u8 {
+            i = i + 2u64
+        } else if b == 34u8 {
+            return i + 1u64
+        } else {
+            i = i + 1u64
+        }
+    }
+    end
+}
+
+@noinline
+pub fn genui_decode_str(s: str, start: u64, end: u64) -> str {
+    if start >= end || s.byte(start) != 34u8 { return "" }
+    let out: str = ""
+    let i: u64 = start + 1u64
+    while i < end {
+        let b: u8 = s.byte(i)
+        if b == 34u8 { return out }
+        if b == 92u8 && i + 1u64 < end {
+            let nx: u8 = s.byte(i + 1u64)
+            if nx == 110u8 { out.push_byte(10u8) }
+            else if nx == 114u8 { out.push_byte(13u8) }
+            else if nx == 116u8 { out.push_byte(9u8) }
+            else { out.push_byte(nx) }
+            i = i + 2u64
+        } else {
+            out.push_byte(b)
+            i = i + 1u64
+        }
+    }
+    out
+}
+
+@noinline
+pub fn genui_skip_val(s: str, start: u64, end: u64) -> u64 {
+    let p: u64 = genui_skip_ws(s, start, end)
+    if p >= end { return end }
+    let b: u8 = s.byte(p)
+    if b == 34u8 { return genui_skip_str(s, p, end) }
+    if b == 123u8 || b == 91u8 {
+        let depth: u64 = 0u64
+        let i: u64 = p
+        while i < end {
+            let c: u8 = s.byte(i)
+            if c == 34u8 {
+                i = genui_skip_str(s, i, end)
+            } else if c == 123u8 || c == 91u8 {
+                depth = depth + 1u64
+                i = i + 1u64
+            } else if c == 125u8 || c == 93u8 {
+                if depth <= 1u64 { return i + 1u64 }
+                depth = depth - 1u64
+                i = i + 1u64
+            } else {
+                i = i + 1u64
+            }
+        }
+        return end
+    }
+    let j: u64 = p
+    while j < end {
+        let c: u8 = s.byte(j)
+        if c == 44u8 || c == 125u8 || c == 93u8 || genui_is_ws(c) { return j }
+        j = j + 1u64
+    }
+    end
+}
+
+@noinline
+pub fn genui_find_key_val(s: str, key: str, obj_lo: u64, obj_hi: u64) -> i64 {
+    let p: u64 = genui_skip_ws(s, obj_lo, obj_hi)
+    if p >= obj_hi || s.byte(p) != 123u8 { return -1i64 }
+    let i: u64 = p + 1u64
+    while i < obj_hi {
+        i = genui_skip_ws(s, i, obj_hi)
+        if i >= obj_hi || s.byte(i) == 125u8 { return -1i64 }
+        if s.byte(i) == 44u8 {
+            i = i + 1u64
+        } else if s.byte(i) == 34u8 {
+            let k: str = genui_decode_str(s, i, obj_hi)
+            let after_k: u64 = genui_skip_str(s, i, obj_hi)
+            let colon: u64 = genui_skip_ws(s, after_k, obj_hi)
+            if colon >= obj_hi || s.byte(colon) != 58u8 { return -1i64 }
+            let val_pos: u64 = genui_skip_ws(s, colon + 1u64, obj_hi)
+            if k == key { return val_pos.to_i64() }
+            i = genui_skip_val(s, val_pos, obj_hi)
+        } else {
+            return -1i64
+        }
+    }
+    -1i64
+}
+
+@noinline
+pub fn genui_first_key(s: str, obj_lo: u64, obj_hi: u64) -> str {
+    let p: u64 = genui_skip_ws(s, obj_lo, obj_hi)
+    if p >= obj_hi || s.byte(p) != 123u8 { return "" }
+    let q: u64 = genui_skip_ws(s, p + 1u64, obj_hi)
+    if q >= obj_hi || s.byte(q) != 34u8 { return "" }
+    genui_decode_str(s, q, obj_hi)
+}
+
+@noinline
+pub fn genui_get_str(s: str, key: str, obj_lo: u64, obj_hi: u64) -> str {
+    let vp: i64 = genui_find_key_val(s, key, obj_lo, obj_hi)
+    if vp < 0i64 { return "" }
+    let u: u64 = vp.to_u64()
+    if u < obj_hi && s.byte(u) == 34u8 { return genui_decode_str(s, u, obj_hi) }
+    ""
+}
+
+@noinline
+pub fn genui_get_bool(s: str, key: str, obj_lo: u64, obj_hi: u64) -> bool {
+    let vp: i64 = genui_find_key_val(s, key, obj_lo, obj_hi)
+    if vp < 0i64 { return false }
+    let u: u64 = vp.to_u64()
+    u + 4u64 <= obj_hi && s.byte(u) == 116u8 && s.byte(u + 1u64) == 114u8 && s.byte(u + 2u64) == 117u8 && s.byte(u + 3u64) == 101u8
+}
+
+@noinline
+pub fn genui_get_bound(s: str, key: str, obj_lo: u64, obj_hi: u64) -> GenUiBoundValue {
+    let vp: i64 = genui_find_key_val(s, key, obj_lo, obj_hi)
+    let is_path: bool = false
+    let val: str = ""
+    if vp >= 0i64 {
+        let u: u64 = vp.to_u64()
+        if u < obj_hi && s.byte(u) == 34u8 {
+            val = genui_decode_str(s, u, obj_hi)
+        } else if u < obj_hi && s.byte(u) == 123u8 {
+            let ve: u64 = genui_skip_val(s, u, obj_hi)
+            let pth: str = genui_get_str(s, "path", u, ve)
+            if pth.len() == 0u64 { pth = genui_get_str(s, "bind", u, ve) }
+            if pth.len() > 0u64 {
+                is_path = true
+                val = pth
+            } else {
+                val = genui_get_str(s, "literalString", u, ve)
+                if val.len() == 0u64 { val = genui_get_str(s, "literal", u, ve) }
+            }
+        }
+    }
+    if is_path { GenUiBoundValue.Path(val) } else { GenUiBoundValue.Literal(val) }
+}
+
+@noinline
+pub fn genui_get_str_array(s: str, arr_lo: u64, arr_hi: u64) -> Vec<str> {
+    let out: Vec<str> = Vec.new()
+    let p: u64 = genui_skip_ws(s, arr_lo, arr_hi)
+    if p >= arr_hi || s.byte(p) != 91u8 { return out }
+    let i: u64 = p + 1u64
+    while i < arr_hi {
+        i = genui_skip_ws(s, i, arr_hi)
+        if i >= arr_hi || s.byte(i) == 93u8 { return out }
+        if s.byte(i) == 44u8 {
+            i = i + 1u64
+        } else if s.byte(i) == 34u8 {
+            out.push(genui_decode_str(s, i, arr_hi))
+            i = genui_skip_str(s, i, arr_hi)
+        } else {
+            i = genui_skip_val(s, i, arr_hi)
+        }
+    }
+    out
+}
+
+@noinline
+pub fn genui_arr_obj_spans(s: str, arr_lo: u64, arr_hi: u64) -> Vec<u64> {
+    let out: Vec<u64> = Vec.new()
+    let p: u64 = genui_skip_ws(s, arr_lo, arr_hi)
+    if p >= arr_hi || s.byte(p) != 91u8 { return out }
+    let i: u64 = p + 1u64
+    while i < arr_hi {
+        i = genui_skip_ws(s, i, arr_hi)
+        if i >= arr_hi || s.byte(i) == 93u8 { return out }
+        if s.byte(i) == 44u8 {
+            i = i + 1u64
+        } else if s.byte(i) == 123u8 {
+            let e: u64 = genui_skip_val(s, i, arr_hi)
+            out.push(i)
+            out.push(e)
+            i = e
+        } else {
+            i = genui_skip_val(s, i, arr_hi)
+        }
+    }
+    out
+}
+
+// ---- GenUiSurfaceStore ----
+
+pub fn GenUiSurfaceStore.new() -> GenUiSurfaceStore {
+    GenUiSurfaceStore { surfaces: Vec.new(), last_surface_id: "" }
+}
+
+impl GenUiSurfaceStore {
+    @noinline
+    fn find_idx(mut self, surface_id: str) -> i64 {
+        let i: u64 = 0u64
+        while i < self.surfaces.len() {
+            if self.surfaces[i].surface_id == surface_id { return i.to_i64() }
+            i = i + 1u64
+        }
+        -1i64
+    }
+
+    fn has_surface(self, surface_id: str) -> bool {
+        let s: GenUiSurfaceStore = self
+        s.find_idx(surface_id) >= 0i64
+    }
+
+    fn surface_count(self) -> u64 {
+        self.surfaces.len()
+    }
+
+    @noinline
+    fn ensure_surface(mut self, surface_id: str) -> u64 {
+        let idx: i64 = self.find_idx(surface_id)
+        if idx >= 0i64 { return idx.to_u64() }
+        let pos: u64 = self.surfaces.len()
+        self.surfaces.push(GenUiSurface {
+            surface_id: surface_id,
+            root_id: "",
+            committed: false,
+            components: Vec.new(),
+            data: Vec.new(),
+        })
+        pos
+    }
+
+    @noinline
+    fn upsert_components(mut self, surface_id: str, mut components: Vec<GenUiComponent>) {
+        let si: u64 = self.ensure_surface(surface_id)
+        let surf: GenUiSurface = self.surfaces[si]
+        let ci: u64 = 0u64
+        while ci < components.len() {
+            let c: GenUiComponent = components[ci]
+            let found: bool = false
+            let j: u64 = 0u64
+            while j < surf.components.len() {
+                if surf.components[j].id == c.id {
+                    surf.components[j] = c
+                    found = true
+                    break
+                }
+                j = j + 1u64
+            }
+            if !found { surf.components.push(c) }
+            ci = ci + 1u64
+        }
+        self.surfaces[si] = surf
+    }
+
+    @noinline
+    fn update_data(mut self, surface_id: str, mut entries: Vec<GenUiDataEntry>) {
+        let si: u64 = self.ensure_surface(surface_id)
+        let surf: GenUiSurface = self.surfaces[si]
+        let ei: u64 = 0u64
+        while ei < entries.len() {
+            let ent: GenUiDataEntry = entries[ei]
+            let found: bool = false
+            let j: u64 = 0u64
+            while j < surf.data.len() {
+                if surf.data[j].path == ent.path {
+                    surf.data[j] = ent
+                    found = true
+                    break
+                }
+                j = j + 1u64
+            }
+            if !found { surf.data.push(ent) }
+            ei = ei + 1u64
+        }
+        self.surfaces[si] = surf
+    }
+
+    @noinline
+    fn commit_surface(mut self, surface_id: str, root_id: str) {
+        let si: u64 = self.ensure_surface(surface_id)
+        let surf: GenUiSurface = self.surfaces[si]
+        surf.root_id = root_id
+        surf.committed = true
+        self.surfaces[si] = surf
+        self.last_surface_id = surface_id
+    }
+
+    @noinline
+    fn delete_surface(mut self, surface_id: str) {
+        let next: Vec<GenUiSurface> = Vec.new()
+        let i: u64 = 0u64
+        while i < self.surfaces.len() {
+            if self.surfaces[i].surface_id != surface_id {
+                next.push(self.surfaces[i])
+            }
+            i = i + 1u64
+        }
+        self.surfaces = next
+    }
+
+    @noinline
+    fn apply_patch_mut(mut self, mut patch: GenUiPatch) -> bool {
+        if self.surfaces.len() == 18446744073709551615u64 { patch = GenUiPatch.Noop }
+        match patch {
+            .UpsertComponents { surface_id, components } => {
+                self.upsert_components(surface_id, mut components)
+                false
+            },
+            .UpdateData { surface_id, entries } => {
+                self.update_data(surface_id, mut entries)
+                false
+            },
+            .CommitSurface { surface_id, root_id } => {
+                self.commit_surface(surface_id, root_id)
+                true
+            },
+            .DeleteSurface { surface_id } => {
+                self.delete_surface(surface_id)
+                false
+            },
+            .Noop => false,
+        }
+    }
+
+    fn apply_patch(mut self, patch: GenUiPatch) -> bool {
+        let p: GenUiPatch = patch
+        self.apply_patch_mut(mut p)
+    }
+}
+
+@noinline
+pub fn genui_push_parsed_comp(
+    mut comps: Vec<GenUiComponent>,
+    s: str,
+    id: str,
+    kind: str,
+    lo: u64,
+    hi: u64,
+    kids: Vec<str>,
+    props: str,
+) {
+    comps.push(GenUiComponent {
+        id: id,
+        kind: kind,
+        label: genui_get_bound(s, "label", lo, hi),
+        text: genui_get_bound(s, "text", lo, hi),
+        action_id: genui_get_str(s, "action", lo, hi),
+        children: kids,
+        props_json: props,
+    })
+}
+
+// ---- CustomControl Registry Bridge ----
+
+@noinline
+priv fn genui_add_viol(mut viols: Vec<UiAuditViolation>, rule: str, node_id: str, msg: str) {
+    viols.push(UiAuditViolation { rule: rule, node_id: node_id, message: msg })
+}
+
+@noinline
+priv fn genui_push_custom_node(mut out_nodes: Vec<UiNode>, kind: str, id: str, slot: str, label: str) {
+    let lbl: str = if label.len() > 0u64 { label } else { kind }
+    let cprops: str = "{\"label\":\""
+    push_ui_json_esc(mut cprops, lbl)
+    cprops.push("\"}")
+    let f_html: str = "<span class=\"ui-sparkline\" style=\"font:12px var(--ui-font-mono);color:var(--ui-accent)\">"
+    push_html_esc(mut f_html, lbl)
+    f_html.push(" ▁▃▅▇</span>")
+    let f_txt: str = "["
+    f_txt.push(lbl)
+    f_txt.push("]")
+    ui_push_custom(mut out_nodes, kind, id, slot, cprops, f_html, f_txt)
+}
+
+@noinline
+priv fn genui_find_custom_kind(mut reg: ExtensionRegistry, target: str) -> i64 {
+    let i: u64 = 0u64
+    while i < reg.custom_kinds.len() {
+        if reg.custom_kinds[i] == target { return i.to_i64() }
+        i = i + 1u64
+    }
+    -1i64
+}
+
+// ---- Shared Strict RFC 8259 Catalog Exporter (Built-ins + ExtensionRegistry CustomControls) ----
+
+@noinline
+pub fn genui_export_catalog_json(protocol_id: str, catalog_id: str, mut reg: ExtensionRegistry) -> str {
+    let out: str = "{\"schema_version\":1"
+    ir_kv(mut out, "contract_id", ui_genui_contract_id())
+    ir_kv(mut out, "protocol", protocol_id)
+    if catalog_id.len() > 0u64 { ir_kv(mut out, "catalogId", catalog_id) }
+    out.push(",\"components\":[{\"kind\":\"Column\",\"category\":\"layout\"},{\"kind\":\"Row\",\"category\":\"layout\"},{\"kind\":\"Card\",\"category\":\"layout\"},{\"kind\":\"Text\",\"category\":\"atom\"},{\"kind\":\"Button\",\"category\":\"atom\"},{\"kind\":\"Badge\",\"category\":\"atom\"},{\"kind\":\"Input\",\"category\":\"atom\"},{\"kind\":\"FormField\",\"category\":\"molecule\"},{\"kind\":\"MetricCard\",\"category\":\"molecule\"},{\"kind\":\"ListRow\",\"category\":\"molecule\"}")
+    let seen: Vec<str> = Vec.new()
+    let i: u64 = 0u64
+    while i < reg.custom_kinds.len() {
+        let k: str = reg.custom_kinds[i]
+        if k.len() > 0u64 && !genui_is_visiting(mut seen, k) {
+            seen.push(k)
+            out.push(",{\"kind\":\""); push_ui_json_esc(mut out, k); out.push("\",\"category\":\"custom\"}")
+        }
+        i = i + 1u64
+    }
+    out.push("]}\n")
+    out
+}
+
+// ---- Protocol-Agnostic Materializer + Reactive /path Resolver + Cycle & Anti-AI-Slop Firewall ----
+
+@noinline
+priv fn genui_resolve_bound(bv: GenUiBoundValue, mut data: Vec<GenUiDataEntry>) -> str {
+    match bv {
+        .Literal(s) => s,
+        .Path(p) => {
+            let i: u64 = 0u64
+            while i < data.len() {
+                if data[i].path == p { return data[i].value }
+                i = i + 1u64
+            }
+            ""
+        },
+    }
+}
+
+@noinline
+priv fn genui_find_comp(mut comps: Vec<GenUiComponent>, id: str) -> i64 {
+    let i: u64 = 0u64
+    while i < comps.len() {
+        if comps[i].id == id { return i.to_i64() }
+        i = i + 1u64
+    }
+    -1i64
+}
+
+@noinline
+priv fn genui_is_visiting(mut visiting: Vec<str>, id: str) -> bool {
+    let i: u64 = 0u64
+    while i < visiting.len() {
+        if visiting[i] == id { return true }
+        i = i + 1u64
+    }
+    false
+}
+
+@noinline
+priv fn genui_parse_tone(s: str) -> ButtonTone {
+    if s == "primary" { return ButtonTone.Primary }
+    if s == "ghost" { return ButtonTone.Ghost }
+    if s == "danger" { return ButtonTone.Danger }
+    ButtonTone.Secondary
+}
+
+@noinline
+priv fn genui_parse_text_variant(s: str) -> TextVariant {
+    if s == "heading" { return TextVariant.Heading }
+    if s == "caption" { return TextVariant.Caption }
+    if s == "code" { return TextVariant.Code }
+    TextVariant.Body
+}
+
+@noinline
+priv fn genui_push_input_or_field(mut c: GenUiComponent, lbl: str, txt: str, mut out_nodes: Vec<UiNode>) {
+    if out_nodes.len() == 18446744073709551615u64 { c.id = "" }
+    let plen: u64 = c.props_json.len()
+    let help: str = if c.kind == "FormField" { genui_get_str(c.props_json, "help_text", 0u64, plen) } else { "" }
+    let ff: FormField = FormField {
+        input: UiInput {
+            id: c.id,
+            label: lbl,
+            placeholder: genui_get_str(c.props_json, "placeholder", 0u64, plen),
+            value: txt,
+            error_msg: genui_get_str(c.props_json, "error_msg", 0u64, plen),
+            action_id: c.action_id,
+        },
+        help_text: help,
+    }
+    ui_push_form_field(mut out_nodes, mut ff)
+}
+
+@noinline
+priv fn genui_push_list_row(
+    mut surf: GenUiSurface,
+    mut c: GenUiComponent,
+    lbl: str,
+    txt: str,
+    mut visiting: Vec<str>,
+    mut viols: Vec<UiAuditViolation>,
+    mut out_nodes: Vec<UiNode>,
+) {
+    if out_nodes.len() == 18446744073709551615u64 { c.id = "" }
+    let badges: Vec<UiBadge> = Vec.new()
+    let actions: Vec<UiButton> = Vec.new()
+    let ci: u64 = 0u64
+    while ci < c.children.len() {
+        let cid: str = c.children[ci]
+        if genui_is_visiting(mut visiting, cid) {
+            genui_add_viol(mut viols, "G003", cid, "cyclic component adjacency list rejected")
+        } else {
+            let cidx: i64 = genui_find_comp(mut surf.components, cid)
+            if cidx < 0i64 {
+                genui_add_viol(mut viols, "G004", cid, "unresolved component reference")
+            } else {
+                let cc: GenUiComponent = surf.components[cidx.to_u64()]
+                let clbl: str = genui_resolve_bound(cc.label, mut surf.data)
+                let cplen: u64 = cc.props_json.len()
+                if cc.kind == "Badge" {
+                    let bk_s: str = genui_get_str(cc.props_json, "badge_kind", 0u64, cplen)
+                    badges.push(UiBadge { label: clbl, kind: if bk_s == "category" { BadgeKind.Category } else { BadgeKind.Status } })
+                } else if cc.kind == "Button" {
+                    let tn: str = genui_get_str(cc.props_json, "tone", 0u64, cplen)
+                    actions.push(UiButton { id: cc.id, label: clbl, tone: genui_parse_tone(tn), action_id: cc.action_id, disabled: false })
+                } else {
+                    genui_add_viol(mut viols, "G002", cc.id, "disallowed ListRow child kind")
+                }
+            }
+        }
+        ci = ci + 1u64
+    }
+    let row: ListRow = ListRow { id: c.id, title: lbl, subtitle: txt, badges: badges, actions: actions }
+    ui_push_list_row(mut out_nodes, mut row)
+}
+
+@noinline
+priv fn genui_push_text_or_badge(mut c: GenUiComponent, lbl: str, txt: str, mut out_nodes: Vec<UiNode>) {
+    if out_nodes.len() == 18446744073709551615u64 { c.id = "" }
+    let plen: u64 = c.props_json.len()
+    if c.kind == "Text" {
+        let content: str = if txt.len() > 0u64 { txt } else { lbl }
+        ui_push_text(mut out_nodes, content, genui_parse_text_variant(genui_get_str(c.props_json, "variant", 0u64, plen)))
+    } else {
+        let bk_s: str = genui_get_str(c.props_json, "badge_kind", 0u64, plen)
+        let nd: UiNode = UiNode.Badge(UiBadge { label: if lbl.len() > 0u64 { lbl } else { txt }, kind: if bk_s == "category" { BadgeKind.Category } else { BadgeKind.Status } })
+        ui_push_node(mut out_nodes, mut nd)
+    }
+}
+
+@noinline
+priv fn genui_push_btn_or_metric(mut c: GenUiComponent, lbl: str, txt: str, mut out_nodes: Vec<UiNode>) {
+    if out_nodes.len() == 18446744073709551615u64 { c.id = "" }
+    let plen: u64 = c.props_json.len()
+    if c.kind == "Button" {
+        let b_lbl: str = if lbl.len() > 0u64 { lbl } else { txt }
+        let b: UiButton = UiButton {
+            id: c.id,
+            label: b_lbl,
+            tone: genui_parse_tone(genui_get_str(c.props_json, "tone", 0u64, plen)),
+            action_id: c.action_id,
+            disabled: genui_get_bool(c.props_json, "disabled", 0u64, plen),
+        }
+        ui_push_button(mut out_nodes, mut b)
+    } else {
+        let m: MetricCard = MetricCard { label: lbl, value: txt, detail: genui_get_str(c.props_json, "detail", 0u64, plen) }
+        ui_push_metric(mut out_nodes, mut m)
+    }
+}
+
+@noinline
+priv fn genui_build_into(
+    mut surf: GenUiSurface,
+    comp_id: str,
+    mut reg: ExtensionRegistry,
+    mut visiting: Vec<str>,
+    mut viols: Vec<UiAuditViolation>,
+    mut out_nodes: Vec<UiNode>,
+) {
+    if visiting.len() >= 32u64 || genui_is_visiting(mut visiting, comp_id) {
+        genui_add_viol(mut viols, "G003", comp_id, "cyclic component adjacency list rejected")
+        return ()
+    }
+    let idx: i64 = genui_find_comp(mut surf.components, comp_id)
+    if idx < 0i64 {
+        genui_add_viol(mut viols, "G004", comp_id, "unresolved component reference")
+        return ()
+    }
+    visiting.push(comp_id)
+    let c: GenUiComponent = surf.components[idx.to_u64()]
+    let lbl: str = genui_resolve_bound(c.label, mut surf.data)
+    let txt: str = genui_resolve_bound(c.text, mut surf.data)
+    let k: str = c.kind
+
+    if k == "Column" || k == "Stack" || k == "Row" || k == "Card" {
+        let ch: Vec<UiNode> = Vec.new()
+        let ci: u64 = 0u64
+        while ci < c.children.len() {
+            genui_build_into(mut surf, c.children[ci], mut reg, mut visiting, mut viols, mut ch)
+            ci = ci + 1u64
+        }
+        let horiz: bool = k == "Row"
+        let nd: UiNode = UiNode.Stack { gap: if horiz { 8u32 } else { 12u32 }, horizontal: horiz, children: ch }
+        ui_push_node(mut out_nodes, mut nd)
+    } else if k == "Text" || k == "Badge" {
+        genui_push_text_or_badge(mut c, lbl, txt, mut out_nodes)
+    } else if k == "Button" || k == "MetricCard" {
+        genui_push_btn_or_metric(mut c, lbl, txt, mut out_nodes)
+    } else if k == "Input" || k == "FormField" {
+        genui_push_input_or_field(mut c, lbl, txt, mut out_nodes)
+    } else if k == "ListRow" {
+        genui_push_list_row(mut surf, mut c, lbl, txt, mut visiting, mut viols, mut out_nodes)
+    } else {
+        let ck_idx: i64 = genui_find_custom_kind(mut reg, k)
+        if ck_idx >= 0i64 {
+            genui_push_custom_node(mut out_nodes, k, c.id, reg.slots[ck_idx.to_u64()], lbl)
+        } else {
+            genui_add_viol(mut viols, "G002", c.id, "unknown or disallowed component kind rejected fail-closed")
+        }
+    }
+    visiting.pop()
+}
+
+// ---- Public Protocol-Agnostic Engine Functions ----
+
+pub fn genui_ingest<P: GenUiProtocol>(proto: P, mut store: GenUiSurfaceStore, raw_frame: str) -> Result<bool, str> {
+    match proto.decode_frame(raw_frame) {
+        .Ok(patch) => {
+            let p: GenUiPatch = patch
+            Result<bool, str>.Ok(store.apply_patch_mut(mut p))
+        },
+        .Err(msg) => Result<bool, str>.Err(msg),
+    }
+}
+
+@noinline
+pub fn genui_materialize_into(
+    mut store: GenUiSurfaceStore,
+    surface_id: str,
+    mut tokens: ThemeTokens,
+    mut reg: ExtensionRegistry,
+    mut out_nodes: Vec<UiNode>,
+    mut out_viols: Vec<UiAuditViolation>,
+) -> bool {
+    if tokens.radius_sm == 4294967295u32 { tokens.is_dark = false }
+    let si: i64 = store.find_idx(surface_id)
+    if si < 0i64 {
+        genui_add_viol(mut out_viols, "G001", surface_id, "surface not found")
+        return false
+    }
+    let surf: GenUiSurface = store.surfaces[si.to_u64()]
+    if !surf.committed || surf.root_id.len() == 0u64 {
+        genui_add_viol(mut out_viols, "G001", surface_id, "surface not committed")
+        return false
+    }
+    let built: Vec<UiNode> = Vec.new()
+    let visiting: Vec<str> = Vec.new()
+    genui_build_into(mut surf, surf.root_id, mut reg, mut visiting, mut out_viols, mut built)
+    if out_viols.len() > 0u64 || built.len() == 0u64 {
+        return false
+    }
+    // Run Anti-AI-Slop firewall (UiAuditVisitor) before returning materialized node!
+    let v: UiAuditVisitor = UiAuditVisitor.new()
+    let dummy_out: str = ""
+    let dummy_slots: Vec<str> = Vec.new()
+    emit_nodes(3u8, mut dummy_out, mut built, mut tokens, mut dummy_slots, mut v)
+    if v.violations.len() > 0u64 {
+        let vi: u64 = 0u64
+        while vi < v.violations.len() {
+            out_viols.push(v.violations[vi])
+            vi = vi + 1u64
+        }
+        return false
+    }
+    ui_copy_nodes(mut out_nodes, mut built, Vec.new(), false)
+    true
+}
+
+@noinline
+pub fn genui_materialize(
+    store: GenUiSurfaceStore,
+    surface_id: str,
+    tokens: ThemeTokens,
+    reg: ExtensionRegistry,
+) -> Result<UiNode, Vec<UiAuditViolation>> {
+    let st: GenUiSurfaceStore = store
+    let tok: ThemeTokens = tokens
+    let rg: ExtensionRegistry = reg
+    let nodes: Vec<UiNode> = Vec.new()
+    let viols: Vec<UiAuditViolation> = Vec.new()
+    if !genui_materialize_into(mut st, surface_id, mut tok, mut rg, mut nodes, mut viols) {
+        return Result<UiNode, Vec<UiAuditViolation>>.Err(viols)
+    }
+    Result<UiNode, Vec<UiAuditViolation>>.Ok(nodes[0u64])
+}
+
+pub fn genui_dispatch_action<P: GenUiProtocol>(proto: P, evt: GenUiUserEvent) -> str {
+    proto.encode_user_action(evt)
+}

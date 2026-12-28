@@ -1,0 +1,183 @@
+// Ferro UI — A2UI 0.9 Pluggable Protocol Provider (`A2UiProtocol`, "a2ui/0.9").
+// Translates A2UI JSONL envelopes (`surfaceUpdate`, `dataModelUpdate`, `beginRendering`,
+// `deleteSurface`) into canonical `@ferro/genui@1` patches and encodes `userAction`.
+namespace ui;
+
+@derive(Copy)
+pub struct A2UiProtocol { pub tag: u8 }
+pub fn A2UiProtocol.new() -> A2UiProtocol { A2UiProtocol { tag: 1u8 } }
+
+@noinline
+priv fn a2ui_parse_components(s: str, su_lo: u64, su_hi: u64) -> Vec<GenUiComponent> {
+    let comps: Vec<GenUiComponent> = Vec.new()
+    let arr_pos: i64 = genui_find_key_val(s, "components", su_lo, su_hi)
+    if arr_pos < 0i64 { return comps }
+    let arr_lo: u64 = arr_pos.to_u64()
+    let arr_hi: u64 = genui_skip_val(s, arr_lo, su_hi)
+    let spans: Vec<u64> = genui_arr_obj_spans(s, arr_lo, arr_hi)
+    let i: u64 = 0u64
+    while i + 1u64 < spans.len() {
+        let lo: u64 = spans[i]
+        let hi: u64 = spans[i + 1u64]
+        let cid: str = genui_get_str(s, "id", lo, hi)
+        let cwrap: i64 = genui_find_key_val(s, "component", lo, hi)
+        if cwrap >= 0i64 {
+            let cw_lo: u64 = cwrap.to_u64()
+            let cw_hi: u64 = genui_skip_val(s, cw_lo, hi)
+            let kind: str = genui_first_key(s, cw_lo, cw_hi)
+            let body_pos: i64 = genui_find_key_val(s, kind, cw_lo, cw_hi)
+            let b_lo: u64 = if body_pos >= 0i64 { body_pos.to_u64() } else { cw_lo }
+            let b_hi: u64 = if body_pos >= 0i64 { genui_skip_val(s, b_lo, cw_hi) } else { cw_hi }
+            let kids: Vec<str> = Vec.new()
+            let ch_pos: i64 = genui_find_key_val(s, "children", b_lo, b_hi)
+            if ch_pos >= 0i64 {
+                let ch_lo: u64 = ch_pos.to_u64()
+                let ch_hi: u64 = genui_skip_val(s, ch_lo, b_hi)
+                if s.byte(ch_lo) == 91u8 {
+                    kids = genui_get_str_array(s, ch_lo, ch_hi)
+                } else {
+                    let el_pos: i64 = genui_find_key_val(s, "explicitList", ch_lo, ch_hi)
+                    if el_pos >= 0i64 { kids = genui_get_str_array(s, el_pos.to_u64(), ch_hi) }
+                }
+            }
+            genui_push_parsed_comp(mut comps, s, cid, kind, b_lo, b_hi, kids, genui_slice(s, b_lo, b_hi))
+        }
+        i = i + 2u64
+    }
+    comps
+}
+
+@noinline
+priv fn a2ui_parse_data(s: str, dm_lo: u64, dm_hi: u64) -> Vec<GenUiDataEntry> {
+    let entries: Vec<GenUiDataEntry> = Vec.new()
+    let c_pos: i64 = genui_find_key_val(s, "contents", dm_lo, dm_hi)
+    if c_pos < 0i64 { return entries }
+    let c_lo: u64 = c_pos.to_u64()
+    let c_hi: u64 = genui_skip_val(s, c_lo, dm_hi)
+    let spans: Vec<u64> = genui_arr_obj_spans(s, c_lo, c_hi)
+    let i: u64 = 0u64
+    while i + 1u64 < spans.len() {
+        let lo: u64 = spans[i]
+        let hi: u64 = spans[i + 1u64]
+        let pth: str = genui_get_str(s, "key", lo, hi)
+        let val: str = genui_get_str(s, "valueString", lo, hi)
+        if pth.len() == 0u64 { pth = genui_get_str(s, "path", lo, hi) }
+        if val.len() == 0u64 { val = genui_get_str(s, "value", lo, hi) }
+        if pth.len() > 0u64 { entries.push(GenUiDataEntry { path: pth, value: val }) }
+        i = i + 2u64
+    }
+    entries
+}
+
+@noinline
+priv fn a2ui_decode_impl(raw_frame: str) -> Result<GenUiPatch, str> {
+    let s: str = raw_frame.trim()
+    let n: u64 = s.len()
+    if n == 0u64 { return Result<GenUiPatch, str>.Ok(GenUiPatch.Noop) }
+    if s.byte(0u64) != 123u8 { return Result<GenUiPatch, str>.Err("a2ui: expected JSON object") }
+
+    let patch: GenUiPatch = GenUiPatch.Noop
+    let matched: bool = false
+    let su_pos: i64 = genui_find_key_val(s, "surfaceUpdate", 0u64, n)
+    if su_pos >= 0i64 {
+        let lo: u64 = su_pos.to_u64()
+        let hi: u64 = genui_skip_val(s, lo, n)
+        patch = GenUiPatch.UpsertComponents { surface_id: genui_get_str(s, "surfaceId", lo, hi), components: a2ui_parse_components(s, lo, hi) }
+        matched = true
+    } else {
+        let dm_pos: i64 = genui_find_key_val(s, "dataModelUpdate", 0u64, n)
+        if dm_pos >= 0i64 {
+            let lo: u64 = dm_pos.to_u64()
+            let hi: u64 = genui_skip_val(s, lo, n)
+            patch = GenUiPatch.UpdateData { surface_id: genui_get_str(s, "surfaceId", lo, hi), entries: a2ui_parse_data(s, lo, hi) }
+            matched = true
+        } else {
+            let br_pos: i64 = genui_find_key_val(s, "beginRendering", 0u64, n)
+            if br_pos >= 0i64 {
+                let lo: u64 = br_pos.to_u64()
+                let hi: u64 = genui_skip_val(s, lo, n)
+                patch = GenUiPatch.CommitSurface { surface_id: genui_get_str(s, "surfaceId", lo, hi), root_id: genui_get_str(s, "root", lo, hi) }
+                matched = true
+            } else {
+                let ds_pos: i64 = genui_find_key_val(s, "deleteSurface", 0u64, n)
+                if ds_pos >= 0i64 {
+                    let lo: u64 = ds_pos.to_u64()
+                    let hi: u64 = genui_skip_val(s, lo, n)
+                    patch = GenUiPatch.DeleteSurface { surface_id: genui_get_str(s, "surfaceId", lo, hi) }
+                    matched = true
+                }
+            }
+        }
+    }
+    if !matched { return Result<GenUiPatch, str>.Err("a2ui: unrecognized envelope") }
+    Result<GenUiPatch, str>.Ok(patch)
+}
+
+@noinline
+priv fn a2ui_encode_action_impl(evt: GenUiUserEvent) -> str {
+    let out: str = "{\"userAction\":{\"name\":\""
+    push_ui_json_esc(mut out, evt.action_name); out.push("\"")
+    ir_kv(mut out, "surfaceId", evt.surface_id)
+    ir_kv(mut out, "sourceComponentId", evt.component_id)
+    out.push(",\"context\":")
+    let pl: str = evt.payload_json.trim()
+    out.push(if pl.len() > 0u64 { pl } else { "{}" })
+    out.push("}}\n")
+    out
+}
+
+@noinline
+pub fn a2ui_apply_frame(raw_frame: str, mut store: GenUiSurfaceStore) -> i8 {
+    let s: str = raw_frame.trim()
+    let n: u64 = s.len()
+    if n == 0u64 { return 0i8 }
+    if s.byte(0u64) != 123u8 { return -1i8 }
+
+    let su_pos: i64 = genui_find_key_val(s, "surfaceUpdate", 0u64, n)
+    if su_pos >= 0i64 {
+        let lo: u64 = su_pos.to_u64()
+        let hi: u64 = genui_skip_val(s, lo, n)
+        let comps: Vec<GenUiComponent> = a2ui_parse_components(s, lo, hi)
+        store.upsert_components(genui_get_str(s, "surfaceId", lo, hi), mut comps)
+        return 0i8
+    }
+    let dm_pos: i64 = genui_find_key_val(s, "dataModelUpdate", 0u64, n)
+    if dm_pos >= 0i64 {
+        let lo: u64 = dm_pos.to_u64()
+        let hi: u64 = genui_skip_val(s, lo, n)
+        let ents: Vec<GenUiDataEntry> = a2ui_parse_data(s, lo, hi)
+        store.update_data(genui_get_str(s, "surfaceId", lo, hi), mut ents)
+        return 0i8
+    }
+    let br_pos: i64 = genui_find_key_val(s, "beginRendering", 0u64, n)
+    if br_pos >= 0i64 {
+        let lo: u64 = br_pos.to_u64()
+        let hi: u64 = genui_skip_val(s, lo, n)
+        store.commit_surface(genui_get_str(s, "surfaceId", lo, hi), genui_get_str(s, "root", lo, hi))
+        return 1i8
+    }
+    let ds_pos: i64 = genui_find_key_val(s, "deleteSurface", 0u64, n)
+    if ds_pos >= 0i64 {
+        let lo: u64 = ds_pos.to_u64()
+        let hi: u64 = genui_skip_val(s, lo, n)
+        store.delete_surface(genui_get_str(s, "surfaceId", lo, hi))
+        return 0i8
+    }
+    -1i8
+}
+
+impl A2UiProtocol {
+    fn apply_frame(self, mut store: GenUiSurfaceStore, raw_frame: str) -> i8 {
+        a2ui_apply_frame(raw_frame, mut store)
+    }
+}
+
+impl GenUiProtocol for A2UiProtocol {
+    fn protocol_id(self) -> str { "a2ui/0.9" }
+    fn decode_frame(self, raw_frame: str) -> Result<GenUiPatch, str> { a2ui_decode_impl(raw_frame) }
+    fn encode_user_action(self, evt: GenUiUserEvent) -> str { a2ui_encode_action_impl(evt) }
+    fn export_catalog(self, reg: ExtensionRegistry) -> str {
+        let r: ExtensionRegistry = reg
+        genui_export_catalog_json("a2ui/0.9", "ferro-ui/standard@1", mut r)
+    }
+}

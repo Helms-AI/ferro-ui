@@ -179,8 +179,60 @@ pub struct AppShellTemplate {
     pub status_bar: Vec<UiNode>,
 }
 
+@noinline
 pub fn ui_push_node(mut xs: Vec<UiNode>, mut node: UiNode) {
     xs.push(node)
+}
+
+@noinline
+pub fn ui_push_text(mut xs: Vec<UiNode>, content: str, variant: TextVariant) {
+    let nd: UiNode = UiNode.Text(UiText { content: content, variant: variant })
+    ui_push_node(mut xs, mut nd)
+}
+
+@noinline
+pub fn ui_push_button(mut xs: Vec<UiNode>, mut b: UiButton) {
+    let nd: UiNode = UiNode.Button(b)
+    ui_push_node(mut xs, mut nd)
+}
+
+@noinline
+pub fn ui_push_metric(mut xs: Vec<UiNode>, mut m: MetricCard) {
+    let nd: UiNode = UiNode.MetricCard(m)
+    ui_push_node(mut xs, mut nd)
+}
+
+@noinline
+pub fn ui_push_form_field(mut xs: Vec<UiNode>, mut ff: FormField) {
+    let nd: UiNode = UiNode.FormField(ff)
+    ui_push_node(mut xs, mut nd)
+}
+
+@noinline
+pub fn ui_push_list_row(mut xs: Vec<UiNode>, mut row: ListRow) {
+    let nd: UiNode = UiNode.ListRow(row)
+    ui_push_node(mut xs, mut nd)
+}
+
+@noinline
+pub fn ui_push_custom(
+    mut xs: Vec<UiNode>,
+    kind: str,
+    id: str,
+    slot: str,
+    props_json: str,
+    fallback_html: str,
+    fallback_text: str,
+) {
+    let nd: UiNode = UiNode.Custom {
+        kind: kind,
+        id: id,
+        slot: slot,
+        props_json: props_json,
+        fallback_html: fallback_html,
+        fallback_text: fallback_text,
+    }
+    ui_push_node(mut xs, mut nd)
 }
 
 @noinline
