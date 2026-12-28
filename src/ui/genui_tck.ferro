@@ -1,0 +1,77 @@
+// Ferro UI — Executable @ferro/genui@1 Technology Compatibility Kit (TCK).
+// Verifies any pluggable GenUiProtocol provider against canonical ingestion, materialization,
+// Anti-AI-Slop audit, action encoding, and catalog export invariants.
+namespace ui;
+
+pub struct GenUiTckCheck {
+    pub name: str,
+    pub passed: bool,
+    pub detail: str,
+}
+
+pub struct GenUiTckReport {
+    pub contract_id: str,
+    pub protocol_id: str,
+    pub passed: u64,
+    pub failed: u64,
+    pub ok: bool,
+    pub checks: Vec<GenUiTckCheck>,
+}
+
+priv fn push_genui_check(mut rep: GenUiTckReport, name: str, ok: bool, detail: str) {
+    if ok { rep.passed = rep.passed + 1u64 } else { rep.failed = rep.failed + 1u64 }
+    rep.checks.push(GenUiTckCheck { name: name, passed: ok, detail: detail })
+}
+
+pub fn run_genui_tck<P: GenUiProtocol>(
+    proto: P,
+    sample_stream: Vec<str>,
+    tokens: ThemeTokens,
+    reg: ExtensionRegistry,
+) -> GenUiTckReport {
+    let pid: str = proto.protocol_id()
+    let rep: GenUiTckReport = GenUiTckReport {
+        contract_id: ui_genui_contract_id(),
+        protocol_id: pid,
+        passed: 0u64,
+        failed: 0u64,
+        ok: false,
+        checks: Vec.new(),
+    }
+
+    push_genui_check(mut rep, "protocol_id_non_empty", pid.len() > 0u64, pid)
+
+    let store: GenUiSurfaceStore = GenUiSurfaceStore.new()
+    let ingest_ok: bool = true
+    let committed: bool = false
+    let i: u64 = 0u64
+    while i < sample_stream.len() {
+        match genui_ingest(proto, mut store, sample_stream[i]) {
+            .Ok(c) => { if c { committed = true } },
+            .Err(_) => { ingest_ok = false },
+        }
+        i = i + 1u64
+    }
+    push_genui_check(mut rep, "stream_ingest_and_commit", ingest_ok && committed && store.last_surface_id.len() > 0u64, store.last_surface_id)
+
+    let mat_res: Result<UiNode, Vec<UiAuditViolation>> = genui_materialize(store, store.last_surface_id, tokens, reg)
+    let mat_ok: bool = match mat_res { .Ok(_) => true, .Err(_) => false }
+    push_genui_check(mut rep, "materialize_and_audit_pass", mat_ok, "UiAuditVisitor firewall passed")
+
+    let evt: GenUiUserEvent = GenUiUserEvent {
+        surface_id: store.last_surface_id,
+        component_id: "btn",
+        action_name: "ping",
+        payload_json: "{\"ok\":true}",
+    }
+    let act_json: str = genui_dispatch_action(proto, evt)
+    let act_ok: bool = act_json.contains("ping") && act_json.contains("btn") && act_json.contains(store.last_surface_id)
+    push_genui_check(mut rep, "encode_user_action_valid", act_ok, "action frame encoded")
+
+    let cat_json: str = proto.export_catalog(reg)
+    let cat_ok: bool = cat_json.contains("@ferro/genui@1") && cat_json.contains("Text") && cat_json.contains("Button") && cat_json.contains("MetricCard")
+    push_genui_check(mut rep, "export_catalog_valid", cat_ok, "catalog exported")
+
+    rep.ok = rep.failed == 0u64
+    rep
+}

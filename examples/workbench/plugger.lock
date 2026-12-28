@@ -9,7 +9,10 @@
         "../../src/ui/nodes.ferro",
         "../../src/ui/audit.ferro",
         "../../src/ui/extensions.ferro",
-        "../../src/ui/renderers.ferro"
+        "../../src/ui/renderers.ferro",
+        "../../src/ui/genui.ferro",
+        "../../src/ui/genui_a2ui.ferro",
+        "../../src/ui/genui_openui.ferro"
       ],
       "link_flags": []
     },
@@ -21,7 +24,10 @@
         "../../src/ui/nodes.ferro",
         "../../src/ui/audit.ferro",
         "../../src/ui/extensions.ferro",
-        "../../src/ui/renderers.ferro"
+        "../../src/ui/renderers.ferro",
+        "../../src/ui/genui.ferro",
+        "../../src/ui/genui_a2ui.ferro",
+        "../../src/ui/genui_openui.ferro"
       ],
       "link_flags": []
     },
@@ -33,7 +39,10 @@
         "../../src/ui/nodes.ferro",
         "../../src/ui/audit.ferro",
         "../../src/ui/extensions.ferro",
-        "../../src/ui/renderers.ferro"
+        "../../src/ui/renderers.ferro",
+        "../../src/ui/genui.ferro",
+        "../../src/ui/genui_a2ui.ferro",
+        "../../src/ui/genui_openui.ferro"
       ],
       "link_flags": []
     },
@@ -45,7 +54,10 @@
         "../../src/ui/nodes.ferro",
         "../../src/ui/audit.ferro",
         "../../src/ui/extensions.ferro",
-        "../../src/ui/renderers.ferro"
+        "../../src/ui/renderers.ferro",
+        "../../src/ui/genui.ferro",
+        "../../src/ui/genui_a2ui.ferro",
+        "../../src/ui/genui_openui.ferro"
       ],
       "link_flags": []
     }
