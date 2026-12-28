@@ -113,7 +113,7 @@ test "ui_04_adversarial_low_contrast_fails_tck_and_css_strategy_lookup" {
     assert t_pap.id == "paper" && !t_pap.is_dark
     assert t_hlm.id == "helms" && t_hlm.is_dark
     assert t_hc.id == "high-contrast" && t_hc.is_dark
-    assert t_def.id == "obsidian"
+    assert t_def.id == "ferro"
 
     // 3. CSS custom properties output
     let css: str = emit_theme_css_vars(t_pap)

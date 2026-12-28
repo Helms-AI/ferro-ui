@@ -194,11 +194,105 @@ impl ThemeProvider for HighContrastTheme {
     }
 }
 
+// ---- 5. FerroTheme (Flagship Forged Iron + Glowing Ferrous Heme Crimson) ----
+
+@derive(Copy)
+pub struct FerroTheme {
+    pub tag: u8,
+}
+
+pub fn FerroTheme.new() -> FerroTheme {
+    FerroTheme { tag: 5u8 }
+}
+
+impl ThemeProvider for FerroTheme {
+    fn theme_id(self) -> str { "ferro" }
+
+    fn tokens(self) -> ThemeTokens {
+        ThemeTokens {
+            id: "ferro",
+            name: "Ferro",
+            is_dark: true,
+            bg_canvas: Rgb { r: 11u8, g: 13u8, b: 18u8 },
+            bg_surface: Rgb { r: 19u8, g: 23u8, b: 32u8 },
+            bg_elevated: Rgb { r: 28u8, g: 33u8, b: 46u8 },
+            border_subtle: Rgb { r: 39u8, g: 46u8, b: 63u8 },
+            border_strong: Rgb { r: 62u8, g: 72u8, b: 96u8 },
+            text_primary: Rgb { r: 241u8, g: 245u8, b: 249u8 },
+            text_secondary: Rgb { r: 161u8, g: 173u8, b: 191u8 },
+            text_muted: Rgb { r: 124u8, g: 135u8, b: 155u8 },
+            accent: Rgb { r: 220u8, g: 38u8, b: 38u8 },
+            accent_fg: Rgb { r: 255u8, g: 255u8, b: 255u8 },
+            success: Rgb { r: 52u8, g: 211u8, b: 153u8 },
+            warning: Rgb { r: 251u8, g: 191u8, b: 36u8 },
+            danger: Rgb { r: 248u8, g: 113u8, b: 113u8 },
+            radius_sm: 4u32,
+            radius_md: 8u32,
+            radius_lg: 12u32,
+            space_xs: 4u32,
+            space_sm: 8u32,
+            space_md: 12u32,
+            space_lg: 16u32,
+            space_xl: 24u32,
+            font_sans: ui_default_font_sans(),
+            font_mono: ui_default_font_mono(),
+        }
+    }
+}
+
+// ---- 6. FerroLightTheme (Brushed Steel Light + Deep Oxblood Heme) ----
+
+@derive(Copy)
+pub struct FerroLightTheme {
+    pub tag: u8,
+}
+
+pub fn FerroLightTheme.new() -> FerroLightTheme {
+    FerroLightTheme { tag: 6u8 }
+}
+
+impl ThemeProvider for FerroLightTheme {
+    fn theme_id(self) -> str { "ferro-light" }
+
+    fn tokens(self) -> ThemeTokens {
+        ThemeTokens {
+            id: "ferro-light",
+            name: "Ferro Light",
+            is_dark: false,
+            bg_canvas: Rgb { r: 248u8, g: 250u8, b: 252u8 },
+            bg_surface: Rgb { r: 255u8, g: 255u8, b: 255u8 },
+            bg_elevated: Rgb { r: 241u8, g: 245u8, b: 249u8 },
+            border_subtle: Rgb { r: 226u8, g: 232u8, b: 240u8 },
+            border_strong: Rgb { r: 148u8, g: 163u8, b: 184u8 },
+            text_primary: Rgb { r: 15u8, g: 23u8, b: 42u8 },
+            text_secondary: Rgb { r: 71u8, g: 85u8, b: 105u8 },
+            text_muted: Rgb { r: 100u8, g: 116u8, b: 139u8 },
+            accent: Rgb { r: 185u8, g: 28u8, b: 28u8 },
+            accent_fg: Rgb { r: 255u8, g: 255u8, b: 255u8 },
+            success: Rgb { r: 21u8, g: 128u8, b: 61u8 },
+            warning: Rgb { r: 180u8, g: 83u8, b: 9u8 },
+            danger: Rgb { r: 185u8, g: 28u8, b: 28u8 },
+            radius_sm: 4u32,
+            radius_md: 8u32,
+            radius_lg: 12u32,
+            space_xs: 4u32,
+            space_sm: 8u32,
+            space_md: 12u32,
+            space_lg: 16u32,
+            space_xl: 24u32,
+            font_sans: ui_default_font_sans(),
+            font_mono: ui_default_font_mono(),
+        }
+    }
+}
+
 // ---- GoF Strategy Lookup ----
 
 pub fn resolve_theme_by_id(id: str) -> ThemeTokens {
+    if id == "obsidian" { return ObsidianTheme.new().tokens() }
     if id == "paper" { return PaperTheme.new().tokens() }
     if id == "helms" { return HelmsTheme.new().tokens() }
     if id == "high-contrast" { return HighContrastTheme.new().tokens() }
-    ObsidianTheme.new().tokens()
+    if id == "ferro-light" { return FerroLightTheme.new().tokens() }
+    FerroTheme.new().tokens()
 }
