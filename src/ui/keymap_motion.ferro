@@ -1,0 +1,164 @@
+// Ferro UI — Pluggable @ferro/keymap@1 & @ferro/motion@1 Providers + TCK (Zero Vtables).
+// Keymaps: MacOsKeymap, WindowsKeymap, VimKeymap.
+// Motion: CrispMotion, ReducedMotion (zero-duration 0ms CSS).
+namespace ui;
+
+// ---- @ferro/keymap@1 ----
+
+pub trait KeymapProvider {
+    fn keymap_id(self) -> str
+    fn shortcut_for(self, command: str) -> str
+}
+
+@derive(Copy)
+pub struct MacOsKeymap { pub tag: u8 }
+pub fn MacOsKeymap.new() -> MacOsKeymap { MacOsKeymap { tag: 1u8 } }
+
+impl KeymapProvider for MacOsKeymap {
+    fn keymap_id(self) -> str { "macos" }
+
+    fn shortcut_for(self, command: str) -> str {
+        if command == "command_palette" { return "Cmd+K" }
+        if command == "search" { return "Cmd+F" }
+        if command == "reload" { return "Cmd+R" }
+        if command == "save" { return "Cmd+S" }
+        if command == "close" { return "Cmd+W" }
+        if command == "next_item" { return "Down" }
+        if command == "prev_item" { return "Up" }
+        ""
+    }
+}
+
+@derive(Copy)
+pub struct WindowsKeymap { pub tag: u8 }
+pub fn WindowsKeymap.new() -> WindowsKeymap { WindowsKeymap { tag: 2u8 } }
+
+impl KeymapProvider for WindowsKeymap {
+    fn keymap_id(self) -> str { "windows" }
+
+    fn shortcut_for(self, command: str) -> str {
+        if command == "command_palette" { return "Ctrl+K" }
+        if command == "search" { return "Ctrl+F" }
+        if command == "reload" { return "Ctrl+R" }
+        if command == "save" { return "Ctrl+S" }
+        if command == "close" { return "Ctrl+W" }
+        if command == "next_item" { return "Down" }
+        if command == "prev_item" { return "Up" }
+        ""
+    }
+}
+
+@derive(Copy)
+pub struct VimKeymap { pub tag: u8 }
+pub fn VimKeymap.new() -> VimKeymap { VimKeymap { tag: 3u8 } }
+
+impl KeymapProvider for VimKeymap {
+    fn keymap_id(self) -> str { "vim" }
+
+    fn shortcut_for(self, command: str) -> str {
+        if command == "command_palette" { return ":" }
+        if command == "search" { return "/" }
+        if command == "reload" { return ":e" }
+        if command == "save" { return ":w" }
+        if command == "close" { return ":q" }
+        if command == "next_item" { return "j" }
+        if command == "prev_item" { return "k" }
+        ""
+    }
+}
+
+// ---- @ferro/motion@1 ----
+
+pub trait MotionProvider {
+    fn motion_id(self) -> str
+    fn emit_motion_css(self) -> str
+    fn is_reduced(self) -> bool
+}
+
+@derive(Copy)
+pub struct CrispMotion { pub tag: u8 }
+pub fn CrispMotion.new() -> CrispMotion { CrispMotion { tag: 1u8 } }
+
+impl MotionProvider for CrispMotion {
+    fn motion_id(self) -> str { "crisp" }
+
+    fn emit_motion_css(self) -> str {
+        ":root{--ui-dur-fast:120ms;--ui-dur-med:200ms;--ui-ease:cubic-bezier(0.2,0,0,1);}\n@media (prefers-reduced-motion:reduce){:root{--ui-dur-fast:0ms;--ui-dur-med:0ms;}}\n"
+    }
+
+    fn is_reduced(self) -> bool { false }
+}
+
+@derive(Copy)
+pub struct ReducedMotion { pub tag: u8 }
+pub fn ReducedMotion.new() -> ReducedMotion { ReducedMotion { tag: 2u8 } }
+
+impl MotionProvider for ReducedMotion {
+    fn motion_id(self) -> str { "reduced" }
+
+    fn emit_motion_css(self) -> str {
+        ":root{--ui-dur-fast:0ms;--ui-dur-med:0ms;--ui-ease:linear;}*{animation-duration:0ms!important;transition-duration:0ms!important;}\n"
+    }
+
+    fn is_reduced(self) -> bool { true }
+}
+
+// ---- Executable @ferro/keymap@1 & @ferro/motion@1 TCK ----
+
+pub struct KeymapMotionTckCheck {
+    pub name: str,
+    pub passed: bool,
+    pub detail: str,
+}
+
+pub struct KeymapMotionTckReport {
+    pub keymap_contract_id: str,
+    pub motion_contract_id: str,
+    pub keymap_id: str,
+    pub motion_id: str,
+    pub passed: u64,
+    pub failed: u64,
+    pub ok: bool,
+    pub checks: Vec<KeymapMotionTckCheck>,
+}
+
+priv fn push_km_check(mut rep: KeymapMotionTckReport, name: str, ok: bool, detail: str) {
+    if ok { rep.passed = rep.passed + 1u64 } else { rep.failed = rep.failed + 1u64 }
+    rep.checks.push(KeymapMotionTckCheck { name: name, passed: ok, detail: detail })
+}
+
+pub fn run_keymap_motion_tck<K: KeymapProvider, M: MotionProvider>(km: K, mot: M) -> KeymapMotionTckReport {
+    let kid: str = km.keymap_id()
+    let mid: str = mot.motion_id()
+    let rep: KeymapMotionTckReport = KeymapMotionTckReport {
+        keymap_contract_id: ui_keymap_contract_id(),
+        motion_contract_id: ui_motion_contract_id(),
+        keymap_id: kid,
+        motion_id: mid,
+        passed: 0u64,
+        failed: 0u64,
+        ok: false,
+        checks: Vec.new(),
+    }
+
+    push_km_check(mut rep, "keymap_id_non_empty", kid.len() > 0u64, kid)
+
+    let cmds_ok: bool = km.shortcut_for("command_palette").len() > 0u64
+        && km.shortcut_for("search").len() > 0u64
+        && km.shortcut_for("reload").len() > 0u64
+        && km.shortcut_for("save").len() > 0u64
+        && km.shortcut_for("close").len() > 0u64
+    push_km_check(mut rep, "keymap_core_commands_bound", cmds_ok, "core shortcuts bound")
+
+    push_km_check(mut rep, "motion_id_non_empty", mid.len() > 0u64, mid)
+
+    let css: str = mot.emit_motion_css()
+    let css_ok: bool = css.contains("--ui-dur-fast:") && css.contains("ms")
+    push_km_check(mut rep, "motion_css_emits_tokens", css_ok, "motion CSS vars present")
+
+    let red_ok: bool = if mot.is_reduced() { css.contains("0ms") } else { true }
+    push_km_check(mut rep, "reduced_motion_zero_duration", red_ok, if mot.is_reduced() { "0ms enforced" } else { "standard motion" })
+
+    rep.ok = rep.failed == 0u64
+    rep
+}

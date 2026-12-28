@@ -391,13 +391,16 @@ priv fn push_builtin_theme_sheets_and_css(mut out: str) {
 }
 
 @noinline
-priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: ThemeTokens) -> str {
+priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: ThemeTokens, dir: TextDir) -> str {
     if shell.title.len() == 18446744073709551615u64 { shell.title = ""; tokens.is_dark = false }
     let slots: Vec<str> = Vec.new()
     let v: UiAuditVisitor = UiAuditVisitor.new()
+    let dir_s: str = text_dir_attr(dir)
     let out: str = ""
     if mode == 0u8 {
-        out.push("<!doctype html>\n<html lang=\"en\" data-ferro-theme=\"")
+        out.push("<!doctype html>\n<html lang=\"en\" dir=\"")
+        out.push(dir_s)
+        out.push("\" data-ferro-theme=\"")
         push_html_esc(mut out, tokens.id)
         html_wrap(mut out, "\">\n<head><meta charset=\"utf-8\" /><title>", shell.title, "</title><style>\n")
         push_theme_css_vars(mut out, ":root", mut tokens)
@@ -412,6 +415,7 @@ priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: The
         out.push("{\"schema_version\":1")
         ir_kv(mut out, "renderer", "swiftui-ir")
         ir_kv(mut out, "contract_id", ui_renderer_contract_id())
+        ir_kv(mut out, "dir", dir_s)
         ir_kv(mut out, "title", shell.title)
         out.push(",\"theme\":{\"id\":\""); push_ui_json_esc(mut out, tokens.id); out.push("\"")
         ir_kv(mut out, "name", tokens.name)
@@ -498,15 +502,16 @@ priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: The
 // =========================================================================
 
 @derive(Copy)
-pub struct HtmlCssRenderer { pub tag: u8 }
-pub fn HtmlCssRenderer.new() -> HtmlCssRenderer { HtmlCssRenderer { tag: 1u8 } }
+pub struct HtmlCssRenderer { pub tag: u8, pub dir: TextDir }
+pub fn HtmlCssRenderer.new() -> HtmlCssRenderer { HtmlCssRenderer { tag: 1u8, dir: TextDir.Ltr } }
+pub fn HtmlCssRenderer.with_dir(dir: TextDir) -> HtmlCssRenderer { HtmlCssRenderer { tag: 1u8, dir: dir } }
 
 impl UiRenderer for HtmlCssRenderer {
     fn renderer_id(self) -> str { "html-css" }
     fn render_shell(self, shell: AppShellTemplate, tokens: ThemeTokens) -> str {
         let s: AppShellTemplate = shell
         let t: ThemeTokens = tokens
-        render_shell_mode(0u8, mut s, mut t)
+        render_shell_mode(0u8, mut s, mut t, self.dir)
     }
 }
 
@@ -523,7 +528,7 @@ impl UiRenderer for TuiAnsiRenderer {
     fn render_shell(self, shell: AppShellTemplate, tokens: ThemeTokens) -> str {
         let s: AppShellTemplate = shell
         let t: ThemeTokens = tokens
-        render_shell_mode(1u8, mut s, mut t)
+        render_shell_mode(1u8, mut s, mut t, TextDir.Ltr)
     }
 }
 
@@ -532,20 +537,21 @@ impl UiRenderer for TuiAnsiRenderer {
 // =========================================================================
 
 @derive(Copy)
-pub struct SwiftUiIrRenderer { pub tag: u8 }
-pub fn SwiftUiIrRenderer.new() -> SwiftUiIrRenderer { SwiftUiIrRenderer { tag: 3u8 } }
+pub struct SwiftUiIrRenderer { pub tag: u8, pub dir: TextDir }
+pub fn SwiftUiIrRenderer.new() -> SwiftUiIrRenderer { SwiftUiIrRenderer { tag: 3u8, dir: TextDir.Ltr } }
+pub fn SwiftUiIrRenderer.with_dir(dir: TextDir) -> SwiftUiIrRenderer { SwiftUiIrRenderer { tag: 3u8, dir: dir } }
 
 impl UiRenderer for SwiftUiIrRenderer {
     fn renderer_id(self) -> str { "swiftui-ir" }
     fn render_shell(self, shell: AppShellTemplate, tokens: ThemeTokens) -> str {
         let s: AppShellTemplate = shell
         let t: ThemeTokens = tokens
-        render_shell_mode(2u8, mut s, mut t)
+        render_shell_mode(2u8, mut s, mut t, self.dir)
     }
 }
 
 @noinline
 pub fn render_shell_by_name(name: str, mut shell: AppShellTemplate, mut tokens: ThemeTokens) -> str {
     let mode: u8 = if name == "tui" || name == "tui-ansi" { 1u8 } else if name == "swiftui-ir" { 2u8 } else { 0u8 }
-    render_shell_mode(mode, mut shell, mut tokens)
+    render_shell_mode(mode, mut shell, mut tokens, TextDir.Ltr)
 }
