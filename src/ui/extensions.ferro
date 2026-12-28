@@ -17,6 +17,7 @@ pub trait NodeDecorator {
     fn decorate_node(self, node: UiNode, tokens: ThemeTokens) -> UiNode
 }
 
+@noinline
 pub fn apply_node_decorator<D: NodeDecorator>(dec: D, node: UiNode, tokens: ThemeTokens) -> UiNode {
     dec.decorate_node(node, tokens)
 }
@@ -55,54 +56,68 @@ pub struct SlotContribution {
 }
 
 pub struct ExtensionRegistry {
-    pub contributions: Vec<SlotContribution>,
+    pub slots: Vec<str>,
+    pub priorities: Vec<i32>,
+    pub nodes: Vec<UiNode>,
 }
 
 pub fn ExtensionRegistry.new() -> ExtensionRegistry {
-    ExtensionRegistry { contributions: Vec.new() }
+    ExtensionRegistry {
+        slots: Vec.new(),
+        priorities: Vec.new(),
+        nodes: Vec.new(),
+    }
 }
 
 impl ExtensionRegistry {
-    fn register_slot(mut self, slot: str, priority: i32, node: UiNode) {
-        self.contributions.push(SlotContribution {
-            slot: slot,
-            priority: priority,
-            node: node,
-        })
+    @noinline
+    fn register_slot_mut(mut self, slot: str, priority: i32, mut node: UiNode) {
+        self.slots.push(slot)
+        self.priorities.push(priority)
+        ui_push_node(mut self.nodes, mut node)
     }
 
+    @noinline
+    fn register_slot(mut self, slot: str, priority: i32, node: UiNode) {
+        let n: UiNode = node
+        self.register_slot_mut(slot, priority, mut n)
+    }
+
+    @noinline
     fn resolve_slot(self, slot: str) -> Vec<UiNode> {
-        let matched: Vec<SlotContribution> = Vec.new()
+        let idxs: Vec<u64> = Vec.new()
         let i: u64 = 0u64
-        while i < self.contributions.len() {
-            let c: SlotContribution = self.contributions[i]
-            if c.slot == slot {
-                matched.push(c)
+        while i < self.slots.len() {
+            if self.slots[i] == slot {
+                idxs.push(i)
             }
             i = i + 1u64
         }
-        // Stable descending priority insertion sort (higher priority renders first)
+        // Stable descending priority insertion sort on 8-byte indices over SoA i32 priorities
         let si: u64 = 1u64
-        while si < matched.len() {
-            let key: SlotContribution = matched[si]
+        while si < idxs.len() {
+            let key_idx: u64 = idxs[si]
+            let key_pri: i32 = self.priorities[key_idx]
             let sj: u64 = si
-            while sj > 0u64 && matched[sj - 1u64].priority < key.priority {
-                matched[sj] = matched[sj - 1u64]
+            while sj > 0u64 && self.priorities[idxs[sj - 1u64]] < key_pri {
+                idxs[sj] = idxs[sj - 1u64]
                 sj = sj - 1u64
             }
-            matched[sj] = key
+            idxs[sj] = key_idx
             si = si + 1u64
         }
         let out: Vec<UiNode> = Vec.new()
         let oi: u64 = 0u64
-        while oi < matched.len() {
-            out.push(matched[oi].node)
+        while oi < idxs.len() {
+            let n: UiNode = self.nodes[idxs[oi]]
+            ui_push_node(mut out, mut n)
             oi = oi + 1u64
         }
         out
     }
 }
 
+@noinline
 pub fn register_custom_control<C: CustomControl>(
     mut reg: ExtensionRegistry,
     ctrl: C,
@@ -111,6 +126,6 @@ pub fn register_custom_control<C: CustomControl>(
 ) -> Vec<UiAuditViolation> {
     let viols: Vec<UiAuditViolation> = ctrl.audit_control()
     let node: UiNode = ctrl.to_custom_node(tokens)
-    reg.register_slot(ctrl.slot_name(), priority, node)
+    reg.register_slot_mut(ctrl.slot_name(), priority, mut node)
     viols
 }

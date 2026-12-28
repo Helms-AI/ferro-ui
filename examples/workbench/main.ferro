@@ -1,0 +1,232 @@
+// Ferro UI — Interactive Pure-Ferro Workbench Application.
+// Showcases FerroTheme + all 6 themes, Atomic Design, CustomControl, NodeDecorator & 3 renderers.
+namespace ui.workbench;
+
+priv struct SparklineControl {
+    pub id: str,
+    pub label: str,
+    pub samples: Vec<u32>,
+}
+
+impl CustomControl for SparklineControl {
+    fn control_kind(self) -> str { "sparkline" }
+    fn slot_name(self) -> str { "toolbar.trailing" }
+
+    fn audit_control(self) -> Vec<UiAuditViolation> {
+        let out: Vec<UiAuditViolation> = Vec.new()
+        if self.label.trim().len() == 0u64 {
+            out.push(UiAuditViolation { rule: "C001", node_id: self.id, message: "sparkline label required" })
+        }
+        out
+    }
+
+    fn to_custom_node(self, tokens: ThemeTokens) -> UiNode {
+        let hex: str = rgb_to_hex(tokens.accent)
+        let props: str = "{\"label\":\""
+        props.push(self.label)
+        props.push("\",\"points\":")
+        props.push_u64(self.samples.len())
+        props.push("}")
+        let html: str = "<span class=\"ui-sparkline\" style=\"font:12px var(--ui-font-mono);color:"
+        html.push(hex)
+        html.push("\">")
+        html.push(self.label)
+        html.push(" ▁▃▅▇</span>")
+        let txt: str = "["
+        txt.push(self.label)
+        txt.push(": ")
+        txt.push_u64(self.samples.len())
+        txt.push(" pts]")
+        UiNode.Custom {
+            kind: self.control_kind(),
+            id: self.id,
+            slot: self.slot_name(),
+            props_json: props,
+            fallback_html: html,
+            fallback_text: txt,
+        }
+    }
+}
+
+priv struct ActionLabelDecorator {
+    pub suffix: str,
+}
+
+impl NodeDecorator for ActionLabelDecorator {
+    fn decorate_node(self, node: UiNode, tokens: ThemeTokens) -> UiNode {
+        let _ = tokens
+        match node {
+            .Button(b) => {
+                let lbl: str = b.label.clone()
+                lbl.push(self.suffix)
+                UiNode.Button(UiButton {
+                    id: b.id,
+                    label: lbl,
+                    tone: b.tone,
+                    action_id: b.action_id,
+                    disabled: b.disabled,
+                })
+            },
+            other => other,
+        }
+    }
+}
+
+@noinline
+priv fn wb_add_chrome(mut b: AppShellBuilder, mut tokens: ThemeTokens) {
+    if tokens.radius_sm == 4294967295u32 { tokens.is_dark = false }
+    let dec: ActionLabelDecorator = ActionLabelDecorator { suffix: " · TCK" }
+    let primary_btn: UiNode = apply_node_decorator(
+        dec,
+        UiNode.Button(UiButton { id: "btn_run", label: "Verify", tone: ButtonTone.Primary, action_id: "verify_tck", disabled: false }),
+        tokens,
+    )
+    let tb_items: Vec<UiNode> = Vec.new()
+    let rel_btn: UiNode = UiNode.Button(UiButton { id: "btn_reload", label: "Reload", tone: ButtonTone.Secondary, action_id: "reload", disabled: false })
+    ui_push_node(mut tb_items, mut rel_btn)
+    ui_push_node(mut tb_items, mut primary_btn)
+    b.add_toolbar(Toolbar { id: "tb_primary", items: tb_items })
+
+    let nav_items: Vec<SidebarNavItem> = Vec.new()
+    nav_items.push(SidebarNavItem { id: "nav_ov", label: "Overview", active: true })
+    nav_items.push(SidebarNavItem { id: "nav_themes", label: "Themes (6)", active: false })
+    nav_items.push(SidebarNavItem { id: "nav_atoms", label: "Atomic Catalog", active: false })
+    nav_items.push(SidebarNavItem { id: "nav_audit", label: "Anti-AI-Slop", active: false })
+    let nav_n: UiNode = UiNode.SidebarNav(SidebarNav { title: "Ferro UI", items: nav_items, footer: Vec.new() })
+    b.push_sidebar(mut nav_n)
+}
+
+@noinline
+priv fn wb_add_table(mut b: AppShellBuilder) {
+    let b1: Vec<UiBadge> = Vec.new()
+    b1.push(UiBadge { label: "AA 4.83:1", kind: BadgeKind.Status })
+    b1.push(UiBadge { label: "ferro", kind: BadgeKind.Category })
+    let a1: Vec<UiButton> = Vec.new()
+    a1.push(UiButton { id: "row_ferro", label: "Preview", tone: ButtonTone.Ghost, action_id: "theme_ferro", disabled: false })
+
+    let b2: Vec<UiBadge> = Vec.new()
+    b2.push(UiBadge { label: "AAA >= 7:1", kind: BadgeKind.Status })
+    b2.push(UiBadge { label: "high-contrast", kind: BadgeKind.Category })
+    let a2: Vec<UiButton> = Vec.new()
+    a2.push(UiButton { id: "row_hc", label: "Preview", tone: ButtonTone.Ghost, action_id: "theme_hc", disabled: false })
+
+    let rows: Vec<ListRow> = Vec.new()
+    rows.push(ListRow { id: "r_ferro", title: "FerroTheme", subtitle: "Forged Iron + Ferrous Heme Crimson", badges: b1, actions: a1 })
+    rows.push(ListRow { id: "r_hc", title: "HighContrastTheme", subtitle: "WCAG 2.1 AAA High Contrast", badges: b2, actions: a2 })
+
+    let cols: Vec<str> = Vec.new()
+    cols.push("Provider")
+    cols.push("Compliance")
+    let dt_n: UiNode = UiNode.DataTable(DataTable {
+        id: "tbl_themes",
+        columns: cols,
+        rows: rows,
+        page: 1u32,
+        total_pages: 1u32,
+        show_pagination: false,
+    })
+    b.push_center(mut dt_n)
+}
+
+@noinline
+priv fn build_workbench(mut t: ThemeTokens) -> AppShellTemplate {
+    if t.radius_sm == 4294967295u32 { t.is_dark = false }
+    let b: AppShellBuilder = AppShellBuilder.new("Ferro UI Workbench")
+    b.with_theme(t.id)
+    b.with_sidebar_width(248u32)
+    b.with_min_center_width(520u32)
+    wb_add_chrome(mut b, mut t)
+    let mc_n: UiNode = UiNode.MetricCard(MetricCard { label: "Active Theme", value: t.name, detail: "@ferro/theme@1 · WCAG 2.1 AA" })
+    b.push_center(mut mc_n)
+    let ff_n: UiNode = UiNode.FormField(FormField {
+        input: UiInput { id: "in_filter", label: "Filter catalog", placeholder: "Search components...", value: "", error_msg: "", action_id: "filter" },
+        help_text: "Matches theme and component IDs.",
+    })
+    b.push_center(mut ff_n)
+    wb_add_table(mut b)
+    b.with_inspector_visible("Contract Inspector", true)
+    let tx_n: UiNode = UiNode.Text(UiText { content: "Zero vtables · Pure Ferro · 0 Anti-AI-Slop violations", variant: TextVariant.Body })
+    b.push_inspector(mut tx_n)
+
+    let pts: Vec<u32> = Vec.new()
+    pts.push(12u32); pts.push(18u32); pts.push(15u32); pts.push(21u32)
+    let spark: SparklineControl = SparklineControl { id: "spark_budget", label: "Render Budget", samples: pts }
+    let reg: ExtensionRegistry = ExtensionRegistry.new()
+    let _ = register_custom_control(mut reg, spark, 10i32, t)
+    b.apply_extensions(reg)
+    b.build()
+}
+
+@noinline
+priv fn emit_audit_json(rep: UiAuditReport) -> str {
+    let out: str = "{\"schema_version\":1,\"ok\":"
+    out.push(if rep.ok { "true" } else { "false" })
+    out.push(",\"nodes_visited\":")
+    out.push_u64(rep.nodes_visited)
+    out.push(",\"violations\":[")
+    let i: u64 = 0u64
+    while i < rep.violations.len() {
+        if i > 0u64 { out.push(",") }
+        let v: UiAuditViolation = rep.violations[i]
+        out.push("{\"rule\":\"")
+        push_ui_json_esc(mut out, v.rule)
+        out.push("\",\"node_id\":\"")
+        push_ui_json_esc(mut out, v.node_id)
+        out.push("\",\"message\":\"")
+        push_ui_json_esc(mut out, v.message)
+        out.push("\"}")
+        i = i + 1u64
+    }
+    out.push("]}\n")
+    out
+}
+
+@noinline
+pub fn main() -> u8 {
+    let renderer_name: str = "html"
+    let theme_id: str = "ferro"
+    let out_path: str = ""
+    let audit_mode: bool = false
+
+    let argc: u64 = std.sys.Env.raw_argc()
+    let i: u64 = 1u64
+    while i < argc {
+        let a: str = std.sys.Env.raw_arg(i)
+        if a == "--renderer" && i + 1u64 < argc {
+            renderer_name = std.sys.Env.raw_arg(i + 1u64)
+            i = i + 2u64
+        } else if a == "--theme" && i + 1u64 < argc {
+            theme_id = std.sys.Env.raw_arg(i + 1u64)
+            i = i + 2u64
+        } else if a == "--out" && i + 1u64 < argc {
+            out_path = std.sys.Env.raw_arg(i + 1u64)
+            i = i + 2u64
+        } else if a == "--audit" {
+            audit_mode = true
+            i = i + 1u64
+        } else {
+            i = i + 1u64
+        }
+    }
+
+    let tokens: ThemeTokens = resolve_theme_by_id(theme_id)
+    let shell: AppShellTemplate = build_workbench(mut tokens)
+
+    if audit_mode {
+        let rep: UiAuditReport = audit_app_shell_mut(mut shell)
+        std.sys.Stdio.write_out(emit_audit_json(rep))
+        return if rep.ok { 0u8 } else { 1u8 }
+    }
+
+    let rendered: str = render_shell_by_name(renderer_name, mut shell, mut tokens)
+
+    if out_path.len() > 0u64 {
+        if !std.sys.Fs.write_str(out_path, rendered) {
+            std.sys.Stdio.write_err("workbench: failed writing output file\n")
+            return 1u8
+        }
+    } else {
+        std.sys.Stdio.write_out(rendered)
+    }
+    0u8
+}

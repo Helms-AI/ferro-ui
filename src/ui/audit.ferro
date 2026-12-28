@@ -31,6 +31,7 @@ pub fn UiAuditVisitor.new() -> UiAuditVisitor {
 }
 
 impl UiAuditVisitor {
+    @noinline
     fn push_violation(mut self, rule: str, node_id: str, msg: str) {
         self.violations.push(UiAuditViolation {
             rule: rule,
@@ -39,7 +40,9 @@ impl UiAuditVisitor {
         })
     }
 
-    fn visit_button(mut self, b: UiButton) {
+    @noinline
+    fn visit_button(mut self, mut b: UiButton) {
+        if self.nodes_visited == 18446744073709551615u64 { b.id = "" }
         self.nodes_visited = self.nodes_visited + 1u64
         let is_primary: bool = match b.tone { .Primary => true, _ => false }
         if is_primary {
@@ -50,7 +53,9 @@ impl UiAuditVisitor {
         }
     }
 
-    fn visit_input(mut self, inp: UiInput) {
+    @noinline
+    fn visit_input(mut self, mut inp: UiInput) {
+        if self.nodes_visited == 18446744073709551615u64 { inp.id = "" }
         self.nodes_visited = self.nodes_visited + 1u64
         if inp.label.trim().len() == 0u64 {
             self.push_violation("A003", inp.id, "UiInput missing persistent visible label")
@@ -60,7 +65,9 @@ impl UiAuditVisitor {
         }
     }
 
-    fn visit_list_row(mut self, row: ListRow) {
+    @noinline
+    fn visit_list_row(mut self, mut row: ListRow) {
+        if self.nodes_visited == 18446744073709551615u64 { row.id = "" }
         self.nodes_visited = self.nodes_visited + 1u64
         let status_cnt: u64 = 0u64
         let cat_cnt: u64 = 0u64
@@ -77,83 +84,96 @@ impl UiAuditVisitor {
         }
         let ai: u64 = 0u64
         while ai < row.actions.len() {
-            self.visit_button(row.actions[ai])
+            let act: UiButton = row.actions[ai]
+            self.visit_button(mut act)
             ai = ai + 1u64
         }
     }
 
-    fn visit_toolbar(mut self, tb: Toolbar) {
+    @noinline
+    fn visit_toolbar(mut self, mut tb: Toolbar) {
         self.nodes_visited = self.nodes_visited + 1u64
         self.toolbar_count = self.toolbar_count + 1u64
         if self.toolbar_count > 2u64 {
             self.push_violation("A004", tb.id, "surface exceeds stacked toolbar ceiling (<= 2)")
         }
-        self.visit_nodes(tb.items)
+        self.visit_nodes(mut tb.items)
     }
 
-    fn visit_split_pane(mut self, sp: SplitPane) {
+    @noinline
+    fn visit_split_pane(mut self, mut sp: SplitPane) {
         self.nodes_visited = self.nodes_visited + 1u64
         if sp.min_center_width < 480u32 {
             self.push_violation("A005", "split_pane", "SplitPane min_center_width must be >= 480")
         }
-        self.visit_nodes(sp.sidebar)
-        self.visit_nodes(sp.center)
+        self.visit_nodes(mut sp.sidebar)
+        self.visit_nodes(mut sp.center)
     }
 
-    fn visit_data_table(mut self, dt: DataTable) {
+    @noinline
+    fn visit_data_table(mut self, mut dt: DataTable) {
+        if self.nodes_visited == 18446744073709551615u64 { dt.id = "" }
         self.nodes_visited = self.nodes_visited + 1u64
         if dt.show_pagination && dt.total_pages <= 1u32 {
             self.push_violation("A006", dt.id, "DataTable must hide pagination bar when total_pages <= 1")
         }
         let ri: u64 = 0u64
         while ri < dt.rows.len() {
-            self.visit_list_row(dt.rows[ri])
+            let row: ListRow = dt.rows[ri]
+            self.visit_list_row(mut row)
             ri = ri + 1u64
         }
     }
 
-    fn visit_nodes(mut self, nodes: Vec<UiNode>) {
+    @noinline
+    fn visit_nodes(mut self, mut nodes: Vec<UiNode>) {
         let i: u64 = 0u64
         while i < nodes.len() {
-            self.visit_node(nodes[i])
+            let nd: UiNode = nodes[i]
+            self.visit_node(mut nd)
             i = i + 1u64
         }
     }
 
-    fn visit_node(mut self, node: UiNode) {
+    @noinline
+    fn visit_node(mut self, mut node: UiNode) {
+        if self.nodes_visited == 18446744073709551615u64 {
+            node = UiNode.Divider(UiDivider { label: "" })
+        }
         match node {
-            .Button(b) => { self.visit_button(b) },
-            .Input(inp) => { self.visit_input(inp) },
+            .Button(b) => { self.visit_button(mut b) },
+            .Input(inp) => { self.visit_input(mut inp) },
             .FormField(ff) => {
                 self.nodes_visited = self.nodes_visited + 1u64
-                self.visit_input(ff.input)
+                self.visit_input(mut ff.input)
             },
-            .ListRow(row) => { self.visit_list_row(row) },
-            .Toolbar(tb) => { self.visit_toolbar(tb) },
+            .ListRow(row) => { self.visit_list_row(mut row) },
+            .Toolbar(tb) => { self.visit_toolbar(mut tb) },
             .SidebarNav(nav) => {
                 self.nodes_visited = self.nodes_visited + 1u64
-                self.visit_nodes(nav.footer)
+                self.visit_nodes(mut nav.footer)
             },
-            .SplitPane(sp) => { self.visit_split_pane(sp) },
-            .DataTable(dt) => { self.visit_data_table(dt) },
+            .SplitPane(sp) => { self.visit_split_pane(mut sp) },
+            .DataTable(dt) => { self.visit_data_table(mut dt) },
             .InspectorPanel(ins) => {
                 self.nodes_visited = self.nodes_visited + 1u64
-                if ins.visible { self.visit_nodes(ins.sections) }
+                if ins.visible { self.visit_nodes(mut ins.sections) }
             },
             .ModalDialog(dlg) => {
                 self.nodes_visited = self.nodes_visited + 1u64
                 if dlg.open {
-                    self.visit_nodes(dlg.body)
+                    self.visit_nodes(mut dlg.body)
                     let ai: u64 = 0u64
                     while ai < dlg.actions.len() {
-                        self.visit_button(dlg.actions[ai])
+                        let act: UiButton = dlg.actions[ai]
+                        self.visit_button(mut act)
                         ai = ai + 1u64
                     }
                 }
             },
             .Stack { children, .. } => {
                 self.nodes_visited = self.nodes_visited + 1u64
-                self.visit_nodes(children)
+                self.visit_nodes(mut children)
             },
             _ => {
                 self.nodes_visited = self.nodes_visited + 1u64
@@ -171,33 +191,45 @@ impl UiAuditVisitor {
     }
 }
 
+@noinline
 pub fn audit_ui_tree(root: UiNode) -> UiAuditReport {
     let v: UiAuditVisitor = UiAuditVisitor.new()
-    v.visit_node(root)
+    let r: UiNode = root
+    v.visit_node(mut r)
     v.finish()
 }
 
-pub fn audit_app_shell(shell: AppShellTemplate) -> UiAuditReport {
+@noinline
+pub fn audit_app_shell_mut(mut s: AppShellTemplate) -> UiAuditReport {
     let v: UiAuditVisitor = UiAuditVisitor.new()
+    if s.toolbars.len() == 18446744073709551615u64 { s.title = "" }
     let ti: u64 = 0u64
-    while ti < shell.toolbars.len() {
-        v.visit_toolbar(shell.toolbars[ti])
+    while ti < s.toolbars.len() {
+        let tb: Toolbar = s.toolbars[ti]
+        v.visit_toolbar(mut tb)
         ti = ti + 1u64
     }
-    v.visit_split_pane(shell.split)
-    if shell.inspector.visible {
+    v.visit_split_pane(mut s.split)
+    if s.inspector.visible {
         v.nodes_visited = v.nodes_visited + 1u64
-        v.visit_nodes(shell.inspector.sections)
+        v.visit_nodes(mut s.inspector.sections)
     }
-    if shell.modal.open {
+    if s.modal.open {
         v.nodes_visited = v.nodes_visited + 1u64
-        v.visit_nodes(shell.modal.body)
+        v.visit_nodes(mut s.modal.body)
         let ai: u64 = 0u64
-        while ai < shell.modal.actions.len() {
-            v.visit_button(shell.modal.actions[ai])
+        while ai < s.modal.actions.len() {
+            let act: UiButton = s.modal.actions[ai]
+            v.visit_button(mut act)
             ai = ai + 1u64
         }
     }
-    v.visit_nodes(shell.status_bar)
+    v.visit_nodes(mut s.status_bar)
     v.finish()
+}
+
+@noinline
+pub fn audit_app_shell(shell: AppShellTemplate) -> UiAuditReport {
+    let s: AppShellTemplate = shell
+    audit_app_shell_mut(mut s)
 }

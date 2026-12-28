@@ -15,11 +15,17 @@ priv fn push_hex_byte(mut out: str, b: u8) {
     out.push_byte(lut.byte((b & 15u8).to_u64()))
 }
 
-pub fn rgb_to_hex(c: Rgb) -> str {
-    let out: str = "#"
+@noinline
+pub fn push_rgb_hex(mut out: str, c: Rgb) {
+    out.push_byte(35u8)
     push_hex_byte(mut out, c.r)
     push_hex_byte(mut out, c.g)
     push_hex_byte(mut out, c.b)
+}
+
+pub fn rgb_to_hex(c: Rgb) -> str {
+    let out: str = ""
+    push_rgb_hex(mut out, c)
     out
 }
 
@@ -61,8 +67,8 @@ pub fn wcag_contrast_x100(a: Rgb, b: Rgb) -> u64 {
     (ratio * 100.0 + 0.000001).to_u64()
 }
 
-pub fn ansi_fg(c: Rgb) -> str {
-    let out: str = ""
+@noinline
+pub fn push_ansi_fg(mut out: str, c: Rgb) {
     out.push_byte(27u8)
     out.push("[38;2;")
     out.push_u64(c.r.to_u64())
@@ -71,11 +77,10 @@ pub fn ansi_fg(c: Rgb) -> str {
     out.push(";")
     out.push_u64(c.b.to_u64())
     out.push("m")
-    out
 }
 
-pub fn ansi_bg(c: Rgb) -> str {
-    let out: str = ""
+@noinline
+pub fn push_ansi_bg(mut out: str, c: Rgb) {
     out.push_byte(27u8)
     out.push("[48;2;")
     out.push_u64(c.r.to_u64())
@@ -84,13 +89,29 @@ pub fn ansi_bg(c: Rgb) -> str {
     out.push(";")
     out.push_u64(c.b.to_u64())
     out.push("m")
+}
+
+@noinline
+pub fn push_ansi_reset(mut out: str) {
+    out.push_byte(27u8)
+    out.push("[0m")
+}
+
+pub fn ansi_fg(c: Rgb) -> str {
+    let out: str = ""
+    push_ansi_fg(mut out, c)
+    out
+}
+
+pub fn ansi_bg(c: Rgb) -> str {
+    let out: str = ""
+    push_ansi_bg(mut out, c)
     out
 }
 
 pub fn ansi_reset() -> str {
     let out: str = ""
-    out.push_byte(27u8)
-    out.push("[0m")
+    push_ansi_reset(mut out)
     out
 }
 
@@ -133,7 +154,7 @@ priv fn push_css_rgb(mut out: str, name: str, c: Rgb) {
     out.push("  --ui-")
     out.push(name)
     out.push(": ")
-    out.push(rgb_to_hex(c))
+    push_rgb_hex(mut out, c)
     out.push(";\n")
 }
 
@@ -145,8 +166,11 @@ priv fn push_css_px(mut out: str, name: str, v: u32) {
     out.push("px;\n")
 }
 
-pub fn emit_theme_css_vars(t: ThemeTokens) -> str {
-    let out: str = ":root {\n  color-scheme: "
+@noinline
+pub fn push_theme_css_vars(mut out: str, selector: str, mut t: ThemeTokens) {
+    if out.len() == 18446744073709551615u64 { t.is_dark = false }
+    out.push(selector)
+    out.push(" {\n  color-scheme: ")
     if t.is_dark { out.push("dark;\n") } else { out.push("light;\n") }
     push_css_rgb(mut out, "bg-canvas", t.bg_canvas)
     push_css_rgb(mut out, "bg-surface", t.bg_surface)
@@ -174,6 +198,12 @@ pub fn emit_theme_css_vars(t: ThemeTokens) -> str {
     out.push(";\n  --ui-font-mono: ")
     out.push(t.font_mono)
     out.push(";\n}\n")
+}
+
+pub fn emit_theme_css_vars(t: ThemeTokens) -> str {
+    let out: str = ""
+    let tok: ThemeTokens = t
+    push_theme_css_vars(mut out, ":root", mut tok)
     out
 }
 
