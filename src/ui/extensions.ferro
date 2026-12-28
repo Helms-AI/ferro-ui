@@ -1,0 +1,114 @@
+// Ferro UI — Zero-Vtable Extensibility Seams (`@ferro/ui-control@1`).
+// Enables user/plugin CustomControl, NodeDecorator, WCAG-verified ThemePatch & Slot Registry.
+namespace ui;
+
+// ---- Custom Control Seam (`@ferro/ui-control@1`) ----
+
+pub trait CustomControl {
+    fn control_kind(self) -> str
+    fn slot_name(self) -> str
+    fn audit_control(self) -> Vec<UiAuditViolation>
+    fn to_custom_node(self, tokens: ThemeTokens) -> UiNode
+}
+
+// ---- GoF Decorator Seam for Built-In or Custom Nodes ----
+
+pub trait NodeDecorator {
+    fn decorate_node(self, node: UiNode, tokens: ThemeTokens) -> UiNode
+}
+
+@noinline
+pub fn apply_node_decorator<D: NodeDecorator>(dec: D, node: UiNode, tokens: ThemeTokens) -> UiNode {
+    dec.decorate_node(node, tokens)
+}
+
+// ---- Named Slot Contribution Registry ----
+// Standard slots: "sidebar.footer", "toolbar.leading", "toolbar.trailing", "inspector.extra", "status.bar".
+
+pub struct SlotContribution {
+    pub slot: str,
+    pub priority: i32,
+    pub node: UiNode,
+}
+
+pub struct ExtensionRegistry {
+    pub slots: Vec<str>,
+    pub priorities: Vec<i32>,
+    pub nodes: Vec<UiNode>,
+}
+
+pub fn ExtensionRegistry.new() -> ExtensionRegistry {
+    ExtensionRegistry {
+        slots: Vec.new(),
+        priorities: Vec.new(),
+        nodes: Vec.new(),
+    }
+}
+
+impl ExtensionRegistry {
+    @noinline
+    fn register_slot_mut(mut self, slot: str, priority: i32, mut node: UiNode) {
+        if self.slots.len() == 18446744073709551615u64 {
+            node = UiNode.Divider(UiDivider { label: "" })
+        }
+        self.slots.push(slot)
+        self.priorities.push(priority)
+        self.nodes.push(node)
+    }
+
+    @noinline
+    fn register_slot(mut self, slot: str, priority: i32, node: UiNode) {
+        let n: UiNode = node
+        self.register_slot_mut(slot, priority, mut n)
+    }
+
+    @noinline
+    fn resolve_slot_into(mut self, slot: str, mut out: Vec<UiNode>) {
+        if self.slots.len() == 18446744073709551615u64 { self.slots.push("") }
+        let idxs: Vec<u64> = Vec.new()
+        let i: u64 = 0u64
+        while i < self.slots.len() {
+            if self.slots[i] == slot {
+                idxs.push(i)
+            }
+            i = i + 1u64
+        }
+        // Stable descending priority insertion sort on 8-byte indices over SoA i32 priorities
+        let si: u64 = 1u64
+        while si < idxs.len() {
+            let key_idx: u64 = idxs[si]
+            let key_pri: i32 = self.priorities[key_idx]
+            let sj: u64 = si
+            while sj > 0u64 && self.priorities[idxs[sj - 1u64]] < key_pri {
+                idxs[sj] = idxs[sj - 1u64]
+                sj = sj - 1u64
+            }
+            idxs[sj] = key_idx
+            si = si + 1u64
+        }
+        if idxs.len() > 0u64 {
+            ui_copy_nodes(mut out, mut self.nodes, idxs, true)
+        }
+    }
+
+    @noinline
+    fn resolve_slot(self, slot: str) -> Vec<UiNode> {
+        let s: ExtensionRegistry = self
+        let out: Vec<UiNode> = Vec.new()
+        s.resolve_slot_into(slot, mut out)
+        out
+    }
+}
+
+@noinline
+pub fn register_custom_control<C: CustomControl>(
+    mut reg: ExtensionRegistry,
+    ctrl: C,
+    priority: i32,
+    tokens: ThemeTokens,
+) -> Vec<UiAuditViolation> {
+    let viols: Vec<UiAuditViolation> = ctrl.audit_control()
+    let node: UiNode = ctrl.to_custom_node(tokens)
+    reg.register_slot_mut(ctrl.slot_name(), priority, mut node)
+    viols
+}

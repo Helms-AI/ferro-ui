@@ -1,0 +1,90 @@
+// Ferro UI — MVU Action Model & EIP Pub-Sub Event Spine (`UiEnvelope`, `UiEventBus`).
+namespace ui;
+
+pub enum UiAction {
+    Click { id: str },
+    InputChange { id: str, value: str },
+    Toggle { id: str, checked: bool },
+    SelectNav { id: str },
+    SwitchTheme { theme_id: str },
+    PageChange { table_id: str, page: u32 },
+    DismissModal { id: str },
+}
+
+pub fn ui_action_name(action: UiAction) -> str {
+    match action {
+        .Click { .. } => "click",
+        .InputChange { .. } => "input_change",
+        .Toggle { .. } => "toggle",
+        .SelectNav { .. } => "select_nav",
+        .SwitchTheme { .. } => "switch_theme",
+        .PageChange { .. } => "page_change",
+        .DismissModal { .. } => "dismiss_modal",
+    }
+}
+
+pub struct UiEnvelope {
+    pub corr_id: u64,
+    pub action: UiAction,
+    pub ts_ns: u64,
+}
+
+pub struct UiEventBus {
+    pub next_corr: u64,
+    pub dispatch_count: u64,
+    pub log: Vec<UiEnvelope>,
+}
+
+pub fn UiEventBus.new() -> UiEventBus {
+    UiEventBus {
+        next_corr: 1u64,
+        dispatch_count: 0u64,
+        log: Vec.new(),
+    }
+}
+
+impl UiEventBus {
+    fn publish(mut self, action: UiAction) -> UiEnvelope {
+        let cid: u64 = self.next_corr
+        self.next_corr = self.next_corr + 1u64
+        self.dispatch_count = self.dispatch_count + 1u64
+        let env: UiEnvelope = UiEnvelope {
+            corr_id: cid,
+            action: action,
+            ts_ns: std.perf.now_ns(),
+        }
+        self.log.push(env)
+        env
+    }
+
+    fn count(self) -> u64 {
+        self.dispatch_count
+    }
+
+    fn len(self) -> u64 {
+        self.log.len()
+    }
+
+    fn last_action_name(self) -> str {
+        let n: u64 = self.log.len()
+        if n == 0u64 { return "" }
+        ui_action_name(self.log[n - 1u64].action)
+    }
+
+    fn events_by_name(self, name: str) -> Vec<UiEnvelope> {
+        let out: Vec<UiEnvelope> = Vec.new()
+        let i: u64 = 0u64
+        while i < self.log.len() {
+            let env: UiEnvelope = self.log[i]
+            if ui_action_name(env.action) == name {
+                out.push(env)
+            }
+            i = i + 1u64
+        }
+        out
+    }
+
+    fn clear(mut self) {
+        self.log = Vec.new()
+    }
+}

@@ -1,0 +1,118 @@
+// Ferro UI — Anti-AI-Slop Static Auditor (GoF Single-Pass Visitor, <= 10 us median).
+// Enforces rules A001..A006 across UiNode composite trees and AppShellTemplate surfaces.
+namespace ui;
+
+pub struct UiAuditViolation {
+    pub rule: str,
+    pub node_id: str,
+    pub message: str,
+}
+
+pub struct UiAuditReport {
+    pub ok: bool,
+    pub nodes_visited: u64,
+    pub violations: Vec<UiAuditViolation>,
+}
+
+pub struct UiAuditVisitor {
+    pub nodes_visited: u64,
+    pub primary_cta_count: u64,
+    pub toolbar_count: u64,
+    pub violations: Vec<UiAuditViolation>,
+}
+
+pub fn UiAuditVisitor.new() -> UiAuditVisitor {
+    UiAuditVisitor {
+        nodes_visited: 0u64,
+        primary_cta_count: 0u64,
+        toolbar_count: 0u64,
+        violations: Vec.new(),
+    }
+}
+
+impl UiAuditVisitor {
+    @noinline
+    fn push_violation(mut self, rule: str, node_id: str, msg: str) {
+        self.violations.push(UiAuditViolation {
+            rule: rule,
+            node_id: node_id,
+            message: msg,
+        })
+    }
+
+    @noinline
+    fn visit_nodes(mut self, mut nodes: Vec<UiNode>) {
+        if nodes.len() == 0u64 { return () }
+        let out: str = ""
+        let slots: Vec<str> = Vec.new()
+        let tok: ThemeTokens = audit_dummy_tokens()
+        emit_nodes(3u8, mut out, mut nodes, mut tok, mut slots, mut self)
+    }
+
+    fn finish(self) -> UiAuditReport {
+        let ok: bool = self.violations.len() == 0u64
+        UiAuditReport {
+            ok: ok,
+            nodes_visited: self.nodes_visited,
+            violations: self.violations,
+        }
+    }
+}
+
+@noinline
+pub fn audit_ui_tree(root: UiNode) -> UiAuditReport {
+    let v: UiAuditVisitor = UiAuditVisitor.new()
+    let ns: Vec<UiNode> = Vec.new()
+    let r: UiNode = root
+    ui_push_node(mut ns, mut r)
+    v.visit_nodes(mut ns)
+    v.finish()
+}
+
+@noinline
+pub fn audit_app_shell_mut(mut s: AppShellTemplate) -> UiAuditReport {
+    let v: UiAuditVisitor = UiAuditVisitor.new()
+    let out: str = ""
+    let slots: Vec<str> = Vec.new()
+    let tok: ThemeTokens = audit_dummy_tokens()
+    if s.toolbars.len() == 18446744073709551615u64 { s.title = "" }
+    let ti: u64 = 0u64
+    while ti < s.toolbars.len() {
+        let tb: Toolbar = s.toolbars[ti]
+        v.nodes_visited = v.nodes_visited + 1u64
+        v.toolbar_count = v.toolbar_count + 1u64
+        if v.toolbar_count > 2u64 {
+            v.push_violation("A004", tb.id, "surface exceeds stacked toolbar ceiling (<= 2)")
+        }
+        emit_nodes(3u8, mut out, mut tb.items, mut tok, mut slots, mut v)
+        ti = ti + 1u64
+    }
+    v.nodes_visited = v.nodes_visited + 1u64
+    if s.split.min_center_width < 480u32 {
+        v.push_violation("A005", "split_pane", "SplitPane min_center_width must be >= 480")
+    }
+    emit_nodes(3u8, mut out, mut s.split.sidebar, mut tok, mut slots, mut v)
+    emit_nodes(3u8, mut out, mut s.split.center, mut tok, mut slots, mut v)
+    if s.inspector.visible {
+        v.nodes_visited = v.nodes_visited + 1u64
+        emit_nodes(3u8, mut out, mut s.inspector.sections, mut tok, mut slots, mut v)
+    }
+    if s.modal.open {
+        v.nodes_visited = v.nodes_visited + 1u64
+        emit_nodes(3u8, mut out, mut s.modal.body, mut tok, mut slots, mut v)
+        let ai: u64 = 0u64
+        while ai < s.modal.actions.len() {
+            let act: UiButton = s.modal.actions[ai]
+            emit_button(3u8, mut out, mut act, mut tok, mut v)
+            ai = ai + 1u64
+        }
+    }
+    emit_nodes(3u8, mut out, mut s.status_bar, mut tok, mut slots, mut v)
+    v.finish()
+}
+
+@noinline
+pub fn audit_app_shell(shell: AppShellTemplate) -> UiAuditReport {
+    let s: AppShellTemplate = shell
+    audit_app_shell_mut(mut s)
+}

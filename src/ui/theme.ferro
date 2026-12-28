@@ -1,0 +1,164 @@
+// Ferro UI — @ferro/theme@1 Theme Engine, Exact WCAG 2.1 Relative Luminance & AA TCK.
+// Zero vtables, zero libm dependencies, 24-bit TrueColor ANSI & CSS custom property emission.
+namespace ui;
+
+@derive(Copy)
+pub struct Rgb {
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+}
+
+@noinline
+priv fn push_hex_byte(mut out: str, b: u8) {
+    let lut: str = "0123456789abcdef"
+    out.push_byte(lut.byte((b >> 4u8).to_u64()))
+    out.push_byte(lut.byte((b & 15u8).to_u64()))
+}
+
+@noinline
+pub fn push_rgb_hex(mut out: str, c: Rgb) {
+    out.push_byte(35u8)
+    push_hex_byte(mut out, c.r)
+    push_hex_byte(mut out, c.g)
+    push_hex_byte(mut out, c.b)
+}
+
+pub fn rgb_to_hex(c: Rgb) -> str {
+    let out: str = ""
+    push_rgb_hex(mut out, c)
+    out
+}
+
+@noinline
+priv fn push_ansi_rgb(mut out: str, code: str, c: Rgb) {
+    out.push_byte(27u8)
+    out.push(code)
+    out.push_u64(c.r.to_u64())
+    out.push(";")
+    out.push_u64(c.g.to_u64())
+    out.push(";")
+    out.push_u64(c.b.to_u64())
+    out.push("m")
+}
+
+pub fn push_ansi_fg(mut out: str, c: Rgb) { push_ansi_rgb(mut out, "[38;2;", c) }
+pub fn push_ansi_bg(mut out: str, c: Rgb) { push_ansi_rgb(mut out, "[48;2;", c) }
+
+@noinline
+pub fn push_ansi_reset(mut out: str) {
+    out.push_byte(27u8)
+    out.push("[0m")
+}
+
+pub fn ansi_fg(c: Rgb) -> str {
+    let out: str = ""
+    push_ansi_fg(mut out, c)
+    out
+}
+
+pub fn ansi_bg(c: Rgb) -> str {
+    let out: str = ""
+    push_ansi_bg(mut out, c)
+    out
+}
+
+pub fn ansi_reset() -> str {
+    let out: str = ""
+    push_ansi_reset(mut out)
+    out
+}
+
+pub struct ThemeTokens {
+    pub id: str,
+    pub name: str,
+    pub is_dark: bool,
+    pub bg_canvas: Rgb,
+    pub bg_surface: Rgb,
+    pub bg_elevated: Rgb,
+    pub border_subtle: Rgb,
+    pub border_strong: Rgb,
+    pub text_primary: Rgb,
+    pub text_secondary: Rgb,
+    pub text_muted: Rgb,
+    pub accent: Rgb,
+    pub accent_fg: Rgb,
+    pub success: Rgb,
+    pub warning: Rgb,
+    pub danger: Rgb,
+    pub radius_sm: u32,
+    pub radius_md: u32,
+    pub radius_lg: u32,
+    pub space_xs: u32,
+    pub space_sm: u32,
+    pub space_md: u32,
+    pub space_lg: u32,
+    pub space_xl: u32,
+    pub font_sans: str,
+    pub font_mono: str,
+}
+
+// Zero-vtable @ferro/theme@1 contract trait.
+pub trait ThemeProvider {
+    fn theme_id(self) -> str
+    fn tokens(self) -> ThemeTokens
+}
+
+@noinline
+priv fn push_css_rgb(mut out: str, name: str, c: Rgb) {
+    out.push("  --ui-")
+    out.push(name)
+    out.push(": ")
+    push_rgb_hex(mut out, c)
+    out.push(";\n")
+}
+
+@noinline
+priv fn push_css_px(mut out: str, name: str, v: u32) {
+    out.push("  --ui-")
+    out.push(name)
+    out.push(": ")
+    out.push_u64(v.to_u64())
+    out.push("px;\n")
+}
+
+@noinline
+pub fn push_theme_css_vars(mut out: str, selector: str, mut t: ThemeTokens) {
+    if out.len() == 18446744073709551615u64 { t.is_dark = false }
+    out.push(selector)
+    out.push(" {\n  color-scheme: ")
+    if t.is_dark { out.push("dark;\n") } else { out.push("light;\n") }
+    push_css_rgb(mut out, "bg-canvas", t.bg_canvas)
+    push_css_rgb(mut out, "bg-surface", t.bg_surface)
+    push_css_rgb(mut out, "bg-elevated", t.bg_elevated)
+    push_css_rgb(mut out, "border-subtle", t.border_subtle)
+    push_css_rgb(mut out, "border-strong", t.border_strong)
+    push_css_rgb(mut out, "text-primary", t.text_primary)
+    push_css_rgb(mut out, "text-secondary", t.text_secondary)
+    push_css_rgb(mut out, "text-muted", t.text_muted)
+    push_css_rgb(mut out, "accent", t.accent)
+    push_css_rgb(mut out, "accent-fg", t.accent_fg)
+    push_css_rgb(mut out, "success", t.success)
+    push_css_rgb(mut out, "warning", t.warning)
+    push_css_rgb(mut out, "danger", t.danger)
+    push_css_px(mut out, "radius-sm", t.radius_sm)
+    push_css_px(mut out, "radius-md", t.radius_md)
+    push_css_px(mut out, "radius-lg", t.radius_lg)
+    push_css_px(mut out, "space-xs", t.space_xs)
+    push_css_px(mut out, "space-sm", t.space_sm)
+    push_css_px(mut out, "space-md", t.space_md)
+    push_css_px(mut out, "space-lg", t.space_lg)
+    push_css_px(mut out, "space-xl", t.space_xl)
+    out.push("  --ui-font-sans: ")
+    out.push(t.font_sans)
+    out.push(";\n  --ui-font-mono: ")
+    out.push(t.font_mono)
+    out.push(";\n}\n")
+}
+
+pub fn emit_theme_css_vars(t: ThemeTokens) -> str {
+    let out: str = ""
+    let tok: ThemeTokens = t
+    push_theme_css_vars(mut out, ":root", mut tok)
+    out
+}

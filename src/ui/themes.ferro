@@ -1,0 +1,144 @@
+// Ferro UI — 6 Official Pluggable @ferro/theme@1 Providers + Strategy Lookup.
+// Ferro (flagship dark), FerroLight, Obsidian, Paper, Helms, HighContrast (WCAG 2.1 AAA >= 7.0:1).
+namespace ui;
+
+priv fn hex_rgb(h: u32) -> Rgb {
+    Rgb {
+        r: ((h >> 16u32) & 255u32).to_u8(),
+        g: ((h >> 8u32) & 255u32).to_u8(),
+        b: (h & 255u32).to_u8(),
+    }
+}
+
+@noinline
+priv fn mk_theme_into(
+    mut out: ThemeTokens,
+    id: str,
+    name: str,
+    is_dark: bool,
+    c_canvas: u32,
+    c_surf: u32,
+    c_elev: u32,
+    c_bsub: u32,
+    c_bstr: u32,
+    c_tp: u32,
+    c_ts: u32,
+    c_tm: u32,
+    c_acc: u32,
+    c_afg: u32,
+    c_ok: u32,
+    c_warn: u32,
+    c_err: u32,
+    r_sm: u32,
+) {
+    out.id = id
+    out.name = name
+    out.is_dark = is_dark
+    out.bg_canvas = hex_rgb(c_canvas)
+    out.bg_surface = hex_rgb(c_surf)
+    out.bg_elevated = hex_rgb(c_elev)
+    out.border_subtle = hex_rgb(c_bsub)
+    out.border_strong = hex_rgb(c_bstr)
+    out.text_primary = hex_rgb(c_tp)
+    out.text_secondary = hex_rgb(c_ts)
+    out.text_muted = hex_rgb(c_tm)
+    out.accent = hex_rgb(c_acc)
+    out.accent_fg = hex_rgb(c_afg)
+    out.success = hex_rgb(c_ok)
+    out.warning = hex_rgb(c_warn)
+    out.danger = hex_rgb(c_err)
+    out.radius_sm = r_sm
+    out.radius_md = r_sm * 2u32
+    out.radius_lg = r_sm * 3u32
+    out.space_xs = 4u32
+    out.space_sm = 8u32
+    out.space_md = 12u32
+    out.space_lg = 16u32
+    out.space_xl = 24u32
+    out.font_sans = "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Inter, sans-serif"
+    out.font_mono = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+}
+
+// ---- 6 Official Pluggable ThemeProvider Implementations ----
+
+@derive(Copy)
+pub struct ObsidianTheme { pub tag: u8 }
+pub fn ObsidianTheme.new() -> ObsidianTheme { ObsidianTheme { tag: 1u8 } }
+impl ThemeProvider for ObsidianTheme {
+    fn theme_id(self) -> str { "obsidian" }
+    fn tokens(self) -> ThemeTokens { resolve_theme_by_id("obsidian") }
+}
+
+@derive(Copy)
+pub struct PaperTheme { pub tag: u8 }
+pub fn PaperTheme.new() -> PaperTheme { PaperTheme { tag: 2u8 } }
+impl ThemeProvider for PaperTheme {
+    fn theme_id(self) -> str { "paper" }
+    fn tokens(self) -> ThemeTokens { resolve_theme_by_id("paper") }
+}
+
+@derive(Copy)
+pub struct HelmsTheme { pub tag: u8 }
+pub fn HelmsTheme.new() -> HelmsTheme { HelmsTheme { tag: 3u8 } }
+impl ThemeProvider for HelmsTheme {
+    fn theme_id(self) -> str { "helms" }
+    fn tokens(self) -> ThemeTokens { resolve_theme_by_id("helms") }
+}
+
+@derive(Copy)
+pub struct HighContrastTheme { pub tag: u8 }
+pub fn HighContrastTheme.new() -> HighContrastTheme { HighContrastTheme { tag: 4u8 } }
+impl ThemeProvider for HighContrastTheme {
+    fn theme_id(self) -> str { "high-contrast" }
+    fn tokens(self) -> ThemeTokens { resolve_theme_by_id("high-contrast") }
+}
+
+@derive(Copy)
+pub struct FerroTheme { pub tag: u8 }
+pub fn FerroTheme.new() -> FerroTheme { FerroTheme { tag: 5u8 } }
+impl ThemeProvider for FerroTheme {
+    fn theme_id(self) -> str { "ferro" }
+    fn tokens(self) -> ThemeTokens { resolve_theme_by_id("ferro") }
+}
+
+@derive(Copy)
+pub struct FerroLightTheme { pub tag: u8 }
+pub fn FerroLightTheme.new() -> FerroLightTheme { FerroLightTheme { tag: 6u8 } }
+impl ThemeProvider for FerroLightTheme {
+    fn theme_id(self) -> str { "ferro-light" }
+    fn tokens(self) -> ThemeTokens { resolve_theme_by_id("ferro-light") }
+}
+
+// ---- GoF Strategy Lookup ----
+
+@noinline
+pub fn resolve_theme_into(id: str, mut out: ThemeTokens) {
+    if id == "obsidian" {
+        mk_theme_into(mut out, "obsidian", "Obsidian", true, 0x0b0f17u32, 0x121826u32, 0x1b2436u32, 0x243047u32, 0x3b4c6eu32, 0xe6edf3u32, 0x9fb0c8u32, 0x7c8ea8u32, 0x38bdf8u32, 0x08121fu32, 0x34d399u32, 0xfbbf24u32, 0xf87171u32, 4u32)
+        return ()
+    }
+    if id == "paper" {
+        mk_theme_into(mut out, "paper", "Paper", false, 0xf8fafcu32, 0xffffffu32, 0xf1f5f9u32, 0xe2e8f0u32, 0x94a3b8u32, 0x0f172au32, 0x475569u32, 0x64748bu32, 0x1d4ed8u32, 0xffffffu32, 0x15803du32, 0xb45309u32, 0xb91c1cu32, 4u32)
+        return ()
+    }
+    if id == "helms" {
+        mk_theme_into(mut out, "helms", "Helms", true, 0x090d16u32, 0x111827u32, 0x1c2538u32, 0x263248u32, 0x3f5273u32, 0xf1f5f9u32, 0xa5b4cfu32, 0x7b8ba6u32, 0x60a5fau32, 0x07101fu32, 0x22c55eu32, 0xf59e0bu32, 0xef4444u32, 4u32)
+        return ()
+    }
+    if id == "high-contrast" {
+        mk_theme_into(mut out, "high-contrast", "High Contrast", true, 0x000000u32, 0x0a0a0au32, 0x161616u32, 0x767676u32, 0xffffffu32, 0xffffffu32, 0xe5e5e5u32, 0xccccccu32, 0xffd400u32, 0x000000u32, 0x4ade80u32, 0xfde047u32, 0xff6b6bu32, 2u32)
+        return ()
+    }
+    if id == "ferro-light" {
+        mk_theme_into(mut out, "ferro-light", "Ferro Light", false, 0xf8fafcu32, 0xffffffu32, 0xf1f5f9u32, 0xe2e8f0u32, 0x94a3b8u32, 0x0f172au32, 0x475569u32, 0x64748bu32, 0xb91c1cu32, 0xffffffu32, 0x15803du32, 0xb45309u32, 0xb91c1cu32, 4u32)
+        return ()
+    }
+    mk_theme_into(mut out, "ferro", "Ferro", true, 0x0b0d12u32, 0x131720u32, 0x1c212eu32, 0x272e3fu32, 0x3e4860u32, 0xf1f5f9u32, 0xa1adbfu32, 0x7c879bu32, 0xdc2626u32, 0xffffffu32, 0x34d399u32, 0xfbbf24u32, 0xf87171u32, 4u32)
+}
+
+@noinline
+pub fn resolve_theme_by_id(id: str) -> ThemeTokens {
+    let out: ThemeTokens = audit_dummy_tokens()
+    resolve_theme_into(id, mut out)
+    out
+}

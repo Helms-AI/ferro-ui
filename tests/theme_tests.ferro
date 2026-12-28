@@ -1,0 +1,130 @@
+// Ferro UI — @ferro/theme@1 Theme Engine, 4 Pluggable Themes & WCAG 2.1 AA/AAA TCK Tests.
+namespace ui.tests;
+
+priv struct LowContrastBadTheme {}
+
+impl ThemeProvider for LowContrastBadTheme {
+    fn theme_id(self) -> str { "bad-low-contrast" }
+
+    fn tokens(self) -> ThemeTokens {
+        ThemeTokens {
+            id: "bad-low-contrast",
+            name: "Low Contrast",
+            is_dark: true,
+            bg_canvas: Rgb { r: 40u8, g: 40u8, b: 40u8 },
+            bg_surface: Rgb { r: 48u8, g: 48u8, b: 48u8 },
+            bg_elevated: Rgb { r: 56u8, g: 56u8, b: 56u8 },
+            border_subtle: Rgb { r: 64u8, g: 64u8, b: 64u8 },
+            border_strong: Rgb { r: 80u8, g: 80u8, b: 80u8 },
+            text_primary: Rgb { r: 72u8, g: 72u8, b: 72u8 },
+            text_secondary: Rgb { r: 66u8, g: 66u8, b: 66u8 },
+            text_muted: Rgb { r: 60u8, g: 60u8, b: 60u8 },
+            accent: Rgb { r: 100u8, g: 100u8, b: 100u8 },
+            accent_fg: Rgb { r: 120u8, g: 120u8, b: 120u8 },
+            success: Rgb { r: 80u8, g: 120u8, b: 80u8 },
+            warning: Rgb { r: 120u8, g: 120u8, b: 80u8 },
+            danger: Rgb { r: 120u8, g: 80u8, b: 80u8 },
+            radius_sm: 4u32,
+            radius_md: 6u32,
+            radius_lg: 10u32,
+            space_xs: 4u32,
+            space_sm: 8u32,
+            space_md: 12u32,
+            space_lg: 16u32,
+            space_xl: 24u32,
+            font_sans: "sans-serif",
+            font_mono: "monospace",
+        }
+    }
+}
+
+test "ui_02_wcag_contrast_math_hex_and_24bit_ansi" {
+    let black: Rgb = Rgb { r: 0u8, g: 0u8, b: 0u8 }
+    let white: Rgb = Rgb { r: 255u8, g: 255u8, b: 255u8 }
+    let mid: Rgb = Rgb { r: 118u8, g: 118u8, b: 118u8 }
+    let brand: Rgb = Rgb { r: 15u8, g: 23u8, b: 42u8 }
+
+    // Exact WCAG 2.1 extremes & symmetry
+    assert wcag_contrast_x100(black, white) == 2100u64
+    assert wcag_contrast_x100(white, black) == 2100u64
+    assert wcag_contrast_x100(black, black) == 100u64
+    assert wcag_contrast_x100(white, white) == 100u64
+    assert wcag_contrast_x100(brand, brand) == 100u64
+
+    // Known WCAG 2.1 midpoint: #767676 on #ffffff is 4.54:1 (454)
+    let mid_c: u64 = wcag_contrast_x100(mid, white)
+    assert mid_c >= 450u64 && mid_c <= 460u64
+
+    // Hex formatting
+    assert rgb_to_hex(black) == "#000000"
+    assert rgb_to_hex(white) == "#ffffff"
+    assert rgb_to_hex(brand) == "#0f172a"
+
+    // 24-bit TrueColor ANSI escape sequences
+    let fg: str = ansi_fg(Rgb { r: 56u8, g: 189u8, b: 248u8 })
+    let bg: str = ansi_bg(Rgb { r: 11u8, g: 15u8, b: 23u8 })
+    assert fg.byte(0u64) == 27u8
+    assert fg.contains("[38;2;56;189;248m")
+    assert bg.byte(0u64) == 27u8
+    assert bg.contains("[48;2;11;15;23m")
+}
+
+test "ui_03_all_four_themes_pass_wcag_aa_and_high_contrast_passes_aaa" {
+    let r_obs: ThemeTckReport = run_theme_tck(ObsidianTheme.new())
+    assert r_obs.contract_id == ui_theme_contract_id()
+    assert r_obs.theme_id == "obsidian"
+    assert r_obs.ok && r_obs.failed == 0u64 && r_obs.passed == 5u64
+
+    let r_pap: ThemeTckReport = run_theme_tck(PaperTheme.new())
+    assert r_pap.theme_id == "paper"
+    assert r_pap.ok && r_pap.failed == 0u64 && r_pap.passed == 5u64
+
+    let r_hlm: ThemeTckReport = run_theme_tck(HelmsTheme.new())
+    assert r_hlm.theme_id == "helms"
+    assert r_hlm.ok && r_hlm.failed == 0u64 && r_hlm.passed == 5u64
+
+    let hc_prov: HighContrastTheme = HighContrastTheme.new()
+    let r_hc: ThemeTckReport = run_theme_tck(hc_prov)
+    assert r_hc.theme_id == "high-contrast"
+    assert r_hc.ok && r_hc.failed == 0u64 && r_hc.passed == 5u64
+
+    // HighContrastTheme MUST satisfy WCAG 2.1 AAA (>= 7.0:1 / >= 700) on every key pair
+    let hc: ThemeTokens = HighContrastTheme.new().tokens()
+    assert wcag_contrast_x100(hc.text_primary, hc.bg_canvas) >= 700u64
+    assert wcag_contrast_x100(hc.text_primary, hc.bg_surface) >= 700u64
+    assert wcag_contrast_x100(hc.text_secondary, hc.bg_surface) >= 700u64
+    assert wcag_contrast_x100(hc.accent_fg, hc.accent) >= 700u64
+}
+
+test "ui_04_adversarial_low_contrast_fails_tck_and_css_strategy_lookup" {
+    // 1. Adversarial low-contrast theme MUST fail TCK on all 4 contrast gates
+    let r_bad: ThemeTckReport = run_theme_tck(LowContrastBadTheme {})
+    assert !r_bad.ok
+    assert r_bad.failed == 4u64
+    assert r_bad.passed == 1u64
+
+    // 2. Strategy lookup by theme id
+    let t_obs: ThemeTokens = resolve_theme_by_id("obsidian")
+    let t_pap: ThemeTokens = resolve_theme_by_id("paper")
+    let t_hlm: ThemeTokens = resolve_theme_by_id("helms")
+    let t_hc: ThemeTokens = resolve_theme_by_id("high-contrast")
+    let t_def: ThemeTokens = resolve_theme_by_id("unknown-theme")
+    assert t_obs.id == "obsidian" && t_obs.is_dark
+    assert t_pap.id == "paper" && !t_pap.is_dark
+    assert t_hlm.id == "helms" && t_hlm.is_dark
+    assert t_hc.id == "high-contrast" && t_hc.is_dark
+    assert t_def.id == "ferro"
+
+    // 3. CSS custom properties output
+    let css: str = emit_theme_css_vars(t_pap)
+    assert css.contains(":root {")
+    assert css.contains("--ui-bg-canvas: #f8fafc;")
+    assert css.contains("--ui-bg-surface: #ffffff;")
+    assert css.contains("--ui-text-primary: #0f172a;")
+    assert css.contains("--ui-accent: #1d4ed8;")
+    assert css.contains("--ui-radius-md:")
+    assert css.contains("--ui-space-md:")
+    assert css.contains("--ui-font-sans:")
+    assert css.contains("--ui-font-mono:")
+    assert css.contains("color-scheme: light;")
+}

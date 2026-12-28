@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "targets": {
+    "macos-arm64": {
+      "sources": [
+        "../../src/ui/version.ferro",
+        "../../src/ui/theme.ferro",
+        "../../src/ui/themes.ferro",
+        "../../src/ui/nodes.ferro",
+        "../../src/ui/audit.ferro",
+        "../../src/ui/extensions.ferro",
+        "../../src/ui/renderers.ferro"
+      ],
+      "link_flags": []
+    },
+    "linux-x86_64": {
+      "sources": [
+        "../../src/ui/version.ferro",
+        "../../src/ui/theme.ferro",
+        "../../src/ui/themes.ferro",
+        "../../src/ui/nodes.ferro",
+        "../../src/ui/audit.ferro",
+        "../../src/ui/extensions.ferro",
+        "../../src/ui/renderers.ferro"
+      ],
+      "link_flags": []
+    },
+    "linux-aarch64": {
+      "sources": [
+        "../../src/ui/version.ferro",
+        "../../src/ui/theme.ferro",
+        "../../src/ui/themes.ferro",
+        "../../src/ui/nodes.ferro",
+        "../../src/ui/audit.ferro",
+        "../../src/ui/extensions.ferro",
+        "../../src/ui/renderers.ferro"
+      ],
+      "link_flags": []
+    },
+    "windows-x86_64": {
+      "sources": [
+        "../../src/ui/version.ferro",
+        "../../src/ui/theme.ferro",
+        "../../src/ui/themes.ferro",
+        "../../src/ui/nodes.ferro",
+        "../../src/ui/audit.ferro",
+        "../../src/ui/extensions.ferro",
+        "../../src/ui/renderers.ferro"
+      ],
+      "link_flags": []
+    }
+  }
+}
