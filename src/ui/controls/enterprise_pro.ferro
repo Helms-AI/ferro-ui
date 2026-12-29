@@ -236,9 +236,13 @@ priv fn ep_render_colorpick_html(mut cp: ColorPicker, bg: Rgb) -> str {
         let i: u64 = 0u64
         while i < cp.swatches.len() {
             let sel: bool = cp.swatches[i] == cp.selected_hex
-            out.push("<span class=\"ui-cpk-sw"); if sel { out.push(" is-selected") }
+            out.push("<button type=\"button\" class=\"ui-cpk-sw"); if sel { out.push(" is-selected") }
             out.push("\" style=\"background:"); push_html_esc(mut out, cp.swatches[i])
-            out.push("\" data-tooltip=\""); push_html_esc(mut out, cp.swatches[i]); out.push("\"></span>")
+            out.push("\" data-color-swatch=\""); push_html_esc(mut out, cp.swatches[i])
+            out.push("\" data-color-rgb=\"rgb("); out.push_u64(cp.selected_rgb.r.to_u64()); out.push(",")
+            out.push_u64(cp.selected_rgb.g.to_u64()); out.push(","); out.push_u64(cp.selected_rgb.b.to_u64())
+            out.push(")\" data-tooltip=\""); push_html_esc(mut out, cp.swatches[i]); out.push("\" aria-label=\"Color ")
+            push_html_esc(mut out, cp.swatches[i]); out.push("\"></button>")
             i = i + 1u64
         }
         out.push("</div>")

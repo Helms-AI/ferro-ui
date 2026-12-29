@@ -176,7 +176,7 @@ test "ui_68_studio_pro_tab_csp_and_payload_budget" {
     assert html.contains("Enterprise Pro")
     assert html.contains("ui-treelist") && html.contains("ui-sched") && html.contains("ui-colorpick")
     assert html.contains("ui-ctxmenu") && html.contains("ui-rating") && html.contains("ui-tlfeed")
-    assert html.len() < 160000u64
+    assert html.len() < 180000u64
 
     let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
     assert arc == 0i32

@@ -163,6 +163,7 @@ pub struct DataGrid {
     pub striped: bool,
     pub show_filter_row: bool,
     pub show_pagination: bool,
+    pub summary_cells: Vec<str>,
 }
 
 @noinline
@@ -178,6 +179,7 @@ pub fn DataGrid.new(id: str) -> DataGrid {
         striped: false,
         show_filter_row: false,
         show_pagination: false,
+        summary_cells: Vec.new(),
     }
 }
 
@@ -542,6 +544,23 @@ priv fn dm_render_datagrid_html(mut g: DataGrid) -> str {
     }
     out.push("</div>")
 
+    // Optional Aggregation Summary Footer Row
+    if g.summary_cells.len() > 0u64 {
+        out.push("<div class=\"dg-summary\" role=\"row\" style=\"")
+        dm_push_grid_cols_style(mut out, mut g)
+        out.push("\">")
+        let si: u64 = 0u64
+        while si < g.columns.len() {
+            out.push("<div class=\"dg-cell")
+            dm_push_col_classes(mut out, mut g, si)
+            out.push("\" role=\"gridcell\">")
+            if si < g.summary_cells.len() { push_html_esc(mut out, g.summary_cells[si]) }
+            out.push("</div>")
+            si = si + 1u64
+        }
+        out.push("</div>")
+    }
+
     // Smart Paginator (A006: hidden when total_pages <= 1; compact when <= 2)
     if g.show_pagination && g.total_pages > 1u32 {
         let start_n: u64 = if g.rows.len() == 0u64 { 0u64 } else { g.viewport_start }
@@ -591,6 +610,16 @@ priv fn dm_render_datagrid_tui(mut g: DataGrid) -> str {
         out.push("\n")
         ri = ri + 1u64
     }
+    if g.summary_cells.len() > 0u64 {
+        out.push("= ")
+        let si: u64 = 0u64
+        while si < g.summary_cells.len() {
+            if si > 0u64 { out.push(" | ") }
+            out.push(g.summary_cells[si])
+            si = si + 1u64
+        }
+        out.push("\n")
+    }
     out
 }
 
@@ -631,7 +660,18 @@ priv fn dm_render_datagrid_ir(mut g: DataGrid) -> str {
         out.push("]}")
         ri = ri + 1u64
     }
-    out.push("]}")
+    out.push("]")
+    if g.summary_cells.len() > 0u64 {
+        out.push(",\"summary_cells\":[")
+        let si: u64 = 0u64
+        while si < g.summary_cells.len() {
+            if si > 0u64 { out.push(",") }
+            out.push("\""); push_ui_json_esc(mut out, g.summary_cells[si]); out.push("\"")
+            si = si + 1u64
+        }
+        out.push("]")
+    }
+    out.push("}")
     out
 }
 
@@ -1091,7 +1131,7 @@ impl CustomControl for PropertyGrid {
 pub fn emit_data_mgmt_css() -> str {
     let s: str = ""
     s.push(".ui-dg{display:flex;flex-direction:column;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden;font-size:13px}")
-    s.push(".dg-hdr,.dg-filter-row,.dg-row{display:grid;align-items:center}")
+    s.push(".dg-hdr,.dg-filter-row,.dg-row,.dg-summary{display:grid;align-items:center}.dg-summary{background:color-mix(in srgb,var(--ui-bg-elevated) 70%,var(--ui-bg-surface));border-top:1px solid var(--ui-border-strong);font-weight:600;font-size:12px;color:var(--ui-text-primary)}")
     s.push(".dg-hdr{position:sticky;top:0;z-index:2;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle);font-size:11px;font-weight:600;color:var(--ui-text-secondary);text-transform:uppercase;letter-spacing:.04em}")
     s.push(".dg-th,.dg-cell,.dg-fcell{padding:8px 12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px}")
     s.push(".dg-align-r{justify-content:flex-end;text-align:right}.dg-align-c{justify-content:center;text-align:center}.dg-num{font-variant-numeric:tabular-nums;font-family:var(--ui-font-mono);font-size:12px}.dg-mono{font-family:var(--ui-font-mono);font-size:12px;color:var(--ui-text-primary)}")

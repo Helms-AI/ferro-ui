@@ -1,0 +1,232 @@
+// Ferro UI — Iteration #9a Workspace Pro Suite (100% Pure Ferro, Zero Vtables, Zero JS).
+// Segregated module: KanbanBoard, ResizableSplitPane, MetricTrendCard.
+// All embed 56B ControlBase & implement CustomControl (@ferro/ui-control@1).
+namespace ui;
+
+// ============================================================================
+// 1. KanbanBoard (Multi-Column Board, WIP Badge, Priority Stripe, <= 2 Badges/Card)
+// ============================================================================
+
+pub struct KanbanCard {
+    pub id: str,
+    pub title: str,
+    pub subtitle: str,
+    pub priority: ControlTone,
+    pub tag: str,
+    pub assignee: str,
+    pub points: u32,
+}
+
+pub struct KanbanColumn {
+    pub id: str,
+    pub title: str,
+    pub wip_limit: u32,
+    pub tone: ControlTone,
+    pub cards: Vec<KanbanCard>,
+}
+
+pub struct KanbanBoard {
+    pub base: ControlBase,
+    pub columns: Vec<KanbanColumn>,
+}
+
+@noinline
+pub fn KanbanBoard.new(id: str) -> KanbanBoard {
+    KanbanBoard { base: ControlBase.default(id), columns: Vec.new() }
+}
+
+@noinline
+priv fn wp_render_kanban_html(mut kb: KanbanBoard) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-kanban", mut kb.base)
+    out.push(" role=\"region\" aria-label=\"Kanban Board\">")
+    let ci: u64 = 0u64
+    while ci < kb.columns.len() {
+        out.push("<section class=\"kb-col\" data-col-id=\""); push_html_esc(mut out, kb.columns[ci].id)
+        out.push("\"><div class=\"kb-col-hdr\"><span class=\"kb-col-t\">"); push_html_esc(mut out, kb.columns[ci].title)
+        out.push("</span><span class=\"kb-wip dg-num\">"); out.push_u64(kb.columns[ci].cards.len())
+        if kb.columns[ci].wip_limit > 0u32 { out.push(" / "); out.push_u64(kb.columns[ci].wip_limit.to_u64()) }
+        out.push("</span></div><div class=\"kb-cards\">")
+        let ki: u64 = 0u64
+        while ki < kb.columns[ci].cards.len() {
+            out.push("<article class=\"kb-card tone-"); out.push(control_tone_str(kb.columns[ci].cards[ki].priority))
+            out.push("\" data-card-id=\""); push_html_esc(mut out, kb.columns[ci].cards[ki].id)
+            out.push("\"><div class=\"kb-card-t\">"); push_html_esc(mut out, kb.columns[ci].cards[ki].title); out.push("</div>")
+            if kb.columns[ci].cards[ki].subtitle.len() > 0u64 {
+                out.push("<div class=\"kb-card-s\">"); push_html_esc(mut out, kb.columns[ci].cards[ki].subtitle); out.push("</div>")
+            }
+            out.push("<div class=\"kb-card-ftr\"><span class=\"kb-tag\">"); push_html_esc(mut out, kb.columns[ci].cards[ki].tag)
+            out.push("</span><div class=\"kb-card-r\"><span class=\"kb-pts dg-num\">")
+            out.push_u64(kb.columns[ci].cards[ki].points.to_u64()); out.push(" pt</span><span class=\"kb-av\">")
+            push_html_esc(mut out, kb.columns[ci].cards[ki].assignee); out.push("</span></div></div></article>")
+            ki = ki + 1u64
+        }
+        out.push("</div></section>")
+        ci = ci + 1u64
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn wp_render_kanban_tui(mut kb: KanbanBoard) -> str {
+    let out: str = ""
+    let ci: u64 = 0u64
+    while ci < kb.columns.len() {
+        out.push("["); out.push(kb.columns[ci].title); out.push("]\n")
+        let ki: u64 = 0u64
+        while ki < kb.columns[ci].cards.len() {
+            out.push("  - "); out.push(kb.columns[ci].cards[ki].title); out.push("\n")
+            ki = ki + 1u64
+        }
+        ci = ci + 1u64
+    }
+    out
+}
+
+impl KanbanBoard {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: KanbanBoard = self; wp_render_kanban_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let x: KanbanBoard = self; wp_render_kanban_tui(mut x) }
+    @noinline fn render_ir_json(self) -> str { let x: KanbanBoard = self; let o: str = "{\"kind\":\"kanban_board\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "columns", x.columns.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for KanbanBoard {
+    fn control_kind(self) -> str { "kanban_board" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: KanbanBoard = self; UiNode.Custom { kind: "kanban_board", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wp_render_kanban_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. ResizableSplitPane (Interactive .ui-split-handle Drag Divider)
+// ============================================================================
+
+pub struct ResizableSplitPane {
+    pub base: ControlBase,
+    pub left_px: u32,
+    pub min_left_px: u32,
+    pub max_left_px: u32,
+    pub left_html: str,
+    pub right_html: str,
+}
+
+@noinline
+pub fn ResizableSplitPane.new(id: str, left_px: u32, min_left_px: u32, max_left_px: u32, left_html: str, right_html: str) -> ResizableSplitPane {
+    ResizableSplitPane { base: ControlBase.default(id), left_px: left_px, min_left_px: min_left_px, max_left_px: max_left_px, left_html: left_html, right_html: right_html }
+}
+
+@noinline
+priv fn wp_render_rsplit_html(mut rs: ResizableSplitPane) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-rsplit", mut rs.base)
+    out.push(" style=\"grid-template-columns:"); out.push_u64(rs.left_px.to_u64()); out.push("px 6px 1fr\" data-min-left=\"")
+    out.push_u64(rs.min_left_px.to_u64()); out.push("\" data-max-left=\""); out.push_u64(rs.max_left_px.to_u64())
+    out.push("\"><div class=\"ui-rsplit-l\">"); out.push(rs.left_html)
+    out.push("</div><div class=\"ui-split-handle\" role=\"separator\" aria-orientation=\"vertical\" aria-label=\"Resize panes\" tabindex=\"0\" data-split-handle=\"")
+    push_html_esc(mut out, rs.base.id); out.push("\"></div><div class=\"ui-rsplit-r\">"); out.push(rs.right_html); out.push("</div></div>")
+    out
+}
+
+impl ResizableSplitPane {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ResizableSplitPane = self; wp_render_rsplit_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { "[ResizableSplitPane]" }
+    @noinline fn render_ir_json(self) -> str { let x: ResizableSplitPane = self; let o: str = "{\"kind\":\"resizable_split_pane\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "left_px", x.left_px.to_u64()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ResizableSplitPane {
+    fn control_kind(self) -> str { "resizable_split_pane" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ResizableSplitPane = self; UiNode.Custom { kind: "resizable_split_pane", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wp_render_rsplit_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. MetricTrendCard (Directional Delta Pill + Inline SVG Mini Sparkline)
+// ============================================================================
+
+@derive(Copy)
+pub enum TrendDir { Up, Down, Flat }
+
+pub struct MetricTrendCard {
+    pub base: ControlBase,
+    pub label: str,
+    pub value: str,
+    pub delta_text: str,
+    pub trend: TrendDir,
+    pub positive_is_good: bool,
+    pub spark_points: Vec<u32>,
+}
+
+@noinline
+pub fn MetricTrendCard.new(id: str, label: str, value: str, delta_text: str, trend: TrendDir, positive_is_good: bool) -> MetricTrendCard {
+    MetricTrendCard { base: ControlBase.default(id), label: label, value: value, delta_text: delta_text, trend: trend, positive_is_good: positive_is_good, spark_points: Vec.new() }
+}
+
+@noinline
+priv fn wp_render_mtrend_html(mut mt: MetricTrendCard) -> str {
+    let is_good: bool = match mt.trend { .Flat => true, .Up => mt.positive_is_good, .Down => mt.positive_is_good }
+    let dcls: str = if is_good { "mt-delta is-good" } else { "mt-delta is-bad" }
+    let ic: str = match mt.trend { .Up => "arrow-up", .Down => "arrow-down", .Flat => "minus" }
+
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-mtrend", mut mt.base)
+    out.push("><div class=\"mt-top\"><span class=\"mt-lbl\">"); push_html_esc(mut out, mt.label)
+    out.push("</span><span class=\""); out.push(dcls); out.push("\">"); push_inline_icon_svg(mut out, ic)
+    push_html_esc(mut out, mt.delta_text); out.push("</span></div><div class=\"mt-bot\"><span class=\"mt-val dg-num\">")
+    push_html_esc(mut out, mt.value); out.push("</span>")
+    if mt.spark_points.len() >= 2u64 {
+        let mn: u32 = mt.spark_points[0u64]
+        let mx: u32 = mt.spark_points[0u64]
+        let i: u64 = 1u64
+        while i < mt.spark_points.len() {
+            if mt.spark_points[i] < mn { mn = mt.spark_points[i] }
+            if mt.spark_points[i] > mx { mx = mt.spark_points[i] }
+            i = i + 1u64
+        }
+        let span: u64 = if mx > mn { (mx - mn).to_u64() } else { 1u64 }
+        let n: u64 = mt.spark_points.len()
+        out.push("<svg class=\"mt-spark\" viewBox=\"0 0 80 24\" width=\"80\" height=\"24\" aria-hidden=\"true\"><polyline fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" points=\"")
+        let j: u64 = 0u64
+        while j < n {
+            if j > 0u64 { out.push(" ") }
+            let x: u64 = (j * 76u64) / (n - 1u64) + 2u64
+            let y: u64 = 22u64 - (((mt.spark_points[j] - mn).to_u64() * 18u64) / span)
+            out.push_u64(x); out.push(","); out.push_u64(y)
+            j = j + 1u64
+        }
+        out.push("\" /></svg>")
+    }
+    out.push("</div></div>")
+    out
+}
+
+impl MetricTrendCard {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: MetricTrendCard = self; wp_render_mtrend_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.label; o.push(": "); o.push(self.value); o.push(" ("); o.push(self.delta_text); o.push(")"); o }
+    @noinline fn render_ir_json(self) -> str { let x: MetricTrendCard = self; let o: str = "{\"kind\":\"metric_trend_card\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "value", x.value); ir_kv(mut o, "delta", x.delta_text); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for MetricTrendCard {
+    fn control_kind(self) -> str { "metric_trend_card" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: MetricTrendCard = self; UiNode.Custom { kind: "metric_trend_card", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wp_render_mtrend_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. Scoped Precision Workstation Stylesheet (Workspace Pro)
+// ============================================================================
+
+@noinline
+pub fn emit_workspace_pro_css() -> str {
+    let s: str = ""
+    s.push(".ui-kanban{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.kb-col{display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.kb-col-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:600}.kb-wip{font-size:11px;color:var(--ui-text-muted);padding:1px 6px;border-radius:var(--ui-radius-sm);background:var(--ui-bg-elevated)}.kb-cards{display:flex;flex-direction:column;gap:8px}")
+    s.push(".kb-card{display:flex;flex-direction:column;gap:5px;padding:9px 10px;background:var(--ui-bg-elevated);border:1px solid var(--ui-border-subtle);border-left:3px solid var(--ui-border-strong);border-radius:var(--ui-radius-sm)}.kb-card.tone-accent{border-left-color:var(--ui-accent)}.kb-card.tone-success{border-left-color:var(--ui-success)}.kb-card.tone-warning{border-left-color:var(--ui-warning)}.kb-card.tone-info{border-left-color:var(--ui-info,var(--ui-accent))}.kb-card-t{font-weight:600;font-size:12.5px}.kb-card-s{font-size:11.5px;color:var(--ui-text-secondary)}.kb-card-ftr{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px}.kb-tag{font:500 10.5px var(--ui-font-mono);color:var(--ui-text-secondary);padding:1px 5px;border-radius:3px;background:var(--ui-bg-surface)}.kb-card-r{display:flex;align-items:center;gap:6px}.kb-pts{font-size:11px;color:var(--ui-text-muted)}.kb-av{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);font:600 10px var(--ui-font-mono)}")
+    s.push(".ui-rsplit{display:grid;min-height:110px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-rsplit-l,.ui-rsplit-r{padding:12px;min-width:0;font-size:12.5px}.ui-split-handle{background:var(--ui-border-subtle);cursor:col-resize;transition:background .15s}.ui-split-handle:hover,.ui-split-handle:focus-visible{background:var(--ui-accent)}")
+    s.push(".ui-mtrend{display:flex;flex-direction:column;gap:8px;padding:12px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.mt-top,.mt-bot{display:flex;align-items:center;justify-content:space-between;gap:8px}.mt-lbl{font-size:12px;color:var(--ui-text-secondary);font-weight:500}.mt-val{font-size:20px;font-weight:700}.mt-delta{display:inline-flex;align-items:center;gap:3px;font:600 11px var(--ui-font-mono);padding:2px 6px;border-radius:var(--ui-radius-sm)}.mt-delta.is-good{color:var(--ui-success);background:var(--ui-success-subtle,var(--ui-bg-elevated))}.mt-delta.is-bad{color:var(--ui-danger);background:var(--ui-danger-subtle,var(--ui-bg-elevated))}.mt-spark{color:var(--ui-accent);flex-shrink:0}")
+    s.push(".st-hdr-ctrls{display:flex;align-items:center;gap:8px}.st-theme-sel{height:28px;padding:0 24px 0 8px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary);font:500 12px var(--ui-font-sans)}.st-dens-grp{display:inline-flex;gap:2px;padding:2px;border-radius:var(--ui-radius-sm);background:var(--ui-bg-canvas);border:1px solid var(--ui-border-subtle)}.st-dens-btn{height:24px;padding:0 7px;border:0;border-radius:3px;background:transparent;color:var(--ui-text-secondary);font:500 11px var(--ui-font-sans);cursor:pointer}.st-dens-btn.is-active{background:var(--ui-bg-elevated);color:var(--ui-text-primary)}")
+    s
+}
