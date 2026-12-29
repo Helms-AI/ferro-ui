@@ -195,6 +195,10 @@ test "ui_37_showcase_example_builds_audits_clean_and_emits_valid_html5" {
     assert html.contains("Wizard")
     assert html.contains("Master-Detail")
     assert html.find("--ui-ctrl-h:") < html.find("</head>")
+    // Regression guards for QA visual parity (#127): SafeArea sheet AFTER base CSS, no vertical MetricCard stretch, flex-aligned tabs
+    assert html.find(".ui-hdr,.ui-toolbar{") < html.find("--os-inset-left:")
+    assert html.contains(".ui-stack>.ui-metric{flex:1}")
+    assert html.contains(".sc-tab{display:inline-flex;align-items:center;gap:6px;")
 
     let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
 }
