@@ -1,0 +1,75 @@
+{
+  "version": 2,
+  "resolvedOrder": [
+    "ferro-hub"
+  ],
+  "pulledAt": "2026-12-29T18:34:11.568Z",
+  "hubs": {
+    "ferro-hub": {
+      "direct": true,
+      "via": [],
+      "parents": [],
+      "remote": "github:Helms-AI/ferro-rulebook-hub",
+      "commit": "ce6f8672dde27cd6198ecd8d563c577272f8a66a",
+      "packs": [
+        "base",
+        "ui"
+      ],
+      "requiredPacks": [
+        "base"
+      ],
+      "include": [],
+      "exclude": []
+    }
+  },
+  "files": {
+    "hub/ferro-hub/global/core.md": {
+      "hub": "ferro-hub",
+      "source": "rules/global/core.md",
+      "kind": "rule",
+      "sha256": "140a58bc2402ac6adec191693c116a164ca6c3c1c917617653430ef0bd0f54ce",
+      "locked": true,
+      "viaHubs": []
+    },
+    "hub/ferro-hub/global/cross-repo-session-handoff.md": {
+      "hub": "ferro-hub",
+      "source": "rules/global/cross-repo-session-handoff.md",
+      "kind": "rule",
+      "sha256": "d19cc7872da1d5bf3752032686b573e0a20629efa65947d9165dfe5ba36a27d3",
+      "locked": true,
+      "viaHubs": []
+    },
+    "hub/ferro-hub/global/gitflow-semver.md": {
+      "hub": "ferro-hub",
+      "source": "rules/global/gitflow-semver.md",
+      "kind": "rule",
+      "sha256": "8068dcf5628447d87786940f7e3cb604f56dc938f2268a2e61531caa957077d1",
+      "locked": true,
+      "viaHubs": []
+    },
+    "hub/ferro-hub/global/pure-ferro-patterns.md": {
+      "hub": "ferro-hub",
+      "source": "rules/global/pure-ferro-patterns.md",
+      "kind": "rule",
+      "sha256": "8a5a508a3b9551bb68ff6c80425ed504c7a27727da1cf1488602fcb011a97cd0",
+      "locked": true,
+      "viaHubs": []
+    },
+    "hub/ferro-hub/global/tdd-and-perf.md": {
+      "hub": "ferro-hub",
+      "source": "rules/global/tdd-and-perf.md",
+      "kind": "rule",
+      "sha256": "5715b89830b03d33e1ab4c10cd4d891864584fa402938e85ce3d4bfa8a727dce",
+      "locked": true,
+      "viaHubs": []
+    },
+    "hub/ferro-hub/stacks/ui.md": {
+      "hub": "ferro-hub",
+      "source": "rules/stacks/ui.md",
+      "kind": "rule",
+      "sha256": "012488e6f5e9a9f5f92d6d9412e617bc4761dfe32f8a301eef646fbfc5adfa38",
+      "locked": false,
+      "viaHubs": []
+    }
+  }
+}
