@@ -250,7 +250,7 @@ pub fn push_control_base_attrs(mut out: str, mut base: ControlBase) {
         let tid: str = attr_get(base.attrs, "tid")
         if tid.len() > 0u64 { out.push(" data-testid=\""); push_html_esc(mut out, tid); out.push("\"") }
         let tt: str = attr_get(base.attrs, "tt")
-        if tt.len() > 0u64 { out.push(" title=\""); push_html_esc(mut out, tt); out.push("\"") }
+        if tt.len() > 0u64 { out.push(" title=\""); push_html_esc(mut out, tt); out.push("\" data-tooltip=\""); push_html_esc(mut out, tt); out.push("\"") }
         let al: str = attr_get(base.attrs, "al")
         if al.len() > 0u64 { out.push(" aria-label=\""); push_html_esc(mut out, al); out.push("\"") }
     }
