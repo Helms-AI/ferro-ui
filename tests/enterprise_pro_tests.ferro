@@ -1,0 +1,185 @@
+// Ferro UI — Iteration #8a Enterprise Pro Suite TDD Suite:
+// TreeList, CalendarScheduler, ColorPicker (live WCAG 2.1 AA/AAA), ContextMenu,
+// Rating, TimelineFeed — 100% Pure Ferro, Zero Vtables, Zero JS, Abstraction-Driven Naming.
+namespace ui.tests;
+
+priv fn ep_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_65_treelist_and_calendar_scheduler" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. TreeList (hierarchical multi-column tree-grid hybrid)
+    let tl: TreeList = TreeList.new("tl_disk", "Storage Explorer")
+    tl.rows.push(TreeListRow { id: "r0", label: "Macintosh HD", icon: "database", depth: 0u16, has_children: true, expanded: true, selected: false, size_str: "412 GB", items_str: "142,810", status: "Healthy", status_tone: ControlTone.Success, pct: 82u32 })
+    tl.rows.push(TreeListRow { id: "r1", label: "Users/ryan/GitHub", icon: "folder", depth: 1u16, has_children: true, expanded: true, selected: true, size_str: "64.2 GB", items_str: "18,402", status: "Indexed", status_tone: ControlTone.Info, pct: 46u32 })
+    tl.rows.push(TreeListRow { id: "r2", label: "ferro-ui <script>", icon: "package", depth: 2u16, has_children: false, expanded: false, selected: false, size_str: "18.4 MB", items_str: "94", status: "Clean", status_tone: ControlTone.Success, pct: 12u32 })
+
+    let tlh: str = tl.render_html(tok)
+    assert tlh.contains("ui-treelist") && tlh.contains("role=\"treegrid\"") && tlh.contains("aria-level=\"3\"")
+    assert tlh.contains("412 GB") && tlh.contains("64.2 GB") && tlh.contains("is-selected")
+    assert tlh.contains("&lt;script&gt;") && !tlh.contains("<script>")
+    assert tl.render_tui(tok).contains("Macintosh HD") && tl.control_kind() == "tree_list" && tl.audit().ok
+
+    // 2. CalendarScheduler (Mon..Fri x time slots + current-time indicator + tooltips)
+    let cs: CalendarScheduler = CalendarScheduler.new("cs_wk", "Engineering Sprint — Week 52", 38u32)
+    cs.events.push(ScheduleEvent { id: "ev1", day_idx: 0u8, start_slot: 1u8, span_slots: 2u8, title: "Ferro v0.4 Review", subtitle: "Studio & Charts", duration: "10:00–12:00", tone: ControlTone.Accent })
+    cs.events.push(ScheduleEvent { id: "ev2", day_idx: 2u8, start_slot: 0u8, span_slots: 1u8, title: "WCAG Audit", subtitle: "Dark & Light", duration: "09:00–10:00", tone: ControlTone.Success })
+    cs.events.push(ScheduleEvent { id: "ev3", day_idx: 4u8, start_slot: 2u8, span_slots: 2u8, title: "Tag Release", subtitle: "v0.4.0 <rc1>", duration: "13:00–15:00", tone: ControlTone.Warning })
+
+    let csh: str = cs.render_html(tok)
+    assert csh.contains("ui-sched") && csh.contains("Mon") && csh.contains("Fri") && csh.contains("ui-sched-now")
+    assert csh.contains("Ferro v0.4 Review") && csh.contains("data-tooltip=")
+    assert csh.contains("&lt;rc1&gt;") && !csh.contains("<rc1>")
+    assert cs.render_tui(tok).contains("Ferro v0.4 Review") && cs.control_kind() == "calendar_scheduler" && cs.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui65_ir.json"
+    let ir: str = "["
+    ir.push(tl.render_ir_json()); ir.push(","); ir.push(cs.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='tree_list' && a[1].kind==='calendar_scheduler')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_66_colorpicker_wcag_and_context_menu" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. ColorPicker live pure-Ferro WCAG 2.1 contrast math (AAA Pass / AA Pass / Low Contrast)
+    let cp_aaa: ColorPicker = ColorPicker.new("cp_aaa", "Primary Text", "#f8fafc", Rgb { r: 248u8, g: 250u8, b: 252u8 })
+    cp_aaa.swatches.push("#f8fafc"); cp_aaa.swatches.push("#3b82f6"); cp_aaa.swatches.push("#dc2626"); cp_aaa.swatches.push("#10b981")
+    let h_aaa: str = cp_aaa.render_html(tok)
+    assert h_aaa.contains("ui-colorpick") && h_aaa.contains("AAA Pass") && h_aaa.contains("#f8fafc")
+
+    let cp_aa: ColorPicker = ColorPicker.new("cp_aa", "Info Accent", "#3b82f6", Rgb { r: 59u8, g: 130u8, b: 246u8 })
+    let h_aa: str = cp_aa.render_html(tok)
+    assert h_aa.contains("AA Pass")
+
+    let cp_low: ColorPicker = ColorPicker.new("cp_low", "Muted Slate", "#1e293b", Rgb { r: 30u8, g: 41u8, b: 59u8 })
+    let h_low: str = cp_low.render_html(tok)
+    assert h_low.contains("Low Contrast")
+    assert cp_aaa.render_tui(tok).contains("#f8fafc") && cp_aaa.control_kind() == "color_picker" && cp_aaa.audit().ok
+
+    // 2. ContextMenu with @ferro/keymap@1 <kbd> shortcuts, separators, disabled & danger items
+    let km: MacOsKeymap = MacOsKeymap.new()
+    let cm: DropdownMenu = DropdownMenu.new("cm_1", "Node Actions")
+    cm.items.push(DropdownMenuItem { id: "m1", label: "Search References", icon: "search", shortcut: km.shortcut_for("search"), danger: false, disabled: false, separator_before: false })
+    cm.items.push(DropdownMenuItem { id: "m2", label: "Save Snapshot", icon: "check", shortcut: km.shortcut_for("save"), danger: false, disabled: false, separator_before: false })
+    cm.items.push(DropdownMenuItem { id: "m3", label: "Locked Action", icon: "lock", shortcut: "", danger: false, disabled: true, separator_before: true })
+    cm.items.push(DropdownMenuItem { id: "m4", label: "Delete Worktree", icon: "trash", shortcut: km.shortcut_for("close"), danger: true, disabled: false, separator_before: true })
+
+    let cmh: str = cm.render_html(tok)
+    assert cmh.contains("ui-ctxmenu") && cmh.contains("role=\"menu\"") && cmh.contains("role=\"menuitem\"")
+    assert cmh.contains("<kbd class=\"ui-kbd-key\">Cmd</kbd>") && cmh.contains("ui-ctx-sep") && cmh.contains("is-danger") && cmh.contains("is-disabled")
+    assert cm.render_tui(tok).contains("Delete Worktree") && cm.control_kind() == "dropdown_menu" && cm.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui66_ir.json"
+    let ir: str = "["
+    ir.push(cp_aaa.render_ir_json()); ir.push(","); ir.push(cm.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='color_picker' && a[1].kind==='dropdown_menu')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_67_rating_timeline_feed_and_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. Rating (4.5 / 5 stars, SVG half-star support, aria-label)
+    let rt: Rating = Rating.new("rt_1", "Precision Craft Score", 45u32, 5u32, 128u32)
+    let rth: str = rt.render_html(tok)
+    assert rth.contains("ui-rating") && rth.contains("4.5") && rth.contains("(128)") && rth.contains("is-half")
+    assert rt.render_tui(tok).contains("4.5/5") && rt.control_kind() == "rating" && rt.audit().ok
+
+    // 2. TimelineFeed (vertical audit/activity feed)
+    let tf: TimelineFeed = TimelineFeed.new("tf_1", "Release Activity")
+    tf.events.push(TimelineEvent { id: "e1", actor_initials: "QA", actor_name: "QA Verifier", timestamp: "2m ago", icon: "check", title: "Approved PR #28", detail: "65/65 tests green · 118 KB payload", badge: "APPROVE", tone: ControlTone.Success })
+    tf.events.push(TimelineEvent { id: "e2", actor_initials: "UI", actor_name: "UI Builder", timestamp: "9m ago", icon: "sparkle", title: "Published @ferro/ui-bridge@1", detail: "Strict XSS <script> guard active", badge: "CONTRACT", tone: ControlTone.Info })
+    let tfh: str = tf.render_html(tok)
+    assert tfh.contains("ui-tlfeed") && tfh.contains("Approved PR #28") && tfh.contains("QA")
+    assert tfh.contains("&lt;script&gt;") && !tfh.contains("<script>")
+    assert tf.render_tui(tok).contains("Approved PR #28") && tf.control_kind() == "timeline_feed" && tf.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui67_ir.json"
+    let ir: str = "["
+    ir.push(rt.render_ir_json()); ir.push(","); ir.push(tf.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='rating' && a[1].kind==='timeline_feed')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+
+    // Composite perf benchmark <= 25,000 ns median
+    let tl: TreeList = TreeList.new("p_tl", "Disk")
+    tl.rows.push(TreeListRow { id: "r0", label: "root", icon: "folder", depth: 0u16, has_children: true, expanded: true, selected: true, size_str: "100 GB", items_str: "120", status: "OK", status_tone: ControlTone.Success, pct: 50u32 })
+    let cs: CalendarScheduler = CalendarScheduler.new("p_cs", "Week", 30u32)
+    cs.events.push(ScheduleEvent { id: "e1", day_idx: 1u8, start_slot: 0u8, span_slots: 1u8, title: "Sync", subtitle: "Team", duration: "09:00", tone: ControlTone.Accent })
+    let cp: ColorPicker = ColorPicker.new("p_cp", "Accent", "#3b82f6", Rgb { r: 59u8, g: 130u8, b: 246u8 })
+    let cm: DropdownMenu = DropdownMenu.new("p_cm", "Actions")
+    cm.items.push(DropdownMenuItem { id: "m1", label: "Open", icon: "play", shortcut: "Cmd+O", danger: false, disabled: false, separator_before: false })
+
+    let w: u64 = 0u64
+    while w < 8u64 {
+        let _ = tl.render_html(tok); let _ = cs.render_html(tok); let _ = cp.render_html(tok); let _ = cm.render_html(tok); let _ = rt.render_html(tok); let _ = tf.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 16u64 {
+            let s1: str = tl.render_html(tok)
+            let s2: str = cs.render_html(tok)
+            let s3: str = cp.render_html(tok)
+            let s4: str = cm.render_html(tok)
+            let s5: str = rt.render_html(tok)
+            let s6: str = tf.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() + s4.len() + s5.len() + s6.len() > 400u64
+            k = k + 1u64
+        }
+        let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt / 16u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    std.sys.Stdio.write_out("ui_67 enterprise_pro_composite median_ns=${med_ns} (gate <= 25000 ns)\n")
+    assert med_ns <= 25000u64
+}
+
+test "ui_68_studio_pro_tab_csp_and_payload_budget" {
+    let fbin: str = ep_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui68_studio"
+    let out_pro: str = "/tmp/fu_ui68_pro.html"
+    let out_aud: str = "/tmp/fu_ui68_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_pro}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab pro --out '${out_pro}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_pro)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("Enterprise Pro")
+    assert html.contains("ui-treelist") && html.contains("ui-sched") && html.contains("ui-colorpick")
+    assert html.contains("ui-ctxmenu") && html.contains("ui-rating") && html.contains("ui-tlfeed")
+    assert html.len() < 160000u64
+
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===11 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_pro}' '${out_aud}'")
+}

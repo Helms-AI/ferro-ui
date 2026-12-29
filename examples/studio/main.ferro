@@ -4,7 +4,7 @@
 //   --theme ferro|ferro-light|obsidian|paper|helms|high-contrast
 //   --density compact|comfortable|touch
 //   --os macos|windows|linux|web
-//   --tab workbench|dashboard|settings|assistant|wizard|master-detail|controls|data|overlays|forms
+//   --tab workbench|dashboard|settings|assistant|wizard|master-detail|controls|data|overlays|forms|pro
 //   --genui a2ui|openui --out <file>
 namespace ui.studio;
 
@@ -385,6 +385,63 @@ priv fn st_build_assistant_studio(genui_proto: str, tokens: ThemeTokens) -> AppS
 }
 
 @noinline
+priv fn st_build_pro_suite(tokens: ThemeTokens) -> AppShellTemplate {
+    let b: AppShellBuilder = AppShellBuilder.new("Enterprise Pro")
+    b.with_theme(tokens.id)
+    b.with_sidebar_width(220u32)
+    b.with_min_center_width(500u32)
+
+    let nav: Vec<SidebarNavItem> = Vec.new()
+    nav.push(SidebarNavItem { id: "pr_all", label: "All Pro Controls", active: true })
+    nav.push(SidebarNavItem { id: "pr_tl", label: "TreeList Explorer", active: false })
+    nav.push(SidebarNavItem { id: "pr_cal", label: "Calendar Scheduler", active: false })
+    nav.push(SidebarNavItem { id: "pr_wcag", label: "WCAG ColorPicker", active: false })
+    b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Enterprise Pro", items: nav, footer: Vec.new() }))
+
+    let hdr_row: Vec<UiNode> = Vec.new()
+    hdr_row.push(UiNode.Text(UiText { content: "Enterprise Pro Suite", variant: TextVariant.Heading }))
+    let rt: Rating = Rating.new("pr_rt", "Precision Craft", 45u32, 5u32, 128u32)
+    hdr_row.push(rt.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 12u32, horizontal: true, children: hdr_row })
+
+    // TreeList (FerroDisk-grade hierarchical multi-column tree-grid)
+    let tl: TreeList = TreeList.new("pr_tl_main", "Storage TreeList")
+    tl.rows.push(TreeListRow { id: "tl0", label: "Macintosh HD", icon: "database", depth: 0u16, has_children: true, expanded: true, selected: false, size_str: "412 GB", items_str: "142,810", status: "Healthy", status_tone: ControlTone.Success, pct: 82u32 })
+    tl.rows.push(TreeListRow { id: "tl1", label: "GitHub/helms-ai", icon: "folder", depth: 1u16, has_children: true, expanded: true, selected: true, size_str: "64.2 GB", items_str: "18,402", status: "Indexed", status_tone: ControlTone.Info, pct: 46u32 })
+    tl.rows.push(TreeListRow { id: "tl2", label: "ferro-ui", icon: "package", depth: 2u16, has_children: false, expanded: false, selected: false, size_str: "18.4 MB", items_str: "94", status: "Clean", status_tone: ControlTone.Success, pct: 14u32 })
+    tl.rows.push(TreeListRow { id: "tl3", label: "ferro-charts", icon: "chart-bar", depth: 2u16, has_children: false, expanded: false, selected: false, size_str: "4.2 MB", items_str: "28", status: "Clean", status_tone: ControlTone.Success, pct: 6u32 })
+    b.add_center_node(tl.to_custom_node(tokens))
+
+    // CalendarScheduler (Mon..Fri x Time Slots)
+    let cs: CalendarScheduler = CalendarScheduler.new("pr_sched", "Release Sprint — Week 52", 38u32)
+    cs.events.push(ScheduleEvent { id: "se1", day_idx: 0u8, start_slot: 0u8, span_slots: 2u8, title: "Studio Review", subtitle: "Precision UI", duration: "09:00–11:00", tone: ControlTone.Accent })
+    cs.events.push(ScheduleEvent { id: "se2", day_idx: 2u8, start_slot: 1u8, span_slots: 1u8, title: "WCAG Audit", subtitle: "AA & AAA", duration: "11:00–13:00", tone: ControlTone.Success })
+    cs.events.push(ScheduleEvent { id: "se3", day_idx: 4u8, start_slot: 2u8, span_slots: 2u8, title: "v0.4.0 Tag", subtitle: "GitFlow Main", duration: "13:00–15:00", tone: ControlTone.Warning })
+    b.add_center_node(cs.to_custom_node(tokens))
+
+    // Bottom Row: ColorPicker (live WCAG 2.1 contrast) + ContextMenu (@ferro/keymap@1) + TimelineFeed
+    let cp: ColorPicker = ColorPicker.new("pr_cpk", "Surface Contrast Check", "#3b82f6", Rgb { r: 59u8, g: 130u8, b: 246u8 })
+    cp.swatches.push("#f8fafc"); cp.swatches.push("#3b82f6"); cp.swatches.push("#dc2626"); cp.swatches.push("#10b981"); cp.swatches.push("#f59e0b"); cp.swatches.push("#1e293b")
+
+    let km: MacOsKeymap = MacOsKeymap.new()
+    let cm: DropdownMenu = DropdownMenu.new("pr_ctx", "Node Actions")
+    cm.items.push(DropdownMenuItem { id: "cm1", label: "Search Symbols", icon: "search", shortcut: km.shortcut_for("search"), danger: false, disabled: false, separator_before: false })
+    cm.items.push(DropdownMenuItem { id: "cm2", label: "Save Snapshot", icon: "check", shortcut: km.shortcut_for("save"), danger: false, disabled: false, separator_before: false })
+    cm.items.push(DropdownMenuItem { id: "cm3", label: "Delete Worktree", icon: "trash", shortcut: km.shortcut_for("close"), danger: true, disabled: false, separator_before: true })
+
+    let tf: TimelineFeed = TimelineFeed.new("pr_tlf", "Audit Timeline")
+    tf.events.push(TimelineEvent { id: "te1", actor_initials: "QA", actor_name: "QA Verifier", timestamp: "2m ago", icon: "check", title: "Approved PR #28", detail: "65/65 tests green · zero <script> tags", badge: "PASS", tone: ControlTone.Success })
+    tf.events.push(TimelineEvent { id: "te2", actor_initials: "UI", actor_name: "UI Builder", timestamp: "8m ago", icon: "sparkle", title: "Added Enterprise Pro", detail: "6 zero-vtable controls · +0 B workbench", badge: "PRO", tone: ControlTone.Info })
+
+    let bot_row: Vec<UiNode> = Vec.new()
+    bot_row.push(cp.to_custom_node(tokens))
+    bot_row.push(cm.to_custom_node(tokens))
+    bot_row.push(tf.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: bot_row })
+    b.build()
+}
+
+@noinline
 priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> AppShellTemplate {
     if tab == "dashboard" { return match DashboardTemplate.new("System Dashboard").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Dashboard").build() } }
     if tab == "settings" { return match SettingsTemplate.new("Workspace Settings").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Settings").build() } }
@@ -411,6 +468,7 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
     if tab == "data" { return st_build_data_suite(tokens) }
     if tab == "overlays" { return st_build_overlays_suite(tokens) }
     if tab == "forms" { return st_build_forms_suite(tokens) }
+    if tab == "pro" { return st_build_pro_suite(tokens) }
     match WorkbenchTemplate.new("Ferro Workbench").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Workbench").build() }
 }
 
@@ -476,19 +534,21 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     let sh_dt: AppShellTemplate = st_build_tab_shell("data", genui_proto, tokens)
     let sh_ov: AppShellTemplate = st_build_tab_shell("overlays", genui_proto, tokens)
     let sh_fm: AppShellTemplate = st_build_tab_shell("forms", genui_proto, tokens)
+    let sh_pr: AppShellTemplate = st_build_tab_shell("pro", genui_proto, tokens)
 
     let out: str = "<!doctype html>\n<html lang=\"en\" dir=\"ltr\" data-ferro-theme=\""
     push_html_esc(mut out, tokens.id)
     out.push("\">\n<head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\" /><title>Ferro UI Studio</title>\n<style>\n")
     out.push("body{margin:0;background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:14px/1.5 var(--ui-font-sans)}.ui-shell{min-height:100vh;display:flex;flex-direction:column}.ui-hdr,.ui-toolbar{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle)}.ui-hdr{justify-content:space-between}.st-brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}.st-radio{position:absolute;opacity:0;pointer-events:none}.st-tabs{display:flex;align-items:center;gap:4px;padding:6px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle);overflow-x:auto;overflow-y:hidden}.st-tab{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0;height:var(--ui-ctrl-h,34px);padding:0 12px;border-radius:var(--ui-radius-sm);border:1px solid transparent;color:var(--ui-text-secondary);cursor:pointer;font-weight:500;user-select:none}.st-tab:hover{color:var(--ui-text-primary);background:var(--ui-bg-elevated)}.st-panel{display:none;flex:1;flex-direction:column}@media (max-width:860px){.st-tab{padding:0 8px;font-size:12px}.ui-center>.ui-stack{flex-direction:column!important}}")
-    out.push("#t-workbench:checked~.st-tabs label[for=t-workbench],#t-dashboard:checked~.st-tabs label[for=t-dashboard],#t-settings:checked~.st-tabs label[for=t-settings],#t-assistant:checked~.st-tabs label[for=t-assistant],#t-wizard:checked~.st-tabs label[for=t-wizard],#t-master-detail:checked~.st-tabs label[for=t-master-detail],#t-controls:checked~.st-tabs label[for=t-controls],#t-data:checked~.st-tabs label[for=t-data],#t-overlays:checked~.st-tabs label[for=t-overlays],#t-forms:checked~.st-tabs label[for=t-forms]{background:var(--ui-bg-elevated);color:var(--ui-text-primary);border-color:var(--ui-border-subtle)}")
-    out.push("#t-workbench:checked~.p-workbench,#t-dashboard:checked~.p-dashboard,#t-settings:checked~.p-settings,#t-assistant:checked~.p-assistant,#t-wizard:checked~.p-wizard,#t-master-detail:checked~.p-master-detail,#t-controls:checked~.p-controls,#t-data:checked~.p-data,#t-overlays:checked~.p-overlays,#t-forms:checked~.p-forms{display:flex}")
-    out.push(".ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);font-weight:500;cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);box-shadow:var(--ui-shadow-xs)}.ui-stack>.ui-metric,.ui-stack>.ui-progress,.ui-stack>.ui-cmdpal,.ui-stack>.ui-toast-stack,.ui-stack>.ui-card,.ui-stack>.ui-empty,.ui-stack>.ui-skel,.ui-stack>.ui-field,.ui-stack>.ui-dropzone,.ui-stack>.ui-codeview,.ui-stack>.ui-md,.ui-stack>.ui-toolcard,.ui-stack>.ui-diff,.ui-stack>.ui-stack{flex:1;min-width:0}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-select{border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-segmented{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);align-self:flex-start}.ui-seg{border:0;border-radius:var(--ui-radius-sm);padding:4px 10px;background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer}.ui-seg.active{background:var(--ui-accent);color:var(--ui-accent-fg)}.ui-progress{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-progress-hdr{display:flex;justify-content:space-between;align-items:center}.ui-progress-bar{width:100%;height:6px;accent-color:var(--ui-accent)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
+    out.push("#t-workbench:checked~.st-tabs label[for=t-workbench],#t-dashboard:checked~.st-tabs label[for=t-dashboard],#t-settings:checked~.st-tabs label[for=t-settings],#t-assistant:checked~.st-tabs label[for=t-assistant],#t-wizard:checked~.st-tabs label[for=t-wizard],#t-master-detail:checked~.st-tabs label[for=t-master-detail],#t-controls:checked~.st-tabs label[for=t-controls],#t-data:checked~.st-tabs label[for=t-data],#t-overlays:checked~.st-tabs label[for=t-overlays],#t-forms:checked~.st-tabs label[for=t-forms],#t-pro:checked~.st-tabs label[for=t-pro]{background:var(--ui-bg-elevated);color:var(--ui-text-primary);border-color:var(--ui-border-subtle)}")
+    out.push("#t-workbench:checked~.p-workbench,#t-dashboard:checked~.p-dashboard,#t-settings:checked~.p-settings,#t-assistant:checked~.p-assistant,#t-wizard:checked~.p-wizard,#t-master-detail:checked~.p-master-detail,#t-controls:checked~.p-controls,#t-data:checked~.p-data,#t-overlays:checked~.p-overlays,#t-forms:checked~.p-forms,#t-pro:checked~.p-pro{display:flex}")
+    out.push(".ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);font-weight:500;cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);box-shadow:var(--ui-shadow-xs)}.ui-stack>.ui-metric,.ui-stack>.ui-progress,.ui-stack>.ui-cmdpal,.ui-stack>.ui-toast-stack,.ui-stack>.ui-card,.ui-stack>.ui-empty,.ui-stack>.ui-skel,.ui-stack>.ui-field,.ui-stack>.ui-dropzone,.ui-stack>.ui-codeview,.ui-stack>.ui-md,.ui-stack>.ui-toolcard,.ui-stack>.ui-diff,.ui-stack>.ui-colorpick,.ui-stack>.ui-ctxmenu,.ui-stack>.ui-tlfeed,.ui-stack>.ui-stack{flex:1;min-width:0}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-select{border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-segmented{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);align-self:flex-start}.ui-seg{border:0;border-radius:var(--ui-radius-sm);padding:4px 10px;background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer}.ui-seg.active{background:var(--ui-accent);color:var(--ui-accent-fg)}.ui-progress{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-progress-hdr{display:flex;justify-content:space-between;align-items:center}.ui-progress-bar{width:100%;height:6px;accent-color:var(--ui-accent)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
     out.push(sheet)
     out.push(emit_data_mgmt_css())
     out.push(emit_nav_overlays_css())
     out.push(emit_inputs_editors_css())
     out.push(emit_genui_studio_css())
+    out.push(emit_enterprise_pro_css())
     out.push("</style>\n</head>\n<body>\n")
     out.push(icf.emit_symbol_defs())
     out.push("<div class=\"ui-shell\">\n")
@@ -514,6 +574,8 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     if active_tab == "overlays" { out.push(" checked") }
     out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-forms\"")
     if active_tab == "forms" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-pro\"")
+    if active_tab == "pro" { out.push(" checked") }
     out.push(" />\n")
 
     out.push("<header class=\"ui-hdr\"><div class=\"st-brand\">")
@@ -531,6 +593,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push("<label class=\"st-tab\" for=\"t-data\">"); out.push(ic_db); out.push("Data Suite</label>")
     out.push("<label class=\"st-tab\" for=\"t-overlays\">"); out.push(ic_layers); out.push("Nav &amp; Overlays</label>")
     out.push("<label class=\"st-tab\" for=\"t-forms\">Forms &amp; Editors</label>")
+    out.push("<label class=\"st-tab\" for=\"t-pro\">Enterprise Pro</label>")
     out.push("</nav>\n")
 
     out.push(st_render_panel("p-workbench", sh_wb, tokens))
@@ -543,6 +606,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(st_render_panel("p-data", sh_dt, tokens))
     out.push(st_render_panel("p-overlays", sh_ov, tokens))
     out.push(st_render_panel("p-forms", sh_fm, tokens))
+    out.push(st_render_panel("p-pro", sh_pr, tokens))
     out.push("</div>\n</body>\n</html>\n")
     out
 }
@@ -560,11 +624,12 @@ priv fn st_run_audit_all(genui_proto: str) -> u8 {
     let r8: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s8", "Enterprise Data Suite", st_build_tab_shell("data", genui_proto, tokens)))
     let r9: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s9", "Nav & Overlays", st_build_tab_shell("overlays", genui_proto, tokens)))
     let r10: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s10", "Forms & Editors", st_build_tab_shell("forms", genui_proto, tokens)))
-    let viols: u64 = r1.violations.len() + r2.violations.len() + r3.violations.len() + r4.violations.len() + r5.violations.len() + r6.violations.len() + r7.violations.len() + r8.violations.len() + r9.violations.len() + r10.violations.len()
-    let ok: bool = r1.ok && r2.ok && r3.ok && r4.ok && r5.ok && r6.ok && r7.ok && r8.ok && r9.ok && r10.ok && viols == 0u64
+    let r11: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s11", "Enterprise Pro", st_build_tab_shell("pro", genui_proto, tokens)))
+    let viols: u64 = r1.violations.len() + r2.violations.len() + r3.violations.len() + r4.violations.len() + r5.violations.len() + r6.violations.len() + r7.violations.len() + r8.violations.len() + r9.violations.len() + r10.violations.len() + r11.violations.len()
+    let ok: bool = r1.ok && r2.ok && r3.ok && r4.ok && r5.ok && r6.ok && r7.ok && r8.ok && r9.ok && r10.ok && r11.ok && viols == 0u64
     let out: str = "{\"schema_version\":1,\"ok\":"
     out.push(if ok { "true" } else { "false" })
-    out.push(",\"templates\":10,\"violations\":"); out.push_u64(viols); out.push("}\n")
+    out.push(",\"templates\":11,\"violations\":"); out.push_u64(viols); out.push("}\n")
     std.sys.Stdio.write_out(out)
     if ok { 0u8 } else { 1u8 }
 }

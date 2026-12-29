@@ -240,7 +240,7 @@ test "ui_59_studio_forms_tab_wizard_order_skeleton_and_csp" {
 
     let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
     assert arc == 0i32
-    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===10 && j.violations===0)) process.exit(1);\"")
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===11 && j.violations===0)) process.exit(1);\"")
     assert avrc == 0i32
 
     let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_fm}' '${out_aud}'")
