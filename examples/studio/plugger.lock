@@ -24,6 +24,7 @@
         "../../src/ui/layout_tokens.ferro",
         "../../src/ui/controls/data_mgmt.ferro",
         "../../src/ui/controls/nav_overlays.ferro",
+        "../../src/ui/controls/inputs_editors.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
       ],
@@ -52,6 +53,7 @@
         "../../src/ui/layout_tokens.ferro",
         "../../src/ui/controls/data_mgmt.ferro",
         "../../src/ui/controls/nav_overlays.ferro",
+        "../../src/ui/controls/inputs_editors.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
       ],
@@ -80,6 +82,7 @@
         "../../src/ui/layout_tokens.ferro",
         "../../src/ui/controls/data_mgmt.ferro",
         "../../src/ui/controls/nav_overlays.ferro",
+        "../../src/ui/controls/inputs_editors.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
       ],
@@ -108,6 +111,7 @@
         "../../src/ui/layout_tokens.ferro",
         "../../src/ui/controls/data_mgmt.ferro",
         "../../src/ui/controls/nav_overlays.ferro",
+        "../../src/ui/controls/inputs_editors.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
       ],

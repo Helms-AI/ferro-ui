@@ -188,7 +188,7 @@ test "ui_43_permanent_studio_cli_builds_audits_and_csp_zero_script" {
     // 1. --mode audit -> 0 violations across all 6 templates + Controls Gallery + Data Suite
     let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
     assert arc == 0i32
-    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===9 && j.violations===0)) process.exit(1);\"")
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===10 && j.violations===0)) process.exit(1);\"")
     assert avrc == 0i32
 
     // 2. --mode html -> pure CSS/HTML with ZERO <script> tags (CSP script-src 'none'!)

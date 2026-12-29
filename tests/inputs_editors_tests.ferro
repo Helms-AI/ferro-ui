@@ -1,0 +1,247 @@
+// Ferro UI — Iteration #5 Base Validation Cascade + Enterprise Rich Form Inputs
+// & Editors TDD Suite (12 Controls, 100% Pure Ferro, Zero Vtables, Zero JS).
+namespace ui.tests;
+
+priv fn ie_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_55_base_validation_cascade_textfield_textarea_numeric" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // Base validation & adorner CSS cascade
+    let atom_css: str = emit_deterministic_atom_css()
+    assert atom_css.contains(".is-invalid")
+    assert atom_css.contains(".ui-field-meta")
+    assert atom_css.contains(".ui-ctrl-prefix")
+    assert atom_css.contains(".ui-ctrl-suffix")
+
+    // 1. TextField (prefix/suffix, char count, error_msg, XSS, A003)
+    let tf: TextField = TextField.new("tf_slug", "Workspace Slug", "e.g. ferro-studio", "ferro-studio")
+    tf.base.with_leading_icon("globe")
+    tf.prefix_text = "https://"
+    tf.suffix_text = ".ferro.dev"
+    tf.clearable = true
+    tf.max_chars = 64u32
+    tf.help_text = "Lowercase slug <safe>"
+    let tfh: str = tf.render_html(tok)
+    assert tfh.contains("ui-tf") && tfh.contains("ui-ctrl-prefix") && tfh.contains("https://")
+    assert tfh.contains("ui-ctrl-suffix") && tfh.contains(".ferro.dev")
+    assert tfh.contains("12 / 64")
+    assert tfh.contains("Lowercase slug &lt;safe&gt;") && !tfh.contains("<safe>")
+    assert tf.render_tui(tok).contains("Workspace Slug")
+    assert tf.control_kind() == "text_field" && tf.audit().ok
+
+    // A003 adversarial: placeholder > 40 chars MUST fail audit with A003
+    let tf_bad: TextField = TextField.new("tf_bad", "Bad", "This placeholder is way too long and exceeds forty characters", "")
+    let rep_bad: UiAuditReport = tf_bad.audit()
+    assert !rep_bad.ok && rep_bad.violations[0u64].rule == "A003"
+
+    // 2. TextArea
+    let ta: TextArea = TextArea.new("ta_notes", "Release Notes", "Summarize changes…", "Added 12 controls.")
+    ta.rows = 4u32
+    ta.max_chars = 280u32
+    ta.monospace = true
+    let tah: str = ta.render_html(tok)
+    assert tah.contains("ui-ta") && tah.contains("rows=\"4\"") && tah.contains("is-mono") && tah.contains("18 / 280")
+    assert ta.render_tui(tok).contains("Release Notes") && ta.audit().ok
+
+    // 3. NumericInput
+    let ni: NumericInput = NumericInput.new("ni_budget", "Render Budget", "25", "1", "100", "5", "us")
+    let nih: str = ni.render_html(tok)
+    assert nih.contains("ui-num-in") && nih.contains("ui-num-step") && nih.contains("us")
+    assert ni.render_tui(tok).contains("25 us") && ni.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui55_ir.json"
+    let ir: str = "["
+    ir.push(tf.render_ir_json()); ir.push(",")
+    ir.push(ta.render_ir_json()); ir.push(",")
+    ir.push(ni.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===3 && a[0].kind==='text_field' && a[1].kind==='text_area' && a[2].kind==='numeric_input')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_56_combobox_chipinput_datepicker_timepicker" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. ComboBox (datalist + chevron-down, NEVER sort arrows)
+    let cb: ComboBox = ComboBox.new("cb_target", "Build Target", "Select target…", "macos-arm64")
+    cb.open_preview = true
+    cb.options.push(ComboOption { value: "macos-arm64", label: "macOS arm64", description: "Apple Silicon Mach-O", icon: "cpu", badge: "Default" })
+    cb.options.push(ComboOption { value: "linux-x86_64", label: "Linux x86_64", description: "ELF64 static", icon: "server", badge: "CI" })
+    let cbh: str = cb.render_html(tok)
+    assert cbh.contains("ui-combo") && cbh.contains("<datalist") && cbh.contains("chevron-down")
+    assert !cbh.contains("⇅") && cbh.contains("Apple Silicon Mach-O")
+    assert cb.render_tui(tok).contains("macOS arm64") && cb.audit().ok
+
+    // 2. ChipInput (structured multi-value tokens)
+    let ci: ChipInput = ChipInput.new("ci_tags", "Target Platforms", "Add target…")
+    ci.chips.push("macos-arm64"); ci.chips.push("wasm32")
+    ci.suggestions.push("linux-aarch64")
+    ci.max_chips = 8u32
+    let cih: str = ci.render_html(tok)
+    assert cih.contains("ui-chip-in") && cih.contains("macos-arm64") && cih.contains("wasm32")
+    assert ci.render_tui(tok).contains("[macos-arm64]") && ci.audit().ok
+
+    // 3. DatePicker (compact 7-col calendar preview)
+    let dp: DatePicker = DatePicker.new("dp_rel", "Release Date", "2026-12-29", "2026-01-01", "2027-12-31", true)
+    let dph: str = dp.render_html(tok)
+    assert dph.contains("ui-date") && dph.contains("2026-12-29") && dph.contains("ui-cal-grid")
+    assert dp.render_tui(tok).contains("2026-12-29") && dp.audit().ok
+
+    // 4. TimePicker
+    let tp: TimePicker = TimePicker.new("tp_win", "Deploy Window", "14:30", true)
+    let tph: str = tp.render_html(tok)
+    assert tph.contains("ui-time") && tph.contains("14:30") && tph.contains("clock")
+    assert tp.render_tui(tok).contains("14:30") && tp.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui56_ir.json"
+    let ir: str = "["
+    ir.push(cb.render_ir_json()); ir.push(",")
+    ir.push(ci.render_ir_json()); ir.push(",")
+    ir.push(dp.render_ir_json()); ir.push(",")
+    ir.push(tp.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===4 && a[0].kind==='combo_box' && a[1].kind==='chip_input' && a[2].kind==='date_picker' && a[3].kind==='time_picker')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_57_slider_checkbox_radiogroup_filedropzone" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. Slider (single + range)
+    let sl: Slider = Slider.new("sl_ram", "Memory Ceiling", 64i32, 16i32, 256i32, 16i32, "MB")
+    sl.is_range = true
+    sl.range_end = 192i32
+    let slh: str = sl.render_html(tok)
+    assert slh.contains("ui-slider") && slh.contains("64") && slh.contains("192") && slh.contains("MB")
+    assert sl.render_tui(tok).contains("64") && sl.audit().ok
+
+    // 2. Checkbox (Tri-state: Checked + Indeterminate)
+    let ck: Checkbox = Checkbox.new("ck_all", "Select All Modules", "12 of 14 enabled", CheckState.Indeterminate)
+    let ckh: str = ck.render_html(tok)
+    assert ckh.contains("ui-chk") && ckh.contains("aria-checked=\"mixed\"") && ckh.contains("is-indeterminate")
+    assert ck.render_tui(tok).contains("[-]") && ck.audit().ok
+
+    // 3. RadioGroup
+    let rg: RadioGroup = RadioGroup.new("rg_mode", "Linking Mode", "static", false)
+    rg.options.push(RadioOption { value: "static", label: "Static Zero-Vtable", description: "Monomorphized single binary" })
+    rg.options.push(RadioOption { value: "wasm", label: "WASM32 Edge", description: "Cloudflare Worker bundle" })
+    let rgh: str = rg.render_html(tok)
+    assert rgh.contains("ui-radio-grp") && rgh.contains("role=\"radiogroup\"") && rgh.contains("Static Zero-Vtable")
+    assert rg.render_tui(tok).contains("(•)") && rg.audit().ok
+
+    // 4. FileDropZone
+    let fz: FileDropZone = FileDropZone.new("fz_lock", "Drop Plugger Lockfiles", "Drag files or click to browse", ".ferro, .lock, .json", "Max 10 MB")
+    fz.files.push(DroppedFile { name: "plugger.lock", size_label: "4.2 KB", status: "Verified" })
+    let fzh: str = fz.render_html(tok)
+    assert fzh.contains("ui-dropzone") && fzh.contains("plugger.lock") && fzh.contains("upload")
+    assert fz.render_tui(tok).contains("plugger.lock") && fz.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui57_ir.json"
+    let ir: str = "["
+    ir.push(sl.render_ir_json()); ir.push(",")
+    ir.push(ck.render_ir_json()); ir.push(",")
+    ir.push(rg.render_ir_json()); ir.push(",")
+    ir.push(fz.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===4 && a[0].kind==='slider' && a[1].kind==='checkbox' && a[2].kind==='radio_group' && a[3].kind==='file_drop_zone')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_58_codeview_markdownview_xss_and_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. CodeView (line numbers, highlight line, copy button, XSS safe)
+    let cv: CodeView = CodeView.new("cv_1", "src/ui/base.ferro", "ferro", "pub struct ControlBase {\n    pub id: str, // <script>alert(1)</script>\n    pub style: ControlStyle,\n}", true, 2u32, true)
+    let cvh: str = cv.render_html(tok)
+    assert cvh.contains("ui-codeview") && cvh.contains("is-hl") && cvh.contains("Copy")
+    assert cvh.contains("&lt;script&gt;alert(1)&lt;/script&gt;") && !cvh.contains("<script>alert(1)")
+    assert cv.render_tui(tok).contains("ControlBase") && cv.audit().ok
+
+    // 2. MarkdownView (headings, bullets, inline code, bold, fenced code, strict XSS escaping!)
+    let md: MarkdownView = MarkdownView.new("md_1", "Release Guide", "# Ferro UI\n## Highlights\n- Uses **zero-vtable** `ControlBase`\n- Blocks <script>alert(9)</script> safely\n```ferro\nlet x: u32 = 42u32\n```")
+    let mdh: str = md.render_html(tok)
+    assert mdh.contains("ui-md") && mdh.contains("<h1>Ferro UI</h1>") && mdh.contains("<h2>Highlights</h2>")
+    assert mdh.contains("<strong>zero-vtable</strong>") && mdh.contains("<code>ControlBase</code>")
+    assert mdh.contains("<pre class=\"md-pre\">")
+    assert mdh.contains("&lt;script&gt;alert(9)&lt;/script&gt;") && !mdh.contains("<script>alert(9)")
+    assert md.render_tui(tok).contains("Ferro UI") && md.audit().ok
+
+    // Composite form render perf benchmark <= 25,000 ns median
+    let tf: TextField = TextField.new("p_tf", "Slug", "ferro", "ferro-ui")
+    let ni: NumericInput = NumericInput.new("p_ni", "Budget", "25", "1", "100", "5", "us")
+    let sl: Slider = Slider.new("p_sl", "RAM", 64i32, 16i32, 256i32, 16i32, "MB")
+    let ck: Checkbox = Checkbox.new("p_ck", "Strict CSP", "Zero scripts", CheckState.Checked)
+
+    let w: u64 = 0u64
+    while w < 8u64 {
+        let _ = tf.render_html(tok); let _ = ni.render_html(tok); let _ = sl.render_html(tok); let _ = ck.render_html(tok); let _ = cv.render_html(tok); let _ = md.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 16u64 {
+            let s1: str = tf.render_html(tok)
+            let s2: str = ni.render_html(tok)
+            let s3: str = sl.render_html(tok)
+            let s4: str = ck.render_html(tok)
+            let s5: str = cv.render_html(tok)
+            let s6: str = md.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() + s4.len() + s5.len() + s6.len() > 400u64
+            k = k + 1u64
+        }
+        let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt / 16u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    std.sys.Stdio.write_out("ui_58 inputs_editors_composite median_ns=${med_ns} (gate <= 25000 ns)\n")
+    assert med_ns <= 25000u64
+}
+
+test "ui_59_studio_forms_tab_wizard_order_skeleton_and_csp" {
+    let fbin: str = ie_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui59_studio"
+    let out_fm: str = "/tmp/fu_ui59_forms.html"
+    let out_aud: str = "/tmp/fu_ui59_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_fm}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab forms --out '${out_fm}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_fm)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("Forms &amp; Editors")
+    assert html.contains("ui-tf") && html.contains("ui-ta") && html.contains("ui-num-in")
+    assert html.contains("ui-combo") && html.contains("ui-chip-in")
+    assert html.contains("ui-date") && html.contains("ui-time")
+    assert html.contains("ui-slider") && html.contains("ui-chk") && html.contains("ui-radio-grp")
+    assert html.contains("ui-dropzone") && html.contains("ui-codeview") && html.contains("ui-md")
+
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===10 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_fm}' '${out_aud}'")
+}
