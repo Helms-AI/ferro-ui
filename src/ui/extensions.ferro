@@ -69,7 +69,6 @@ impl ExtensionRegistry {
 
     @noinline
     fn resolve_slot_into(mut self, slot: str, mut out: Vec<UiNode>) {
-        if self.slots.len() == 18446744073709551615u64 { self.slots.push("") }
         let idxs: Vec<u64> = Vec.new()
         let i: u64 = 0u64
         while i < self.slots.len() {

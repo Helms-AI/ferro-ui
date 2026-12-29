@@ -75,7 +75,6 @@ pub fn audit_app_shell_mut(mut s: AppShellTemplate) -> UiAuditReport {
     let out: str = ""
     let slots: Vec<str> = Vec.new()
     let tok: ThemeTokens = audit_dummy_tokens()
-    if s.toolbars.len() == 18446744073709551615u64 { s.title = "" }
     let ti: u64 = 0u64
     while ti < s.toolbars.len() {
         let tb: Toolbar = s.toolbars[ti]

@@ -172,6 +172,86 @@ test "ui_10_tui_ansi_and_swiftui_ir_renderers_same_workbench" {
     assert vrc == 0i32
 }
 
+test "ui_12_picker_and_progress_render_html_tui_and_swiftui_ir" {
+    let tokens: ThemeTokens = resolve_theme_by_id("ferro")
+    let b: AppShellBuilder = AppShellBuilder.new("Picker Progress Surface")
+    b.with_theme("ferro")
+    let opts: Vec<PickerOption> = Vec.new()
+    opts.push(PickerOption { value: "newest", label: "Keep Newest" })
+    opts.push(PickerOption { value: "oldest", label: "Keep Oldest" })
+    b.add_center_node(UiNode.Picker(UiPicker {
+        id: "pk_rule",
+        label: "Retention Rule",
+        selected: "oldest",
+        options: opts,
+        action_id: "dup_rule",
+        disabled: false,
+        segmented: false,
+    }))
+    let cats: Vec<PickerOption> = Vec.new()
+    cats.push(PickerOption { value: "all", label: "All" })
+    cats.push(PickerOption { value: "video", label: "Video" })
+    cats.push(PickerOption { value: "archives", label: "Archives" })
+    b.add_center_node(UiNode.Picker(UiPicker {
+        id: "pk_cat",
+        label: "Category",
+        selected: "video",
+        options: cats,
+        action_id: "filter_cat",
+        disabled: false,
+        segmented: true,
+    }))
+    b.add_center_node(UiNode.Progress(UiProgress {
+        id: "pr_linear",
+        label: "Indexing",
+        value: 3u32,
+        max_value: 4u32,
+        style: ProgressStyle.Linear,
+        detail: "3 of 4 volumes",
+    }))
+    b.add_center_node(UiNode.Progress(UiProgress {
+        id: "pr_radial",
+        label: "Disk Health",
+        value: 92u32,
+        max_value: 100u32,
+        style: ProgressStyle.Radial,
+        detail: "Optimal",
+    }))
+    let shell: AppShellTemplate = b.build()
+    assert audit_app_shell(shell).ok
+
+    // HTML output
+    let html: str = HtmlCssRenderer.new().render_shell(shell, tokens)
+    assert html.contains("<select class=\"ui-select\" id=\"pk_rule\"")
+    assert html.contains("Retention Rule")
+    assert html.contains("<option value=\"oldest\" selected>Keep Oldest</option>")
+    assert html.contains("ui-segmented")
+    assert html.contains("data-value=\"video\"")
+    assert html.contains("ui-progress-linear")
+    assert html.contains("ui-progress-radial")
+    assert html.contains("75%")
+    assert html.contains("92%")
+
+    // TUI output
+    let tui: str = TuiAnsiRenderer.new().render_shell(shell, tokens)
+    assert tui.contains("Retention Rule")
+    assert tui.contains("Keep Oldest")
+    assert tui.contains("Category")
+    assert tui.contains("Video")
+    assert tui.contains("Indexing")
+    assert tui.contains("75%")
+    assert tui.contains("Disk Health")
+    assert tui.contains("92%")
+
+    // SwiftUI IR JSON validated via Node JSON.parse
+    let ir: str = SwiftUiIrRenderer.new().render_shell(shell, tokens)
+    let tmp: str = "/tmp/fu_ui12_ir.json"
+    assert std.sys.Fs.write_str(tmp, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${tmp}','utf8')); const sp=j.nodes.find(n=>n.kind==='split_pane'); const cs=sp.center; const pk=cs.find(n=>n.kind==='picker'&&n.id==='pk_rule'); const seg=cs.find(n=>n.kind==='picker'&&n.id==='pk_cat'); const pl=cs.find(n=>n.kind==='progress'&&n.style==='linear'); const pr=cs.find(n=>n.kind==='progress'&&n.style==='radial'); const ok=pk&&pk.style==='menu'&&pk.label==='Retention Rule'&&pk.selected==='oldest'&&pk.disabled===false&&pk.options.length===2&&pk.options[1].label==='Keep Oldest'&&seg&&seg.style==='segmented'&&seg.selected==='video'&&seg.options.length===3&&pl&&pl.value===3&&pl.max_value===4&&pl.percent===75&&pl.detail==='3 of 4 volumes'&&pr&&pr.value===92&&pr.max_value===100&&pr.percent===92&&pr.detail==='Optimal'; if(!ok){console.error(JSON.stringify(cs,null,2)); process.exit(1);}\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${tmp}'")
+    assert rc == 0i32
+}
+
 test "ui_11_workbench_example_build_size_speed_and_cli_flags" {
     assert std.sys.Fs.exists("examples/workbench/main.ferro")
     assert std.sys.Fs.exists("examples/workbench/plugger.lock")

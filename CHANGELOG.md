@@ -23,6 +23,8 @@ Cross-platform pixel-perfect UI Templates (`@ferro/template@1`), declarative OS 
   - GoF Template Method `run_template_pipeline` (`resolve_tokens -> build_shell -> mount_slots -> inject_safe_area -> decorate -> audit_ui -> diff_sys_controls + render`) and 4 zero-fork customization seams (`ThemeProvider`/`DensityStrategy`, `ExtensionRegistry` named slots, `TemplateDecorator`, `UiRenderer`/`OsSystemControlFactory`).
   - `WorkbenchTemplate`, `DashboardTemplate`, `SettingsTemplate`, `AssistantTemplate` (embedded `@ferro/genui@1` A2UI/OpenUI surface), `WizardTemplate`, and `MasterDetailTemplate` (~2.4 µs HTML render, `0` Anti-AI-Slop violations).
   - Standalone `examples/showcase/main.ferro` verified pixel-identical across macOS `WKWebView` and Linux ARM64 Chromium (`--audit`: `6` templates, `0` violations).
+- **Additional Atoms & Renderer Optimizations (merged from `main` PR #12):**
+  - `UiPicker`, `UiProgress`, `font_display` theme token, and SwiftUI IR codegen speedup.
 
 ### Changed
 

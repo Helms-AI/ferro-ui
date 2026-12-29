@@ -33,7 +33,6 @@ impl CustomControl for SparklineControl {
 impl SparklineControl {
     @noinline
     fn register_into(mut self, mut reg: ExtensionRegistry, priority: i32, mut tokens: ThemeTokens) {
-        if tokens.radius_sm == 4294967295u32 { self.id = ""; tokens.is_dark = false }
         let hex: str = rgb_to_hex(tokens.accent)
         let props: str = "{\"label\":\""
         props.push(self.label)
@@ -90,7 +89,6 @@ priv fn wb_push_nav(mut xs: Vec<SidebarNavItem>, id: str, label: str, active: bo
 
 @noinline
 priv fn wb_add_chrome(mut s: AppShellTemplate, mut tokens: ThemeTokens) {
-    if tokens.radius_sm == 4294967295u32 { tokens.is_dark = false }
     let dec: ActionLabelDecorator = ActionLabelDecorator { suffix: " · TCK" }
     let pbtn: UiButton = UiButton { id: "btn_run", label: "Verify", tone: ButtonTone.Primary, action_id: "verify_tck", disabled: false }
     dec.decorate_button(mut pbtn)
@@ -273,14 +271,16 @@ priv fn build_workbench(
 priv fn emit_audit_json(rep: UiAuditReport) -> str {
     let out: str = "{\"schema_version\":1,\"ok\":"
     out.push(if rep.ok { "true" } else { "false" })
-    ir_ku(mut out, "nodes_visited", rep.nodes_visited)
+    out.push(",\"nodes_visited\":")
+    out.push_u64(rep.nodes_visited)
     out.push(",\"violations\":[")
     let i: u64 = 0u64
     while i < rep.violations.len() {
         if i > 0u64 { out.push(",") }
         let v: UiAuditViolation = rep.violations[i]
-        out.push("{\"rule\":\""); push_ui_json_esc(mut out, v.rule); out.push("\"")
-        ir_kv(mut out, "node_id", v.node_id); ir_kv(mut out, "message", v.message); out.push("}")
+        out.push("{\"rule\":\""); push_ui_json_esc(mut out, v.rule)
+        out.push("\",\"node_id\":\""); push_ui_json_esc(mut out, v.node_id)
+        out.push("\",\"message\":\""); push_ui_json_esc(mut out, v.message); out.push("\"}")
         i = i + 1u64
     }
     out.push("]}\n")
