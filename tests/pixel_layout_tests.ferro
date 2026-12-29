@@ -1,5 +1,5 @@
 // Ferro UI — Phase 2 Pixel-Perfect Layout, DensityStrategy, SafeAreaTokens CSS,
-// GoF Flyweights (TokenSheetFlyweight, IconFlyweight) & UiAuditVisitor A007-A009 TDD Suite.
+// Flyweights (TokenSheetFlyweight, IconFlyweight) & UiAuditVisitor A007-A009 TDD Suite.
 namespace ui.tests;
 
 test "ui_32_density_strategy_safe_area_css_and_deterministic_atoms" {
@@ -38,7 +38,7 @@ test "ui_32_density_strategy_safe_area_css_and_deterministic_atoms" {
     assert atom_css.contains("::-webkit-scrollbar")
 }
 
-test "ui_33_gof_flyweights_token_sheet_and_icon_symbols_dedup" {
+test "ui_33_flyweights_token_sheet_and_icon_symbols_dedup" {
     let tokens: ThemeTokens = resolve_theme_by_id("ferro")
     let sa: SafeAreaTokens = SafeAreaTokens.macos()
 

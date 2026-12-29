@@ -1,5 +1,5 @@
 // Ferro UI — Declarative System Controls (@ferro/sys-controls@1), UiDocument,
-// GoF Abstract Factory (OsSystemControlFactory) & Fail-Closed Builders (Zero Vtables, Zero FFI).
+// Abstract Factory (OsSystemControlFactory) & Fail-Closed Builders (Zero Vtables, Zero FFI).
 namespace ui;
 
 // ---- WindowChrome ----
@@ -154,7 +154,7 @@ pub enum SystemEffect {
     WatchOsAppearance { request_id: str, enabled: bool },
 }
 
-// ---- Canonical UiDocument (GoF Bridge: OS Chrome + Pixel Canvas + GenUI) ----
+// ---- Canonical UiDocument (Bridge: OS Chrome + Pixel Canvas + GenUI) ----
 
 pub struct UiDocument {
     pub doc_id: str,
@@ -169,7 +169,7 @@ pub struct UiDocument {
     pub genui_frames: Vec<str>,
 }
 
-// ---- GoF Abstract Factory: OsSystemControlFactory (Zero Vtables) ----
+// ---- Abstract Factory: OsSystemControlFactory (Zero Vtables) ----
 
 pub trait OsSystemControlFactory {
     fn target_id(self) -> str
@@ -280,7 +280,7 @@ pub fn create_document_with_factory<F: OsSystemControlFactory>(
     }
 }
 
-// ---- Fail-Closed GoF Builders ----
+// ---- Fail-Closed Builders ----
 
 pub fn sys_is_safe_external_url(url: str) -> bool {
     let t: str = url.trim()

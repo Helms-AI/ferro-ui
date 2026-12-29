@@ -97,7 +97,7 @@ impl ThemeProvider for FerroLightTheme {
     fn tokens(self) -> ThemeTokens { resolve_theme_by_id("ferro-light") }
 }
 
-// ---- GoF Strategy Lookup ----
+// ---- Strategy Lookup ----
 
 @noinline
 pub fn resolve_theme_into(id: str, mut out: ThemeTokens) {

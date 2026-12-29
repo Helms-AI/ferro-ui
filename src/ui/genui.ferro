@@ -1,9 +1,9 @@
 // Ferro UI — Protocol-Agnostic Generative UI Core (`@ferro/genui@1`).
-// Zero-vtable GoF Adapter / EIP Message Translator trait, reactive /path data model,
+// Zero-vtable Adapter / Message Translator trait, reactive /path data model,
 // fail-closed allowlisted materializer, cycle detector & UiAuditVisitor Anti-AI-Slop firewall.
 namespace ui;
 
-// ---- Canonical EIP Data Model ----
+// ---- Canonical Data Model ----
 
 pub enum GenUiBoundValue {
     Literal(str),
@@ -53,7 +53,7 @@ pub struct GenUiSurfaceStore {
     pub last_surface_id: str,
 }
 
-// ---- Zero-Vtable GoF Adapter / EIP Message Translator Trait ----
+// ---- Zero-Vtable Adapter / Message Translator Trait ----
 
 pub trait GenUiProtocol {
     fn protocol_id(self) -> str

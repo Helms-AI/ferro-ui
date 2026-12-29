@@ -1,4 +1,4 @@
-// Ferro UI — Anti-AI-Slop Static Auditor (GoF Single-Pass Visitor, <= 10 us median).
+// Ferro UI — Anti-AI-Slop Static Auditor (Single-Pass Visitor, <= 10 us median).
 // Enforces rules A001..A006 across UiNode composite trees and AppShellTemplate surfaces.
 namespace ui;
 

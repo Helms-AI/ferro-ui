@@ -1,8 +1,8 @@
-// Ferro UI — EIP Envelope, Content-Based DocumentRouter, Idempotent SysControlDiffVisitor
+// Ferro UI — Envelope, Content-Based DocumentRouter, Idempotent SysControlDiffVisitor
 // & DeadLetterSink for @ferro/sys-controls@1 (100% Pure Ferro, Zero Vtables).
 namespace ui;
 
-// ---- EIP Envelope Wrapper ----
+// ---- Envelope Wrapper ----
 
 pub struct SysEnvelope {
     pub schema_version: u32,
@@ -38,7 +38,7 @@ pub fn sys_envelope_to_json(env: SysEnvelope) -> str {
     out
 }
 
-// ---- EIP Dead Letter Channel (DeadLetterSink) ----
+// ---- Dead Letter Channel (DeadLetterSink) ----
 
 pub struct DeadLetterEntry {
     pub envelope: SysEnvelope,
@@ -327,7 +327,7 @@ impl SysControlDiffVisitor {
     }
 }
 
-// ---- EIP Content-Based Router (DocumentRouter) ----
+// ---- Content-Based Router (DocumentRouter) ----
 
 pub struct RoutedDocument {
     pub chrome_ndjson: str,

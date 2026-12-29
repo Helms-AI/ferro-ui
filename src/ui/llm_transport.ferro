@@ -528,7 +528,7 @@ impl LlmTransport for AcpHarnessTransport {
     }
 }
 
-// ---- 6. AutoLocalLlmTransport (GoF Chain of Responsibility) ----
+// ---- 6. AutoLocalLlmTransport (Chain of Responsibility) ----
 
 pub struct AutoLocalLlmTransport {
     pub ollama: OllamaHttpTransport,

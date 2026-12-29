@@ -40,7 +40,7 @@ test "ui_28_sys_controls_contracts_safe_areas_and_ui_actions" {
     assert ui_action_name(UiAction.OsThemeChanged { is_dark: true }) == "os_theme_changed"
 }
 
-test "ui_29_gof_abstract_factory_and_fail_closed_builders" {
+test "ui_29_abstract_factory_and_fail_closed_builders" {
     let sh: AppShellTemplate = sc_make_minimal_shell("Ferro Studio")
 
     // Abstract Factory produces target-matched control families (zero vtables)
@@ -93,9 +93,9 @@ test "ui_29_gof_abstract_factory_and_fail_closed_builders" {
     assert match bad_db.build() { .Ok(_) => false, .Err(e) => e.contains("min_width") }
 }
 
-test "ui_30_eip_router_dlq_idempotent_diff_and_node_json_validation" {
-    let sh: AppShellTemplate = sc_make_minimal_shell("EIP Workbench")
-    let doc: UiDocument = create_document_with_factory(MacOsSystemControlFactory.new(), "doc-eip", "EIP Workbench", sh)
+test "ui_30_document_router_dlq_idempotent_diff_and_node_json_validation" {
+    let sh: AppShellTemplate = sc_make_minimal_shell("Router Workbench")
+    let doc: UiDocument = create_document_with_factory(MacOsSystemControlFactory.new(), "doc-router", "Router Workbench", sh)
     doc.genui_frames.push("{\"beginRendering\":{\"surfaceId\":\"s1\",\"root\":\"r1\"}}")
 
     // Add 1 valid effect + 2 adversarial effects (empty request_id & javascript: URL)
@@ -106,7 +106,7 @@ test "ui_30_eip_router_dlq_idempotent_diff_and_node_json_validation" {
     // Content-Based Router splits OS chrome, canvas, GenUI, valid effects & routes denied effects to DLQ
     let routed: RoutedDocument = route_document(doc, "workbench-app", "corr")
     assert routed.chrome_ndjson.contains("sys_sync.window_chrome")
-    assert routed.canvas_shell.title == "EIP Workbench"
+    assert routed.canvas_shell.title == "Router Workbench"
     assert routed.genui_frames.len() == 1u64
     assert routed.effect_envelopes.len() == 1u64
     assert routed.dlq.len() == 2u64
@@ -126,7 +126,7 @@ test "ui_30_eip_router_dlq_idempotent_diff_and_node_json_validation" {
     assert diff2.len() == 0u64
 
     // Mutate only chrome.title -> diff3 emits ONLY sys_sync.window_chrome!
-    doc.chrome.title = "EIP Workbench · Updated"
+    doc.chrome.title = "Router Workbench · Updated"
     let diff3: str = dv.diff_document(doc, "workbench-app", "corr-3")
     assert diff3.contains("sys_sync.window_chrome")
     assert !diff3.contains("sys_sync.safe_area")

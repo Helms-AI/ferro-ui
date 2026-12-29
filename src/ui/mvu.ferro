@@ -1,4 +1,4 @@
-// Ferro UI — MVU Action Model & EIP Pub-Sub Event Spine (`UiEnvelope`, `UiEventBus`).
+// Ferro UI — MVU Action Model & Pub-Sub Event Spine (`UiEnvelope`, `UiEventBus`).
 namespace ui;
 
 pub enum UiAction {
