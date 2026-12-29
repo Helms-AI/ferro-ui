@@ -466,6 +466,15 @@ impl UiDocumentBuilder {
         let ei: u64 = 0u64
         while ei < self.effects.len() {
             match self.effects[ei] {
+                .ClipboardWrite { request_id, .. } => {
+                    if request_id.trim().len() == 0u64 { return Result<UiDocument, str>.Err("SystemEffect requires non-empty request_id") }
+                },
+                .ClipboardRead { request_id } => {
+                    if request_id.trim().len() == 0u64 { return Result<UiDocument, str>.Err("SystemEffect requires non-empty request_id") }
+                },
+                .Notify { request_id, .. } => {
+                    if request_id.trim().len() == 0u64 { return Result<UiDocument, str>.Err("SystemEffect requires non-empty request_id") }
+                },
                 .OpenExternalUrl { request_id, url } => {
                     if request_id.trim().len() == 0u64 {
                         return Result<UiDocument, str>.Err("SystemEffect requires non-empty request_id")
@@ -474,7 +483,12 @@ impl UiDocumentBuilder {
                         return Result<UiDocument, str>.Err("OpenExternalUrl requires http:// or https:// scheme")
                     }
                 },
-                _ => {},
+                .RegisterGlobalHotkey { request_id, .. } => {
+                    if request_id.trim().len() == 0u64 { return Result<UiDocument, str>.Err("SystemEffect requires non-empty request_id") }
+                },
+                .WatchOsAppearance { request_id, .. } => {
+                    if request_id.trim().len() == 0u64 { return Result<UiDocument, str>.Err("SystemEffect requires non-empty request_id") }
+                },
             }
             ei = ei + 1u64
         }

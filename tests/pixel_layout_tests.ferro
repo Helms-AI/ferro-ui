@@ -1,0 +1,158 @@
+// Ferro UI — Phase 2 Pixel-Perfect Layout, DensityStrategy, SafeAreaTokens CSS,
+// GoF Flyweights (TokenSheetFlyweight, IconFlyweight) & UiAuditVisitor A007-A009 TDD Suite.
+namespace ui.tests;
+
+test "ui_32_density_strategy_safe_area_css_and_deterministic_atoms" {
+    let c: CompactDensity = CompactDensity.new()
+    let m: ComfortableDensity = ComfortableDensity.new()
+    let t: TouchDensity = TouchDensity.new()
+
+    assert c.density_id() == "compact" && c.density_tokens().control_height == 28u32
+    assert m.density_id() == "comfortable" && m.density_tokens().control_height == 34u32
+    assert t.density_id() == "touch" && t.density_tokens().control_height == 40u32
+
+    let css_c: str = emit_density_css_vars(c)
+    assert css_c.contains("--ui-ctrl-h:28px")
+    let css_m: str = emit_density_css_vars(m)
+    assert css_m.contains("--ui-ctrl-h:34px")
+    let css_t: str = emit_density_css_vars(t)
+    assert css_t.contains("--ui-ctrl-h:40px")
+
+    // SafeAreaTokens CSS injection (macOS 78px left traffic lights, Windows 138px right caption buttons)
+    let mac_css: str = emit_safe_area_css_vars(SafeAreaTokens.macos())
+    assert mac_css.contains("--os-inset-top:28px")
+    assert mac_css.contains("--os-inset-left:78px")
+    assert mac_css.contains("--os-inset-right:0px")
+    assert mac_css.contains("--os-inset-bottom:0px")
+
+    let win_css: str = emit_safe_area_css_vars(SafeAreaTokens.windows())
+    assert win_css.contains("--os-inset-right:138px")
+    assert win_css.contains("--os-inset-left:0px")
+
+    // Deterministic cross-OS Atom stylesheet
+    let atom_css: str = emit_deterministic_atom_css()
+    assert atom_css.contains("appearance:none")
+    assert atom_css.contains("box-sizing:border-box")
+    assert atom_css.contains("tabular-nums")
+    assert atom_css.contains(":focus-visible")
+    assert atom_css.contains("::-webkit-scrollbar")
+}
+
+test "ui_33_gof_flyweights_token_sheet_and_icon_symbols_dedup" {
+    let tokens: ThemeTokens = resolve_theme_by_id("ferro")
+    let sa: SafeAreaTokens = SafeAreaTokens.macos()
+
+    // TokenSheetFlyweight emits shared CSS sheet ONCE per document
+    let tf: TokenSheetFlyweight = TokenSheetFlyweight.new()
+    let first: str = token_sheet_emit_once(mut tf, tokens, ComfortableDensity.new(), sa)
+    assert first.contains("--ui-ctrl-h:34px")
+    assert first.contains("--os-inset-left:78px")
+    assert first.contains("appearance:none")
+    assert tf.emitted
+
+    let second: str = token_sheet_emit_once(mut tf, tokens, ComfortableDensity.new(), sa)
+    assert second.len() == 0u64
+
+    // IconFlyweight deduplicates <symbol> definitions across repeated icon uses
+    let icf: IconFlyweight = IconFlyweight.new()
+    let u1: str = icf.register_icon("search")
+    let u2: str = icf.register_icon("check")
+    let u3: str = icf.register_icon("search")
+    let u4: str = icf.register_icon("sparkle")
+    assert u1.contains("#ui-ic-search")
+    assert u2.contains("#ui-ic-check")
+    assert u3.contains("#ui-ic-search")
+    assert u4.contains("#ui-ic-sparkle")
+    assert icf.icon_names.len() == 3u64
+
+    let defs: str = icf.emit_symbol_defs()
+    assert defs.contains("<defs>")
+    assert defs.contains("id=\"ui-ic-search\"")
+    assert defs.contains("id=\"ui-ic-check\"")
+    assert defs.contains("id=\"ui-ic-sparkle\"")
+
+    // Full document HTML render uses Flyweights + SafeArea + Density cleanly
+    let b: AppShellBuilder = AppShellBuilder.new("Pixel Studio")
+    b.add_center_node(UiNode.Text(UiText { content: "Metric-locked typography", variant: TextVariant.Body }))
+    let doc: UiDocument = create_document_with_factory(MacOsSystemControlFactory.new(), "doc-px", "Pixel Studio", b.build())
+    let html: str = render_document_html(doc, tokens, CompactDensity.new(), TextDir.Ltr)
+    assert html.contains("<!doctype html>")
+    assert html.contains("--ui-ctrl-h:28px")
+    assert html.contains("--os-inset-left:78px")
+    assert html.contains("appearance:none")
+}
+
+test "ui_34_audit_rules_a007_a008_a009_positive_adversarial_and_speed" {
+    // 1. A009: Icon-only button missing accessible label MUST be flagged
+    let b9: AppShellBuilder = AppShellBuilder.new("A009 Test")
+    b9.add_center_node(UiNode.Button(UiButton { id: "btn_icon_only", label: "   ", tone: ButtonTone.Ghost, action_id: "close", disabled: false }))
+    let rep9: UiAuditReport = audit_app_shell(b9.build())
+    assert !rep9.ok
+    let has_a009: bool = false
+    let i9: u64 = 0u64
+    while i9 < rep9.violations.len() {
+        if rep9.violations[i9].rule == "A009" { has_a009 = true }
+        i9 = i9 + 1u64
+    }
+    assert has_a009
+
+    // 2. A008: Rigid SplitPane widths exceeding compact viewport budget MUST be flagged
+    let b8: AppShellBuilder = AppShellBuilder.new("A008 Test")
+    b8.with_sidebar_width(500u32)
+    b8.with_min_center_width(900u32)
+    let rep8: UiAuditReport = audit_app_shell(b8.build())
+    assert !rep8.ok
+    let has_a008: bool = false
+    let i8: u64 = 0u64
+    while i8 < rep8.violations.len() {
+        if rep8.violations[i8].rule == "A008" { has_a008 = true }
+        i8 = i8 + 1u64
+    }
+    assert has_a008
+
+    // 3. A007: Titlebar safe-area overlap MUST be flagged in audit_document
+    let b7: AppShellBuilder = AppShellBuilder.new("A007 Test")
+    b7.with_sidebar_width(60u32)
+    b7.with_min_center_width(520u32)
+    let doc7: UiDocument = create_document_with_factory(MacOsSystemControlFactory.new(), "doc-a007", "A007 Test", b7.build())
+    let rep7: UiAuditReport = audit_document(doc7)
+    assert !rep7.ok
+    let has_a007: bool = false
+    let i7: u64 = 0u64
+    while i7 < rep7.violations.len() {
+        if rep7.violations[i7].rule == "A007" { has_a007 = true }
+        i7 = i7 + 1u64
+    }
+    assert has_a007
+
+    // 4. Positive: Compliant macOS UiDocument passes audit_document with 0 violations & <= 10 us!
+    let bg: AppShellBuilder = AppShellBuilder.new("Clean Studio")
+    bg.with_sidebar_width(248u32)
+    bg.with_min_center_width(520u32)
+    bg.add_center_node(UiNode.Button(UiButton { id: "btn_ok", label: "Close", tone: ButtonTone.Secondary, action_id: "close", disabled: false }))
+    let clean_doc: UiDocument = create_document_with_factory(MacOsSystemControlFactory.new(), "doc-clean", "Clean Studio", bg.build())
+    let clean_rep: UiAuditReport = audit_document(clean_doc)
+    assert clean_rep.ok && clean_rep.violations.len() == 0u64
+
+    // Benchmark audit_document median <= 10,000 ns
+    let w: u64 = 0u64
+    while w < 16u64 { let _ = audit_document(clean_doc); w = w + 1u64 }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 32u64 {
+            let r: UiAuditReport = audit_document(clean_doc)
+            assert r.ok
+            k = k + 1u64
+        }
+        let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt / 32u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    std.sys.Stdio.write_out("ui_34 audit_document median_ns=${med_ns} (gate <= 10000 ns)\n")
+    assert med_ns <= 10000u64
+}

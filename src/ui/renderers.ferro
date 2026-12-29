@@ -96,6 +96,9 @@ pub fn emit_button(mode: u8, mut out: str, mut b: UiButton, mut t: ThemeTokens, 
     }
     if mode == 3u8 {
         v.nodes_visited = v.nodes_visited + 1u64
+        if b.label.trim().len() == 0u64 {
+            v.push_violation("A009", b.id, "icon-only button missing accessible label")
+        }
         if tone_s == "primary" {
             v.primary_cta_count = v.primary_cta_count + 1u64
             if v.primary_cta_count > 1u64 {

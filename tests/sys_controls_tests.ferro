@@ -131,14 +131,17 @@ test "ui_30_eip_router_dlq_idempotent_diff_and_node_json_validation" {
     assert diff3.contains("sys_sync.window_chrome")
     assert !diff3.contains("sys_sync.safe_area")
     assert !diff3.contains("sys_sync.menu_bar")
+    assert dv.seq >= 5u64
 
     // Validate EVERY NDJSON line of diff1, diff3, and dlq_json with real Node JSON.parse()!
     let tmp_ndjson: str = "/tmp/fu_ui30_diff.ndjson"
+    let tmp_ndjson3: str = "/tmp/fu_ui30_diff3.ndjson"
     let tmp_dlq: str = "/tmp/fu_ui30_dlq.json"
     assert std.sys.Fs.write_str(tmp_ndjson, diff1)
+    assert std.sys.Fs.write_str(tmp_ndjson3, diff3)
     assert std.sys.Fs.write_str(tmp_dlq, dlq_json)
-    let vrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const lines=fs.readFileSync('${tmp_ndjson}','utf8').trim().split('\\n'); if(lines.length<3) process.exit(1); for(const l of lines){const j=JSON.parse(l); if(j.schema_version!==1||j.contract_id!=='@ferro/sys-controls@1'||!j.correlation_id||!j.kind) process.exit(2);} const d=JSON.parse(fs.readFileSync('${tmp_dlq}','utf8')); if(!Array.isArray(d)||d.length!==2||!d[0].code||!d[1].code) process.exit(3);\"")
-    let _ = std.sys.Process.exec_sh("rm -f '${tmp_ndjson}' '${tmp_dlq}'")
+    let vrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const check=(p,min)=>{const ls=fs.readFileSync(p,'utf8').trim().split('\\n'); if(ls.length<min) process.exit(1); for(const l of ls){const j=JSON.parse(l); if(j.schema_version!==1||j.contract_id!=='@ferro/sys-controls@1'||!j.correlation_id||!j.kind) process.exit(2);}}; check('${tmp_ndjson}',3); check('${tmp_ndjson3}',1); const d=JSON.parse(fs.readFileSync('${tmp_dlq}','utf8')); if(!Array.isArray(d)||d.length!==2||!d[0].code||!d[1].code) process.exit(3);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${tmp_ndjson}' '${tmp_ndjson3}' '${tmp_dlq}'")
     assert vrc == 0i32
 }
 

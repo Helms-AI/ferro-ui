@@ -91,6 +91,9 @@ pub fn audit_app_shell_mut(mut s: AppShellTemplate) -> UiAuditReport {
     if s.split.min_center_width < 480u32 {
         v.push_violation("A005", "split_pane", "SplitPane min_center_width must be >= 480")
     }
+    if s.split.sidebar_width > 420u32 || (s.split.sidebar_width + s.split.min_center_width > 1280u32) {
+        v.push_violation("A008", "split_pane", "SplitPane rigid widths exceed compact viewport collapse budget")
+    }
     emit_nodes(3u8, mut out, mut s.split.sidebar, mut tok, mut slots, mut v)
     emit_nodes(3u8, mut out, mut s.split.center, mut tok, mut slots, mut v)
     if s.inspector.visible {
