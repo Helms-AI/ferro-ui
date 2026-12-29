@@ -46,3 +46,12 @@
 - **Owns:** Atomic Design component tree (`src/ui/nodes.ferro`, `builder.ferro`), `@ferro/theme@1` (6 WCAG AA/AAA themes incl. `FerroTheme` + Nano Banana `assets/icons/`), `@ferro/renderer@1` (`html-css`, `tui-ansi`, `swiftui-ir`), `@ferro/genui@1` (`A2UiProtocol` + `OpenUiProtocol`), `@ferro/icons@1`, `@ferro/state-store@1`, `@ferro/i18n@1` (RTL), `@ferro/keymap@1`, `@ferro/motion@1`, `@ferro/llm-transport@1`, `UiAuditVisitor` (`A001`–`A009`), and `examples/workbench/`.
 - **Excludes:** Never embed OS FFI or compiler internals; keep GitFlow `main` + `develop` protected and SemVer (`VERSION` == `src/ui/version.ferro` == `CHANGELOG.md`) in lockstep.
 - **Verification:** `ferro check --json .`, `ferro test .`, and `node .rules/sync.mjs --check`.
+
+## Modular Rules Index
+
+For harnesses without native path or topic rule loading (such as Codex), read the relevant file in `.rules/` before working on matching paths or topics:
+
+| Rule | Trigger | Scope / Topic |
+| :--- | :--- | :--- |
+| `.rules/hub/ferro-hub/workflows/cross-repo-handoff.md` | Topic match | Structured template and checklist for handing off upstream or sibling repo work to a dedicated target-repo agent session. |
+| `.rules/hub/ferro-hub/workflows/gitflow-release.md` | Topic match | Step-by-step GitFlow and SemVer release checklist for cutting vX.Y.Z releases across Ferro repositories. |
