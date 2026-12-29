@@ -4,7 +4,7 @@
 //   --theme ferro|ferro-light|obsidian|paper|helms|high-contrast
 //   --density compact|comfortable|touch
 //   --os macos|windows|linux|web
-//   --tab workbench|dashboard|settings|assistant|wizard|master-detail|controls|data|overlays
+//   --tab workbench|dashboard|settings|assistant|wizard|master-detail|controls|data|overlays|forms
 //   --genui a2ui|openui --out <file>
 namespace ui.studio;
 
@@ -243,8 +243,89 @@ priv fn st_build_overlays_suite(tokens: ThemeTokens) -> AppShellTemplate {
     let pair2: Vec<UiNode> = Vec.new()
     pair2.push(card1.to_custom_node(tokens))
     pair2.push(es.to_custom_node(tokens))
-    pair2.push(sk.to_custom_node(tokens))
     b.add_center_node(UiNode.Stack { gap: 12u32, horizontal: true, children: pair2 })
+    b.add_center_node(sk.to_custom_node(tokens))
+    b.build()
+}
+
+@noinline
+priv fn st_build_forms_suite(tokens: ThemeTokens) -> AppShellTemplate {
+    let b: AppShellBuilder = AppShellBuilder.new("Forms & Editors")
+    b.with_theme(tokens.id)
+    b.with_sidebar_width(220u32)
+    b.with_min_center_width(500u32)
+
+    let nav: Vec<SidebarNavItem> = Vec.new()
+    nav.push(SidebarNavItem { id: "fm_all", label: "All Inputs & Editors", active: true })
+    nav.push(SidebarNavItem { id: "fm_txt", label: "Text & Numeric", active: false })
+    nav.push(SidebarNavItem { id: "fm_pick", label: "Pickers & Tokens", active: false })
+    nav.push(SidebarNavItem { id: "fm_ed", label: "Code & Markdown", active: false })
+    b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Forms & Editors", items: nav, footer: Vec.new() }))
+
+    b.add_center_node(UiNode.Text(UiText { content: "Enterprise Forms & Editors", variant: TextVariant.Heading }))
+
+    // Row 1: TextField + NumericInput
+    let tf: TextField = TextField.new("fm_slug", "Workspace Slug", "e.g. ferro-studio", "ferro-studio")
+    tf.base.with_leading_icon("globe")
+    tf.prefix_text = "https://"
+    tf.suffix_text = ".ferro.dev"
+    tf.clearable = true
+    tf.max_chars = 64u32
+    tf.help_text = "Persistent label, prefix/suffix adorners & live count."
+
+    let ni: NumericInput = NumericInput.new("fm_budget", "Render Budget", "25", "1", "100", "5", "us")
+    let row1: Vec<UiNode> = Vec.new()
+    row1.push(tf.to_custom_node(tokens)); row1.push(ni.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: row1 })
+
+    // Row 2: ComboBox + ChipInput
+    let cb: ComboBox = ComboBox.new("fm_target", "Target Triple", "Select target…", "macos-arm64")
+    cb.open_preview = true
+    cb.options.push(ComboOption { value: "macos-arm64", label: "macOS arm64", description: "Apple Silicon Mach-O", icon: "cpu", badge: "Active" })
+    cb.options.push(ComboOption { value: "linux-x86_64", label: "Linux x86_64", description: "Static ELF64", icon: "server", badge: "CI" })
+
+    let ci: ChipInput = ChipInput.new("fm_chips", "Enabled Targets", "Add target…")
+    ci.chips.push("macos-arm64"); ci.chips.push("linux-x86_64"); ci.chips.push("wasm32")
+    ci.max_chips = 8u32
+    let row2: Vec<UiNode> = Vec.new()
+    row2.push(cb.to_custom_node(tokens)); row2.push(ci.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: row2 })
+
+    // Row 3: DatePicker + TimePicker + Slider
+    let dp: DatePicker = DatePicker.new("fm_date", "Release Date", "2026-12-29", "2026-01-01", "2027-12-31", true)
+    let tp: TimePicker = TimePicker.new("fm_time", "Deploy Window", "14:30", true)
+    let sl: Slider = Slider.new("fm_sl", "Memory Ceiling", 64i32, 16i32, 256i32, 16i32, "MB")
+    sl.is_range = true; sl.range_end = 192i32
+    let row3: Vec<UiNode> = Vec.new()
+    row3.push(dp.to_custom_node(tokens)); row3.push(tp.to_custom_node(tokens)); row3.push(sl.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: row3 })
+
+    // Row 4: TextArea + Checkbox/RadioGroup + FileDropZone
+    let ta: TextArea = TextArea.new("fm_ta", "Release Summary", "Describe release…", "Pure-Ferro zero-vtable rich form controls with CSP strict mode.")
+    ta.rows = 3u32; ta.max_chars = 280u32; ta.monospace = true
+
+    let ck: Checkbox = Checkbox.new("fm_chk", "Select All Modules", "12 of 14 targets enabled", CheckState.Indeterminate)
+    let rg: RadioGroup = RadioGroup.new("fm_rg", "Binary Linking", "static", false)
+    rg.options.push(RadioOption { value: "static", label: "Static Zero-Vtable", description: "Single native executable" })
+    rg.options.push(RadioOption { value: "wasm", label: "WASM32 Edge", description: "Freestanding Worker module" })
+    let sel_col: Vec<UiNode> = Vec.new()
+    sel_col.push(ck.to_custom_node(tokens)); sel_col.push(rg.to_custom_node(tokens))
+
+    let fz: FileDropZone = FileDropZone.new("fm_dz", "Drop Plugger Lockfiles", "Drag files or browse", ".ferro, .lock, .json", "Max 10 MB")
+    fz.files.push(DroppedFile { name: "plugger.lock", size_label: "4.2 KB", status: "Verified" })
+
+    let row4: Vec<UiNode> = Vec.new()
+    row4.push(ta.to_custom_node(tokens))
+    row4.push(UiNode.Stack { gap: 8u32, horizontal: false, children: sel_col })
+    row4.push(fz.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: row4 })
+
+    // Row 5: CodeView + MarkdownView
+    let cv: CodeView = CodeView.new("fm_cv", "src/ui/base.ferro", "ferro", "pub struct ControlBase {\n    pub id: str,\n    pub attrs: str,\n    pub style: ControlStyle,\n}", true, 4u32, true)
+    let md: MarkdownView = MarkdownView.new("fm_md", "Architecture Note", "# Zero-JS Forms\n## Guarantees\n- **56B** `ControlBase` cascade\n- Strict `A003` label & placeholder audit\n```ferro\nlet tf: TextField = TextField.new(\"id\", \"Label\", \"Hint\", \"\")\n```")
+    let row5: Vec<UiNode> = Vec.new()
+    row5.push(cv.to_custom_node(tokens)); row5.push(md.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: row5 })
     b.build()
 }
 
@@ -259,13 +340,22 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         wst.steps.push(StepItem { number: 1u32, title: "Workspace", description: "Repo & target", state: StepState.Active })
         wst.steps.push(StepItem { number: 2u32, title: "Contracts", description: "Zero-vtable seams", state: StepState.Pending })
         wst.steps.push(StepItem { number: 3u32, title: "Verify", description: "Audit & build", state: StepState.Pending })
-        wz.split.center.push(wst.to_custom_node(tokens))
+        // Place Stepper ABOVE form & Continue -> button for natural top-to-bottom reading order
+        let ordered: Vec<UiNode> = Vec.new()
+        let st_node: UiNode = wst.to_custom_node(tokens)
+        ui_push_node(mut ordered, mut st_node)
+        let idxs: Vec<u64> = Vec.new()
+        let wi: u64 = 0u64
+        while wi < wz.split.center.len() { idxs.push(wi); wi = wi + 1u64 }
+        ui_copy_nodes(mut ordered, mut wz.split.center, idxs, true)
+        wz.split.center = ordered
         return wz
     }
     if tab == "master-detail" { return match MasterDetailTemplate.new("Plugin Catalog").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Master-Detail").build() } }
     if tab == "controls" { return st_build_controls_gallery(tokens) }
     if tab == "data" { return st_build_data_suite(tokens) }
     if tab == "overlays" { return st_build_overlays_suite(tokens) }
+    if tab == "forms" { return st_build_forms_suite(tokens) }
     match WorkbenchTemplate.new("Ferro Workbench").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Workbench").build() }
 }
 
@@ -330,17 +420,19 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     let sh_cg: AppShellTemplate = st_build_tab_shell("controls", genui_proto, tokens)
     let sh_dt: AppShellTemplate = st_build_tab_shell("data", genui_proto, tokens)
     let sh_ov: AppShellTemplate = st_build_tab_shell("overlays", genui_proto, tokens)
+    let sh_fm: AppShellTemplate = st_build_tab_shell("forms", genui_proto, tokens)
 
     let out: str = "<!doctype html>\n<html lang=\"en\" dir=\"ltr\" data-ferro-theme=\""
     push_html_esc(mut out, tokens.id)
     out.push("\">\n<head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\" /><title>Ferro UI Studio</title>\n<style>\n")
-    out.push("body{margin:0;background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:14px/1.5 var(--ui-font-sans)}.ui-shell{min-height:100vh;display:flex;flex-direction:column}.ui-hdr,.ui-toolbar{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle)}.ui-hdr{justify-content:space-between}.st-brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}.st-radio{position:absolute;opacity:0;pointer-events:none}.st-tabs{display:flex;align-items:center;gap:4px;padding:6px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle);overflow-x:auto;overflow-y:hidden}.st-tab{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0;height:var(--ui-ctrl-h,34px);padding:0 12px;border-radius:var(--ui-radius-sm);border:1px solid transparent;color:var(--ui-text-secondary);cursor:pointer;font-weight:500;user-select:none}.st-tab:hover{color:var(--ui-text-primary);background:var(--ui-bg-elevated)}.st-panel{display:none;flex:1;flex-direction:column}@media (max-width:860px){.st-tab{padding:0 8px;font-size:12px}}")
-    out.push("#t-workbench:checked~.st-tabs label[for=t-workbench],#t-dashboard:checked~.st-tabs label[for=t-dashboard],#t-settings:checked~.st-tabs label[for=t-settings],#t-assistant:checked~.st-tabs label[for=t-assistant],#t-wizard:checked~.st-tabs label[for=t-wizard],#t-master-detail:checked~.st-tabs label[for=t-master-detail],#t-controls:checked~.st-tabs label[for=t-controls],#t-data:checked~.st-tabs label[for=t-data],#t-overlays:checked~.st-tabs label[for=t-overlays]{background:var(--ui-bg-elevated);color:var(--ui-text-primary);border-color:var(--ui-border-subtle)}")
-    out.push("#t-workbench:checked~.p-workbench,#t-dashboard:checked~.p-dashboard,#t-settings:checked~.p-settings,#t-assistant:checked~.p-assistant,#t-wizard:checked~.p-wizard,#t-master-detail:checked~.p-master-detail,#t-controls:checked~.p-controls,#t-data:checked~.p-data,#t-overlays:checked~.p-overlays{display:flex}")
-    out.push(".ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);font-weight:500;cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);box-shadow:var(--ui-shadow-xs)}.ui-stack>.ui-metric,.ui-stack>.ui-progress,.ui-stack>.ui-cmdpal,.ui-stack>.ui-toast-stack,.ui-stack>.ui-card,.ui-stack>.ui-empty,.ui-stack>.ui-skel{flex:1;min-width:0}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-select{border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-segmented{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);align-self:flex-start}.ui-seg{border:0;border-radius:var(--ui-radius-sm);padding:4px 10px;background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer}.ui-seg.active{background:var(--ui-accent);color:var(--ui-accent-fg)}.ui-progress{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-progress-hdr{display:flex;justify-content:space-between;align-items:center}.ui-progress-bar{width:100%;height:6px;accent-color:var(--ui-accent)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
+    out.push("body{margin:0;background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:14px/1.5 var(--ui-font-sans)}.ui-shell{min-height:100vh;display:flex;flex-direction:column}.ui-hdr,.ui-toolbar{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle)}.ui-hdr{justify-content:space-between}.st-brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}.st-radio{position:absolute;opacity:0;pointer-events:none}.st-tabs{display:flex;align-items:center;gap:4px;padding:6px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle);overflow-x:auto;overflow-y:hidden}.st-tab{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0;height:var(--ui-ctrl-h,34px);padding:0 12px;border-radius:var(--ui-radius-sm);border:1px solid transparent;color:var(--ui-text-secondary);cursor:pointer;font-weight:500;user-select:none}.st-tab:hover{color:var(--ui-text-primary);background:var(--ui-bg-elevated)}.st-panel{display:none;flex:1;flex-direction:column}@media (max-width:860px){.st-tab{padding:0 8px;font-size:12px}.ui-center>.ui-stack{flex-direction:column!important}}")
+    out.push("#t-workbench:checked~.st-tabs label[for=t-workbench],#t-dashboard:checked~.st-tabs label[for=t-dashboard],#t-settings:checked~.st-tabs label[for=t-settings],#t-assistant:checked~.st-tabs label[for=t-assistant],#t-wizard:checked~.st-tabs label[for=t-wizard],#t-master-detail:checked~.st-tabs label[for=t-master-detail],#t-controls:checked~.st-tabs label[for=t-controls],#t-data:checked~.st-tabs label[for=t-data],#t-overlays:checked~.st-tabs label[for=t-overlays],#t-forms:checked~.st-tabs label[for=t-forms]{background:var(--ui-bg-elevated);color:var(--ui-text-primary);border-color:var(--ui-border-subtle)}")
+    out.push("#t-workbench:checked~.p-workbench,#t-dashboard:checked~.p-dashboard,#t-settings:checked~.p-settings,#t-assistant:checked~.p-assistant,#t-wizard:checked~.p-wizard,#t-master-detail:checked~.p-master-detail,#t-controls:checked~.p-controls,#t-data:checked~.p-data,#t-overlays:checked~.p-overlays,#t-forms:checked~.p-forms{display:flex}")
+    out.push(".ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);font-weight:500;cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);box-shadow:var(--ui-shadow-xs)}.ui-stack>.ui-metric,.ui-stack>.ui-progress,.ui-stack>.ui-cmdpal,.ui-stack>.ui-toast-stack,.ui-stack>.ui-card,.ui-stack>.ui-empty,.ui-stack>.ui-skel,.ui-stack>.ui-field,.ui-stack>.ui-dropzone,.ui-stack>.ui-codeview,.ui-stack>.ui-md,.ui-stack>.ui-stack{flex:1;min-width:0}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-select{border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-segmented{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);align-self:flex-start}.ui-seg{border:0;border-radius:var(--ui-radius-sm);padding:4px 10px;background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer}.ui-seg.active{background:var(--ui-accent);color:var(--ui-accent-fg)}.ui-progress{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-progress-hdr{display:flex;justify-content:space-between;align-items:center}.ui-progress-bar{width:100%;height:6px;accent-color:var(--ui-accent)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
     out.push(sheet)
     out.push(emit_data_mgmt_css())
     out.push(emit_nav_overlays_css())
+    out.push(emit_inputs_editors_css())
     out.push("</style>\n</head>\n<body>\n")
     out.push(icf.emit_symbol_defs())
     out.push("<div class=\"ui-shell\">\n")
@@ -364,6 +456,8 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     if active_tab == "data" { out.push(" checked") }
     out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-overlays\"")
     if active_tab == "overlays" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-forms\"")
+    if active_tab == "forms" { out.push(" checked") }
     out.push(" />\n")
 
     out.push("<header class=\"ui-hdr\"><div class=\"st-brand\">")
@@ -380,6 +474,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push("<label class=\"st-tab\" for=\"t-controls\">"); out.push(ic_grid); out.push("Controls Gallery</label>")
     out.push("<label class=\"st-tab\" for=\"t-data\">"); out.push(ic_db); out.push("Data Suite</label>")
     out.push("<label class=\"st-tab\" for=\"t-overlays\">"); out.push(ic_layers); out.push("Nav &amp; Overlays</label>")
+    out.push("<label class=\"st-tab\" for=\"t-forms\">Forms &amp; Editors</label>")
     out.push("</nav>\n")
 
     out.push(st_render_panel("p-workbench", sh_wb, tokens))
@@ -391,6 +486,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(st_render_panel("p-controls", sh_cg, tokens))
     out.push(st_render_panel("p-data", sh_dt, tokens))
     out.push(st_render_panel("p-overlays", sh_ov, tokens))
+    out.push(st_render_panel("p-forms", sh_fm, tokens))
     out.push("</div>\n</body>\n</html>\n")
     out
 }
@@ -407,11 +503,12 @@ priv fn st_run_audit_all(genui_proto: str) -> u8 {
     let r7: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s7", "Controls Gallery", st_build_tab_shell("controls", genui_proto, tokens)))
     let r8: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s8", "Enterprise Data Suite", st_build_tab_shell("data", genui_proto, tokens)))
     let r9: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s9", "Nav & Overlays", st_build_tab_shell("overlays", genui_proto, tokens)))
-    let viols: u64 = r1.violations.len() + r2.violations.len() + r3.violations.len() + r4.violations.len() + r5.violations.len() + r6.violations.len() + r7.violations.len() + r8.violations.len() + r9.violations.len()
-    let ok: bool = r1.ok && r2.ok && r3.ok && r4.ok && r5.ok && r6.ok && r7.ok && r8.ok && r9.ok && viols == 0u64
+    let r10: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s10", "Forms & Editors", st_build_tab_shell("forms", genui_proto, tokens)))
+    let viols: u64 = r1.violations.len() + r2.violations.len() + r3.violations.len() + r4.violations.len() + r5.violations.len() + r6.violations.len() + r7.violations.len() + r8.violations.len() + r9.violations.len() + r10.violations.len()
+    let ok: bool = r1.ok && r2.ok && r3.ok && r4.ok && r5.ok && r6.ok && r7.ok && r8.ok && r9.ok && r10.ok && viols == 0u64
     let out: str = "{\"schema_version\":1,\"ok\":"
     out.push(if ok { "true" } else { "false" })
-    out.push(",\"templates\":9,\"violations\":"); out.push_u64(viols); out.push("}\n")
+    out.push(",\"templates\":10,\"violations\":"); out.push_u64(viols); out.push("}\n")
     std.sys.Stdio.write_out(out)
     if ok { 0u8 } else { 1u8 }
 }
