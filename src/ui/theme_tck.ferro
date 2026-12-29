@@ -83,6 +83,7 @@ pub fn run_theme_tck<T: ThemeProvider>(p: T) -> ThemeTckReport {
     let meta_ok: bool = pid.len() > 0u64
         && t.id == pid
         && t.name.len() > 0u64
+        && t.font_display.len() > 0u64
         && t.font_sans.len() > 0u64
         && t.font_mono.len() > 0u64
     push_theme_check(mut rep, "metadata_non_empty", meta_ok, if meta_ok { 1u64 } else { 0u64 }, 1u64)

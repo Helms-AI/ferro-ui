@@ -2,51 +2,38 @@
 // Ferro (flagship dark), FerroLight, Obsidian, Paper, Helms, HighContrast (WCAG 2.1 AAA >= 7.0:1).
 namespace ui;
 
-priv fn hex_rgb(h: u32) -> Rgb {
+priv fn hex_nib(b: u8) -> u8 {
+    if b >= 97u8 { b - 87u8 } else { b - 48u8 }
+}
+
+@noinline
+priv fn pal_rgb(pal: str, idx: u64) -> Rgb {
+    let p: u64 = idx * 6u64
     Rgb {
-        r: ((h >> 16u32) & 255u32).to_u8(),
-        g: ((h >> 8u32) & 255u32).to_u8(),
-        b: (h & 255u32).to_u8(),
+        r: (hex_nib(pal.byte(p)) << 4u8) | hex_nib(pal.byte(p + 1u64)),
+        g: (hex_nib(pal.byte(p + 2u64)) << 4u8) | hex_nib(pal.byte(p + 3u64)),
+        b: (hex_nib(pal.byte(p + 4u64)) << 4u8) | hex_nib(pal.byte(p + 5u64)),
     }
 }
 
 @noinline
-priv fn mk_theme_into(
-    mut out: ThemeTokens,
-    id: str,
-    name: str,
-    is_dark: bool,
-    c_canvas: u32,
-    c_surf: u32,
-    c_elev: u32,
-    c_bsub: u32,
-    c_bstr: u32,
-    c_tp: u32,
-    c_ts: u32,
-    c_tm: u32,
-    c_acc: u32,
-    c_afg: u32,
-    c_ok: u32,
-    c_warn: u32,
-    c_err: u32,
-    r_sm: u32,
-) {
+priv fn mk_theme_into(mut out: ThemeTokens, id: str, name: str, is_dark: bool, pal: str, r_sm: u32) {
     out.id = id
     out.name = name
     out.is_dark = is_dark
-    out.bg_canvas = hex_rgb(c_canvas)
-    out.bg_surface = hex_rgb(c_surf)
-    out.bg_elevated = hex_rgb(c_elev)
-    out.border_subtle = hex_rgb(c_bsub)
-    out.border_strong = hex_rgb(c_bstr)
-    out.text_primary = hex_rgb(c_tp)
-    out.text_secondary = hex_rgb(c_ts)
-    out.text_muted = hex_rgb(c_tm)
-    out.accent = hex_rgb(c_acc)
-    out.accent_fg = hex_rgb(c_afg)
-    out.success = hex_rgb(c_ok)
-    out.warning = hex_rgb(c_warn)
-    out.danger = hex_rgb(c_err)
+    out.bg_canvas = pal_rgb(pal, 0u64)
+    out.bg_surface = pal_rgb(pal, 1u64)
+    out.bg_elevated = pal_rgb(pal, 2u64)
+    out.border_subtle = pal_rgb(pal, 3u64)
+    out.border_strong = pal_rgb(pal, 4u64)
+    out.text_primary = pal_rgb(pal, 5u64)
+    out.text_secondary = pal_rgb(pal, 6u64)
+    out.text_muted = pal_rgb(pal, 7u64)
+    out.accent = pal_rgb(pal, 8u64)
+    out.accent_fg = pal_rgb(pal, 9u64)
+    out.success = pal_rgb(pal, 10u64)
+    out.warning = pal_rgb(pal, 11u64)
+    out.danger = pal_rgb(pal, 12u64)
     out.radius_sm = r_sm
     out.radius_md = r_sm * 2u32
     out.radius_lg = r_sm * 3u32
@@ -55,8 +42,9 @@ priv fn mk_theme_into(
     out.space_md = 12u32
     out.space_lg = 16u32
     out.space_xl = 24u32
+    out.font_display = "\"Syne\", -apple-system, BlinkMacSystemFont, sans-serif"
     out.font_sans = "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Inter, sans-serif"
-    out.font_mono = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    out.font_mono = "\"IBM Plex Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
 }
 
 // ---- 6 Official Pluggable ThemeProvider Implementations ----
@@ -114,26 +102,26 @@ impl ThemeProvider for FerroLightTheme {
 @noinline
 pub fn resolve_theme_into(id: str, mut out: ThemeTokens) {
     if id == "obsidian" {
-        mk_theme_into(mut out, "obsidian", "Obsidian", true, 0x0b0f17u32, 0x121826u32, 0x1b2436u32, 0x243047u32, 0x3b4c6eu32, 0xe6edf3u32, 0x9fb0c8u32, 0x7c8ea8u32, 0x38bdf8u32, 0x08121fu32, 0x34d399u32, 0xfbbf24u32, 0xf87171u32, 4u32)
+        mk_theme_into(mut out, "obsidian", "Obsidian", true, "0b0f171218261b24362430473b4c6ee6edf39fb0c87c8ea838bdf808121f34d399fbbf24f87171", 4u32)
         return ()
     }
     if id == "paper" {
-        mk_theme_into(mut out, "paper", "Paper", false, 0xf8fafcu32, 0xffffffu32, 0xf1f5f9u32, 0xe2e8f0u32, 0x94a3b8u32, 0x0f172au32, 0x475569u32, 0x64748bu32, 0x1d4ed8u32, 0xffffffu32, 0x15803du32, 0xb45309u32, 0xb91c1cu32, 4u32)
+        mk_theme_into(mut out, "paper", "Paper", false, "f8fafcfffffff1f5f9e2e8f094a3b80f172a47556964748b1d4ed8ffffff15803db45309b91c1c", 4u32)
         return ()
     }
     if id == "helms" {
-        mk_theme_into(mut out, "helms", "Helms", true, 0x090d16u32, 0x111827u32, 0x1c2538u32, 0x263248u32, 0x3f5273u32, 0xf1f5f9u32, 0xa5b4cfu32, 0x7b8ba6u32, 0x60a5fau32, 0x07101fu32, 0x22c55eu32, 0xf59e0bu32, 0xef4444u32, 4u32)
+        mk_theme_into(mut out, "helms", "Helms", true, "090d161118271c25382632483f5273f1f5f9a5b4cf7b8ba660a5fa07101f22c55ef59e0bef4444", 4u32)
         return ()
     }
     if id == "high-contrast" {
-        mk_theme_into(mut out, "high-contrast", "High Contrast", true, 0x000000u32, 0x0a0a0au32, 0x161616u32, 0x767676u32, 0xffffffu32, 0xffffffu32, 0xe5e5e5u32, 0xccccccu32, 0xffd400u32, 0x000000u32, 0x4ade80u32, 0xfde047u32, 0xff6b6bu32, 2u32)
+        mk_theme_into(mut out, "high-contrast", "High Contrast", true, "0000000a0a0a161616767676ffffffffffffe5e5e5ccccccffd4000000004ade80fde047ff6b6b", 2u32)
         return ()
     }
     if id == "ferro-light" {
-        mk_theme_into(mut out, "ferro-light", "Ferro Light", false, 0xf8fafcu32, 0xffffffu32, 0xf1f5f9u32, 0xe2e8f0u32, 0x94a3b8u32, 0x0f172au32, 0x475569u32, 0x64748bu32, 0xb91c1cu32, 0xffffffu32, 0x15803du32, 0xb45309u32, 0xb91c1cu32, 4u32)
+        mk_theme_into(mut out, "ferro-light", "Ferro Light", false, "f8fafcfffffff1f5f9e2e8f094a3b80f172a47556964748bb91c1cffffff15803db45309b91c1c", 4u32)
         return ()
     }
-    mk_theme_into(mut out, "ferro", "Ferro", true, 0x0b0d12u32, 0x131720u32, 0x1c212eu32, 0x272e3fu32, 0x3e4860u32, 0xf1f5f9u32, 0xa1adbfu32, 0x7c879bu32, 0xdc2626u32, 0xffffffu32, 0x34d399u32, 0xfbbf24u32, 0xf87171u32, 4u32)
+    mk_theme_into(mut out, "ferro", "Ferro", true, "0b0d121317201c212e272e3f3e4860f1f5f9a1adbf7c879bdc2626ffffff34d399fbbf24f87171", 4u32)
 }
 
 @noinline
