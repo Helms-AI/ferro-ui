@@ -297,6 +297,316 @@ impl LlmTransport for OpenAiSseTransport {
     }
 }
 
+// ---- 4. AppleFoundationModelsTransport (macOS 26+ FoundationModels.framework) ----
+
+pub struct AppleFoundationModelsTransport {
+    pub is_mock: bool,
+    pub mock_a2ui: str,
+    pub mock_openui: str,
+    pub framework_path: str,
+}
+
+pub fn AppleFoundationModelsTransport.system() -> AppleFoundationModelsTransport {
+    AppleFoundationModelsTransport {
+        is_mock: false,
+        mock_a2ui: "",
+        mock_openui: "",
+        framework_path: "/System/Library/Frameworks/FoundationModels.framework",
+    }
+}
+
+pub fn AppleFoundationModelsTransport.mock(a2ui_jsonl: str, openui_jsonl: str) -> AppleFoundationModelsTransport {
+    AppleFoundationModelsTransport {
+        is_mock: true,
+        mock_a2ui: a2ui_jsonl,
+        mock_openui: openui_jsonl,
+        framework_path: "",
+    }
+}
+
+pub fn AppleFoundationModelsTransport.unavailable() -> AppleFoundationModelsTransport {
+    AppleFoundationModelsTransport {
+        is_mock: false,
+        mock_a2ui: "",
+        mock_openui: "",
+        framework_path: "/nonexistent/FoundationModels.framework",
+    }
+}
+
+@noinline
+priv fn apple_fm_ensure_helper() -> str {
+    let env_bin: str = std.sys.Env.var("FERRO_APPLE_FM_BIN")
+    if env_bin.len() > 0u64 && std.sys.Fs.exists(env_bin) { return env_bin }
+    let home: str = std.sys.Env.var("HOME")
+    if home.len() == 0u64 { return "" }
+    let cache_dir: str = ""
+    cache_dir.push(home); cache_dir.push("/.cache/ferro-plugger")
+    let helper_bin: str = ""
+    helper_bin.push(cache_dir); helper_bin.push("/ferro-apple-fm")
+    if std.sys.Fs.exists(helper_bin) { return helper_bin }
+    let src_path: str = "/tmp/fu_apple_fm_helper.swift"
+    let swift_src: str = "import Foundation\nimport FoundationModels\n@main struct App {\n  static func main() async {\n    guard SystemLanguageModel.default.isAvailable else { fputs(\"unavailable\\n\", stderr); exit(2) }\n    let args = CommandLine.arguments\n    guard args.count >= 2, let prompt = try? String(contentsOfFile: args[1], encoding: .utf8) else { exit(1) }\n    let session = LanguageModelSession()\n    if let resp = try? await session.respond(to: prompt) { print(resp.content) } else { exit(3) }\n  }\n}\n"
+    if !std.sys.Fs.write_str(src_path, swift_src) { return "" }
+    let build_cmd: str = "mkdir -p '"
+    build_cmd.push(cache_dir)
+    build_cmd.push("' && swiftc -O -parse-as-library '")
+    build_cmd.push(src_path)
+    build_cmd.push("' -o '")
+    build_cmd.push(helper_bin)
+    build_cmd.push("' >/dev/null 2>&1")
+    let rc: i32 = std.sys.Process.exec_sh(build_cmd)
+    let _ = std.sys.Process.exec_sh("rm -f '/tmp/fu_apple_fm_helper.swift'")
+    if rc == 0i32 && std.sys.Fs.exists(helper_bin) { return helper_bin }
+    ""
+}
+
+impl LlmTransport for AppleFoundationModelsTransport {
+    fn transport_id(self) -> str { "apple-foundation-models" }
+
+    fn stream_genui(mut self, req: LlmPromptRequest) -> Result<Vec<str>, str> {
+        if req.user_prompt.trim().len() == 0u64 {
+            return Result<Vec<str>, str>.Err("empty user prompt")
+        }
+        if self.is_mock {
+            let raw: str = if req.protocol_id.contains("openui") { self.mock_openui } else { self.mock_a2ui }
+            let frames: Vec<str> = extract_jsonl_frames(raw)
+            if frames.len() == 0u64 {
+                return Result<Vec<str>, str>.Err("apple-fm mock returned no valid genui JSONL frames")
+            }
+            return Result<Vec<str>, str>.Ok(frames)
+        }
+        if self.framework_path.len() == 0u64 || !std.sys.Fs.exists(self.framework_path) {
+            return Result<Vec<str>, str>.Err("apple-fm: FoundationModels.framework unavailable on this OS")
+        }
+        let helper: str = apple_fm_ensure_helper()
+        if helper.len() == 0u64 {
+            return Result<Vec<str>, str>.Err("apple-fm: helper binary unavailable")
+        }
+        let req_path: str = "/tmp/fu_apple_fm_req.txt"
+        let resp_path: str = "/tmp/fu_apple_fm_resp.txt"
+        let full_prompt: str = ""
+        full_prompt.push(req.system_prompt); full_prompt.push("\n\n"); full_prompt.push(req.user_prompt)
+        if !std.sys.Fs.write_str(req_path, full_prompt) {
+            return Result<Vec<str>, str>.Err("apple-fm: failed writing prompt file")
+        }
+        let cmd: str = "'"
+        cmd.push(helper); cmd.push("' '"); cmd.push(req_path); cmd.push("' > '"); cmd.push(resp_path); cmd.push("' 2>/dev/null")
+        let rc: i32 = std.sys.Process.exec_sh(cmd)
+        let raw_resp: str = if rc == 0i32 && std.sys.Fs.exists(resp_path) { std.sys.Fs.read_str(resp_path) } else { "" }
+        let _ = std.sys.Process.exec_sh("rm -f '/tmp/fu_apple_fm_req.txt' '/tmp/fu_apple_fm_resp.txt'")
+        if rc != 0i32 || raw_resp.len() == 0u64 {
+            return Result<Vec<str>, str>.Err("apple-fm: on-device inference unavailable")
+        }
+        let frames: Vec<str> = extract_jsonl_frames(raw_resp)
+        if frames.len() == 0u64 {
+            return Result<Vec<str>, str>.Err("apple-fm: response contained no valid genui JSONL frames")
+        }
+        Result<Vec<str>, str>.Ok(frames)
+    }
+}
+
+// ---- 5. AcpHarnessTransport (Local Harness Detection + ACP / CLI Fallback) ----
+
+pub struct AcpHarnessTransport {
+    pub is_scripted: bool,
+    pub scripted_a2ui: str,
+    pub scripted_openui: str,
+    pub preferred_harness: str,
+    pub registry_path: str,
+}
+
+pub fn AcpHarnessTransport.auto() -> AcpHarnessTransport {
+    AcpHarnessTransport {
+        is_scripted: false,
+        scripted_a2ui: "",
+        scripted_openui: "",
+        preferred_harness: "",
+        registry_path: "",
+    }
+}
+
+pub fn AcpHarnessTransport.with_harness(harness_id: str) -> AcpHarnessTransport {
+    AcpHarnessTransport {
+        is_scripted: false,
+        scripted_a2ui: "",
+        scripted_openui: "",
+        preferred_harness: harness_id,
+        registry_path: "",
+    }
+}
+
+pub fn AcpHarnessTransport.scripted(a2ui_jsonl: str, openui_jsonl: str) -> AcpHarnessTransport {
+    AcpHarnessTransport {
+        is_scripted: true,
+        scripted_a2ui: a2ui_jsonl,
+        scripted_openui: openui_jsonl,
+        preferred_harness: "",
+        registry_path: "",
+    }
+}
+
+@noinline
+priv fn acp_bin_exists(name: str) -> bool {
+    let cmd: str = "command -v "
+    cmd.push(name)
+    cmd.push(" >/dev/null 2>&1")
+    std.sys.Process.exec_sh(cmd) == 0i32
+}
+
+@noinline
+pub fn acp_detect_local_harness(registry_path: str, preferred: str) -> str {
+    if preferred == "opencode" || preferred == "claude" || preferred == "codex" {
+        if acp_bin_exists(preferred) { return preferred }
+        return ""
+    }
+    let reg_p: str = registry_path
+    if reg_p.len() == 0u64 {
+        let home: str = std.sys.Env.var("HOME")
+        if home.len() > 0u64 {
+            reg_p = ""
+            reg_p.push(home); reg_p.push("/.config/harness-detection/registry.json")
+        }
+    }
+    let reg_txt: str = if reg_p.len() > 0u64 && std.sys.Fs.exists(reg_p) { std.sys.Fs.read_str(reg_p) } else { "" }
+    if (reg_txt.contains("\"opencode\"") || reg_txt.len() == 0u64) && acp_bin_exists("opencode") { return "opencode" }
+    if (reg_txt.contains("\"claude\"") || reg_txt.len() == 0u64) && acp_bin_exists("claude") { return "claude" }
+    if (reg_txt.contains("\"codex\"") || reg_txt.len() == 0u64) && acp_bin_exists("codex") { return "codex" }
+    if acp_bin_exists("opencode") { return "opencode" }
+    if acp_bin_exists("claude") { return "claude" }
+    if acp_bin_exists("codex") { return "codex" }
+    ""
+}
+
+impl LlmTransport for AcpHarnessTransport {
+    fn transport_id(self) -> str { "acp-harness" }
+
+    fn stream_genui(mut self, req: LlmPromptRequest) -> Result<Vec<str>, str> {
+        if req.user_prompt.trim().len() == 0u64 {
+            return Result<Vec<str>, str>.Err("empty user prompt")
+        }
+        if self.is_scripted {
+            let raw: str = if req.protocol_id.contains("openui") { self.scripted_openui } else { self.scripted_a2ui }
+            let frames: Vec<str> = extract_jsonl_frames(raw)
+            if frames.len() == 0u64 {
+                return Result<Vec<str>, str>.Err("acp-harness scripted returned no valid genui JSONL frames")
+            }
+            return Result<Vec<str>, str>.Ok(frames)
+        }
+        let harness: str = acp_detect_local_harness(self.registry_path, self.preferred_harness)
+        if harness.len() == 0u64 {
+            return Result<Vec<str>, str>.Err("acp-harness: no local AI CLI harness detected")
+        }
+        let req_path: str = "/tmp/fu_acp_req.txt"
+        let resp_path: str = "/tmp/fu_acp_resp.txt"
+        let full_prompt: str = ""
+        full_prompt.push(req.system_prompt); full_prompt.push("\n\n"); full_prompt.push(req.user_prompt)
+        if !std.sys.Fs.write_str(req_path, full_prompt) {
+            return Result<Vec<str>, str>.Err("acp-harness: failed writing prompt file")
+        }
+        let cmd: str = if harness == "claude" {
+            "claude -p \"$(cat '/tmp/fu_acp_req.txt')\" --output-format json > '/tmp/fu_acp_resp.txt' 2>/dev/null"
+        } else if harness == "codex" {
+            "codex exec \"$(cat '/tmp/fu_acp_req.txt')\" --json > '/tmp/fu_acp_resp.txt' 2>/dev/null"
+        } else {
+            "opencode run \"$(cat '/tmp/fu_acp_req.txt')\" > '/tmp/fu_acp_resp.txt' 2>/dev/null"
+        }
+        let rc: i32 = std.sys.Process.exec_sh(cmd)
+        let raw_resp: str = if rc == 0i32 && std.sys.Fs.exists(resp_path) { std.sys.Fs.read_str(resp_path) } else { "" }
+        let _ = std.sys.Process.exec_sh("rm -f '/tmp/fu_acp_req.txt' '/tmp/fu_acp_resp.txt'")
+        if rc != 0i32 || raw_resp.len() == 0u64 {
+            return Result<Vec<str>, str>.Err("acp-harness: local CLI returned no output")
+        }
+        let txt: str = match llm_extract_json_str_field(raw_resp, "\"result\":") {
+            .Some(s) => s,
+            .None => raw_resp,
+        }
+        let frames: Vec<str> = extract_jsonl_frames(txt)
+        if frames.len() == 0u64 {
+            return Result<Vec<str>, str>.Err("acp-harness: response contained no valid genui JSONL frames")
+        }
+        Result<Vec<str>, str>.Ok(frames)
+    }
+}
+
+// ---- 6. AutoLocalLlmTransport (GoF Chain of Responsibility) ----
+
+pub struct AutoLocalLlmTransport {
+    pub ollama: OllamaHttpTransport,
+    pub apple_fm: AppleFoundationModelsTransport,
+    pub acp: AcpHarnessTransport,
+    pub replay: ReplayLlmTransport,
+    pub last_backend: str,
+}
+
+pub fn AutoLocalLlmTransport.new() -> AutoLocalLlmTransport {
+    let offline: str = std.sys.Env.var("FERRO_LLM_OFFLINE")
+    if offline == "1" || offline == "true" {
+        return AutoLocalLlmTransport {
+            ollama: OllamaHttpTransport.with_endpoint("http://127.0.0.1:1/api/generate", 1u32),
+            apple_fm: AppleFoundationModelsTransport.unavailable(),
+            acp: AcpHarnessTransport.scripted("", ""),
+            replay: ReplayLlmTransport.new(),
+            last_backend: "",
+        }
+    }
+    AutoLocalLlmTransport {
+        ollama: OllamaHttpTransport.new(),
+        apple_fm: AppleFoundationModelsTransport.system(),
+        acp: AcpHarnessTransport.auto(),
+        replay: ReplayLlmTransport.new(),
+        last_backend: "",
+    }
+}
+
+pub fn AutoLocalLlmTransport.with_providers(
+    ollama: OllamaHttpTransport,
+    apple_fm: AppleFoundationModelsTransport,
+    acp: AcpHarnessTransport,
+) -> AutoLocalLlmTransport {
+    AutoLocalLlmTransport {
+        ollama: ollama,
+        apple_fm: apple_fm,
+        acp: acp,
+        replay: ReplayLlmTransport.new(),
+        last_backend: "",
+    }
+}
+
+impl LlmTransport for AutoLocalLlmTransport {
+    fn transport_id(self) -> str { "auto-local-llm" }
+
+    fn stream_genui(mut self, req: LlmPromptRequest) -> Result<Vec<str>, str> {
+        match self.ollama.stream_genui(req) {
+            .Ok(fs) => {
+                self.last_backend = "ollama-http"
+                return Result<Vec<str>, str>.Ok(fs)
+            },
+            .Err(_) => {},
+        }
+        match self.apple_fm.stream_genui(req) {
+            .Ok(fs) => {
+                self.last_backend = "apple-foundation-models"
+                return Result<Vec<str>, str>.Ok(fs)
+            },
+            .Err(_) => {},
+        }
+        match self.acp.stream_genui(req) {
+            .Ok(fs) => {
+                self.last_backend = "acp-harness"
+                return Result<Vec<str>, str>.Ok(fs)
+            },
+            .Err(_) => {},
+        }
+        match self.replay.stream_genui(req) {
+            .Ok(fs) => {
+                self.last_backend = "replay"
+                return Result<Vec<str>, str>.Ok(fs)
+            },
+            .Err(e) => Result<Vec<str>, str>.Err(e),
+        }
+    }
+}
+
 // ---- End-to-End Prompt -> LLM -> GenUI -> UiAuditVisitor Pipeline ----
 
 pub fn run_prompt_to_genui<L: LlmTransport, P: GenUiProtocol>(

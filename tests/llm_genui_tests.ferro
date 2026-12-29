@@ -133,3 +133,92 @@ test "ui_24_workbench_cli_prompt_replay_a2ui_rtl_svg_and_reduced_motion" {
 
     let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}'")
 }
+
+test "ui_25_apple_fm_mock_and_acp_harness_scripted_transports" {
+    let tokens: ThemeTokens = resolve_theme_by_id("ferro")
+    let reg: ExtensionRegistry = ExtensionRegistry.new()
+
+    let sample_a2ui: str = "{\"surfaceUpdate\":{\"surfaceId\":\"afm_s\",\"components\":[{\"id\":\"r\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"h\",\"m\"]}}}},{\"id\":\"h\",\"component\":{\"Text\":{\"text\":{\"literalString\":\"Apple FM On-Device\"},\"variant\":\"heading\"}}},{\"id\":\"m\",\"component\":{\"MetricCard\":{\"label\":{\"literalString\":\"Backend\"},\"text\":{\"path\":\"/b\"},\"detail\":\"FoundationModels\"}}}]}}\n{\"dataModelUpdate\":{\"surfaceId\":\"afm_s\",\"contents\":[{\"key\":\"/b\",\"valueString\":\"apple-foundation-models\"}]}}\n{\"beginRendering\":{\"surfaceId\":\"afm_s\",\"root\":\"r\"}}\n"
+    let sample_openui: str = "{\"type\":\"component\",\"surface\":\"acp_s\",\"id\":\"r\",\"kind\":\"Column\",\"children\":[\"h\",\"m\"]}\n{\"type\":\"component\",\"surface\":\"acp_s\",\"id\":\"h\",\"kind\":\"Text\",\"text\":\"ACP Local Harness\",\"props\":{\"variant\":\"heading\"}}\n{\"type\":\"component\",\"surface\":\"acp_s\",\"id\":\"m\",\"kind\":\"MetricCard\",\"label\":\"Backend\",\"text\":{\"bind\":\"/b\"},\"props\":{\"detail\":\"@ferro/acp-transport@1\"}}\n{\"type\":\"state\",\"surface\":\"acp_s\",\"path\":\"/b\",\"value\":\"acp-harness\"}\n{\"type\":\"render\",\"surface\":\"acp_s\",\"root\":\"r\"}\n"
+
+    // 1. AppleFoundationModelsTransport.mock -> A2UI -> UiAuditVisitor
+    let afm: AppleFoundationModelsTransport = AppleFoundationModelsTransport.mock(sample_a2ui, sample_openui)
+    assert afm.transport_id() == "apple-foundation-models"
+    let res_afm: Result<UiNode, str> = run_prompt_to_genui(mut afm, A2UiProtocol.new(), "Show status", "apple-fm", tokens, reg)
+    assert match res_afm { .Ok(_) => true, .Err(_) => false }
+
+    // Unavailable Apple FM gracefully returns Result.Err
+    let afm_off: AppleFoundationModelsTransport = AppleFoundationModelsTransport.unavailable()
+    let req_off: LlmPromptRequest = LlmPromptRequest {
+        model: "apple-fm",
+        system_prompt: "Emit JSONL",
+        user_prompt: "Show status",
+        catalog_json: "{}",
+        protocol_id: "a2ui/0.9",
+    }
+    assert match afm_off.stream_genui(req_off) { .Ok(_) => false, .Err(e) => e.len() > 0u64 }
+
+    // 2. AcpHarnessTransport.scripted -> OpenUI -> UiAuditVisitor
+    let acp: AcpHarnessTransport = AcpHarnessTransport.scripted(sample_a2ui, sample_openui)
+    assert acp.transport_id() == "acp-harness"
+    let res_acp: Result<UiNode, str> = run_prompt_to_genui(mut acp, OpenUiProtocol.new(), "Show status", "opencode", tokens, reg)
+    assert match res_acp { .Ok(_) => true, .Err(_) => false }
+}
+
+test "ui_26_auto_local_llm_fallback_chain" {
+    let tokens: ThemeTokens = resolve_theme_by_id("ferro")
+    let reg: ExtensionRegistry = ExtensionRegistry.new()
+
+    let sample_a2ui: str = "{\"surfaceUpdate\":{\"surfaceId\":\"auto_s\",\"components\":[{\"id\":\"r\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"h\"]}}}},{\"id\":\"h\",\"component\":{\"Text\":{\"text\":{\"literalString\":\"Fallback Winner\"},\"variant\":\"heading\"}}}]}}\n{\"beginRendering\":{\"surfaceId\":\"auto_s\",\"root\":\"r\"}}\n"
+
+    // Chain 1: unreachable Ollama -> mock Apple FM wins!
+    let auto_afm: AutoLocalLlmTransport = AutoLocalLlmTransport.with_providers(
+        OllamaHttpTransport.with_endpoint("http://127.0.0.1:1/api/generate", 1u32),
+        AppleFoundationModelsTransport.mock(sample_a2ui, ""),
+        AcpHarnessTransport.scripted("", ""),
+    )
+    assert auto_afm.transport_id() == "auto-local-llm"
+    let r1: Result<UiNode, str> = run_prompt_to_genui(mut auto_afm, A2UiProtocol.new(), "Check chain", "auto", tokens, reg)
+    assert match r1 { .Ok(_) => true, .Err(_) => false }
+    assert auto_afm.last_backend == "apple-foundation-models"
+
+    // Chain 2: unreachable Ollama -> unavailable Apple FM -> scripted ACP wins!
+    let auto_acp: AutoLocalLlmTransport = AutoLocalLlmTransport.with_providers(
+        OllamaHttpTransport.with_endpoint("http://127.0.0.1:1/api/generate", 1u32),
+        AppleFoundationModelsTransport.unavailable(),
+        AcpHarnessTransport.scripted(sample_a2ui, ""),
+    )
+    let r2: Result<UiNode, str> = run_prompt_to_genui(mut auto_acp, A2UiProtocol.new(), "Check chain", "auto", tokens, reg)
+    assert match r2 { .Ok(_) => true, .Err(_) => false }
+    assert auto_acp.last_backend == "acp-harness"
+
+    // Chain 3: unreachable Ollama -> unavailable Apple FM -> empty ACP -> Replay wins!
+    let auto_rep: AutoLocalLlmTransport = AutoLocalLlmTransport.with_providers(
+        OllamaHttpTransport.with_endpoint("http://127.0.0.1:1/api/generate", 1u32),
+        AppleFoundationModelsTransport.unavailable(),
+        AcpHarnessTransport.scripted("", ""),
+    )
+    let r3: Result<UiNode, str> = run_prompt_to_genui(mut auto_rep, A2UiProtocol.new(), "Show auto replay", "auto", tokens, reg)
+    assert match r3 { .Ok(_) => true, .Err(_) => false }
+    assert auto_rep.last_backend == "replay"
+}
+
+test "ui_27_workbench_cli_llm_auto_prompt_a2ui" {
+    let fbin: str = lg_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui27_workbench"
+    let out_html: str = "/tmp/fu_ui27_auto.html"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/workbench/plugger.lock examples/workbench/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    // Force offline auto chain in test via FERRO_LLM_OFFLINE=1 so CI never blocks on live network/LLM
+    let rrc: i32 = std.sys.Process.exec_sh("FERRO_LLM_OFFLINE=1 '${out_bin}' --llm auto --prompt \"Show cluster health\" --genui a2ui --renderer html --out '${out_html}'")
+    assert rrc == 0i32
+
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("<!doctype html>")
+    assert html.contains("Show cluster health")
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}'")
+}
