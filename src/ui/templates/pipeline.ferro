@@ -1,0 +1,119 @@
+// Ferro UI — GoF Template Method Pipeline & TemplateDecorator (@ferro/template@1).
+// Locks invariant lifecycle: resolve_tokens -> build_shell -> mount_slots -> inject_safe_area
+// -> decorate -> audit_ui (A001..A009) -> diff_sys_controls -> render. Zero vtables.
+namespace ui;
+
+pub trait UiTemplate {
+    fn template_id(self) -> str
+    fn build_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str>
+}
+
+pub trait TemplateDecorator {
+    fn decorator_id(self) -> str
+    fn decorate_document(self, doc: UiDocument, tokens: ThemeTokens) -> UiDocument
+}
+
+@derive(Copy)
+pub struct NoopTemplateDecorator { pub tag: u8 }
+pub fn NoopTemplateDecorator.new() -> NoopTemplateDecorator { NoopTemplateDecorator { tag: 1u8 } }
+impl TemplateDecorator for NoopTemplateDecorator {
+    fn decorator_id(self) -> str { "noop" }
+    fn decorate_document(self, doc: UiDocument, tokens: ThemeTokens) -> UiDocument {
+        let _ = tokens
+        doc
+    }
+}
+
+pub struct TitleSuffixTemplateDecorator {
+    pub suffix: str,
+}
+
+impl TemplateDecorator for TitleSuffixTemplateDecorator {
+    fn decorator_id(self) -> str { "title-suffix" }
+    fn decorate_document(self, doc: UiDocument, tokens: ThemeTokens) -> UiDocument {
+        let _ = tokens
+        let d: UiDocument = doc
+        let t: str = d.chrome.title.clone()
+        t.push(self.suffix)
+        d.chrome.title = t
+        let st: str = d.shell.title.clone()
+        st.push(self.suffix)
+        d.shell.title = st
+        d
+    }
+}
+
+pub struct TemplateRenderOutput {
+    pub template_id: str,
+    pub audit: UiAuditReport,
+    pub sys_diff_ndjson: str,
+    pub rendered: str,
+}
+
+@noinline
+pub fn apply_template_slots(mut shell: AppShellTemplate, mut reg: ExtensionRegistry) {
+    apply_extensions_to_shell(mut shell, mut reg)
+    reg.resolve_slot_into("genui.surface", mut shell.split.center)
+    if shell.split.center.len() == 0u64 {
+        reg.resolve_slot_into("workspace.empty", mut shell.split.center)
+    }
+}
+
+pub fn run_template_pipeline<
+    T: UiTemplate,
+    Th: ThemeProvider,
+    D: DensityStrategy,
+    F: OsSystemControlFactory,
+    Dec: TemplateDecorator,
+    R: UiRenderer,
+>(
+    tmpl: T,
+    theme: Th,
+    density: D,
+    factory: F,
+    reg: ExtensionRegistry,
+    dec: Dec,
+    renderer: R,
+    mut diff_visitor: SysControlDiffVisitor,
+    caller_id: str,
+    corr_id: str,
+) -> Result<TemplateRenderOutput, str> {
+    let tid: str = tmpl.template_id()
+    // 1. resolve_tokens
+    let tokens: ThemeTokens = theme.tokens()
+    // 2. build_shell (fail-closed)
+    let shell: AppShellTemplate = match tmpl.build_shell(tokens) {
+        .Ok(s) => s,
+        .Err(e) => { return Result<TemplateRenderOutput, str>.Err(e) },
+    }
+    // 3. mount_slots (Seam 2: ExtensionRegistry named slots)
+    let r_reg: ExtensionRegistry = reg
+    apply_template_slots(mut shell, mut r_reg)
+    // 4. inject_safe_area + OS chrome via Abstract Factory (Seam 4)
+    let doc: UiDocument = create_document_with_factory(factory, tid, shell.title, shell)
+    // 5. decorate (Seam 3: TemplateDecorator)
+    let doc2: UiDocument = dec.decorate_document(doc, tokens)
+    // 6. audit_ui (A001..A009 Anti-AI-Slop + SafeArea clearance firewall)
+    let rep: UiAuditReport = audit_document(doc2)
+    if !rep.ok {
+        return Result<TemplateRenderOutput, str>.Err("template failed UiAuditVisitor (A001..A009)")
+    }
+    // 7. diff_sys_controls + render (with Flyweight CSS injection before </head> for HTML)
+    let ndjson: str = diff_visitor.diff_document(doc2, caller_id, corr_id)
+    let raw_rendered: str = renderer.render_shell(doc2.shell, tokens)
+    let rendered: str = if renderer.renderer_id() == "html-css" {
+        let css: str = ""
+        push_density_css_vars(mut css, density.density_tokens())
+        push_safe_area_css_vars(mut css, doc2.safe_area)
+        css.push(emit_deterministic_atom_css())
+        inject_style_before_head_close(raw_rendered, css)
+    } else {
+        raw_rendered
+    }
+    Result<TemplateRenderOutput, str>.Ok(TemplateRenderOutput {
+        template_id: tid,
+        audit: rep,
+        sys_diff_ndjson: ndjson,
+        rendered: rendered,
+    })
+}
