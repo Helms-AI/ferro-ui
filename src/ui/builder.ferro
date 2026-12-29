@@ -1,4 +1,4 @@
-// Ferro UI — GoF Fluent AppShellBuilder for composing AppShellTemplate surfaces.
+// Ferro UI — Fluent AppShellBuilder for composing AppShellTemplate surfaces.
 namespace ui;
 
 pub struct AppShellBuilder {

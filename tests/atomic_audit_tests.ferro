@@ -306,7 +306,7 @@ test "ui_07_adversarial_anti_ai_slop_rules_a001_through_a006" {
 }
 
 test "ui_08_mvu_event_bus_and_extensibility_seams" {
-    // 1. MVU + EIP UiEventBus round-trip
+    // 1. MVU + Pub-Sub UiEventBus round-trip
     let bus: UiEventBus = UiEventBus.new()
     let e1: UiEnvelope = bus.publish(UiAction.Click { id: "btn_run" })
     let e2: UiEnvelope = bus.publish(UiAction.SwitchTheme { theme_id: "ferro" })

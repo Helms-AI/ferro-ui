@@ -72,7 +72,7 @@ test "ui_36_template_pipeline_4_seams_html5_head_injection_and_speed" {
     let dec: TitleSuffixTemplateDecorator = TitleSuffixTemplateDecorator { suffix: " · Pro" }
     let dv: SysControlDiffVisitor = SysControlDiffVisitor.new()
 
-    // Run full 7-stage GoF Template Method pipeline (HTML + macOS SafeArea + CompactDensity + Decorator)
+    // Run full 7-stage Template Method pipeline (HTML + macOS SafeArea + CompactDensity + Decorator)
     let out1: TemplateRenderOutput = match run_template_pipeline(
         wb,
         FerroTheme.new(),

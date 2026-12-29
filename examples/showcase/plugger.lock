@@ -20,7 +20,7 @@
         "../../src/ui/genui_openui.ferro",
         "../../src/ui/llm_transport.ferro",
         "../../src/ui/sys_controls.ferro",
-        "../../src/ui/sys_eip.ferro",
+        "../../src/ui/sys_routing.ferro",
         "../../src/ui/layout_tokens.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -46,7 +46,7 @@
         "../../src/ui/genui_openui.ferro",
         "../../src/ui/llm_transport.ferro",
         "../../src/ui/sys_controls.ferro",
-        "../../src/ui/sys_eip.ferro",
+        "../../src/ui/sys_routing.ferro",
         "../../src/ui/layout_tokens.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -72,7 +72,7 @@
         "../../src/ui/genui_openui.ferro",
         "../../src/ui/llm_transport.ferro",
         "../../src/ui/sys_controls.ferro",
-        "../../src/ui/sys_eip.ferro",
+        "../../src/ui/sys_routing.ferro",
         "../../src/ui/layout_tokens.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -98,7 +98,7 @@
         "../../src/ui/genui_openui.ferro",
         "../../src/ui/llm_transport.ferro",
         "../../src/ui/sys_controls.ferro",
-        "../../src/ui/sys_eip.ferro",
+        "../../src/ui/sys_routing.ferro",
         "../../src/ui/layout_tokens.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"

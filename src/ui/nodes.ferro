@@ -1,5 +1,5 @@
 // Ferro UI — Atomic Design Composite Tree (Atoms -> Molecules -> Organisms -> Templates).
-// GoF Composite + Zero-Vtable ControlBase Composition Cascade.
+// Composite + Zero-Vtable ControlBase Composition Cascade.
 namespace ui;
 
 // ---- Atoms ----
@@ -262,7 +262,7 @@ pub fn ModalDialog.open_dialog(id: str, title: str, body: Vec<UiNode>, actions: 
     ModalDialog { flags: ControlFlags.empty(), id: id, title: title, open: true, body: body, actions: actions }
 }
 
-// ---- GoF Composite Node (with Custom Control Seam) ----
+// ---- Composite Node (with Custom Control Seam) ----
 
 pub enum UiNode {
     Text(UiText),
@@ -287,7 +287,7 @@ pub enum UiNode {
     Custom { kind: str, id: str, slot: str, props_json: str, fallback_html: str, fallback_text: str },
 }
 
-// ---- Templates & GoF Fluent Builder ----
+// ---- Templates & Fluent Builder ----
 
 pub struct AppShellTemplate {
     pub title: str,

@@ -1,4 +1,4 @@
-// Ferro UI — GoF Template Method Pipeline & TemplateDecorator (@ferro/template@1).
+// Ferro UI — Template Method Pipeline & TemplateDecorator (@ferro/template@1).
 // Locks invariant lifecycle: resolve_tokens -> build_shell -> mount_slots -> inject_safe_area
 // -> decorate -> audit_ui (A001..A009) -> diff_sys_controls -> render. Zero vtables.
 namespace ui;
