@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   ferro:
-    uses: Helms-AI/ferro-workflows/.github/workflows/ferro-ci-lib.yml@v1
+    uses: Helms-AI/ferro-workflows/.github/workflows/ferro-ci-lib.yml@v1.0.1
     with:
       ferro-version: "0.2.0"
       version-file: src/ui/version.ferro
