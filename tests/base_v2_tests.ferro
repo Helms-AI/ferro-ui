@@ -32,18 +32,13 @@ test "ui_39_control_base_flags_emitters_and_aria_audit" {
     f = f.with_hidden(false)
     assert !f.is_hidden() && f.is_disabled() && f.is_protected_lock()
 
-    // ControlBase defaults + fluent modifiers + HTML & IR emitters
+    // ControlBase defaults + fluent modifiers + HTML & IR emitters (compact 56B!)
     let cb: ControlBase = ControlBase.default("btn_save")
-    cb.test_id = "save-cta"
-    cb.leading_icon = "check"
-    cb.tooltip = "Save changes"
-    cb.aria_label = "Save workspace"
-    cb.size = ControlSize.Lg
-    cb.tone = ControlTone.Success
-    cb.variant = ControlVariant.Soft
-    cb.elevation = ElevationLevel.Raised
-    cb.max_width_px = 320u32
-    cb.flags = ControlFlags.empty().with_loading(true).with_full_width(true)
+    cb.with_test_id("save-cta")
+    cb.with_leading_icon("check")
+    cb.with_tooltip("Save changes")
+    cb.with_aria_label("Save workspace")
+    cb.style = cb.style.with_size(ControlSize.Lg).with_tone(ControlTone.Success).with_variant(ControlVariant.Soft).with_elevation(ElevationLevel.Raised).with_max_width(320u32).with_flags(ControlFlags.empty().with_loading(true).with_full_width(true))
 
     let html_open: str = ""
     emit_control_base_open(mut html_open, "button", "ui-btn", mut cb)
@@ -68,14 +63,14 @@ test "ui_39_control_base_flags_emitters_and_aria_audit" {
 
     // A009: icon-only button WITH base.aria_label PASSES audit; WITHOUT label or aria_label FAILS!
     let b_ok: UiButton = UiButton.new("ic_ok", "", ButtonTone.Ghost, "close")
-    b_ok.base.leading_icon = "close"
-    b_ok.base.aria_label = "Close panel"
+    b_ok.base.with_leading_icon("close")
+    b_ok.base.with_aria_label("Close panel")
     let sh_ok: AppShellBuilder = AppShellBuilder.new("Aria OK")
     sh_ok.add_center_node(UiNode.Button(b_ok))
     assert audit_app_shell(sh_ok.build()).ok
 
     let b_bad: UiButton = UiButton.new("ic_bad", "", ButtonTone.Ghost, "close")
-    b_bad.base.leading_icon = "close"
+    b_bad.base.with_leading_icon("close")
     let sh_bad: AppShellBuilder = AppShellBuilder.new("Aria Bad")
     sh_bad.add_center_node(UiNode.Button(b_bad))
     assert !audit_app_shell(sh_bad.build()).ok
@@ -115,7 +110,7 @@ test "ui_41_missing_renderers_toggle_banner_divider_modal_and_selected_row" {
     let tg1: UiToggle = UiToggle.new("tg_auto", "Auto-save workspace", true, "toggle_autosave")
     let tg2: UiToggle = UiToggle.new("tg_prot", "Guarded Pipeline", true, "toggle_guard")
     tg2.protected_lock = true
-    tg2.base.flags = tg2.base.flags.with_protected_lock(true)
+    tg2.flags = tg2.flags.with_protected_lock(true)
 
     let sb: StatusBanner = StatusBanner.new(BannerTone.Warning, "Local Ollama offline — using replay fallback")
     let dv: UiDivider = UiDivider.new("Advanced")

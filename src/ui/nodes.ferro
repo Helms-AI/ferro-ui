@@ -74,7 +74,7 @@ pub fn UiInput.new(id: str, label: str, placeholder: str, value: str, action_id:
 }
 
 pub struct UiToggle {
-    pub base: ControlBase,
+    pub flags: ControlFlags,
     pub id: str,
     pub label: str,
     pub checked: bool,
@@ -84,17 +84,17 @@ pub struct UiToggle {
 
 @noinline
 pub fn UiToggle.new(id: str, label: str, checked: bool, action_id: str) -> UiToggle {
-    UiToggle { base: ControlBase.default(id), id: id, label: label, checked: checked, action_id: action_id, protected_lock: false }
+    UiToggle { flags: ControlFlags.empty(), id: id, label: label, checked: checked, action_id: action_id, protected_lock: false }
 }
 
 pub struct UiDivider {
-    pub base: ControlBase,
+    pub flags: ControlFlags,
     pub label: str,
 }
 
 @noinline
 pub fn UiDivider.new(label: str) -> UiDivider {
-    UiDivider { base: ControlBase.default(""), label: label }
+    UiDivider { flags: ControlFlags.empty(), label: label }
 }
 
 pub struct PickerOption {
@@ -184,14 +184,14 @@ pub enum BannerTone {
 }
 
 pub struct StatusBanner {
-    pub base: ControlBase,
+    pub flags: ControlFlags,
     pub tone: BannerTone,
     pub message: str,
 }
 
 @noinline
 pub fn StatusBanner.new(tone: BannerTone, message: str) -> StatusBanner {
-    StatusBanner { base: ControlBase.default(""), tone: tone, message: message }
+    StatusBanner { flags: ControlFlags.empty(), tone: tone, message: message }
 }
 
 // ---- Organisms ----

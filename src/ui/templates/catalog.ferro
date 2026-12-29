@@ -11,7 +11,7 @@ priv fn tmpl_make_row(id: str, title: str, sub: str, status_lbl: str, cat_lbl: s
     if cat_lbl.len() > 0u64 { row.badges.push(UiBadge.new(cat_lbl, BadgeKind.Category)) }
     if act_id.len() > 0u64 {
         let act: UiButton = UiButton.new(act_id, act_lbl, ButtonTone.Secondary, act_id)
-        act.base.size = ControlSize.Sm
+        act.base.style = act.base.style.with_size(ControlSize.Sm)
         row.actions.push(act)
     }
     row
@@ -48,9 +48,9 @@ impl UiTemplate for WorkbenchTemplate {
 
         let hdr_acts: Vec<UiNode> = Vec.new()
         let b_rel: UiButton = UiButton.new("wb_reload", "Reload", ButtonTone.Secondary, "reload")
-        b_rel.base.leading_icon = "refresh"
+        b_rel.base.with_leading_icon("refresh")
         let b_run: UiButton = UiButton.primary("wb_run", "Run Checks", "run_checks")
-        b_run.base.leading_icon = "play"
+        b_run.base.with_leading_icon("play")
         hdr_acts.push(UiNode.Button(b_rel))
         hdr_acts.push(UiNode.Button(b_run))
         b.add_center_node(UiNode.Stack { gap: 8u32, horizontal: true, children: hdr_acts })
@@ -106,7 +106,7 @@ impl UiTemplate for DashboardTemplate {
         b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Telemetry", items: nav, footer: Vec.new() }))
 
         let b_exp: UiButton = UiButton.primary("db_export", "Export Report", "export")
-        b_exp.base.leading_icon = "download"
+        b_exp.base.with_leading_icon("download")
         b.add_center_node(UiNode.Button(b_exp))
 
         let kpis: Vec<UiNode> = Vec.new()
@@ -179,11 +179,11 @@ impl UiTemplate for SettingsTemplate {
         b.add_center_node(UiNode.Toggle(UiToggle.new("st_autosave", "Auto-save layout state", true, "toggle_autosave")))
         let prot_tg: UiToggle = UiToggle.new("st_guard", "Fail-closed security pipeline", true, "toggle_guard")
         prot_tg.protected_lock = true
-        prot_tg.base.flags = prot_tg.base.flags.with_protected_lock(true)
+        prot_tg.flags = prot_tg.flags.with_protected_lock(true)
         b.add_center_node(UiNode.Toggle(prot_tg))
 
         let b_save: UiButton = UiButton.primary("st_save", "Save Settings", "save_settings")
-        b_save.base.leading_icon = "check"
+        b_save.base.with_leading_icon("check")
         b.add_center_node(UiNode.Button(b_save))
         Result<AppShellTemplate, str>.Ok(b.build())
     }
@@ -235,7 +235,7 @@ impl UiTemplate for AssistantTemplate {
             help_text: "Streams verified UI cards directly into the workspace.",
         }))
         let b_send: UiButton = UiButton.primary("as_send", "Send Prompt", "send_prompt")
-        b_send.base.leading_icon = "send"
+        b_send.base.with_leading_icon("send")
         b.add_center_node(UiNode.Button(b_send))
         Result<AppShellTemplate, str>.Ok(b.build())
     }
@@ -291,12 +291,12 @@ impl UiTemplate for WizardTemplate {
         let acts: Vec<UiNode> = Vec.new()
         if self.step > 1u32 {
             let b_prev: UiButton = UiButton.new("wz_prev", "Previous Step", ButtonTone.Secondary, "prev_step")
-            b_prev.base.leading_icon = "chevron-left"
+            b_prev.base.with_leading_icon("chevron-left")
             acts.push(UiNode.Button(b_prev))
         }
         let next_lbl: str = if self.step == self.total_steps { "Finish" } else { "Continue" }
         let b_next: UiButton = UiButton.primary("wz_next", next_lbl, "next_step")
-        b_next.base.trailing_icon = "arrow-right"
+        b_next.base.with_trailing_icon("arrow-right")
         acts.push(UiNode.Button(b_next))
         b.add_center_node(UiNode.Stack { gap: 8u32, horizontal: true, children: acts })
         Result<AppShellTemplate, str>.Ok(b.build())
@@ -341,7 +341,7 @@ impl UiTemplate for MasterDetailTemplate {
         b.add_inspector_node(UiNode.MetricCard(MetricCard.new("Contract", "@ferro/shell@1", "SHA-256 lockfile verified")))
         b.add_inspector_node(UiNode.Progress(UiProgress.new("md_cov", "Conformance TCK", 6u32, 6u32, ProgressStyle.Linear, "6 / 6 checks passing")))
         let b_bind: UiButton = UiButton.primary("md_bind", "Bind Provider", "bind_provider")
-        b_bind.base.leading_icon = "check"
+        b_bind.base.with_leading_icon("check")
         b.add_inspector_node(UiNode.Button(b_bind))
         Result<AppShellTemplate, str>.Ok(b.build())
     }

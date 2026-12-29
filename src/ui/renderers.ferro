@@ -110,10 +110,10 @@ pub fn emit_button(mode: u8, mut out: str, mut b: UiButton, mut t: ThemeTokens, 
         cls.push(tone_s)
         emit_control_base_open(mut out, "button", cls, mut b.base)
         out.push(" data-action=\""); push_html_esc(mut out, b.action_id)
-        if b.disabled || b.base.flags.is_disabled() { out.push("\" disabled>") } else { out.push("\">") }
-        push_inline_icon_svg(mut out, b.base.leading_icon)
+        if b.disabled || b.base.style.flags().is_disabled() { out.push("\" disabled>") } else { out.push("\">") }
+        if b.base.attrs.len() > 0u64 { push_inline_icon_svg(mut out, attr_get(b.base.attrs, "li")) }
         push_html_esc(mut out, b.label)
-        push_inline_icon_svg(mut out, b.base.trailing_icon)
+        if b.base.attrs.len() > 0u64 { push_inline_icon_svg(mut out, attr_get(b.base.attrs, "ti")) }
         out.push("</button>")
     } else {
         out.push("{\"kind\":\"button\",\"id\":\""); ir_q(mut out, b.id)
@@ -249,7 +249,7 @@ priv fn emit_progress(mode: u8, mut out: str, mut pr: UiProgress, mut t: ThemeTo
 
 @noinline
 priv fn emit_toggle(mode: u8, mut out: str, mut tg: UiToggle, mut t: ThemeTokens, mut v: UiAuditVisitor) {
-    let is_prot: bool = tg.protected_lock || tg.base.flags.is_protected_lock()
+    let is_prot: bool = tg.protected_lock || tg.flags.is_protected_lock()
     if mode == 3u8 {
         if tg.label.trim().len() == 0u64 {
             v.push_violation("A003", tg.id, "UiToggle missing visible label")
@@ -257,9 +257,10 @@ priv fn emit_toggle(mode: u8, mut out: str, mut tg: UiToggle, mut t: ThemeTokens
         return ()
     }
     if mode == 0u8 {
-        let cls: str = if tg.checked { "ui-toggle is-checked" } else { "ui-toggle" }
-        emit_control_base_open(mut out, "div", cls, mut tg.base)
-        out.push(" role=\"switch\" aria-checked=\""); out.push(if tg.checked { "true" } else { "false" })
+        out.push("<div class=\"")
+        out.push(if tg.checked { "ui-toggle is-checked" } else { "ui-toggle" })
+        out.push("\" id=\""); push_html_esc(mut out, tg.id)
+        out.push("\" role=\"switch\" aria-checked=\""); out.push(if tg.checked { "true" } else { "false" })
         out.push("\" data-action=\""); push_html_esc(mut out, tg.action_id)
         out.push("\"><span class=\"ui-toggle-lbl\">"); push_html_esc(mut out, tg.label); out.push("</span>")
         if is_prot {
@@ -288,11 +289,8 @@ priv fn emit_status_banner(mode: u8, mut out: str, mut sb: StatusBanner, mut t: 
     let tone_s: str = match sb.tone { .Info => "info", .Success => "success", .Warning => "warning", .Danger => "danger" }
     let ic: str = match sb.tone { .Info => "info", .Success => "check", .Warning => "warning", .Danger => "error" }
     if mode == 0u8 {
-        let cls: str = "ui-banner ui-banner-"
-        cls.push(tone_s)
-        emit_control_base_open(mut out, "div", cls, mut sb.base)
-        out.push(" role=\"status\">")
-        push_inline_icon_svg(mut out, if sb.base.leading_icon.len() > 0u64 { sb.base.leading_icon } else { ic })
+        out.push("<div class=\"ui-banner ui-banner-"); out.push(tone_s); out.push("\" role=\"status\">")
+        push_inline_icon_svg(mut out, ic)
         out.push("<span>"); push_html_esc(mut out, sb.message); out.push("</span></div>")
     } else if mode == 1u8 {
         push_ansi_fg(mut out, match sb.tone { .Success => t.success, .Warning => t.warning, .Danger => t.danger, .Info => t.accent })
@@ -306,8 +304,7 @@ priv fn emit_status_banner(mode: u8, mut out: str, mut sb: StatusBanner, mut t: 
 @noinline
 priv fn emit_divider(mode: u8, mut out: str, mut dv: UiDivider, mut t: ThemeTokens) {
     if mode == 0u8 {
-        emit_control_base_open(mut out, "div", "ui-divider", mut dv.base)
-        out.push(" role=\"separator\">")
+        out.push("<div class=\"ui-divider\" role=\"separator\">")
         if dv.label.len() > 0u64 { out.push("<span>"); push_html_esc(mut out, dv.label); out.push("</span>") }
         out.push("</div>")
     } else if mode == 1u8 {

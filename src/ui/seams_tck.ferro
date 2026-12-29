@@ -25,6 +25,27 @@ priv fn push_icon_check(mut rep: IconTckReport, name: str, ok: bool, detail: str
     rep.checks.push(IconTckCheck { name: name, passed: ok, detail: detail })
 }
 
+@noinline
+pub fn all_canonical_icon_names() -> Vec<str> {
+    let xs: Vec<str> = Vec.new()
+    xs.push("search"); xs.push("check"); xs.push("alert"); xs.push("bolt"); xs.push("layers")
+    xs.push("sparkle"); xs.push("terminal"); xs.push("theme"); xs.push("close"); xs.push("play")
+    xs.push("home"); xs.push("folder"); xs.push("file"); xs.push("code"); xs.push("git-branch")
+    xs.push("package"); xs.push("grid"); xs.push("list"); xs.push("sliders"); xs.push("settings")
+    xs.push("compass"); xs.push("sidebar")
+    xs.push("plus"); xs.push("minus"); xs.push("edit"); xs.push("trash"); xs.push("copy")
+    xs.push("download"); xs.push("upload"); xs.push("refresh"); xs.push("filter"); xs.push("sort-asc")
+    xs.push("sort-desc"); xs.push("external-link"); xs.push("send"); xs.push("undo"); xs.push("redo"); xs.push("more-h")
+    xs.push("info"); xs.push("warning"); xs.push("error"); xs.push("shield"); xs.push("lock")
+    xs.push("unlock"); xs.push("eye"); xs.push("eye-off"); xs.push("key"); xs.push("cpu")
+    xs.push("database"); xs.push("globe"); xs.push("cloud"); xs.push("server")
+    xs.push("chevron-right"); xs.push("chevron-down"); xs.push("chevron-left"); xs.push("chevron-up")
+    xs.push("arrow-right"); xs.push("arrow-up"); xs.push("arrow-down")
+    xs.push("bot"); xs.push("message"); xs.push("chart-line"); xs.push("chart-bar"); xs.push("gauge")
+    xs.push("calendar"); xs.push("clock"); xs.push("bell"); xs.push("user"); xs.push("star"); xs.push("tag")
+    xs
+}
+
 priv fn canonical_icon_names() -> Vec<str> {
     let xs: Vec<str> = Vec.new()
     xs.push("search"); xs.push("check"); xs.push("alert"); xs.push("bolt"); xs.push("layers")

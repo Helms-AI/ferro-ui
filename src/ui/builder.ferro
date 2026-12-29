@@ -49,22 +49,27 @@ impl AppShellBuilder {
         self.min_center_width = w
     }
 
+    @noinline
     fn add_toolbar(mut self, tb: Toolbar) {
         self.toolbars.push(tb)
     }
 
+    @noinline
     fn add_sidebar_node(mut self, node: UiNode) {
         self.sidebar.push(node)
     }
 
+    @noinline
     fn push_sidebar(mut self, mut node: UiNode) {
         self.sidebar.push(node)
     }
 
+    @noinline
     fn add_center_node(mut self, node: UiNode) {
         self.center.push(node)
     }
 
+    @noinline
     fn push_center(mut self, mut node: UiNode) {
         self.center.push(node)
     }
@@ -78,18 +83,22 @@ impl AppShellBuilder {
         self.inspector_dock = dock
     }
 
+    @noinline
     fn add_inspector_node(mut self, node: UiNode) {
         self.inspector_sections.push(node)
     }
 
+    @noinline
     fn push_inspector(mut self, mut node: UiNode) {
         self.inspector_sections.push(node)
     }
 
+    @noinline
     fn with_modal(mut self, modal: ModalDialog) {
         self.modal = modal
     }
 
+    @noinline
     fn add_status_node(mut self, node: UiNode) {
         self.status_bar.push(node)
     }
