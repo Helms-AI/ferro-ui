@@ -1,5 +1,5 @@
 // Ferro UI — Atomic Design Composite Tree (Atoms -> Molecules -> Organisms -> Templates).
-// GoF Composite + Fluent Builder with concrete named structs/enums and zero vtables.
+// GoF Composite + Zero-Vtable ControlBase Composition Cascade.
 namespace ui;
 
 // ---- Atoms ----
@@ -24,11 +24,22 @@ pub enum ButtonTone {
 }
 
 pub struct UiButton {
+    pub base: ControlBase,
     pub id: str,
     pub label: str,
     pub tone: ButtonTone,
     pub action_id: str,
     pub disabled: bool,
+}
+
+@noinline
+pub fn UiButton.new(id: str, label: str, tone: ButtonTone, action_id: str) -> UiButton {
+    UiButton { base: ControlBase.default(id), id: id, label: label, tone: tone, action_id: action_id, disabled: false }
+}
+
+@noinline
+pub fn UiButton.primary(id: str, label: str, action_id: str) -> UiButton {
+    UiButton.new(id, label, ButtonTone.Primary, action_id)
 }
 
 pub enum BadgeKind {
@@ -37,11 +48,18 @@ pub enum BadgeKind {
 }
 
 pub struct UiBadge {
+    pub flags: ControlFlags,
     pub label: str,
     pub kind: BadgeKind,
 }
 
+@noinline
+pub fn UiBadge.new(label: str, kind: BadgeKind) -> UiBadge {
+    UiBadge { flags: ControlFlags.empty(), label: label, kind: kind }
+}
+
 pub struct UiInput {
+    pub flags: ControlFlags,
     pub id: str,
     pub label: str,
     pub placeholder: str,
@@ -50,7 +68,13 @@ pub struct UiInput {
     pub action_id: str,
 }
 
+@noinline
+pub fn UiInput.new(id: str, label: str, placeholder: str, value: str, action_id: str) -> UiInput {
+    UiInput { flags: ControlFlags.empty(), id: id, label: label, placeholder: placeholder, value: value, error_msg: "", action_id: action_id }
+}
+
 pub struct UiToggle {
+    pub base: ControlBase,
     pub id: str,
     pub label: str,
     pub checked: bool,
@@ -58,8 +82,19 @@ pub struct UiToggle {
     pub protected_lock: bool,
 }
 
+@noinline
+pub fn UiToggle.new(id: str, label: str, checked: bool, action_id: str) -> UiToggle {
+    UiToggle { base: ControlBase.default(id), id: id, label: label, checked: checked, action_id: action_id, protected_lock: false }
+}
+
 pub struct UiDivider {
+    pub base: ControlBase,
     pub label: str,
+}
+
+@noinline
+pub fn UiDivider.new(label: str) -> UiDivider {
+    UiDivider { base: ControlBase.default(""), label: label }
 }
 
 pub struct PickerOption {
@@ -68,6 +103,7 @@ pub struct PickerOption {
 }
 
 pub struct UiPicker {
+    pub flags: ControlFlags,
     pub id: str,
     pub label: str,
     pub selected: str,
@@ -77,18 +113,29 @@ pub struct UiPicker {
     pub segmented: bool,
 }
 
+@noinline
+pub fn UiPicker.new(id: str, label: str, selected: str, options: Vec<PickerOption>, action_id: str, segmented: bool) -> UiPicker {
+    UiPicker { flags: ControlFlags.empty(), id: id, label: label, selected: selected, options: options, action_id: action_id, disabled: false, segmented: segmented }
+}
+
 pub enum ProgressStyle {
     Linear,
     Radial,
 }
 
 pub struct UiProgress {
+    pub flags: ControlFlags,
     pub id: str,
     pub label: str,
     pub value: u32,
     pub max_value: u32,
     pub style: ProgressStyle,
     pub detail: str,
+}
+
+@noinline
+pub fn UiProgress.new(id: str, label: str, value: u32, max_value: u32, style: ProgressStyle, detail: str) -> UiProgress {
+    UiProgress { flags: ControlFlags.empty(), id: id, label: label, value: value, max_value: max_value, style: style, detail: detail }
 }
 
 // ---- Molecules ----
@@ -99,17 +146,29 @@ pub struct FormField {
 }
 
 pub struct MetricCard {
+    pub flags: ControlFlags,
     pub label: str,
     pub value: str,
     pub detail: str,
 }
 
+@noinline
+pub fn MetricCard.new(label: str, value: str, detail: str) -> MetricCard {
+    MetricCard { flags: ControlFlags.empty(), label: label, value: value, detail: detail }
+}
+
 pub struct ListRow {
+    pub flags: ControlFlags,
     pub id: str,
     pub title: str,
     pub subtitle: str,
     pub badges: Vec<UiBadge>,
     pub actions: Vec<UiButton>,
+}
+
+@noinline
+pub fn ListRow.new(id: str, title: str, subtitle: str) -> ListRow {
+    ListRow { flags: ControlFlags.empty(), id: id, title: title, subtitle: subtitle, badges: Vec.new(), actions: Vec.new() }
 }
 
 pub struct Toolbar {
@@ -125,8 +184,14 @@ pub enum BannerTone {
 }
 
 pub struct StatusBanner {
+    pub base: ControlBase,
     pub tone: BannerTone,
     pub message: str,
+}
+
+@noinline
+pub fn StatusBanner.new(tone: BannerTone, message: str) -> StatusBanner {
+    StatusBanner { base: ControlBase.default(""), tone: tone, message: message }
 }
 
 // ---- Organisms ----
@@ -151,6 +216,7 @@ pub struct SplitPane {
 }
 
 pub struct DataTable {
+    pub flags: ControlFlags,
     pub id: str,
     pub columns: Vec<str>,
     pub rows: Vec<ListRow>,
@@ -159,18 +225,41 @@ pub struct DataTable {
     pub show_pagination: bool,
 }
 
+@noinline
+pub fn DataTable.new(id: str, columns: Vec<str>, rows: Vec<ListRow>) -> DataTable {
+    DataTable { flags: ControlFlags.empty(), id: id, columns: columns, rows: rows, page: 1u32, total_pages: 1u32, show_pagination: false }
+}
+
 pub struct InspectorPanel {
+    pub flags: ControlFlags,
     pub title: str,
     pub visible: bool,
+    pub dock: DockPosition,
     pub sections: Vec<UiNode>,
 }
 
+@noinline
+pub fn InspectorPanel.new(title: str, visible: bool, dock: DockPosition, sections: Vec<UiNode>) -> InspectorPanel {
+    InspectorPanel { flags: ControlFlags.empty(), title: title, visible: visible, dock: dock, sections: sections }
+}
+
 pub struct ModalDialog {
+    pub flags: ControlFlags,
     pub id: str,
     pub title: str,
     pub open: bool,
     pub body: Vec<UiNode>,
     pub actions: Vec<UiButton>,
+}
+
+@noinline
+pub fn ModalDialog.closed() -> ModalDialog {
+    ModalDialog { flags: ControlFlags.empty(), id: "", title: "", open: false, body: Vec.new(), actions: Vec.new() }
+}
+
+@noinline
+pub fn ModalDialog.open_dialog(id: str, title: str, body: Vec<UiNode>, actions: Vec<UiButton>) -> ModalDialog {
+    ModalDialog { flags: ControlFlags.empty(), id: id, title: title, open: true, body: body, actions: actions }
 }
 
 // ---- GoF Composite Node (with Custom Control Seam) ----

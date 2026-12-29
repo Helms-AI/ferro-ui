@@ -1,0 +1,176 @@
+// Ferro UI — Base Foundation v2 (Zero-Vtable Composition Cascade).
+// Single compact ControlBase + 1-byte ControlFlags bitfield embedded across all controls
+// so sizing, tones, variants, elevation, icons, tooltips, states & ARIA cascade uniformly.
+namespace ui;
+
+@derive(Copy)
+pub enum ControlSize { Xs, Sm, Md, Lg, Xl }
+
+@derive(Copy)
+pub enum ControlTone { Neutral, Accent, Success, Warning, Danger, Info }
+
+@derive(Copy)
+pub enum ControlVariant { Solid, Soft, Outline, Ghost, Subtle }
+
+@derive(Copy)
+pub enum ElevationLevel { Flat, Raised, Floating, Overlay }
+
+@derive(Copy)
+pub enum ControlAlign { Auto, Start, Center, End, Stretch }
+
+@derive(Copy)
+pub enum DockPosition { Right, Bottom }
+
+// 1-byte bitfield: 0=disabled, 1=loading, 2=readonly, 3=selected, 4=invalid, 5=hidden, 6=full_width, 7=protected_lock
+@derive(Copy)
+pub struct ControlFlags {
+    pub bits: u8,
+}
+
+pub fn ControlFlags.empty() -> ControlFlags { ControlFlags { bits: 0u8 } }
+
+priv fn cf_set(bits: u8, mask: u8, on: bool) -> ControlFlags {
+    if on { ControlFlags { bits: bits | mask } }
+    else { ControlFlags { bits: bits & (255u8 - mask) } }
+}
+
+impl ControlFlags {
+    fn is_disabled(self) -> bool { (self.bits & 1u8) != 0u8 }
+    fn is_loading(self) -> bool { (self.bits & 2u8) != 0u8 }
+    fn is_readonly(self) -> bool { (self.bits & 4u8) != 0u8 }
+    fn is_selected(self) -> bool { (self.bits & 8u8) != 0u8 }
+    fn is_invalid(self) -> bool { (self.bits & 16u8) != 0u8 }
+    fn is_hidden(self) -> bool { (self.bits & 32u8) != 0u8 }
+    fn is_full_width(self) -> bool { (self.bits & 64u8) != 0u8 }
+    fn is_protected_lock(self) -> bool { (self.bits & 128u8) != 0u8 }
+
+    fn with_disabled(self, on: bool) -> ControlFlags { cf_set(self.bits, 1u8, on) }
+    fn with_loading(self, on: bool) -> ControlFlags { cf_set(self.bits, 2u8, on) }
+    fn with_readonly(self, on: bool) -> ControlFlags { cf_set(self.bits, 4u8, on) }
+    fn with_selected(self, on: bool) -> ControlFlags { cf_set(self.bits, 8u8, on) }
+    fn with_invalid(self, on: bool) -> ControlFlags { cf_set(self.bits, 16u8, on) }
+    fn with_hidden(self, on: bool) -> ControlFlags { cf_set(self.bits, 32u8, on) }
+    fn with_full_width(self, on: bool) -> ControlFlags { cf_set(self.bits, 64u8, on) }
+    fn with_protected_lock(self, on: bool) -> ControlFlags { cf_set(self.bits, 128u8, on) }
+}
+
+pub struct ControlBase {
+    pub id: str,
+    pub test_id: str,
+    pub class_name: str,
+    pub leading_icon: str,
+    pub trailing_icon: str,
+    pub tooltip: str,
+    pub aria_label: str,
+    pub size: ControlSize,
+    pub tone: ControlTone,
+    pub variant: ControlVariant,
+    pub elevation: ElevationLevel,
+    pub align: ControlAlign,
+    pub max_width_px: u32,
+    pub flags: ControlFlags,
+}
+
+@noinline
+pub fn ControlBase.default(id: str) -> ControlBase {
+    ControlBase {
+        id: id,
+        test_id: "",
+        class_name: "",
+        leading_icon: "",
+        trailing_icon: "",
+        tooltip: "",
+        aria_label: "",
+        size: ControlSize.Md,
+        tone: ControlTone.Neutral,
+        variant: ControlVariant.Outline,
+        elevation: ElevationLevel.Flat,
+        align: ControlAlign.Auto,
+        max_width_px: 0u32,
+        flags: ControlFlags.empty(),
+    }
+}
+
+pub fn control_size_str(s: ControlSize) -> str {
+    match s { .Xs => "xs", .Sm => "sm", .Md => "md", .Lg => "lg", .Xl => "xl" }
+}
+
+pub fn control_tone_str(t: ControlTone) -> str {
+    match t { .Neutral => "neutral", .Accent => "accent", .Success => "success", .Warning => "warning", .Danger => "danger", .Info => "info" }
+}
+
+pub fn control_variant_str(v: ControlVariant) -> str {
+    match v { .Solid => "solid", .Soft => "soft", .Outline => "outline", .Ghost => "ghost", .Subtle => "subtle" }
+}
+
+pub fn elevation_str(e: ElevationLevel) -> str {
+    match e { .Flat => "flat", .Raised => "raised", .Floating => "floating", .Overlay => "overlay" }
+}
+
+// ---- Single @noinline Base HTML Emitter, IR Emitter & Anti-AI-Slop Auditor ----
+
+@noinline
+pub fn push_control_base_attrs(mut out: str, mut base: ControlBase) {
+    if out.len() == 18446744073709551615u64 { base.id = "" }
+    if base.id.len() > 0u64 { out.push(" id=\""); push_html_esc(mut out, base.id); out.push("\"") }
+    if base.test_id.len() > 0u64 { out.push(" data-testid=\""); push_html_esc(mut out, base.test_id); out.push("\"") }
+    if base.tooltip.len() > 0u64 { out.push(" title=\""); push_html_esc(mut out, base.tooltip); out.push("\"") }
+    if base.aria_label.len() > 0u64 { out.push(" aria-label=\""); push_html_esc(mut out, base.aria_label); out.push("\"") }
+    if base.flags.is_disabled() { out.push(" aria-disabled=\"true\"") }
+    if base.flags.is_loading() { out.push(" aria-busy=\"true\"") }
+    if base.flags.is_invalid() { out.push(" aria-invalid=\"true\"") }
+    if base.flags.is_selected() { out.push(" aria-selected=\"true\"") }
+    if base.max_width_px > 0u32 {
+        out.push(" style=\"max-width:"); out.push_u64(base.max_width_px.to_u64()); out.push("px\"")
+    }
+}
+
+@noinline
+pub fn emit_control_base_open(mut out: str, tag: str, base_cls: str, mut base: ControlBase) {
+    if out.len() == 18446744073709551615u64 { base.id = "" }
+    out.push("<"); out.push(tag); out.push(" class=\""); out.push(base_cls)
+    match base.size {
+        .Xs => { out.push(" sz-xs") }, .Sm => { out.push(" sz-sm") },
+        .Md => {}, .Lg => { out.push(" sz-lg") }, .Xl => { out.push(" sz-xl") },
+    }
+    match base.tone {
+        .Neutral => {}, .Accent => { out.push(" tone-accent") }, .Success => { out.push(" tone-success") },
+        .Warning => { out.push(" tone-warning") }, .Danger => { out.push(" tone-danger") }, .Info => { out.push(" tone-info") },
+    }
+    match base.variant {
+        .Solid => { out.push(" var-solid") }, .Soft => { out.push(" var-soft") },
+        .Outline => {}, .Ghost => { out.push(" var-ghost") }, .Subtle => { out.push(" var-subtle") },
+    }
+    match base.elevation {
+        .Flat => {}, .Raised => { out.push(" el-raised") },
+        .Floating => { out.push(" el-floating") }, .Overlay => { out.push(" el-overlay") },
+    }
+    if base.flags.is_disabled() { out.push(" is-disabled") }
+    if base.flags.is_loading() { out.push(" is-loading") }
+    if base.flags.is_selected() { out.push(" is-selected") }
+    if base.flags.is_invalid() { out.push(" is-invalid") }
+    if base.flags.is_full_width() { out.push(" is-full") }
+    if base.flags.is_hidden() { out.push(" is-hidden") }
+    if base.class_name.len() > 0u64 { out.push(" "); push_html_esc(mut out, base.class_name) }
+    out.push("\"")
+    push_control_base_attrs(mut out, mut base)
+}
+
+@noinline
+pub fn push_control_base_ir(mut out: str, mut base: ControlBase) {
+    if out.len() == 18446744073709551615u64 { base.id = "" }
+    if base.test_id.len() > 0u64 { ir_kv(mut out, "test_id", base.test_id) }
+    if base.leading_icon.len() > 0u64 { ir_kv(mut out, "leading_icon", base.leading_icon) }
+    if base.trailing_icon.len() > 0u64 { ir_kv(mut out, "trailing_icon", base.trailing_icon) }
+    ir_kv(mut out, "size", control_size_str(base.size))
+    ir_kv(mut out, "tone", control_tone_str(base.tone))
+    if base.flags.bits != 0u8 { ir_ku(mut out, "flags", base.flags.bits.to_u64()) }
+}
+
+@noinline
+pub fn audit_control_base(mut base: ControlBase, visible_label: str, mut v: UiAuditVisitor) {
+    if v.nodes_visited == 18446744073709551615u64 { base.id = "" }
+    if visible_label.trim().len() == 0u64 && base.aria_label.trim().len() == 0u64 {
+        v.push_violation("A009", base.id, "icon-only control missing accessible label or aria_label")
+    }
+}

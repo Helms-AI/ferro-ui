@@ -94,13 +94,13 @@ test "ui_12_genui_a2ui_and_openui_tck_and_identical_render_parity" {
     let sa: GenUiSurfaceStore = GenUiSurfaceStore.new()
     assert ingest_all_a2ui(mut sa, sample_a2ui_stream())
     let na_res: Result<UiNode, Vec<UiAuditViolation>> = genui_materialize(sa, "gen_card", tokens, reg)
-    let na: UiNode = match na_res { .Ok(n) => n, .Err(_) => UiNode.Divider(UiDivider { label: "fail" }) }
+    let na: UiNode = match na_res { .Ok(n) => n, .Err(_) => UiNode.Divider(UiDivider.new("fail")) }
     assert match na_res { .Ok(_) => true, .Err(_) => false }
 
     let so: GenUiSurfaceStore = GenUiSurfaceStore.new()
     assert ingest_all_openui(mut so, sample_openui_stream())
     let no_res: Result<UiNode, Vec<UiAuditViolation>> = genui_materialize(so, "gen_card", tokens, reg)
-    let no: UiNode = match no_res { .Ok(n) => n, .Err(_) => UiNode.Divider(UiDivider { label: "fail" }) }
+    let no: UiNode = match no_res { .Ok(n) => n, .Err(_) => UiNode.Divider(UiDivider.new("fail")) }
     assert match no_res { .Ok(_) => true, .Err(_) => false }
 
     let sh_a: AppShellTemplate = wrap_node_in_shell(na, tokens)
@@ -163,7 +163,7 @@ test "ui_13_genui_reactive_path_binding_without_resending_layout" {
     let _ = genui_ingest(a2, mut sa, "{\"dataModelUpdate\":{\"surfaceId\":\"gen_card\",\"contents\":[{\"key\":\"/metrics/latency\",\"valueString\":\"1.1 us\"}]}}")
     let na: UiNode = match genui_materialize(sa, "gen_card", tokens, reg) {
         .Ok(n) => n,
-        .Err(_) => UiNode.Divider(UiDivider { label: "fail" }),
+        .Err(_) => UiNode.Divider(UiDivider.new("fail")),
     }
     let html_a: str = hr.render_shell(wrap_node_in_shell(na, tokens), tokens)
     assert html_a.contains("1.1 us") && !html_a.contains("2.4 us")
@@ -174,7 +174,7 @@ test "ui_13_genui_reactive_path_binding_without_resending_layout" {
     let _ = genui_ingest(ou, mut so, "{\"type\":\"state\",\"surface\":\"gen_card\",\"path\":\"/metrics/latency\",\"value\":\"1.1 us\"}")
     let no: UiNode = match genui_materialize(so, "gen_card", tokens, reg) {
         .Ok(n) => n,
-        .Err(_) => UiNode.Divider(UiDivider { label: "fail" }),
+        .Err(_) => UiNode.Divider(UiDivider.new("fail")),
     }
     let html_o: str = hr.render_shell(wrap_node_in_shell(no, tokens), tokens)
     assert html_o == html_a

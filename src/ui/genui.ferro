@@ -563,6 +563,7 @@ priv fn genui_push_input_or_field(mut c: GenUiComponent, lbl: str, txt: str, mut
     let help: str = if c.kind == "FormField" { genui_get_str(c.props_json, "help_text", 0u64, plen) } else { "" }
     let ff: FormField = FormField {
         input: UiInput {
+            flags: ControlFlags.empty(),
             id: c.id,
             label: lbl,
             placeholder: genui_get_str(c.props_json, "placeholder", 0u64, plen),
@@ -603,10 +604,10 @@ priv fn genui_push_list_row(
                 let cplen: u64 = cc.props_json.len()
                 if cc.kind == "Badge" {
                     let bk_s: str = genui_get_str(cc.props_json, "badge_kind", 0u64, cplen)
-                    badges.push(UiBadge { label: clbl, kind: if bk_s == "category" { BadgeKind.Category } else { BadgeKind.Status } })
+                    badges.push(UiBadge.new(clbl, if bk_s == "category" { BadgeKind.Category } else { BadgeKind.Status }))
                 } else if cc.kind == "Button" {
                     let tn: str = genui_get_str(cc.props_json, "tone", 0u64, cplen)
-                    actions.push(UiButton { id: cc.id, label: clbl, tone: genui_parse_tone(tn), action_id: cc.action_id, disabled: false })
+                    actions.push(UiButton.new(cc.id, clbl, genui_parse_tone(tn), cc.action_id))
                 } else {
                     genui_add_viol(mut viols, "G002", cc.id, "disallowed ListRow child kind")
                 }
@@ -614,7 +615,7 @@ priv fn genui_push_list_row(
         }
         ci = ci + 1u64
     }
-    let row: ListRow = ListRow { id: c.id, title: lbl, subtitle: txt, badges: badges, actions: actions }
+    let row: ListRow = ListRow { flags: ControlFlags.empty(), id: c.id, title: lbl, subtitle: txt, badges: badges, actions: actions }
     ui_push_list_row(mut out_nodes, mut row)
 }
 
@@ -627,7 +628,7 @@ priv fn genui_push_text_or_badge(mut c: GenUiComponent, lbl: str, txt: str, mut 
         ui_push_text(mut out_nodes, content, genui_parse_text_variant(genui_get_str(c.props_json, "variant", 0u64, plen)))
     } else {
         let bk_s: str = genui_get_str(c.props_json, "badge_kind", 0u64, plen)
-        let nd: UiNode = UiNode.Badge(UiBadge { label: if lbl.len() > 0u64 { lbl } else { txt }, kind: if bk_s == "category" { BadgeKind.Category } else { BadgeKind.Status } })
+        let nd: UiNode = UiNode.Badge(UiBadge.new(if lbl.len() > 0u64 { lbl } else { txt }, if bk_s == "category" { BadgeKind.Category } else { BadgeKind.Status }))
         ui_push_node(mut out_nodes, mut nd)
     }
 }
@@ -639,6 +640,7 @@ priv fn genui_push_btn_or_metric(mut c: GenUiComponent, lbl: str, txt: str, mut 
     if c.kind == "Button" {
         let b_lbl: str = if lbl.len() > 0u64 { lbl } else { txt }
         let b: UiButton = UiButton {
+            base: ControlBase.default(c.id),
             id: c.id,
             label: b_lbl,
             tone: genui_parse_tone(genui_get_str(c.props_json, "tone", 0u64, plen)),
@@ -647,7 +649,7 @@ priv fn genui_push_btn_or_metric(mut c: GenUiComponent, lbl: str, txt: str, mut 
         }
         ui_push_button(mut out_nodes, mut b)
     } else {
-        let m: MetricCard = MetricCard { label: lbl, value: txt, detail: genui_get_str(c.props_json, "detail", 0u64, plen) }
+        let m: MetricCard = MetricCard.new(lbl, txt, genui_get_str(c.props_json, "detail", 0u64, plen))
         ui_push_metric(mut out_nodes, mut m)
     }
 }

@@ -1,0 +1,271 @@
+// Ferro UI Studio — Permanent Precision Workstation Component Explorer & 6-Template Studio.
+// 100% Pure Ferro, Zero <script> tags (CSP script-src 'none' clean), Multi-mode CLI:
+//   --mode html|tui|swiftui|sys-controls|audit
+//   --theme ferro|ferro-light|obsidian|paper|helms|high-contrast
+//   --density compact|comfortable|touch
+//   --os macos|windows|linux|web
+//   --tab workbench|dashboard|settings|assistant|wizard|master-detail|controls
+//   --genui a2ui|openui --out <file>
+namespace ui.studio;
+
+@noinline
+priv fn st_arg(i: u64) -> str { std.sys.Env.raw_arg(i) }
+
+@noinline
+priv fn st_build_controls_gallery(tokens: ThemeTokens) -> AppShellTemplate {
+    let b: AppShellBuilder = AppShellBuilder.new("Controls Gallery")
+    b.with_theme(tokens.id)
+    b.with_sidebar_width(220u32)
+    b.with_min_center_width(500u32)
+
+    let nav: Vec<SidebarNavItem> = Vec.new()
+    nav.push(SidebarNavItem { id: "cg_all", label: "All Controls", active: true })
+    nav.push(SidebarNavItem { id: "cg_btns", label: "Buttons & Actions", active: false })
+    nav.push(SidebarNavItem { id: "cg_forms", label: "Inputs & Pickers", active: false })
+    nav.push(SidebarNavItem { id: "cg_fb", label: "Status & Progress", active: false })
+    b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Gallery", items: nav, footer: Vec.new() }))
+
+    b.add_center_node(UiNode.Text(UiText { content: "Controls Gallery", variant: TextVariant.Heading }))
+    b.add_center_node(UiNode.StatusBanner(StatusBanner.new(BannerTone.Info, "Precision Workstation atoms — 100% pure CSS/HTML, zero JavaScript.")))
+    b.add_center_node(UiNode.StatusBanner(StatusBanner.new(BannerTone.Success, "WCAG 2.1 AA contrast and safe-area clearance verified.")))
+
+    let btns: Vec<UiNode> = Vec.new()
+    let bp: UiButton = UiButton.primary("cg_p", "Primary Action", "act_p")
+    bp.base.leading_icon = "sparkle"
+    let bs: UiButton = UiButton.new("cg_s", "Secondary", ButtonTone.Secondary, "act_s")
+    bs.base.leading_icon = "refresh"
+    let bg: UiButton = UiButton.new("cg_g", "Ghost", ButtonTone.Ghost, "act_g")
+    let bd: UiButton = UiButton.new("cg_d", "Disabled", ButtonTone.Secondary, "act_d")
+    bd.disabled = true
+    btns.push(UiNode.Button(bp)); btns.push(UiNode.Button(bs)); btns.push(UiNode.Button(bg)); btns.push(UiNode.Button(bd))
+    b.add_center_node(UiNode.Stack { gap: 8u32, horizontal: true, children: btns })
+
+    b.add_center_node(UiNode.Divider(UiDivider.new("Forms & Switches")))
+    b.add_center_node(UiNode.FormField(FormField {
+        input: UiInput.new("cg_in", "Project slug", "e.g. ferro-studio", "ferro-studio", "set_slug"),
+        help_text: "Persistent label, concise placeholder, focus ring glow.",
+    }))
+    let opts: Vec<PickerOption> = Vec.new()
+    opts.push(PickerOption { value: "compact", label: "Compact" })
+    opts.push(PickerOption { value: "comfortable", label: "Comfortable" })
+    opts.push(PickerOption { value: "touch", label: "Touch" })
+    b.add_center_node(UiNode.Picker(UiPicker.new("cg_seg", "Density preset", "comfortable", opts, "set_dens", true)))
+
+    b.add_center_node(UiNode.Toggle(UiToggle.new("cg_tg1", "Enable micro-motion (120ms)", true, "tg_motion")))
+    let tg_lock: UiToggle = UiToggle.new("cg_tg2", "CSP script-src 'none' mode", true, "tg_csp")
+    tg_lock.protected_lock = true
+    tg_lock.base.flags = tg_lock.base.flags.with_protected_lock(true)
+    b.add_center_node(UiNode.Toggle(tg_lock))
+
+    b.add_center_node(UiNode.Divider(UiDivider.new("Progress & Rows")))
+    b.add_center_node(UiNode.Progress(UiProgress.new("cg_pr", "Verification Progress", 88u32, 100u32, ProgressStyle.Linear, "38 / 43 checks complete")))
+
+    let row1: ListRow = ListRow.new("cg_r1", "ControlBase", "Unified sizing, tone, elevation, flags & ARIA")
+    row1.flags = row1.flags.with_selected(true)
+    row1.badges.push(UiBadge.new("Active", BadgeKind.Status))
+    row1.badges.push(UiBadge.new("Foundation", BadgeKind.Category))
+    let rows: Vec<ListRow> = Vec.new()
+    rows.push(row1)
+    let cols: Vec<str> = Vec.new()
+    cols.push("Component"); cols.push("State")
+    b.add_center_node(UiNode.DataTable(DataTable.new("cg_tbl", cols, rows)))
+    b.build()
+}
+
+@noinline
+priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> AppShellTemplate {
+    if tab == "dashboard" { return match DashboardTemplate.new("System Dashboard").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Dashboard").build() } }
+    if tab == "settings" { return match SettingsTemplate.new("Workspace Settings").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Settings").build() } }
+    if tab == "assistant" { return match AssistantTemplate.new("Ferro Assistant", genui_proto).build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Assistant").build() } }
+    if tab == "wizard" { return match WizardTemplate.new("Project Setup", 1u32, 3u32).build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Wizard").build() } }
+    if tab == "master-detail" { return match MasterDetailTemplate.new("Plugin Catalog").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Master-Detail").build() } }
+    if tab == "controls" { return st_build_controls_gallery(tokens) }
+    match WorkbenchTemplate.new("Ferro Workbench").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Workbench").build() }
+}
+
+@noinline
+priv fn st_extract_body(html: str) -> str {
+    let p0: str = "</header>"
+    let p1: str = "</div><script>"
+    let i0: u64 = html.find(p0)
+    let i1: u64 = html.find(p1)
+    if i0 < html.len() && i1 > i0 + p0.len() {
+        return genui_slice(html, i0 + p0.len(), i1)
+    }
+    html
+}
+
+@noinline
+priv fn st_render_panel(cls: str, shell: AppShellTemplate, tokens: ThemeTokens) -> str {
+    let hr: HtmlCssRenderer = HtmlCssRenderer.new()
+    let raw: str = hr.render_shell(shell, tokens)
+    let out: str = "<section class=\"st-panel "
+    out.push(cls); out.push("\">")
+    out.push(st_extract_body(raw))
+    out.push("</section>\n")
+    out
+}
+
+@noinline
+priv fn st_safe_area_for_os(os_name: str) -> SafeAreaTokens {
+    if os_name == "windows" { return SafeAreaTokens.windows() }
+    if os_name == "linux" { return SafeAreaTokens.linux() }
+    if os_name == "web" { return SafeAreaTokens.web() }
+    SafeAreaTokens.macos()
+}
+
+@noinline
+priv fn st_build_html(theme_id: str, density_name: str, os_name: str, active_tab: str, genui_proto: str) -> str {
+    let tokens: ThemeTokens = resolve_theme_by_id(theme_id)
+    let sa: SafeAreaTokens = st_safe_area_for_os(os_name)
+    let tf: TokenSheetFlyweight = TokenSheetFlyweight.new()
+    let sheet: str = if density_name == "compact" {
+        token_sheet_emit_once(mut tf, tokens, CompactDensity.new(), sa)
+    } else if density_name == "touch" {
+        token_sheet_emit_once(mut tf, tokens, TouchDensity.new(), sa)
+    } else {
+        token_sheet_emit_once(mut tf, tokens, ComfortableDensity.new(), sa)
+    }
+
+    let icf: IconFlyweight = IconFlyweight.new()
+    let ic_layers: str = icf.register_icon("layers")
+    let ic_spark: str = icf.register_icon("sparkle")
+    let ic_grid: str = icf.register_icon("grid")
+    let ic_check: str = icf.register_icon("check")
+
+    let sh_wb: AppShellTemplate = st_build_tab_shell("workbench", genui_proto, tokens)
+    let sh_db: AppShellTemplate = st_build_tab_shell("dashboard", genui_proto, tokens)
+    let sh_st: AppShellTemplate = st_build_tab_shell("settings", genui_proto, tokens)
+    let sh_as: AppShellTemplate = st_build_tab_shell("assistant", genui_proto, tokens)
+    let sh_wz: AppShellTemplate = st_build_tab_shell("wizard", genui_proto, tokens)
+    let sh_md: AppShellTemplate = st_build_tab_shell("master-detail", genui_proto, tokens)
+    let sh_cg: AppShellTemplate = st_build_tab_shell("controls", genui_proto, tokens)
+
+    let out: str = "<!doctype html>\n<html lang=\"en\" dir=\"ltr\" data-ferro-theme=\""
+    push_html_esc(mut out, tokens.id)
+    out.push("\">\n<head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\" /><title>Ferro UI Studio</title>\n<style>\n")
+    out.push("body{margin:0;background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:14px/1.5 var(--ui-font-sans)}.ui-shell{min-height:100vh;display:flex;flex-direction:column}.ui-hdr,.ui-toolbar{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle)}.ui-hdr{justify-content:space-between}.st-brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}.st-radio{position:absolute;opacity:0;pointer-events:none}.st-tabs{display:flex;align-items:center;gap:4px;padding:6px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle);overflow-x:auto}.st-tab{display:inline-flex;align-items:center;gap:6px;height:var(--ui-ctrl-h,34px);padding:0 12px;border-radius:var(--ui-radius-sm);border:1px solid transparent;color:var(--ui-text-secondary);cursor:pointer;font-weight:500;user-select:none}.st-tab:hover{color:var(--ui-text-primary);background:var(--ui-bg-elevated)}.st-panel{display:none;flex:1;flex-direction:column}")
+    out.push("#t-workbench:checked~.st-tabs label[for=t-workbench],#t-dashboard:checked~.st-tabs label[for=t-dashboard],#t-settings:checked~.st-tabs label[for=t-settings],#t-assistant:checked~.st-tabs label[for=t-assistant],#t-wizard:checked~.st-tabs label[for=t-wizard],#t-master-detail:checked~.st-tabs label[for=t-master-detail],#t-controls:checked~.st-tabs label[for=t-controls]{background:var(--ui-bg-elevated);color:var(--ui-text-primary);border-color:var(--ui-border-subtle)}")
+    out.push("#t-workbench:checked~.p-workbench,#t-dashboard:checked~.p-dashboard,#t-settings:checked~.p-settings,#t-assistant:checked~.p-assistant,#t-wizard:checked~.p-wizard,#t-master-detail:checked~.p-master-detail,#t-controls:checked~.p-controls{display:flex}")
+    out.push(".ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);font-weight:500;cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);box-shadow:var(--ui-shadow-xs)}.ui-stack>.ui-metric,.ui-stack>.ui-progress{flex:1}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-select{border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-segmented{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);align-self:flex-start}.ui-seg{border:0;border-radius:var(--ui-radius-sm);padding:4px 10px;background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer}.ui-seg.active{background:var(--ui-accent);color:var(--ui-accent-fg)}.ui-progress{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-progress-hdr{display:flex;justify-content:space-between;align-items:center}.ui-progress-bar{width:100%;height:6px;accent-color:var(--ui-accent)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
+    out.push(sheet)
+    out.push("</style>\n</head>\n<body>\n")
+    out.push(icf.emit_symbol_defs())
+    out.push("<div class=\"ui-shell\">\n")
+
+    // Zero-JS Pure CSS Radio Tabs (CSP script-src 'none' clean!)
+    out.push("<input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-workbench\"")
+    if active_tab == "workbench" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-dashboard\"")
+    if active_tab == "dashboard" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-settings\"")
+    if active_tab == "settings" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-assistant\"")
+    if active_tab == "assistant" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-wizard\"")
+    if active_tab == "wizard" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-master-detail\"")
+    if active_tab == "master-detail" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-controls\"")
+    if active_tab == "controls" { out.push(" checked") }
+    out.push(" />\n")
+
+    out.push("<header class=\"ui-hdr\"><div class=\"st-brand\">")
+    out.push(ic_layers); out.push("<span>Ferro UI Studio</span></div><span class=\"ui-badge ui-badge-status\">")
+    out.push(ic_check); out.push(" "); push_html_esc(mut out, tokens.name); out.push("</span></header>\n")
+
+    out.push("<nav class=\"st-tabs\" role=\"tablist\" aria-label=\"Studio Views\">")
+    out.push("<label class=\"st-tab\" for=\"t-workbench\">Workbench</label>")
+    out.push("<label class=\"st-tab\" for=\"t-dashboard\">Dashboard</label>")
+    out.push("<label class=\"st-tab\" for=\"t-settings\">Settings</label>")
+    out.push("<label class=\"st-tab\" for=\"t-assistant\">"); out.push(ic_spark); out.push("Assistant</label>")
+    out.push("<label class=\"st-tab\" for=\"t-wizard\">Wizard</label>")
+    out.push("<label class=\"st-tab\" for=\"t-master-detail\">Master-Detail</label>")
+    out.push("<label class=\"st-tab\" for=\"t-controls\">"); out.push(ic_grid); out.push("Controls Gallery</label>")
+    out.push("</nav>\n")
+
+    out.push(st_render_panel("p-workbench", sh_wb, tokens))
+    out.push(st_render_panel("p-dashboard", sh_db, tokens))
+    out.push(st_render_panel("p-settings", sh_st, tokens))
+    out.push(st_render_panel("p-assistant", sh_as, tokens))
+    out.push(st_render_panel("p-wizard", sh_wz, tokens))
+    out.push(st_render_panel("p-master-detail", sh_md, tokens))
+    out.push(st_render_panel("p-controls", sh_cg, tokens))
+    out.push("</div>\n</body>\n</html>\n")
+    out
+}
+
+@noinline
+priv fn st_run_audit_all(genui_proto: str) -> u8 {
+    let tokens: ThemeTokens = resolve_theme_by_id("ferro")
+    let r1: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s1", "Ferro Workbench", st_build_tab_shell("workbench", genui_proto, tokens)))
+    let r2: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s2", "System Dashboard", st_build_tab_shell("dashboard", genui_proto, tokens)))
+    let r3: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s3", "Workspace Settings", st_build_tab_shell("settings", genui_proto, tokens)))
+    let r4: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s4", "Ferro Assistant", st_build_tab_shell("assistant", genui_proto, tokens)))
+    let r5: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s5", "Project Setup", st_build_tab_shell("wizard", genui_proto, tokens)))
+    let r6: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s6", "Plugin Catalog", st_build_tab_shell("master-detail", genui_proto, tokens)))
+    let r7: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s7", "Controls Gallery", st_build_tab_shell("controls", genui_proto, tokens)))
+    let viols: u64 = r1.violations.len() + r2.violations.len() + r3.violations.len() + r4.violations.len() + r5.violations.len() + r6.violations.len() + r7.violations.len()
+    let ok: bool = r1.ok && r2.ok && r3.ok && r4.ok && r5.ok && r6.ok && r7.ok && viols == 0u64
+    let out: str = "{\"schema_version\":1,\"ok\":"
+    out.push(if ok { "true" } else { "false" })
+    out.push(",\"templates\":7,\"violations\":"); out.push_u64(viols); out.push("}\n")
+    std.sys.Stdio.write_out(out)
+    if ok { 0u8 } else { 1u8 }
+}
+
+@noinline
+pub fn main() -> u8 {
+    let mode: str = "html"
+    let theme_id: str = "ferro"
+    let density_name: str = "comfortable"
+    let os_name: str = "macos"
+    let tab: str = "workbench"
+    let genui_proto: str = "a2ui"
+    let out_path: str = ""
+
+    let argc: u64 = std.sys.Env.raw_argc()
+    let i: u64 = 1u64
+    while i < argc {
+        let a: str = st_arg(i)
+        if a == "--mode" && i + 1u64 < argc { mode = st_arg(i + 1u64); i = i + 2u64 }
+        else if a == "--theme" && i + 1u64 < argc { theme_id = st_arg(i + 1u64); i = i + 2u64 }
+        else if a == "--density" && i + 1u64 < argc { density_name = st_arg(i + 1u64); i = i + 2u64 }
+        else if a == "--os" && i + 1u64 < argc { os_name = st_arg(i + 1u64); i = i + 2u64 }
+        else if a == "--tab" && i + 1u64 < argc { tab = st_arg(i + 1u64); i = i + 2u64 }
+        else if a == "--genui" && i + 1u64 < argc { genui_proto = st_arg(i + 1u64); i = i + 2u64 }
+        else if a == "--out" && i + 1u64 < argc { out_path = st_arg(i + 1u64); i = i + 2u64 }
+        else { i = i + 1u64 }
+    }
+
+    if mode == "audit" { return st_run_audit_all(genui_proto) }
+
+    let tokens: ThemeTokens = resolve_theme_by_id(theme_id)
+    let output: str = if mode == "tui" {
+        TuiAnsiRenderer.new().render_shell(st_build_tab_shell(tab, genui_proto, tokens), tokens)
+    } else if mode == "swiftui" {
+        SwiftUiIrRenderer.new().render_shell(st_build_tab_shell(tab, genui_proto, tokens), tokens)
+    } else if mode == "sys-controls" {
+        let sh: AppShellTemplate = st_build_tab_shell(tab, genui_proto, tokens)
+        let doc: UiDocument = if os_name == "windows" {
+            create_document_with_factory(WindowsSystemControlFactory.new(), "studio", sh.title, sh)
+        } else if os_name == "linux" {
+            create_document_with_factory(LinuxSystemControlFactory.new(), "studio", sh.title, sh)
+        } else if os_name == "web" {
+            create_document_with_factory(WebSystemControlFactory.new(), "studio", sh.title, sh)
+        } else {
+            create_document_with_factory(MacOsSystemControlFactory.new(), "studio", sh.title, sh)
+        }
+        let dv: SysControlDiffVisitor = SysControlDiffVisitor.new()
+        dv.diff_document(doc, "ferro-studio", "studio-init")
+    } else {
+        st_build_html(theme_id, density_name, os_name, tab, genui_proto)
+    }
+
+    if out_path.len() > 0u64 {
+        if !std.sys.Fs.write_str(out_path, output) { return 1u8 }
+    } else {
+        std.sys.Stdio.write_out(output)
+    }
+    0u8
+}

@@ -90,10 +90,10 @@ priv fn wb_push_nav(mut xs: Vec<SidebarNavItem>, id: str, label: str, active: bo
 @noinline
 priv fn wb_add_chrome(mut s: AppShellTemplate, mut tokens: ThemeTokens) {
     let dec: ActionLabelDecorator = ActionLabelDecorator { suffix: " · TCK" }
-    let pbtn: UiButton = UiButton { id: "btn_run", label: "Verify", tone: ButtonTone.Primary, action_id: "verify_tck", disabled: false }
+    let pbtn: UiButton = UiButton.primary("btn_run", "Verify", "verify_tck")
     dec.decorate_button(mut pbtn)
     let tb_items: Vec<UiNode> = Vec.new()
-    let rbtn: UiButton = UiButton { id: "btn_reload", label: "Reload", tone: ButtonTone.Secondary, action_id: "reload", disabled: false }
+    let rbtn: UiButton = UiButton.new("btn_reload", "Reload", ButtonTone.Secondary, "reload")
     ui_push_button(mut tb_items, mut rbtn)
     ui_push_button(mut tb_items, mut pbtn)
     s.toolbars.push(Toolbar { id: "tb_primary", items: tb_items })
@@ -108,12 +108,11 @@ priv fn wb_add_chrome(mut s: AppShellTemplate, mut tokens: ThemeTokens) {
 
 @noinline
 priv fn wb_make_row(id: str, title: str, sub: str, st: str, cat: str, act_id: str) -> ListRow {
-    let bs: Vec<UiBadge> = Vec.new()
-    bs.push(UiBadge { label: st, kind: BadgeKind.Status })
-    bs.push(UiBadge { label: cat, kind: BadgeKind.Category })
-    let acts: Vec<UiButton> = Vec.new()
-    acts.push(UiButton { id: act_id, label: "Preview", tone: ButtonTone.Ghost, action_id: act_id, disabled: false })
-    ListRow { id: id, title: title, subtitle: sub, badges: bs, actions: acts }
+    let row: ListRow = ListRow.new(id, title, sub)
+    row.badges.push(UiBadge.new(st, BadgeKind.Status))
+    row.badges.push(UiBadge.new(cat, BadgeKind.Category))
+    row.actions.push(UiButton.new(act_id, "Preview", ButtonTone.Ghost, act_id))
+    row
 }
 
 @noinline
@@ -124,14 +123,7 @@ priv fn wb_add_table(mut s: AppShellTemplate) {
     let cols: Vec<str> = Vec.new()
     cols.push("Provider")
     cols.push("Compliance")
-    s.split.center.push(UiNode.DataTable(DataTable {
-        id: "tbl_themes",
-        columns: cols,
-        rows: rows,
-        page: 1u32,
-        total_pages: 1u32,
-        show_pagination: false,
-    }))
+    s.split.center.push(UiNode.DataTable(DataTable.new("tbl_themes", cols, rows)))
 }
 
 @noinline
@@ -250,10 +242,10 @@ priv fn build_workbench(
     out.inspector.title = "Contract Inspector"
     out.inspector.visible = true
     wb_add_chrome(mut out, mut t)
-    let mc: MetricCard = MetricCard { label: "Active Theme", value: t.name, detail: "@ferro/theme@1 · WCAG 2.1 AA" }
+    let mc: MetricCard = MetricCard.new("Active Theme", t.name, "@ferro/theme@1 · WCAG 2.1 AA")
     ui_push_metric(mut out.split.center, mut mc)
     let ff: FormField = FormField {
-        input: UiInput { id: "in_filter", label: "Filter catalog", placeholder: "Search components...", value: "", error_msg: "", action_id: "filter" },
+        input: UiInput.new("in_filter", "Filter catalog", "Search components...", "", "filter"),
         help_text: "Matches theme and component IDs.",
     }
     ui_push_form_field(mut out.split.center, mut ff)
@@ -371,8 +363,8 @@ pub fn main() -> u8 {
         theme_id: "",
         toolbars: Vec.new(),
         split: SplitPane { sidebar_width: 0u32, min_center_width: 0u32, sidebar: Vec.new(), center: Vec.new() },
-        inspector: InspectorPanel { title: "", visible: false, sections: Vec.new() },
-        modal: ModalDialog { id: "", title: "", open: false, body: Vec.new(), actions: Vec.new() },
+        inspector: InspectorPanel.new("", false, DockPosition.Right, Vec.new()),
+        modal: ModalDialog.closed(),
         status_bar: Vec.new(),
     }
     build_workbench(mut tokens, mut reg, genui_proto, prompt_txt, llm_name, model_name, loc, mut shell)

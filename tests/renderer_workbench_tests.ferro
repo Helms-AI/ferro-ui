@@ -47,8 +47,8 @@ priv fn build_renderer_test_shell(tokens: ThemeTokens) -> AppShellTemplate {
     b.with_min_center_width(520u32)
 
     let tb_items: Vec<UiNode> = Vec.new()
-    tb_items.push(UiNode.Button(UiButton { id: "btn_reload", label: "Reload", tone: ButtonTone.Secondary, action_id: "reload", disabled: false }))
-    tb_items.push(UiNode.Button(UiButton { id: "btn_tck", label: "Run TCK", tone: ButtonTone.Primary, action_id: "run_tck", disabled: false }))
+    tb_items.push(UiNode.Button(UiButton.new("btn_reload", "Reload", ButtonTone.Secondary, "reload")))
+    tb_items.push(UiNode.Button(UiButton.primary("btn_tck", "Run TCK", "run_tck")))
     b.add_toolbar(Toolbar { id: "tb_top", items: tb_items })
 
     let nav_items: Vec<SidebarNavItem> = Vec.new()
@@ -57,30 +57,22 @@ priv fn build_renderer_test_shell(tokens: ThemeTokens) -> AppShellTemplate {
     nav_items.push(SidebarNavItem { id: "nav_audit", label: "Slop Audit", active: false })
     b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Ferro UI", items: nav_items, footer: Vec.new() }))
 
-    let row_badges: Vec<UiBadge> = Vec.new()
-    row_badges.push(UiBadge { label: "AA Pass", kind: BadgeKind.Status })
-    row_badges.push(UiBadge { label: "@ferro/theme@1", kind: BadgeKind.Category })
-    let row_acts: Vec<UiButton> = Vec.new()
-    row_acts.push(UiButton { id: "act_inspect", label: "Inspect", tone: ButtonTone.Ghost, action_id: "inspect", disabled: false })
+    let row: ListRow = ListRow.new("row_ferro", "FerroTheme", "Forged Iron + Heme Crimson")
+    row.badges.push(UiBadge.new("AA Pass", BadgeKind.Status))
+    row.badges.push(UiBadge.new("@ferro/theme@1", BadgeKind.Category))
+    row.actions.push(UiButton.new("act_inspect", "Inspect", ButtonTone.Ghost, "inspect"))
     let rows: Vec<ListRow> = Vec.new()
-    rows.push(ListRow { id: "row_ferro", title: "FerroTheme", subtitle: "Forged Iron + Heme Crimson", badges: row_badges, actions: row_acts })
+    rows.push(row)
 
     let cols: Vec<str> = Vec.new()
     cols.push("Component")
     cols.push("Contract")
-    b.add_center_node(UiNode.MetricCard(MetricCard { label: "Audit Latency", value: "0.18 us", detail: "Zero allocations" }))
+    b.add_center_node(UiNode.MetricCard(MetricCard.new("Audit Latency", "0.18 us", "Zero allocations")))
     b.add_center_node(UiNode.FormField(FormField {
-        input: UiInput { id: "in_search", label: "Filter components", placeholder: "Search components...", value: "", error_msg: "", action_id: "search" },
+        input: UiInput.new("in_search", "Filter components", "Search components...", "", "search"),
         help_text: "Filters live catalog entries.",
     }))
-    b.add_center_node(UiNode.DataTable(DataTable {
-        id: "tbl_catalog",
-        columns: cols,
-        rows: rows,
-        page: 1u32,
-        total_pages: 1u32,
-        show_pagination: false,
-    }))
+    b.add_center_node(UiNode.DataTable(DataTable.new("tbl_catalog", cols, rows)))
     b.with_inspector_visible("Inspector", true)
     b.add_inspector_node(UiNode.Text(UiText { content: "Strict WCAG 2.1 AA verified", variant: TextVariant.Body }))
 
@@ -179,44 +171,14 @@ test "ui_12_picker_and_progress_render_html_tui_and_swiftui_ir" {
     let opts: Vec<PickerOption> = Vec.new()
     opts.push(PickerOption { value: "newest", label: "Keep Newest" })
     opts.push(PickerOption { value: "oldest", label: "Keep Oldest" })
-    b.add_center_node(UiNode.Picker(UiPicker {
-        id: "pk_rule",
-        label: "Retention Rule",
-        selected: "oldest",
-        options: opts,
-        action_id: "dup_rule",
-        disabled: false,
-        segmented: false,
-    }))
+    b.add_center_node(UiNode.Picker(UiPicker.new("pk_rule", "Retention Rule", "oldest", opts, "dup_rule", false)))
     let cats: Vec<PickerOption> = Vec.new()
     cats.push(PickerOption { value: "all", label: "All" })
     cats.push(PickerOption { value: "video", label: "Video" })
     cats.push(PickerOption { value: "archives", label: "Archives" })
-    b.add_center_node(UiNode.Picker(UiPicker {
-        id: "pk_cat",
-        label: "Category",
-        selected: "video",
-        options: cats,
-        action_id: "filter_cat",
-        disabled: false,
-        segmented: true,
-    }))
-    b.add_center_node(UiNode.Progress(UiProgress {
-        id: "pr_linear",
-        label: "Indexing",
-        value: 3u32,
-        max_value: 4u32,
-        style: ProgressStyle.Linear,
-        detail: "3 of 4 volumes",
-    }))
-    b.add_center_node(UiNode.Progress(UiProgress {
-        id: "pr_radial",
-        label: "Disk Health",
-        value: 92u32,
-        max_value: 100u32,
-        style: ProgressStyle.Radial,
-        detail: "Optimal",
-    }))
+    b.add_center_node(UiNode.Picker(UiPicker.new("pk_cat", "Category", "video", cats, "filter_cat", true)))
+    b.add_center_node(UiNode.Progress(UiProgress.new("pr_linear", "Indexing", 3u32, 4u32, ProgressStyle.Linear, "3 of 4 volumes")))
+    b.add_center_node(UiNode.Progress(UiProgress.new("pr_radial", "Disk Health", 92u32, 100u32, ProgressStyle.Radial, "Optimal")))
     let shell: AppShellTemplate = b.build()
     assert audit_app_shell(shell).ok
 

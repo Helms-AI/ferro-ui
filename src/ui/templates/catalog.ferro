@@ -1,18 +1,20 @@
-// Ferro UI — Official 6 Composable Cross-Platform Templates (@ferro/template@1).
+// Ferro UI — Official 6 Composable Precision Workstation Templates (@ferro/template@1).
 // WorkbenchTemplate, DashboardTemplate, SettingsTemplate, AssistantTemplate (with @ferro/genui@1),
 // WizardTemplate & MasterDetailTemplate. Zero vtables, fail-closed validation, 0 Anti-AI-Slop violations.
 namespace ui;
 
 @noinline
-priv fn tmpl_make_row(id: str, title: str, sub: str, status_lbl: str, cat_lbl: str, act_id: str, act_lbl: str) -> ListRow {
-    let bs: Vec<UiBadge> = Vec.new()
-    if status_lbl.len() > 0u64 { bs.push(UiBadge { label: status_lbl, kind: BadgeKind.Status }) }
-    if cat_lbl.len() > 0u64 { bs.push(UiBadge { label: cat_lbl, kind: BadgeKind.Category }) }
-    let acts: Vec<UiButton> = Vec.new()
+priv fn tmpl_make_row(id: str, title: str, sub: str, status_lbl: str, cat_lbl: str, act_id: str, act_lbl: str, selected: bool) -> ListRow {
+    let row: ListRow = ListRow.new(id, title, sub)
+    if selected { row.flags = row.flags.with_selected(true) }
+    if status_lbl.len() > 0u64 { row.badges.push(UiBadge.new(status_lbl, BadgeKind.Status)) }
+    if cat_lbl.len() > 0u64 { row.badges.push(UiBadge.new(cat_lbl, BadgeKind.Category)) }
     if act_id.len() > 0u64 {
-        acts.push(UiButton { id: act_id, label: act_lbl, tone: ButtonTone.Ghost, action_id: act_id, disabled: false })
+        let act: UiButton = UiButton.new(act_id, act_lbl, ButtonTone.Secondary, act_id)
+        act.base.size = ControlSize.Sm
+        row.actions.push(act)
     }
-    ListRow { id: id, title: title, subtitle: sub, badges: bs, actions: acts }
+    row
 }
 
 // ---- 1. WorkbenchTemplate ("workbench") ----
@@ -24,7 +26,7 @@ pub struct WorkbenchTemplate {
 }
 
 pub fn WorkbenchTemplate.new(title: str) -> WorkbenchTemplate {
-    WorkbenchTemplate { title: title, sidebar_width: 248u32, min_center_width: 520u32 }
+    WorkbenchTemplate { title: title, sidebar_width: 228u32, min_center_width: 500u32 }
 }
 
 impl UiTemplate for WorkbenchTemplate {
@@ -38,30 +40,41 @@ impl UiTemplate for WorkbenchTemplate {
         b.with_sidebar_width(self.sidebar_width)
         b.with_min_center_width(self.min_center_width)
 
-        let tb_items: Vec<UiNode> = Vec.new()
-        tb_items.push(UiNode.Button(UiButton { id: "wb_reload", label: "Reload", tone: ButtonTone.Secondary, action_id: "reload", disabled: false }))
-        tb_items.push(UiNode.Button(UiButton { id: "wb_run", label: "Run Checks", tone: ButtonTone.Primary, action_id: "run_checks", disabled: false }))
-        b.add_toolbar(Toolbar { id: "wb_tb", items: tb_items })
-
         let nav: Vec<SidebarNavItem> = Vec.new()
         nav.push(SidebarNavItem { id: "wb_nav_files", label: "Workspace", active: true })
         nav.push(SidebarNavItem { id: "wb_nav_contracts", label: "Contracts", active: false })
-        nav.push(SidebarNavItem { id: "wb_nav_audit", label: "Slop Audit", active: false })
+        nav.push(SidebarNavItem { id: "wb_nav_audit", label: "Health Checks", active: false })
         b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Workbench", items: nav, footer: Vec.new() }))
 
-        b.add_center_node(UiNode.MetricCard(MetricCard { label: "Audit Gate", value: "0 violations", detail: "A001..A009 · <= 10 us" }))
+        let hdr_acts: Vec<UiNode> = Vec.new()
+        let b_rel: UiButton = UiButton.new("wb_reload", "Reload", ButtonTone.Secondary, "reload")
+        b_rel.base.leading_icon = "refresh"
+        let b_run: UiButton = UiButton.primary("wb_run", "Run Checks", "run_checks")
+        b_run.base.leading_icon = "play"
+        hdr_acts.push(UiNode.Button(b_rel))
+        hdr_acts.push(UiNode.Button(b_run))
+        b.add_center_node(UiNode.Stack { gap: 8u32, horizontal: true, children: hdr_acts })
+
+        let kpis: Vec<UiNode> = Vec.new()
+        kpis.push(UiNode.MetricCard(MetricCard.new("Quality Checks", "All Passing", "WCAG AA · Layout verified")))
+        kpis.push(UiNode.MetricCard(MetricCard.new("Active Contracts", "8 Modules", "Signed lockfile bindings")))
+        b.add_center_node(UiNode.Stack { gap: 12u32, horizontal: true, children: kpis })
+
         b.add_center_node(UiNode.FormField(FormField {
-            input: UiInput { id: "wb_filter", label: "Filter symbols", placeholder: "Search symbols...", value: "", error_msg: "", action_id: "filter" },
-            help_text: "Matches contract IDs and source modules.",
+            input: UiInput.new("wb_filter", "Filter symbols", "Search symbols...", "", "filter"),
+            help_text: "Matches contract names and workspace modules.",
         }))
         let rows: Vec<ListRow> = Vec.new()
-        rows.push(tmpl_make_row("r_sys", "@ferro/sys-controls@1", "WindowChrome · MenuBar · SafeArea", "Verified", "EIP", "act_sys", "Inspect"))
-        rows.push(tmpl_make_row("r_tmpl", "@ferro/template@1", "6 Composable Cross-OS Templates", "Active", "GoF", "act_tmpl", "Preview"))
+        rows.push(tmpl_make_row("r_sys", "@ferro/sys-controls@1", "Window chrome, menus, and safe areas", "Verified", "System", "act_sys", "Inspect", true))
+        rows.push(tmpl_make_row("r_tmpl", "@ferro/template@1", "Composable cross-platform layouts", "Active", "Layout", "act_tmpl", "Preview", false))
         let cols: Vec<str> = Vec.new()
         cols.push("Contract"); cols.push("Status")
-        b.add_center_node(UiNode.DataTable(DataTable { id: "wb_tbl", columns: cols, rows: rows, page: 1u32, total_pages: 1u32, show_pagination: false }))
+        b.add_center_node(UiNode.DataTable(DataTable.new("wb_tbl", cols, rows)))
+
         b.with_inspector_visible("Inspector", true)
-        b.add_inspector_node(UiNode.Text(UiText { content: "Pure Ferro · Zero vtables · Pixel-locked", variant: TextVariant.Body }))
+        b.with_inspector_dock(DockPosition.Right)
+        b.add_inspector_node(UiNode.MetricCard(MetricCard.new("Selected", "@ferro/sys-controls@1", "macOS · Linux · Windows · Web")))
+        b.add_inspector_node(UiNode.StatusBanner(StatusBanner.new(BannerTone.Success, "All layout and contrast checks pass.")))
         Result<AppShellTemplate, str>.Ok(b.build())
     }
 }
@@ -86,28 +99,33 @@ impl UiTemplate for DashboardTemplate {
         b.with_sidebar_width(220u32)
         b.with_min_center_width(520u32)
 
-        let tb_items: Vec<UiNode> = Vec.new()
-        tb_items.push(UiNode.Button(UiButton { id: "db_export", label: "Export Report", tone: ButtonTone.Primary, action_id: "export", disabled: false }))
-        b.add_toolbar(Toolbar { id: "db_tb", items: tb_items })
-
         let nav: Vec<SidebarNavItem> = Vec.new()
         nav.push(SidebarNavItem { id: "db_ov", label: "Overview", active: true })
-        nav.push(SidebarNavItem { id: "db_perf", label: "Latency", active: false })
+        nav.push(SidebarNavItem { id: "db_perf", label: "Performance", active: false })
         nav.push(SidebarNavItem { id: "db_health", label: "Targets", active: false })
         b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Telemetry", items: nav, footer: Vec.new() }))
 
+        let b_exp: UiButton = UiButton.primary("db_export", "Export Report", "export")
+        b_exp.base.leading_icon = "download"
+        b.add_center_node(UiNode.Button(b_exp))
+
         let kpis: Vec<UiNode> = Vec.new()
-        kpis.push(UiNode.MetricCard(MetricCard { label: "Render Median", value: "2.6 us", detail: "HtmlCssRenderer <= 25 us" }))
-        kpis.push(UiNode.MetricCard(MetricCard { label: "Audit Median", value: "0.2 us", detail: "UiAuditVisitor <= 10 us" }))
-        kpis.push(UiNode.MetricCard(MetricCard { label: "WCAG Contrast", value: "4.83:1", detail: "FerroTheme AA Pass" }))
+        kpis.push(UiNode.MetricCard(MetricCard.new("Render Time", "2.6 us", "Target <= 25 us")))
+        kpis.push(UiNode.MetricCard(MetricCard.new("Audit Time", "0.2 us", "Target <= 10 us")))
+        kpis.push(UiNode.MetricCard(MetricCard.new("Contrast Ratio", "4.83:1", "WCAG 2.1 AA Pass")))
         b.add_center_node(UiNode.Stack { gap: 12u32, horizontal: true, children: kpis })
 
+        let progs: Vec<UiNode> = Vec.new()
+        progs.push(UiNode.Progress(UiProgress.new("pr_cpu", "Build Budget Utilization", 42u32, 100u32, ProgressStyle.Linear, "420 ms of 1,000 ms ceiling")))
+        progs.push(UiNode.Progress(UiProgress.new("pr_mem", "Binary Size Budget", 76u32, 100u32, ProgressStyle.Radial, "121 KB of 158 KB ceiling")))
+        b.add_center_node(UiNode.Stack { gap: 12u32, horizontal: true, children: progs })
+
         let rows: Vec<ListRow> = Vec.new()
-        rows.push(tmpl_make_row("t_mac", "macos-arm64", "WKWebView · SwiftUI · 78px inset", "Healthy", "macOS", "open_mac", "Details"))
-        rows.push(tmpl_make_row("t_lin", "linux-x86_64", "WebKitGTK · GTK4 · 96px inset", "Healthy", "Linux", "open_lin", "Details"))
+        rows.push(tmpl_make_row("t_mac", "macos-arm64", "WKWebView · SwiftUI · 78px inset", "Healthy", "macOS", "open_mac", "Details", true))
+        rows.push(tmpl_make_row("t_lin", "linux-x86_64", "WebKitGTK · GTK4 · 96px inset", "Healthy", "Linux", "open_lin", "Details", false))
         let cols: Vec<str> = Vec.new()
         cols.push("Target"); cols.push("State")
-        b.add_center_node(UiNode.DataTable(DataTable { id: "db_tbl", columns: cols, rows: rows, page: 1u32, total_pages: 1u32, show_pagination: false }))
+        b.add_center_node(UiNode.DataTable(DataTable.new("db_tbl", cols, rows)))
         Result<AppShellTemplate, str>.Ok(b.build())
     }
 }
@@ -139,16 +157,34 @@ impl UiTemplate for SettingsTemplate {
         b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Preferences", items: nav, footer: Vec.new() }))
 
         b.add_center_node(UiNode.Text(UiText { content: "Workspace Preferences", variant: TextVariant.Heading }))
+        b.add_center_node(UiNode.StatusBanner(StatusBanner.new(BannerTone.Info, "Changes apply immediately to all open views.")))
         b.add_center_node(UiNode.FormField(FormField {
-            input: UiInput { id: "st_name", label: "Workspace name", placeholder: "Enter workspace name...", value: "Helms Studio", error_msg: "", action_id: "set_name" },
-            help_text: "Displayed in the native OS titlebar.",
+            input: UiInput.new("st_name", "Workspace name", "Enter workspace name...", "Helms Studio", "set_name"),
+            help_text: "Displayed in the native window titlebar.",
         }))
-        b.add_center_node(UiNode.FormField(FormField {
-            input: UiInput { id: "st_model", label: "Default local model", placeholder: "e.g. qwen2.5:7b", value: "qwen2.5:7b", error_msg: "", action_id: "set_model" },
-            help_text: "Used by @ferro/llm-transport@1 AutoLocal chain.",
-        }))
-        b.add_center_node(UiNode.Toggle(UiToggle { id: "st_guard", label: "Fail-closed GuardedPipeline (On · Protected)", checked: true, action_id: "toggle_guard", protected_lock: true }))
-        b.add_center_node(UiNode.Button(UiButton { id: "st_save", label: "Save Settings", tone: ButtonTone.Primary, action_id: "save_settings", disabled: false }))
+
+        let dens_opts: Vec<PickerOption> = Vec.new()
+        dens_opts.push(PickerOption { value: "compact", label: "Compact" })
+        dens_opts.push(PickerOption { value: "comfortable", label: "Comfortable" })
+        dens_opts.push(PickerOption { value: "touch", label: "Touch" })
+        b.add_center_node(UiNode.Picker(UiPicker.new("st_density", "Control density", "comfortable", dens_opts, "set_density", true)))
+
+        let mod_opts: Vec<PickerOption> = Vec.new()
+        mod_opts.push(PickerOption { value: "auto", label: "Auto (Ollama -> Apple FM -> ACP)" })
+        mod_opts.push(PickerOption { value: "ollama", label: "Local Ollama (qwen2.5:7b)" })
+        mod_opts.push(PickerOption { value: "apple-fm", label: "Apple Foundation Models" })
+        b.add_center_node(UiNode.Picker(UiPicker.new("st_model", "Local AI backend", "auto", mod_opts, "set_model", false)))
+
+        b.add_center_node(UiNode.Divider(UiDivider.new("Safety & Persistence")))
+        b.add_center_node(UiNode.Toggle(UiToggle.new("st_autosave", "Auto-save layout state", true, "toggle_autosave")))
+        let prot_tg: UiToggle = UiToggle.new("st_guard", "Fail-closed security pipeline", true, "toggle_guard")
+        prot_tg.protected_lock = true
+        prot_tg.base.flags = prot_tg.base.flags.with_protected_lock(true)
+        b.add_center_node(UiNode.Toggle(prot_tg))
+
+        let b_save: UiButton = UiButton.primary("st_save", "Save Settings", "save_settings")
+        b_save.base.leading_icon = "check"
+        b.add_center_node(UiNode.Button(b_save))
         Result<AppShellTemplate, str>.Ok(b.build())
     }
 }
@@ -171,15 +207,16 @@ impl UiTemplate for AssistantTemplate {
         if self.title.trim().len() == 0u64 { return Result<AppShellTemplate, str>.Err("AssistantTemplate requires non-empty title") }
         let b: AppShellBuilder = AppShellBuilder.new(self.title)
         b.with_theme(tokens.id)
-        b.with_sidebar_width(228u32)
+        b.with_sidebar_width(220u32)
         b.with_min_center_width(520u32)
 
         let nav: Vec<SidebarNavItem> = Vec.new()
         nav.push(SidebarNavItem { id: "as_live", label: "Active Thread", active: true })
-        nav.push(SidebarNavItem { id: "as_cat", label: "GenUI Catalog", active: false })
+        nav.push(SidebarNavItem { id: "as_cat", label: "Component Catalog", active: false })
         b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Assistant", items: nav, footer: Vec.new() }))
 
-        // Materialize an embedded @ferro/genui@1 A2UI or OpenUI card through UiAuditVisitor!
+        b.add_center_node(UiNode.StatusBanner(StatusBanner.new(BannerTone.Success, "Connected to local GenUI stream (A2UI 0.9 / OpenUI 1.0).")))
+
         let reg: ExtensionRegistry = ExtensionRegistry.new()
         let rep_llm: ReplayLlmTransport = ReplayLlmTransport.new()
         let gen_res: Result<UiNode, str> = if self.protocol == "openui" {
@@ -192,11 +229,14 @@ impl UiTemplate for AssistantTemplate {
             .Err(_) => { b.add_center_node(UiNode.Text(UiText { content: "GenUI surface ready", variant: TextVariant.Body })) },
         }
 
+        b.add_center_node(UiNode.Divider(UiDivider.new("Prompt")))
         b.add_center_node(UiNode.FormField(FormField {
-            input: UiInput { id: "as_prompt", label: "Prompt", placeholder: "Ask anything...", value: "", error_msg: "", action_id: "prompt_input" },
-            help_text: "Streams A2UI 0.9 / OpenUI 1.0 frames through UiAuditVisitor.",
+            input: UiInput.new("as_prompt", "Message", "Ask anything...", "", "prompt_input"),
+            help_text: "Streams verified UI cards directly into the workspace.",
         }))
-        b.add_center_node(UiNode.Button(UiButton { id: "as_send", label: "Send Prompt", tone: ButtonTone.Primary, action_id: "send_prompt", disabled: false }))
+        let b_send: UiButton = UiButton.primary("as_send", "Send Prompt", "send_prompt")
+        b_send.base.leading_icon = "send"
+        b.add_center_node(UiNode.Button(b_send))
         Result<AppShellTemplate, str>.Ok(b.build())
     }
 }
@@ -235,17 +275,29 @@ impl UiTemplate for WizardTemplate {
         let hdr: str = "Step "
         hdr.push_u64(self.step.to_u64()); hdr.push(" of "); hdr.push_u64(self.total_steps.to_u64())
         b.add_center_node(UiNode.Text(UiText { content: hdr, variant: TextVariant.Heading }))
+        b.add_center_node(UiNode.Progress(UiProgress.new("wz_prog", "Onboarding progress", self.step, self.total_steps, ProgressStyle.Linear, hdr)))
+
+        let tmpl_opts: Vec<PickerOption> = Vec.new()
+        tmpl_opts.push(PickerOption { value: "workbench", label: "Workbench" })
+        tmpl_opts.push(PickerOption { value: "dashboard", label: "Dashboard" })
+        tmpl_opts.push(PickerOption { value: "assistant", label: "Assistant" })
+        b.add_center_node(UiNode.Picker(UiPicker.new("wz_tmpl", "Starter template", "workbench", tmpl_opts, "pick_template", true)))
+
         b.add_center_node(UiNode.FormField(FormField {
-            input: UiInput { id: "wz_pkg", label: "Package name", placeholder: "e.g. my-ferro-app", value: "", error_msg: "", action_id: "pkg_name" },
-            help_text: "Kebab-case identifier for plugger.lock.",
+            input: UiInput.new("wz_pkg", "Package name", "e.g. my-ferro-app", "", "pkg_name"),
+            help_text: "Kebab-case identifier for your project manifest.",
         }))
 
         let acts: Vec<UiNode> = Vec.new()
         if self.step > 1u32 {
-            acts.push(UiNode.Button(UiButton { id: "wz_prev", label: "Previous Step", tone: ButtonTone.Secondary, action_id: "prev_step", disabled: false }))
+            let b_prev: UiButton = UiButton.new("wz_prev", "Previous Step", ButtonTone.Secondary, "prev_step")
+            b_prev.base.leading_icon = "chevron-left"
+            acts.push(UiNode.Button(b_prev))
         }
         let next_lbl: str = if self.step == self.total_steps { "Finish" } else { "Continue" }
-        acts.push(UiNode.Button(UiButton { id: "wz_next", label: next_lbl, tone: ButtonTone.Primary, action_id: "next_step", disabled: false }))
+        let b_next: UiButton = UiButton.primary("wz_next", next_lbl, "next_step")
+        b_next.base.trailing_icon = "arrow-right"
+        acts.push(UiNode.Button(b_next))
         b.add_center_node(UiNode.Stack { gap: 8u32, horizontal: true, children: acts })
         Result<AppShellTemplate, str>.Ok(b.build())
     }
@@ -268,8 +320,8 @@ impl UiTemplate for MasterDetailTemplate {
         if self.title.trim().len() == 0u64 { return Result<AppShellTemplate, str>.Err("MasterDetailTemplate requires non-empty title") }
         let b: AppShellBuilder = AppShellBuilder.new(self.title)
         b.with_theme(tokens.id)
-        b.with_sidebar_width(240u32)
-        b.with_min_center_width(520u32)
+        b.with_sidebar_width(220u32)
+        b.with_min_center_width(500u32)
 
         let nav: Vec<SidebarNavItem> = Vec.new()
         nav.push(SidebarNavItem { id: "md_all", label: "All Providers", active: true })
@@ -277,16 +329,20 @@ impl UiTemplate for MasterDetailTemplate {
         b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Catalog", items: nav, footer: Vec.new() }))
 
         let rows: Vec<ListRow> = Vec.new()
-        rows.push(tmpl_make_row("md_1", "shell_macos_swiftui", "Native SwiftUI + NDJSON bridge", "Signed", "macOS", "sel_1", "Select"))
-        rows.push(tmpl_make_row("md_2", "shell_linux_webkitgtk", "GTK3/WebKitGTK zero-bleed host", "Signed", "Linux", "sel_2", "Select"))
-        rows.push(tmpl_make_row("md_3", "shell_web_wasm32", "Freestanding wasm32 DOM host", "Signed", "WASM", "sel_3", "Select"))
+        rows.push(tmpl_make_row("md_1", "shell_macos_swiftui", "Native SwiftUI + NDJSON bridge", "Signed", "macOS", "sel_1", "Select", true))
+        rows.push(tmpl_make_row("md_2", "shell_linux_webkitgtk", "GTK3/WebKitGTK native host", "Signed", "Linux", "sel_2", "Select", false))
+        rows.push(tmpl_make_row("md_3", "shell_web_wasm32", "Freestanding browser host", "Signed", "Web", "sel_3", "Select", false))
         let cols: Vec<str> = Vec.new()
         cols.push("Provider"); cols.push("Target")
-        b.add_center_node(UiNode.DataTable(DataTable { id: "md_list", columns: cols, rows: rows, page: 1u32, total_pages: 1u32, show_pagination: false }))
+        b.add_center_node(UiNode.DataTable(DataTable.new("md_list", cols, rows)))
 
         b.with_inspector_visible("Selected Provider", true)
-        b.add_inspector_node(UiNode.MetricCard(MetricCard { label: "Contract", value: "@ferro/shell@1", detail: "SHA-256 lockfile verified" }))
-        b.add_inspector_node(UiNode.Button(UiButton { id: "md_bind", label: "Bind Provider", tone: ButtonTone.Primary, action_id: "bind_provider", disabled: false }))
+        b.with_inspector_dock(DockPosition.Right)
+        b.add_inspector_node(UiNode.MetricCard(MetricCard.new("Contract", "@ferro/shell@1", "SHA-256 lockfile verified")))
+        b.add_inspector_node(UiNode.Progress(UiProgress.new("md_cov", "Conformance TCK", 6u32, 6u32, ProgressStyle.Linear, "6 / 6 checks passing")))
+        let b_bind: UiButton = UiButton.primary("md_bind", "Bind Provider", "bind_provider")
+        b_bind.base.leading_icon = "check"
+        b.add_inspector_node(UiNode.Button(b_bind))
         Result<AppShellTemplate, str>.Ok(b.build())
     }
 }
