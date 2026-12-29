@@ -4,7 +4,7 @@
 //   --theme ferro|ferro-light|obsidian|paper|helms|high-contrast
 //   --density compact|comfortable|touch
 //   --os macos|windows|linux|web
-//   --tab workbench|dashboard|settings|assistant|wizard|master-detail|controls|data
+//   --tab workbench|dashboard|settings|assistant|wizard|master-detail|controls|data|overlays
 //   --genui a2ui|openui --out <file>
 namespace ui.studio;
 
@@ -76,7 +76,7 @@ priv fn st_build_controls_gallery(tokens: ThemeTokens) -> AppShellTemplate {
 priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     let b: AppShellBuilder = AppShellBuilder.new("Enterprise Data Suite")
     b.with_theme(tokens.id)
-    b.with_sidebar_width(256u32)
+    b.with_sidebar_width(272u32)
     b.with_min_center_width(500u32)
 
     // Left pane: Flat-Arena TreeView workspace hierarchy
@@ -153,14 +153,119 @@ priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
 }
 
 @noinline
+priv fn st_build_overlays_suite(tokens: ThemeTokens) -> AppShellTemplate {
+    let b: AppShellBuilder = AppShellBuilder.new("Nav & Overlays")
+    b.with_theme(tokens.id)
+    b.with_sidebar_width(220u32)
+    b.with_min_center_width(500u32)
+
+    let nav: Vec<SidebarNavItem> = Vec.new()
+    nav.push(SidebarNavItem { id: "ov_all", label: "All Overlays", active: true })
+    nav.push(SidebarNavItem { id: "ov_nav", label: "Wayfinding & Steps", active: false })
+    nav.push(SidebarNavItem { id: "ov_cmd", label: "Command Palette", active: false })
+    nav.push(SidebarNavItem { id: "ov_fb", label: "Toasts & Skeletons", active: false })
+    b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Nav & Overlays", items: nav, footer: Vec.new() }))
+
+    // Top row: Breadcrumbs + AvatarGroup + Chips
+    let bc: Breadcrumbs = Breadcrumbs.new("ov_bc")
+    bc.items.push(BreadcrumbItem { id: "b1", label: "Studio", icon: "home", current: false })
+    bc.items.push(BreadcrumbItem { id: "b2", label: "Controls", icon: "layers", current: false })
+    bc.items.push(BreadcrumbItem { id: "b3", label: "Nav & Overlays", icon: "", current: true })
+    b.add_center_node(bc.to_custom_node(tokens))
+
+    let top_row: Vec<UiNode> = Vec.new()
+    let ts_u: TabStrip = TabStrip.new("ov_tabs_u", TabStyle.Underline)
+    ts_u.items.push(TabItem { id: "tu1", label: "Overview", icon: "compass", badge: "14", active: true, disabled: false })
+    ts_u.items.push(TabItem { id: "tu2", label: "Shortcuts", icon: "terminal", badge: "", active: false, disabled: false })
+    ts_u.items.push(TabItem { id: "tu3", label: "Feedback", icon: "bell", badge: "2", active: false, disabled: false })
+    top_row.push(ts_u.to_custom_node(tokens))
+
+    let ag: AvatarGroup = AvatarGroup.new("ov_ag")
+    ag.avatars.push(AvatarItem { initials: "RL", name: "Ryan L. (Lead)", tone: ControlTone.Accent, online: true })
+    ag.avatars.push(AvatarItem { initials: "UI", name: "UI Builder", tone: ControlTone.Success, online: true })
+    ag.avatars.push(AvatarItem { initials: "QA", name: "QA Verifier", tone: ControlTone.Neutral, online: true })
+    top_row.push(ag.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 12u32, horizontal: true, children: top_row })
+
+    let chips: Vec<UiNode> = Vec.new()
+    let c1: Chip = Chip.new("ch_mac", "macos-arm64", "cpu", ControlTone.Info, true, true)
+    c1.base.with_tooltip("Active native target")
+    let c2: Chip = Chip.new("ch_csp", "CSP script-src 'none'", "shield", ControlTone.Success, false, true)
+    let c3: Chip = Chip.new("ch_kbd", "Zero JS", "bolt", ControlTone.Neutral, false, false)
+    let sp: Spinner = Spinner.new("ov_spin", "Live Sync")
+    chips.push(c1.to_custom_node(tokens)); chips.push(c2.to_custom_node(tokens)); chips.push(c3.to_custom_node(tokens)); chips.push(sp.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 8u32, horizontal: true, children: chips })
+
+    // Live Horizontal Stepper (clean green checkmark, zero strikethrough)
+    let st: Stepper = Stepper.new("ov_stepper", false)
+    st.steps.push(StepItem { number: 1u32, title: "Base Foundation", description: "56B ControlBase", state: StepState.Completed })
+    st.steps.push(StepItem { number: 2u32, title: "Data Management", description: "100k-row DataGrid", state: StepState.Completed })
+    st.steps.push(StepItem { number: 3u32, title: "Nav & Overlays", description: "14 zero-JS controls", state: StepState.Active })
+    st.steps.push(StepItem { number: 4u32, title: "Release v0.4.0", description: "QA & Tag", state: StepState.Pending })
+    b.add_center_node(st.to_custom_node(tokens))
+
+    // Interactive Zero-JS <details> Accordion
+    let acc: Accordion = Accordion.new("ov_acc")
+    acc.sections.push(AccordionSection { id: "ac1", title: "Cascading Pure-CSS Tooltips", subtitle: "data-tooltip", icon: "sparkle", badge: "Base v2", body: "Hover any control with ControlBase.with_tooltip() for instant floating tooltips with zero JavaScript.", open: true })
+    acc.sections.push(AccordionSection { id: "ac2", title: "Native Disclosure Accordion", subtitle: "<details>/<summary>", icon: "layers", badge: "Zero JS", body: "Uses native HTML5 disclosure semantics with smooth chevron rotation.", open: false })
+    b.add_center_node(acc.to_custom_node(tokens))
+
+    // 2-Column Showcase: Floating CommandPalette (MacOsKeymap) + Toast Stack
+    let km: MacOsKeymap = MacOsKeymap.new()
+    let cp: CommandPalette = CommandPalette.new("ov_cp", "Type a command or search…", "")
+    let cg1: Vec<CommandItem> = Vec.new()
+    cg1.push(CommandItem { id: "cp1", label: "Open Command Palette", description: "Jump to any Studio view", icon: "terminal", shortcut: km.shortcut_for("command_palette"), selected: true })
+    cg1.push(CommandItem { id: "cp2", label: "Search Controls", description: "Filter 40+ pure-Ferro atoms", icon: "search", shortcut: km.shortcut_for("search"), selected: false })
+    cg1.push(CommandItem { id: "cp3", label: "Save Theme Snapshot", description: "Export token JSON", icon: "check", shortcut: km.shortcut_for("save"), selected: false })
+    cp.groups.push(CommandGroup { title: "Workspace Actions", items: cg1 })
+
+    let ns: NotificationStack = NotificationStack.new("ov_toasts")
+    ns.items.push(ToastItem { id: "t1", tone: BannerTone.Success, title: "Iteration #2 Merged", message: "50/50 tests green · +0 B workbench bloat", timestamp: "2m ago", action_label: "View" })
+    ns.items.push(ToastItem { id: "t2", tone: BannerTone.Info, title: "Keymap Bound", message: "MacOsKeymap active (Cmd+K / Cmd+F / Cmd+S)", timestamp: "Now", action_label: "" })
+
+    let pair1: Vec<UiNode> = Vec.new()
+    pair1.push(cp.to_custom_node(tokens))
+    pair1.push(ns.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: pair1 })
+
+    // Card Elevation Showcase + EmptyState & Skeleton
+    let card1: UiCard = UiCard.new("ov_c1", "Floating Surface", "ElevationLevel.Floating + Selected")
+    card1.base.with_leading_icon("sparkle")
+    card1.base.with_tooltip("Hover tooltip from ControlBase")
+    card1.base.style = card1.base.style.with_elevation(ElevationLevel.Floating).with_flags(ControlFlags.empty().with_selected(true))
+    card1.badge_label = "Selected"
+    card1.body_text = "Zero-vtable card inheriting 56B ControlBase cascade."
+    card1.interactive = true
+
+    let es: EmptyState = EmptyState.new("ov_es", "database", "No Archived Snapshots", "Capture a visual snapshot to diff against baseline.", "Capture Baseline", "capture_snap")
+    let sk: Skeleton = Skeleton.new("ov_sk", SkeletonKind.Card, 3u32)
+
+    let pair2: Vec<UiNode> = Vec.new()
+    pair2.push(card1.to_custom_node(tokens))
+    pair2.push(es.to_custom_node(tokens))
+    pair2.push(sk.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 12u32, horizontal: true, children: pair2 })
+    b.build()
+}
+
+@noinline
 priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> AppShellTemplate {
     if tab == "dashboard" { return match DashboardTemplate.new("System Dashboard").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Dashboard").build() } }
     if tab == "settings" { return match SettingsTemplate.new("Workspace Settings").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Settings").build() } }
     if tab == "assistant" { return match AssistantTemplate.new("Ferro Assistant", genui_proto).build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Assistant").build() } }
-    if tab == "wizard" { return match WizardTemplate.new("Project Setup", 1u32, 3u32).build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Wizard").build() } }
+    if tab == "wizard" {
+        let wz: AppShellTemplate = match WizardTemplate.new("Project Setup", 1u32, 3u32).build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Wizard").build() }
+        let wst: Stepper = Stepper.new("wz_stepper", false)
+        wst.steps.push(StepItem { number: 1u32, title: "Workspace", description: "Repo & target", state: StepState.Active })
+        wst.steps.push(StepItem { number: 2u32, title: "Contracts", description: "Zero-vtable seams", state: StepState.Pending })
+        wst.steps.push(StepItem { number: 3u32, title: "Verify", description: "Audit & build", state: StepState.Pending })
+        wz.split.center.push(wst.to_custom_node(tokens))
+        return wz
+    }
     if tab == "master-detail" { return match MasterDetailTemplate.new("Plugin Catalog").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Master-Detail").build() } }
     if tab == "controls" { return st_build_controls_gallery(tokens) }
     if tab == "data" { return st_build_data_suite(tokens) }
+    if tab == "overlays" { return st_build_overlays_suite(tokens) }
     match WorkbenchTemplate.new("Ferro Workbench").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Workbench").build() }
 }
 
@@ -224,16 +329,18 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     let sh_md: AppShellTemplate = st_build_tab_shell("master-detail", genui_proto, tokens)
     let sh_cg: AppShellTemplate = st_build_tab_shell("controls", genui_proto, tokens)
     let sh_dt: AppShellTemplate = st_build_tab_shell("data", genui_proto, tokens)
+    let sh_ov: AppShellTemplate = st_build_tab_shell("overlays", genui_proto, tokens)
 
     let out: str = "<!doctype html>\n<html lang=\"en\" dir=\"ltr\" data-ferro-theme=\""
     push_html_esc(mut out, tokens.id)
     out.push("\">\n<head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\" /><title>Ferro UI Studio</title>\n<style>\n")
     out.push("body{margin:0;background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:14px/1.5 var(--ui-font-sans)}.ui-shell{min-height:100vh;display:flex;flex-direction:column}.ui-hdr,.ui-toolbar{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle)}.ui-hdr{justify-content:space-between}.st-brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}.st-radio{position:absolute;opacity:0;pointer-events:none}.st-tabs{display:flex;align-items:center;gap:4px;padding:6px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle);overflow-x:auto;overflow-y:hidden}.st-tab{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0;height:var(--ui-ctrl-h,34px);padding:0 12px;border-radius:var(--ui-radius-sm);border:1px solid transparent;color:var(--ui-text-secondary);cursor:pointer;font-weight:500;user-select:none}.st-tab:hover{color:var(--ui-text-primary);background:var(--ui-bg-elevated)}.st-panel{display:none;flex:1;flex-direction:column}@media (max-width:860px){.st-tab{padding:0 8px;font-size:12px}}")
-    out.push("#t-workbench:checked~.st-tabs label[for=t-workbench],#t-dashboard:checked~.st-tabs label[for=t-dashboard],#t-settings:checked~.st-tabs label[for=t-settings],#t-assistant:checked~.st-tabs label[for=t-assistant],#t-wizard:checked~.st-tabs label[for=t-wizard],#t-master-detail:checked~.st-tabs label[for=t-master-detail],#t-controls:checked~.st-tabs label[for=t-controls],#t-data:checked~.st-tabs label[for=t-data]{background:var(--ui-bg-elevated);color:var(--ui-text-primary);border-color:var(--ui-border-subtle)}")
-    out.push("#t-workbench:checked~.p-workbench,#t-dashboard:checked~.p-dashboard,#t-settings:checked~.p-settings,#t-assistant:checked~.p-assistant,#t-wizard:checked~.p-wizard,#t-master-detail:checked~.p-master-detail,#t-controls:checked~.p-controls,#t-data:checked~.p-data{display:flex}")
-    out.push(".ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);font-weight:500;cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);box-shadow:var(--ui-shadow-xs)}.ui-stack>.ui-metric,.ui-stack>.ui-progress{flex:1}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-select{border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-segmented{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);align-self:flex-start}.ui-seg{border:0;border-radius:var(--ui-radius-sm);padding:4px 10px;background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer}.ui-seg.active{background:var(--ui-accent);color:var(--ui-accent-fg)}.ui-progress{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-progress-hdr{display:flex;justify-content:space-between;align-items:center}.ui-progress-bar{width:100%;height:6px;accent-color:var(--ui-accent)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
+    out.push("#t-workbench:checked~.st-tabs label[for=t-workbench],#t-dashboard:checked~.st-tabs label[for=t-dashboard],#t-settings:checked~.st-tabs label[for=t-settings],#t-assistant:checked~.st-tabs label[for=t-assistant],#t-wizard:checked~.st-tabs label[for=t-wizard],#t-master-detail:checked~.st-tabs label[for=t-master-detail],#t-controls:checked~.st-tabs label[for=t-controls],#t-data:checked~.st-tabs label[for=t-data],#t-overlays:checked~.st-tabs label[for=t-overlays]{background:var(--ui-bg-elevated);color:var(--ui-text-primary);border-color:var(--ui-border-subtle)}")
+    out.push("#t-workbench:checked~.p-workbench,#t-dashboard:checked~.p-dashboard,#t-settings:checked~.p-settings,#t-assistant:checked~.p-assistant,#t-wizard:checked~.p-wizard,#t-master-detail:checked~.p-master-detail,#t-controls:checked~.p-controls,#t-data:checked~.p-data,#t-overlays:checked~.p-overlays{display:flex}")
+    out.push(".ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);font-weight:500;cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);box-shadow:var(--ui-shadow-xs)}.ui-stack>.ui-metric,.ui-stack>.ui-progress,.ui-stack>.ui-cmdpal,.ui-stack>.ui-toast-stack,.ui-stack>.ui-card,.ui-stack>.ui-empty,.ui-stack>.ui-skel{flex:1;min-width:0}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-select{border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-segmented{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);align-self:flex-start}.ui-seg{border:0;border-radius:var(--ui-radius-sm);padding:4px 10px;background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer}.ui-seg.active{background:var(--ui-accent);color:var(--ui-accent-fg)}.ui-progress{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-progress-hdr{display:flex;justify-content:space-between;align-items:center}.ui-progress-bar{width:100%;height:6px;accent-color:var(--ui-accent)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
     out.push(sheet)
     out.push(emit_data_mgmt_css())
+    out.push(emit_nav_overlays_css())
     out.push("</style>\n</head>\n<body>\n")
     out.push(icf.emit_symbol_defs())
     out.push("<div class=\"ui-shell\">\n")
@@ -255,6 +362,8 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     if active_tab == "controls" { out.push(" checked") }
     out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-data\"")
     if active_tab == "data" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-overlays\"")
+    if active_tab == "overlays" { out.push(" checked") }
     out.push(" />\n")
 
     out.push("<header class=\"ui-hdr\"><div class=\"st-brand\">")
@@ -270,6 +379,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push("<label class=\"st-tab\" for=\"t-master-detail\">Master-Detail</label>")
     out.push("<label class=\"st-tab\" for=\"t-controls\">"); out.push(ic_grid); out.push("Controls Gallery</label>")
     out.push("<label class=\"st-tab\" for=\"t-data\">"); out.push(ic_db); out.push("Data Suite</label>")
+    out.push("<label class=\"st-tab\" for=\"t-overlays\">"); out.push(ic_layers); out.push("Nav &amp; Overlays</label>")
     out.push("</nav>\n")
 
     out.push(st_render_panel("p-workbench", sh_wb, tokens))
@@ -280,6 +390,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(st_render_panel("p-master-detail", sh_md, tokens))
     out.push(st_render_panel("p-controls", sh_cg, tokens))
     out.push(st_render_panel("p-data", sh_dt, tokens))
+    out.push(st_render_panel("p-overlays", sh_ov, tokens))
     out.push("</div>\n</body>\n</html>\n")
     out
 }
@@ -295,11 +406,12 @@ priv fn st_run_audit_all(genui_proto: str) -> u8 {
     let r6: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s6", "Plugin Catalog", st_build_tab_shell("master-detail", genui_proto, tokens)))
     let r7: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s7", "Controls Gallery", st_build_tab_shell("controls", genui_proto, tokens)))
     let r8: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s8", "Enterprise Data Suite", st_build_tab_shell("data", genui_proto, tokens)))
-    let viols: u64 = r1.violations.len() + r2.violations.len() + r3.violations.len() + r4.violations.len() + r5.violations.len() + r6.violations.len() + r7.violations.len() + r8.violations.len()
-    let ok: bool = r1.ok && r2.ok && r3.ok && r4.ok && r5.ok && r6.ok && r7.ok && r8.ok && viols == 0u64
+    let r9: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s9", "Nav & Overlays", st_build_tab_shell("overlays", genui_proto, tokens)))
+    let viols: u64 = r1.violations.len() + r2.violations.len() + r3.violations.len() + r4.violations.len() + r5.violations.len() + r6.violations.len() + r7.violations.len() + r8.violations.len() + r9.violations.len()
+    let ok: bool = r1.ok && r2.ok && r3.ok && r4.ok && r5.ok && r6.ok && r7.ok && r8.ok && r9.ok && viols == 0u64
     let out: str = "{\"schema_version\":1,\"ok\":"
     out.push(if ok { "true" } else { "false" })
-    out.push(",\"templates\":8,\"violations\":"); out.push_u64(viols); out.push("}\n")
+    out.push(",\"templates\":9,\"violations\":"); out.push_u64(viols); out.push("}\n")
     std.sys.Stdio.write_out(out)
     if ok { 0u8 } else { 1u8 }
 }
