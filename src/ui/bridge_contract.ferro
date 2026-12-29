@@ -1,0 +1,160 @@
+// Ferro UI — Signed MVU Host Bridge Contract (`@ferro/ui-bridge@1`).
+// 100% Pure Ferro typed event/patch contract (ZERO <script> emitted by default).
+namespace ui;
+
+pub fn ui_bridge_contract_id() -> str { "@ferro/ui-bridge@1" }
+
+@derive(Copy)
+pub enum BridgeEventKind {
+    Action,
+    Sort,
+    Filter,
+    Resize,
+    Shortcut,
+    Input,
+    Tab,
+}
+
+pub fn bridge_event_kind_str(k: BridgeEventKind) -> str {
+    match k {
+        .Action => "action",
+        .Sort => "sort",
+        .Filter => "filter",
+        .Resize => "resize",
+        .Shortcut => "shortcut",
+        .Input => "input",
+        .Tab => "tab",
+    }
+}
+
+pub struct UiBridgeEvent {
+    pub schema_version: u32,
+    pub corr_id: str,
+    pub kind: BridgeEventKind,
+    pub target_id: str,
+    pub value: str,
+}
+
+pub struct UiBridgePatch {
+    pub schema_version: u32,
+    pub corr_id: str,
+    pub target_id: str,
+    pub html_fragment: str,
+}
+
+@noinline
+priv fn bc_contains_script_ci(s: str) -> bool {
+    let n: u64 = s.len()
+    if n < 7u64 { return false }
+    let pat: str = "<script"
+    let i: u64 = 0u64
+    let limit: u64 = n - 7u64
+    while i <= limit {
+        let ok: bool = true
+        let j: u64 = 0u64
+        while j < 7u64 {
+            let b: u8 = s.byte(i + j)
+            let lo: u8 = if b >= 65u8 && b <= 90u8 { b + 32u8 } else { b }
+            if lo != pat.byte(j) { ok = false; break }
+            j = j + 1u64
+        }
+        if ok { return true }
+        i = i + 1u64
+    }
+    false
+}
+
+@noinline
+priv fn bc_json_extract_str(json: str, key: str) -> str {
+    let pat: str = "\""
+    pat.push(key); pat.push("\":")
+    let pos: u64 = json.find(pat)
+    if pos >= json.len() { return "" }
+    let i: u64 = pos + pat.len()
+    let n: u64 = json.len()
+    while i < n && (json.byte(i) == 32u8 || json.byte(i) == 9u8) { i = i + 1u64 }
+    if i >= n || json.byte(i) != 34u8 { return "" }
+    i = i + 1u64
+    let out: str = ""
+    while i < n {
+        let b: u8 = json.byte(i)
+        if b == 92u8 && i + 1u64 < n {
+            let nx: u8 = json.byte(i + 1u64)
+            if nx == 110u8 { out.push_byte(10u8) }
+            else if nx == 114u8 { out.push_byte(13u8) }
+            else if nx == 116u8 { out.push_byte(9u8) }
+            else { out.push_byte(nx) }
+            i = i + 2u64
+            continue
+        }
+        if b == 34u8 { return out }
+        out.push_byte(b)
+        i = i + 1u64
+    }
+    ""
+}
+
+@noinline
+priv fn bc_json_extract_i64(json: str, key: str) -> i64 {
+    let pat: str = "\""
+    pat.push(key); pat.push("\":")
+    let pos: u64 = json.find(pat)
+    if pos >= json.len() { return -1i64 }
+    let i: u64 = pos + pat.len()
+    let n: u64 = json.len()
+    while i < n && (json.byte(i) == 32u8 || json.byte(i) == 9u8) { i = i + 1u64 }
+    let acc: i64 = 0i64
+    let digits: u64 = 0u64
+    while i < n {
+        let b: u8 = json.byte(i)
+        if b >= 48u8 && b <= 57u8 {
+            acc = acc * 10i64 + (b - 48u8).to_i64()
+            digits = digits + 1u64
+            i = i + 1u64
+        } else { break }
+    }
+    if digits == 0u64 { return -1i64 }
+    acc
+}
+
+@noinline
+pub fn parse_ui_bridge_event(json: str) -> Result<UiBridgeEvent, str> {
+    if json.len() > 4096u64 { return Result<UiBridgeEvent, str>.Err("E_BRIDGE_OVERSIZED") }
+    let trimmed: str = json.trim()
+    if trimmed.len() < 2u64 || trimmed.byte(0u64) != 123u8 || trimmed.byte(trimmed.len() - 1u64) != 125u8 {
+        return Result<UiBridgeEvent, str>.Err("E_BRIDGE_MALFORMED_JSON")
+    }
+    if bc_contains_script_ci(trimmed) { return Result<UiBridgeEvent, str>.Err("E_BRIDGE_XSS_REJECTED") }
+
+    let sv: i64 = bc_json_extract_i64(trimmed, "schema_version")
+    if sv != 1i64 { return Result<UiBridgeEvent, str>.Err("E_BRIDGE_BAD_SCHEMA_VERSION") }
+
+    let corr_id: str = bc_json_extract_str(trimmed, "corr_id")
+    let kind_s: str = bc_json_extract_str(trimmed, "kind")
+    let kind: BridgeEventKind = BridgeEventKind.Action
+    if kind_s == "action" { kind = BridgeEventKind.Action }
+    else if kind_s == "sort" { kind = BridgeEventKind.Sort }
+    else if kind_s == "filter" { kind = BridgeEventKind.Filter }
+    else if kind_s == "resize" { kind = BridgeEventKind.Resize }
+    else if kind_s == "shortcut" { kind = BridgeEventKind.Shortcut }
+    else if kind_s == "input" { kind = BridgeEventKind.Input }
+    else if kind_s == "tab" { kind = BridgeEventKind.Tab }
+    else { return Result<UiBridgeEvent, str>.Err("E_BRIDGE_UNKNOWN_KIND") }
+
+    let target_id: str = bc_json_extract_str(trimmed, "target_id")
+    if target_id.trim().len() == 0u64 { return Result<UiBridgeEvent, str>.Err("E_BRIDGE_EMPTY_TARGET") }
+
+    let val: str = bc_json_extract_str(trimmed, "value")
+    Result<UiBridgeEvent, str>.Ok(UiBridgeEvent { schema_version: 1u32, corr_id: corr_id, kind: kind, target_id: target_id, value: val })
+}
+
+@noinline
+pub fn encode_ui_bridge_patch(p: UiBridgePatch) -> str {
+    let out: str = "{\"schema_version\":"
+    out.push_u64(p.schema_version.to_u64())
+    ir_kv(mut out, "corr_id", p.corr_id)
+    ir_kv(mut out, "target_id", p.target_id)
+    ir_kv(mut out, "html_fragment", p.html_fragment)
+    out.push("}")
+    out
+}
