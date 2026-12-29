@@ -31,9 +31,9 @@ pub fn rgb_to_hex(c: Rgb) -> str {
 }
 
 @noinline
-priv fn push_ansi_rgb(mut out: str, code: str, c: Rgb) {
+priv fn push_ansi_rgb(mut out: str, is_bg: bool, c: Rgb) {
     out.push_byte(27u8)
-    out.push(code)
+    if is_bg { out.push("[48;2;") } else { out.push("[38;2;") }
     out.push_u64(c.r.to_u64())
     out.push(";")
     out.push_u64(c.g.to_u64())
@@ -42,8 +42,8 @@ priv fn push_ansi_rgb(mut out: str, code: str, c: Rgb) {
     out.push("m")
 }
 
-pub fn push_ansi_fg(mut out: str, c: Rgb) { push_ansi_rgb(mut out, "[38;2;", c) }
-pub fn push_ansi_bg(mut out: str, c: Rgb) { push_ansi_rgb(mut out, "[48;2;", c) }
+pub fn push_ansi_fg(mut out: str, c: Rgb) { push_ansi_rgb(mut out, false, c) }
+pub fn push_ansi_bg(mut out: str, c: Rgb) { push_ansi_rgb(mut out, true, c) }
 
 @noinline
 pub fn push_ansi_reset(mut out: str) {
@@ -94,6 +94,7 @@ pub struct ThemeTokens {
     pub space_md: u32,
     pub space_lg: u32,
     pub space_xl: u32,
+    pub font_display: str,
     pub font_sans: str,
     pub font_mono: str,
 }
@@ -105,54 +106,43 @@ pub trait ThemeProvider {
 }
 
 @noinline
-priv fn push_css_rgb(mut out: str, name: str, c: Rgb) {
-    out.push("  --ui-")
-    out.push(name)
-    out.push(": ")
-    push_rgb_hex(mut out, c)
-    out.push(";\n")
+priv fn push_rgb_css(mut out: str, c: Rgb) {
+    push_rgb_hex(mut out, c); out.push(";\n")
 }
 
 @noinline
-priv fn push_css_px(mut out: str, name: str, v: u32) {
-    out.push("  --ui-")
-    out.push(name)
-    out.push(": ")
-    out.push_u64(v.to_u64())
-    out.push("px;\n")
+priv fn push_px_css(mut out: str, v: u32) {
+    out.push_u64(v.to_u64()); out.push("px;\n")
 }
 
 @noinline
 pub fn push_theme_css_vars(mut out: str, selector: str, mut t: ThemeTokens) {
-    if out.len() == 18446744073709551615u64 { t.is_dark = false }
     out.push(selector)
-    out.push(" {\n  color-scheme: ")
-    if t.is_dark { out.push("dark;\n") } else { out.push("light;\n") }
-    push_css_rgb(mut out, "bg-canvas", t.bg_canvas)
-    push_css_rgb(mut out, "bg-surface", t.bg_surface)
-    push_css_rgb(mut out, "bg-elevated", t.bg_elevated)
-    push_css_rgb(mut out, "border-subtle", t.border_subtle)
-    push_css_rgb(mut out, "border-strong", t.border_strong)
-    push_css_rgb(mut out, "text-primary", t.text_primary)
-    push_css_rgb(mut out, "text-secondary", t.text_secondary)
-    push_css_rgb(mut out, "text-muted", t.text_muted)
-    push_css_rgb(mut out, "accent", t.accent)
-    push_css_rgb(mut out, "accent-fg", t.accent_fg)
-    push_css_rgb(mut out, "success", t.success)
-    push_css_rgb(mut out, "warning", t.warning)
-    push_css_rgb(mut out, "danger", t.danger)
-    push_css_px(mut out, "radius-sm", t.radius_sm)
-    push_css_px(mut out, "radius-md", t.radius_md)
-    push_css_px(mut out, "radius-lg", t.radius_lg)
-    push_css_px(mut out, "space-xs", t.space_xs)
-    push_css_px(mut out, "space-sm", t.space_sm)
-    push_css_px(mut out, "space-md", t.space_md)
-    push_css_px(mut out, "space-lg", t.space_lg)
-    push_css_px(mut out, "space-xl", t.space_xl)
-    out.push("  --ui-font-sans: ")
-    out.push(t.font_sans)
-    out.push(";\n  --ui-font-mono: ")
-    out.push(t.font_mono)
+    if t.is_dark { out.push(" {\n  color-scheme: dark;\n  --ui-bg-canvas: ") } else { out.push(" {\n  color-scheme: light;\n  --ui-bg-canvas: ") }
+    push_rgb_css(mut out, t.bg_canvas)
+    out.push("  --ui-bg-surface: "); push_rgb_css(mut out, t.bg_surface)
+    out.push("  --ui-bg-elevated: "); push_rgb_css(mut out, t.bg_elevated)
+    out.push("  --ui-border-subtle: "); push_rgb_css(mut out, t.border_subtle)
+    out.push("  --ui-border-strong: "); push_rgb_css(mut out, t.border_strong)
+    out.push("  --ui-text-primary: "); push_rgb_css(mut out, t.text_primary)
+    out.push("  --ui-text-secondary: "); push_rgb_css(mut out, t.text_secondary)
+    out.push("  --ui-text-muted: "); push_rgb_css(mut out, t.text_muted)
+    out.push("  --ui-accent: "); push_rgb_css(mut out, t.accent)
+    out.push("  --ui-accent-fg: "); push_rgb_css(mut out, t.accent_fg)
+    out.push("  --ui-success: "); push_rgb_css(mut out, t.success)
+    out.push("  --ui-warning: "); push_rgb_css(mut out, t.warning)
+    out.push("  --ui-danger: "); push_rgb_css(mut out, t.danger)
+    out.push("  --ui-radius-sm: "); push_px_css(mut out, t.radius_sm)
+    out.push("  --ui-radius-md: "); push_px_css(mut out, t.radius_md)
+    out.push("  --ui-radius-lg: "); push_px_css(mut out, t.radius_lg)
+    out.push("  --ui-space-xs: "); push_px_css(mut out, t.space_xs)
+    out.push("  --ui-space-sm: "); push_px_css(mut out, t.space_sm)
+    out.push("  --ui-space-md: "); push_px_css(mut out, t.space_md)
+    out.push("  --ui-space-lg: "); push_px_css(mut out, t.space_lg)
+    out.push("  --ui-space-xl: "); push_px_css(mut out, t.space_xl)
+    out.push("  --ui-font-display: "); out.push(t.font_display)
+    out.push(";\n  --ui-font-sans: "); out.push(t.font_sans)
+    out.push(";\n  --ui-font-mono: "); out.push(t.font_mono)
     out.push(";\n}\n")
 }
 

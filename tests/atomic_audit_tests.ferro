@@ -112,6 +112,7 @@ impl ThemePatch for EmeraldAccentPatch {
             space_md: base.space_md,
             space_lg: base.space_lg,
             space_xl: base.space_xl,
+            font_display: base.font_display,
             font_sans: base.font_sans,
             font_mono: base.font_mono,
         }
@@ -285,6 +286,19 @@ test "ui_07_adversarial_anti_ai_slop_rules_a001_through_a006" {
         show_pagination: true,
     }))
 
+    // A003 violation: UiPicker missing persistent visible label
+    let pk_opts: Vec<PickerOption> = Vec.new()
+    pk_opts.push(PickerOption { value: "newest", label: "Keep Newest" })
+    b.add_center_node(UiNode.Picker(UiPicker {
+        id: "pk_bad",
+        label: "   ",
+        selected: "newest",
+        options: pk_opts,
+        action_id: "pick_rule",
+        disabled: false,
+        segmented: false,
+    }))
+
     let rep: UiAuditReport = audit_app_shell(b.build())
     assert !rep.ok
     assert has_rule(rep, "A001")
@@ -293,6 +307,59 @@ test "ui_07_adversarial_anti_ai_slop_rules_a001_through_a006" {
     assert has_rule(rep, "A004")
     assert has_rule(rep, "A005")
     assert has_rule(rep, "A006")
+
+    // Focused check: UiPicker missing persistent label alone triggers A003 on pk_only_bad
+    let pb: AppShellBuilder = AppShellBuilder.new("Picker Audit")
+    let po2: Vec<PickerOption> = Vec.new()
+    po2.push(PickerOption { value: "home", label: "Home (~)" })
+    pb.add_center_node(UiNode.Picker(UiPicker {
+        id: "pk_only_bad",
+        label: "",
+        selected: "home",
+        options: po2,
+        action_id: "pick_scope",
+        disabled: false,
+        segmented: true,
+    }))
+    let prep: UiAuditReport = audit_app_shell(pb.build())
+    assert !prep.ok
+    assert prep.violations.len() == 1u64
+    assert prep.violations[0u64].rule == "A003"
+    assert prep.violations[0u64].node_id == "pk_only_bad"
+
+    // Valid UiPicker + linear & radial UiProgress pass audit cleanly
+    let okb: AppShellBuilder = AppShellBuilder.new("Picker Progress Clean")
+    let po3: Vec<PickerOption> = Vec.new()
+    po3.push(PickerOption { value: "100", label: ">= 100 MB" })
+    po3.push(PickerOption { value: "500", label: ">= 500 MB" })
+    okb.add_center_node(UiNode.Picker(UiPicker {
+        id: "pk_size",
+        label: "Minimum Size",
+        selected: "100",
+        options: po3,
+        action_id: "set_min_size",
+        disabled: false,
+        segmented: false,
+    }))
+    okb.add_center_node(UiNode.Progress(UiProgress {
+        id: "pr_scan",
+        label: "Scan Progress",
+        value: 42u32,
+        max_value: 100u32,
+        style: ProgressStyle.Linear,
+        detail: "Scanning /Users",
+    }))
+    okb.add_center_node(UiNode.Progress(UiProgress {
+        id: "pr_disk",
+        label: "Macintosh HD",
+        value: 73u32,
+        max_value: 100u32,
+        style: ProgressStyle.Radial,
+        detail: "270 GB free",
+    }))
+    let okrep: UiAuditReport = audit_app_shell(okb.build())
+    assert okrep.ok
+    assert okrep.violations.len() == 0u64
 }
 
 test "ui_08_mvu_event_bus_and_extensibility_seams" {

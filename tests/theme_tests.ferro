@@ -32,6 +32,7 @@ impl ThemeProvider for LowContrastBadTheme {
             space_md: 12u32,
             space_lg: 16u32,
             space_xl: 24u32,
+            font_display: "Syne",
             font_sans: "sans-serif",
             font_mono: "monospace",
         }
@@ -124,7 +125,24 @@ test "ui_04_adversarial_low_contrast_fails_tck_and_css_strategy_lookup" {
     assert css.contains("--ui-accent: #1d4ed8;")
     assert css.contains("--ui-radius-md:")
     assert css.contains("--ui-space-md:")
+    assert css.contains("--ui-font-display:")
+    assert css.contains("Syne")
     assert css.contains("--ui-font-sans:")
     assert css.contains("--ui-font-mono:")
+    assert css.contains("IBM Plex Mono")
     assert css.contains("color-scheme: light;")
+
+    // Verify numeric/muted/elevated contrast & display+mono font tokens across all 6 themes
+    let all_ids: Vec<str> = Vec.new()
+    all_ids.push("ferro"); all_ids.push("ferro-light"); all_ids.push("obsidian")
+    all_ids.push("paper"); all_ids.push("helms"); all_ids.push("high-contrast")
+    let ti: u64 = 0u64
+    while ti < all_ids.len() {
+        let tk: ThemeTokens = resolve_theme_by_id(all_ids[ti])
+        assert tk.font_display.contains("Syne")
+        assert tk.font_mono.contains("IBM Plex Mono")
+        assert wcag_contrast_x100(tk.text_primary, tk.bg_elevated) >= 450u64
+        assert wcag_contrast_x100(tk.text_muted, tk.bg_surface) >= 450u64
+        ti = ti + 1u64
+    }
 }
