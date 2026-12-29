@@ -53,5 +53,8 @@ For harnesses without native path or topic rule loading (such as Codex), read th
 
 | Rule | Trigger | Scope / Topic |
 | :--- | :--- | :--- |
+| `.rules/hub/ferro-hub/stacks/ferro-compiler-pitfalls.md` | Path match | `**/*.ferro` — Self-hosted Ferro v0.2.0 language, stdlib, and performance-test pitfalls to avoid when writing .ferro code. |
 | `.rules/hub/ferro-hub/workflows/cross-repo-handoff.md` | Topic match | Structured template and checklist for handing off upstream or sibling repo work to a dedicated target-repo agent session. |
+| `.rules/hub/ferro-hub/workflows/ferro-branding.md` | Topic match | Ferro visual identity, forged-iron + ferrous heme-crimson palette, Nano Banana icon set, and WCAG AA/AAA theme rules. |
 | `.rules/hub/ferro-hub/workflows/gitflow-release.md` | Topic match | Step-by-step GitFlow and SemVer release checklist for cutting vX.Y.Z releases across Ferro repositories. |
+| `.rules/hub/ferro-hub/workflows/new-ferro-repo.md` | Topic match | Standard day-0 bootstrap checklist for creating a new segregated Ferro family repository. |
