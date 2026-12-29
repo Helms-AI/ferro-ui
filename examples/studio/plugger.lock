@@ -5,6 +5,7 @@
       "sources": [
         "../../src/ui/version.ferro",
         "../../src/ui/theme.ferro",
+        "../../src/ui/theme_tck.ferro",
         "../../src/ui/themes.ferro",
         "../../src/ui/base.ferro",
         "../../src/ui/nodes.ferro",
@@ -26,6 +27,7 @@
         "../../src/ui/controls/nav_overlays.ferro",
         "../../src/ui/controls/inputs_editors.ferro",
         "../../src/ui/controls/genui_studio.ferro",
+        "../../src/ui/controls/enterprise_pro.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -36,6 +38,7 @@
       "sources": [
         "../../src/ui/version.ferro",
         "../../src/ui/theme.ferro",
+        "../../src/ui/theme_tck.ferro",
         "../../src/ui/themes.ferro",
         "../../src/ui/base.ferro",
         "../../src/ui/nodes.ferro",
@@ -57,6 +60,7 @@
         "../../src/ui/controls/nav_overlays.ferro",
         "../../src/ui/controls/inputs_editors.ferro",
         "../../src/ui/controls/genui_studio.ferro",
+        "../../src/ui/controls/enterprise_pro.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -67,6 +71,7 @@
       "sources": [
         "../../src/ui/version.ferro",
         "../../src/ui/theme.ferro",
+        "../../src/ui/theme_tck.ferro",
         "../../src/ui/themes.ferro",
         "../../src/ui/base.ferro",
         "../../src/ui/nodes.ferro",
@@ -88,6 +93,7 @@
         "../../src/ui/controls/nav_overlays.ferro",
         "../../src/ui/controls/inputs_editors.ferro",
         "../../src/ui/controls/genui_studio.ferro",
+        "../../src/ui/controls/enterprise_pro.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -98,6 +104,7 @@
       "sources": [
         "../../src/ui/version.ferro",
         "../../src/ui/theme.ferro",
+        "../../src/ui/theme_tck.ferro",
         "../../src/ui/themes.ferro",
         "../../src/ui/base.ferro",
         "../../src/ui/nodes.ferro",
@@ -119,6 +126,7 @@
         "../../src/ui/controls/nav_overlays.ferro",
         "../../src/ui/controls/inputs_editors.ferro",
         "../../src/ui/controls/genui_studio.ferro",
+        "../../src/ui/controls/enterprise_pro.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
