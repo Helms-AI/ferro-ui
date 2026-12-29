@@ -1,0 +1,214 @@
+// Ferro UI — Iteration #1 Base Foundation v2, Precision Workstation Craft,
+// Complete Renderers (Toggle/Banner/Divider/Modal), 50+ Icons & Studio TDD Suite.
+namespace ui.tests;
+
+priv fn bv2_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_39_control_base_flags_emitters_and_aria_audit" {
+    // 1-byte ControlFlags bitfield round-trip for all 8 bits
+    let f: ControlFlags = ControlFlags.empty()
+    assert f.bits == 0u8
+    f = f.with_disabled(true)
+    f = f.with_loading(true)
+    f = f.with_readonly(true)
+    f = f.with_selected(true)
+    f = f.with_invalid(true)
+    f = f.with_hidden(true)
+    f = f.with_full_width(true)
+    f = f.with_protected_lock(true)
+    assert f.bits == 255u8
+    assert f.is_disabled() && f.is_loading() && f.is_readonly() && f.is_selected()
+    assert f.is_invalid() && f.is_hidden() && f.is_full_width() && f.is_protected_lock()
+    f = f.with_hidden(false)
+    assert !f.is_hidden() && f.is_disabled() && f.is_protected_lock()
+
+    // ControlBase defaults + fluent modifiers + HTML & IR emitters (compact 56B!)
+    let cb: ControlBase = ControlBase.default("btn_save")
+    cb.with_test_id("save-cta")
+    cb.with_leading_icon("check")
+    cb.with_tooltip("Save changes")
+    cb.with_aria_label("Save workspace")
+    cb.style = cb.style.with_size(ControlSize.Lg).with_tone(ControlTone.Success).with_variant(ControlVariant.Soft).with_elevation(ElevationLevel.Raised).with_max_width(320u32).with_flags(ControlFlags.empty().with_loading(true).with_full_width(true))
+
+    let html_open: str = ""
+    emit_control_base_open(mut html_open, "button", "ui-btn", mut cb)
+    assert html_open.contains("sz-lg")
+    assert html_open.contains("tone-success")
+    assert html_open.contains("var-soft")
+    assert html_open.contains("el-raised")
+    assert html_open.contains("is-loading")
+    assert html_open.contains("is-full")
+    assert html_open.contains("data-testid=\"save-cta\"")
+    assert html_open.contains("title=\"Save changes\"")
+    assert html_open.contains("aria-label=\"Save workspace\"")
+    assert html_open.contains("max-width:320px")
+
+    let ir_buf: str = "{\"kind\":\"button\""
+    push_control_base_ir(mut ir_buf, mut cb)
+    ir_buf.push("}")
+    assert ir_buf.contains("\"test_id\":\"save-cta\"")
+    assert ir_buf.contains("\"leading_icon\":\"check\"")
+    assert ir_buf.contains("\"size\":\"lg\"")
+    assert ir_buf.contains("\"tone\":\"success\"")
+
+    // A009: icon-only button WITH base.aria_label PASSES audit; WITHOUT label or aria_label FAILS!
+    let b_ok: UiButton = UiButton.new("ic_ok", "", ButtonTone.Ghost, "close")
+    b_ok.base.with_leading_icon("close")
+    b_ok.base.with_aria_label("Close panel")
+    let sh_ok: AppShellBuilder = AppShellBuilder.new("Aria OK")
+    sh_ok.add_center_node(UiNode.Button(b_ok))
+    assert audit_app_shell(sh_ok.build()).ok
+
+    let b_bad: UiButton = UiButton.new("ic_bad", "", ButtonTone.Ghost, "close")
+    b_bad.base.with_leading_icon("close")
+    let sh_bad: AppShellBuilder = AppShellBuilder.new("Aria Bad")
+    sh_bad.add_center_node(UiNode.Button(b_bad))
+    assert !audit_app_shell(sh_bad.build()).ok
+}
+
+test "ui_40_precision_workstation_tokens_and_titlebar_safe_area" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let css: str = emit_theme_css_vars(tok)
+    assert css.contains("--ui-accent-subtle:")
+    assert css.contains("--ui-success-subtle:")
+    assert css.contains("--ui-warning-subtle:")
+    assert css.contains("--ui-danger-subtle:")
+    assert css.contains("--ui-info:")
+    assert css.contains("--ui-info-subtle:")
+    assert css.contains("--ui-shadow-sm:")
+    assert css.contains("--ui-shadow-md:")
+    assert css.contains("--ui-ring:")
+    assert css.contains("--ui-text-xs:")
+    assert css.contains("--ui-z-modal:")
+    assert css.contains("--ui-dur-fast:")
+
+    // Deterministic Atom CSS includes responsive collapse @media (max-width: 860px)
+    let atom: str = emit_deterministic_atom_css()
+    assert atom.contains("@media (max-width:860px)")
+
+    // Titlebar-aware SafeAreaTokens: Standard titlebar emits 0px inset; Unified emits 78px macOS inset!
+    let sa_std: str = emit_safe_area_css_for_titlebar(SafeAreaTokens.macos(), TitlebarStyle.Standard)
+    assert !sa_std.contains("--os-inset-left:78px")
+    let sa_uni: str = emit_safe_area_css_for_titlebar(SafeAreaTokens.macos(), TitlebarStyle.Unified)
+    assert sa_uni.contains("--os-inset-left:78px")
+}
+
+test "ui_41_missing_renderers_toggle_banner_divider_modal_and_selected_row" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let b: AppShellBuilder = AppShellBuilder.new("Controls Render")
+
+    let tg1: UiToggle = UiToggle.new("tg_auto", "Auto-save workspace", true, "toggle_autosave")
+    let tg2: UiToggle = UiToggle.new("tg_prot", "Guarded Pipeline", true, "toggle_guard")
+    tg2.protected_lock = true
+    tg2.flags = tg2.flags.with_protected_lock(true)
+
+    let sb: StatusBanner = StatusBanner.new(BannerTone.Warning, "Local Ollama offline — using replay fallback")
+    let dv: UiDivider = UiDivider.new("Advanced")
+
+    let row: ListRow = ListRow.new("r_sel", "shell_macos_swiftui", "Active native host")
+    row.flags = row.flags.with_selected(true)
+
+    b.add_center_node(UiNode.Toggle(tg1))
+    b.add_center_node(UiNode.Toggle(tg2))
+    b.add_center_node(UiNode.StatusBanner(sb))
+    b.add_center_node(UiNode.Divider(dv))
+    b.add_center_node(UiNode.ListRow(row))
+
+    let m_body: Vec<UiNode> = Vec.new()
+    m_body.push(UiNode.Text(UiText { content: "Confirm deployment?", variant: TextVariant.Body }))
+    let m_acts: Vec<UiButton> = Vec.new()
+    m_acts.push(UiButton.new("m_cancel", "Cancel", ButtonTone.Secondary, "cancel"))
+    m_acts.push(UiButton.new("m_ok", "Confirm", ButtonTone.Primary, "confirm"))
+    b.with_modal(ModalDialog.open_dialog("mdl_1", "Deploy Release", m_body, m_acts))
+
+    let sh: AppShellTemplate = b.build()
+    assert audit_app_shell(sh).ok
+
+    // HTML mode (0)
+    let html: str = HtmlCssRenderer.new().render_shell(sh, tok)
+    assert html.contains("ui-toggle") && html.contains("Auto-save workspace")
+    assert html.contains("On · Protected")
+    assert html.contains("ui-banner ui-banner-warning") && html.contains("Local Ollama offline")
+    assert html.contains("ui-divider") && html.contains("Advanced")
+    assert html.contains("is-selected")
+    assert html.contains("ui-modal-backdrop") && html.contains("ui-modal-actions") && html.contains("Confirm")
+
+    // TUI mode (1)
+    let tui: str = TuiAnsiRenderer.new().render_shell(sh, tok)
+    assert tui.contains("Auto-save workspace") && tui.contains("On · Protected")
+    assert tui.contains("Local Ollama offline")
+    assert tui.contains("Advanced")
+
+    // SwiftUI IR mode (2)
+    let ir: str = SwiftUiIrRenderer.new().render_shell(sh, tok)
+    assert ir.contains("\"kind\":\"toggle\"")
+    assert ir.contains("\"kind\":\"status_banner\"")
+    assert ir.contains("\"kind\":\"divider\"")
+    assert ir.contains("\"kind\":\"list_row\"")
+}
+
+test "ui_42_50_plus_canonical_icons_coverage" {
+    let svg: SvgInlineIcons = SvgInlineIcons.new()
+    let names: Vec<str> = all_canonical_icon_names()
+    assert names.len() >= 55u64
+    let i: u64 = 0u64
+    while i < names.len() {
+        let nm: str = names[i]
+        let h: str = svg.render_icon_html(nm)
+        assert h.contains("<svg") && h.contains("</svg>")
+        assert svg.render_icon_tui(nm).len() > 0u64
+        assert svg.sf_symbol_name(nm).len() > 0u64
+        i = i + 1u64
+    }
+}
+
+test "ui_43_permanent_studio_cli_builds_audits_and_csp_zero_script" {
+    assert std.sys.Fs.exists("examples/studio/main.ferro")
+    assert std.sys.Fs.exists("examples/studio/plugger.lock")
+
+    let fbin: str = bv2_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui43_studio"
+    let out_html: str = "/tmp/fu_ui43_studio.html"
+    let out_aud: str = "/tmp/fu_ui43_studio_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    // 1. --mode audit -> 0 violations across all 6 templates + Controls Gallery
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===7 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    // 2. --mode html -> pure CSS/HTML with ZERO <script> tags (CSP script-src 'none'!)
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --out '${out_html}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("Controls Gallery")
+    assert html.contains("ui-toggle")
+    assert html.contains("ui-banner")
+    assert html.contains("ui-divider")
+
+    // 3. --mode tui, --mode swiftui, --mode sys-controls
+    let tui_out: str = std.sys.Process.capture_sh("'${out_bin}' --mode tui --tab workbench")
+    assert tui_out.contains("[38;2;")
+    let ir_out: str = std.sys.Process.capture_sh("'${out_bin}' --mode swiftui --tab dashboard")
+    assert ir_out.contains("\"renderer\":\"swiftui-ir\"")
+    let sc_out: str = std.sys.Process.capture_sh("'${out_bin}' --mode sys-controls --os macos")
+    assert sc_out.contains("sys_sync.window_chrome")
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+}

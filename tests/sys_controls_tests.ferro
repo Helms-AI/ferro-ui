@@ -156,3 +156,29 @@ test "ui_31_executable_sys_controls_tck_all_4_targets" {
     assert r_lin.ok && r_lin.failed == 0u64 && r_lin.passed >= 6u64
     assert r_web.ok && r_web.failed == 0u64 && r_web.passed >= 6u64
 }
+
+test "ui_38_sys_dialogs_to_json_multi_filter_no_double_free" {
+    let e1: Vec<str> = Vec.new()
+    e1.push("ferro"); e1.push("blood")
+    let e2: Vec<str> = Vec.new()
+    e2.push("json"); e2.push("toml"); e2.push("md")
+    let fdb: FileDialogBuilder = FileDialogBuilder.new("req-multi-1", FileDialogMode.Open, "Open Workspace")
+    fdb.with_multi_select(true)
+    fdb.add_filter("Ferro Code", e1)
+    fdb.add_filter("Config & Docs", e2)
+    let dlg: FileDialog = match fdb.build() {
+        .Ok(d) => d,
+        .Err(_) => FileDialog { request_id: "err", mode: FileDialogMode.Open, title: "err", multi_select: false, filters: Vec.new() },
+    }
+    let sh: AppShellTemplate = sc_make_minimal_shell("Dialog Safety")
+    let doc: UiDocument = create_document_with_factory(MacOsSystemControlFactory.new(), "doc-dlg", "Dialog Safety", sh)
+    doc.dialogs.push(dlg)
+    let j1: str = sys_dialogs_to_json(doc.dialogs)
+    let j2: str = sys_dialogs_to_json(doc.dialogs)
+    assert j1 == j2
+    let routed: RoutedDocument = route_document(doc, "dlg-app", "corr-dlg")
+    assert routed.chrome_ndjson.contains("sys_sync.file_dialogs")
+    assert routed.chrome_ndjson.contains("Ferro Code")
+    assert routed.chrome_ndjson.contains("blood")
+    assert routed.chrome_ndjson.contains("toml")
+}

@@ -90,9 +90,7 @@ pub fn emit_button(mode: u8, mut out: str, mut b: UiButton, mut t: ThemeTokens, 
     let is_prim: bool = match b.tone { .Primary => true, _ => false }
     if mode == 3u8 {
         v.nodes_visited = v.nodes_visited + 1u64
-        if b.label.trim().len() == 0u64 {
-            v.push_violation("A009", b.id, "icon-only button missing accessible label")
-        }
+        audit_control_base(mut b.base, b.label, mut v)
         if is_prim {
             v.primary_cta_count = v.primary_cta_count + 1u64
             if v.primary_cta_count > 1u64 {
@@ -108,16 +106,23 @@ pub fn emit_button(mode: u8, mut out: str, mut b: UiButton, mut t: ThemeTokens, 
     }
     let tone_s: str = match b.tone { .Primary => "primary", .Secondary => "secondary", .Ghost => "ghost", .Danger => "danger" }
     if mode == 0u8 {
-        out.push("<button class=\"ui-btn ui-btn-"); out.push(tone_s)
-        out.push("\" data-action=\""); push_html_esc(mut out, b.action_id)
-        if b.disabled { out.push("\" disabled>") } else { out.push("\">") }
-        push_html_esc(mut out, b.label); out.push("</button>")
+        let cls: str = "ui-btn ui-btn-"
+        cls.push(tone_s)
+        emit_control_base_open(mut out, "button", cls, mut b.base)
+        out.push(" data-action=\""); push_html_esc(mut out, b.action_id)
+        if b.disabled || b.base.style.flags().is_disabled() { out.push("\" disabled>") } else { out.push("\">") }
+        if b.base.attrs.len() > 0u64 { push_inline_icon_svg(mut out, attr_get(b.base.attrs, "li")) }
+        push_html_esc(mut out, b.label)
+        if b.base.attrs.len() > 0u64 { push_inline_icon_svg(mut out, attr_get(b.base.attrs, "ti")) }
+        out.push("</button>")
     } else {
         out.push("{\"kind\":\"button\",\"id\":\""); ir_q(mut out, b.id)
         out.push(",\"label\":\""); ir_q(mut out, b.label)
         out.push(",\"tone\":\""); out.push(tone_s)
         out.push("\",\"action_id\":\""); ir_q(mut out, b.action_id)
-        out.push(",\"disabled\":"); ir_bool(mut out, b.disabled); out.push("}")
+        out.push(",\"disabled\":"); ir_bool(mut out, b.disabled)
+        push_control_base_ir(mut out, mut b.base)
+        out.push("}")
     }
 }
 
@@ -243,11 +248,79 @@ priv fn emit_progress(mode: u8, mut out: str, mut pr: UiProgress, mut t: ThemeTo
 }
 
 @noinline
+priv fn emit_toggle(mode: u8, mut out: str, mut tg: UiToggle, mut t: ThemeTokens, mut v: UiAuditVisitor) {
+    let is_prot: bool = tg.protected_lock || tg.flags.is_protected_lock()
+    if mode == 3u8 {
+        if tg.label.trim().len() == 0u64 {
+            v.push_violation("A003", tg.id, "UiToggle missing visible label")
+        }
+        return ()
+    }
+    if mode == 0u8 {
+        out.push("<div class=\"")
+        out.push(if tg.checked { "ui-toggle is-checked" } else { "ui-toggle" })
+        out.push("\" id=\""); push_html_esc(mut out, tg.id)
+        out.push("\" role=\"switch\" aria-checked=\""); out.push(if tg.checked { "true" } else { "false" })
+        out.push("\" data-action=\""); push_html_esc(mut out, tg.action_id)
+        out.push("\"><span class=\"ui-toggle-lbl\">"); push_html_esc(mut out, tg.label); out.push("</span>")
+        if is_prot {
+            out.push("<span class=\"ui-lock-badge\">")
+            push_inline_icon_svg(mut out, "lock")
+            out.push("On · Protected</span>")
+        } else {
+            out.push("<span class=\"ui-toggle-track\"><span class=\"ui-toggle-thumb\"></span></span>")
+        }
+        out.push("</div>")
+    } else if mode == 1u8 {
+        push_ansi_fg(mut out, if tg.checked { t.success } else { t.text_secondary })
+        out.push(if is_prot { "  [On · Protected] " } else if tg.checked { "  [ON]  " } else { "  [OFF] " })
+        out.push(tg.label); push_ansi_reset(mut out); out.push("\n")
+    } else {
+        out.push("{\"kind\":\"toggle\",\"id\":\""); ir_q(mut out, tg.id)
+        out.push(",\"label\":\""); ir_q(mut out, tg.label)
+        out.push(",\"action_id\":\""); ir_q(mut out, tg.action_id)
+        out.push(",\"checked\":"); ir_bool(mut out, tg.checked)
+        out.push(",\"protected_lock\":"); ir_bool(mut out, is_prot); out.push("}")
+    }
+}
+
+@noinline
+priv fn emit_status_banner(mode: u8, mut out: str, mut sb: StatusBanner, mut t: ThemeTokens) {
+    let tone_s: str = match sb.tone { .Info => "info", .Success => "success", .Warning => "warning", .Danger => "danger" }
+    let ic: str = match sb.tone { .Info => "info", .Success => "check", .Warning => "warning", .Danger => "error" }
+    if mode == 0u8 {
+        out.push("<div class=\"ui-banner ui-banner-"); out.push(tone_s); out.push("\" role=\"status\">")
+        push_inline_icon_svg(mut out, ic)
+        out.push("<span>"); push_html_esc(mut out, sb.message); out.push("</span></div>")
+    } else if mode == 1u8 {
+        push_ansi_fg(mut out, match sb.tone { .Success => t.success, .Warning => t.warning, .Danger => t.danger, .Info => t.accent })
+        out.push("  ["); out.push(tone_s); out.push("] "); out.push(sb.message); push_ansi_reset(mut out); out.push("\n")
+    } else {
+        out.push("{\"kind\":\"status_banner\",\"message\":\""); ir_q(mut out, sb.message)
+        out.push(",\"tone\":\""); out.push(tone_s); out.push("\"}")
+    }
+}
+
+@noinline
+priv fn emit_divider(mode: u8, mut out: str, mut dv: UiDivider, mut t: ThemeTokens) {
+    if mode == 0u8 {
+        out.push("<div class=\"ui-divider\" role=\"separator\">")
+        if dv.label.len() > 0u64 { out.push("<span>"); push_html_esc(mut out, dv.label); out.push("</span>") }
+        out.push("</div>")
+    } else if mode == 1u8 {
+        push_ansi_fg(mut out, t.text_muted); out.push("  --- "); out.push(dv.label); out.push(" ---"); push_ansi_reset(mut out); out.push("\n")
+    } else {
+        out.push("{\"kind\":\"divider\",\"label\":\""); ir_q(mut out, dv.label); out.push("}")
+    }
+}
+
+@noinline
 priv fn emit_list_row(mode: u8, mut out: str, mut row: ListRow, mut t: ThemeTokens, mut v: UiAuditVisitor) {
     if mode == 3u8 {
         v.nodes_visited = v.nodes_visited + 1u64
     } else if mode == 0u8 {
-        out.push("<div class=\"ui-row\" data-id=\""); push_html_esc(mut out, row.id)
+        let cls: str = if row.flags.is_selected() { "ui-row is-selected" } else { "ui-row" }
+        out.push("<div class=\""); out.push(cls); out.push("\" data-id=\""); push_html_esc(mut out, row.id)
         out.push("\"><div class=\"ui-row-main\"><div class=\"ui-row-title\">"); push_html_esc(mut out, row.title); out.push("</div>")
         if row.subtitle.len() > 0u64 { out.push("<div class=\"ui-row-sub\">"); push_html_esc(mut out, row.subtitle); out.push("</div>") }
         out.push("</div><div class=\"ui-row-meta\">")
@@ -292,6 +365,7 @@ priv fn emit_list_row(mode: u8, mut out: str, mut row: ListRow, mut t: ThemeToke
     }
 }
 
+@noinline
 priv fn emit_badge(mode: u8, mut out: str, mut bg: UiBadge, mut t: ThemeTokens) {
     let is_st: bool = match bg.kind { .Status => true, .Category => false }
     if mode == 0u8 {
@@ -380,6 +454,7 @@ priv fn emit_data_table(mode: u8, mut out: str, mut dt: DataTable, mut t: ThemeT
     } else if mode == 2u8 { out.push("]}") }
 }
 
+@noinline
 priv fn emit_text(mode: u8, mut out: str, mut tx: UiText, mut t: ThemeTokens) {
     if mode == 0u8 {
         match tx.variant {
@@ -396,6 +471,7 @@ priv fn emit_text(mode: u8, mut out: str, mut tx: UiText, mut t: ThemeTokens) {
     }
 }
 
+@noinline
 priv fn emit_metric(mode: u8, mut out: str, mut mc: MetricCard, mut t: ThemeTokens) {
     if mode == 0u8 {
         out.push("<div class=\"ui-metric\"><div class=\"ui-metric-lbl\">"); push_html_esc(mut out, mc.label)
@@ -411,6 +487,7 @@ priv fn emit_metric(mode: u8, mut out: str, mut mc: MetricCard, mut t: ThemeToke
     }
 }
 
+@noinline
 priv fn emit_custom(mode: u8, mut out: str, kind: str, id: str, slot: str, props_json: str, fallback_html: str, fallback_text: str, mut t: ThemeTokens, mut slots: Vec<str>) {
     ir_push_slot(mut slots, slot)
     if mode == 0u8 {
@@ -429,6 +506,7 @@ priv fn emit_custom(mode: u8, mut out: str, kind: str, id: str, slot: str, props
     }
 }
 
+@noinline
 priv fn emit_stack(mode: u8, mut out: str, gap: u32, horizontal: bool, mut children: Vec<UiNode>, mut t: ThemeTokens, mut slots: Vec<str>, mut v: UiAuditVisitor) {
     if mode == 3u8 {
         emit_nodes(3u8, mut out, mut children, mut t, mut slots, mut v)
@@ -482,24 +560,9 @@ priv fn emit_node_at(mode: u8, mut out: str, mut nodes: Vec<UiNode>, idx: u64, m
             if mode != 3u8 { emit_custom(mode, mut out, kind, id, slot, props_json, fallback_html, fallback_text, mut t, mut slots) }
         },
         .Stack { gap, horizontal, children } => { emit_stack(mode, mut out, gap, horizontal, mut children, mut t, mut slots, mut v) },
-        .Toggle(tg) => {
-            if mode == 2u8 {
-                out.push("{\"kind\":\"toggle\",\"id\":\""); ir_q(mut out, tg.id)
-                out.push(",\"label\":\""); ir_q(mut out, tg.label)
-                out.push(",\"action_id\":\""); ir_q(mut out, tg.action_id)
-                out.push(",\"checked\":"); ir_bool(mut out, tg.checked)
-                out.push(",\"protected_lock\":"); ir_bool(mut out, tg.protected_lock); out.push("}")
-            }
-        },
-        .StatusBanner(sb) => {
-            if mode == 2u8 {
-                out.push("{\"kind\":\"status_banner\",\"message\":\""); ir_q(mut out, sb.message)
-                out.push(",\"tone\":\""); out.push(match sb.tone { .Info => "info", .Success => "success", .Warning => "warning", .Danger => "danger" }); out.push("\"}")
-            }
-        },
-        .Divider(dv) => {
-            if mode == 2u8 { out.push("{\"kind\":\"divider\",\"label\":\""); ir_q(mut out, dv.label); out.push("}") }
-        },
+        .Toggle(tg) => { emit_toggle(mode, mut out, mut tg, mut t, mut v) },
+        .StatusBanner(sb) => { if mode != 3u8 { emit_status_banner(mode, mut out, mut sb, mut t) } },
+        .Divider(dv) => { if mode != 3u8 { emit_divider(mode, mut out, mut dv, mut t) } },
         _ => { if mode == 2u8 { out.push("{\"kind\":\"node\"}") } },
     }
 }
@@ -576,24 +639,40 @@ priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: The
         ti = ti + 1u64
     }
 
+    let has_sb: bool = shell.split.sidebar.len() > 0u64
+    let insp_right: bool = shell.inspector.visible && match shell.inspector.dock { .Right => true, .Bottom => false }
     if mode == 0u8 {
         out.push("<div class=\"ui-split\" style=\"grid-template-columns:")
-        out.push_u64(shell.split.sidebar_width.to_u64()); out.push("px minmax(")
-        out.push_u64(shell.split.min_center_width.to_u64()); out.push("px,1fr)\"><aside class=\"ui-sidebar\">")
+        if has_sb { out.push_u64(shell.split.sidebar_width.to_u64()); out.push("px ") }
+        out.push("minmax("); out.push_u64(shell.split.min_center_width.to_u64()); out.push("px,1fr)")
+        if insp_right { out.push(" 300px") }
+        out.push("\">")
+        if has_sb { out.push("<aside class=\"ui-sidebar\">") }
     } else if mode == 2u8 {
         if shell.toolbars.len() > 0u64 { out.push(",") }
         out.push("{\"kind\":\"split_pane\",\"sidebar_width\":"); out.push_u64(shell.split.sidebar_width.to_u64())
         out.push(",\"min_center_width\":"); out.push_u64(shell.split.min_center_width.to_u64())
         out.push(",\"sidebar\":")
     }
-    emit_nodes(mode, mut out, mut shell.split.sidebar, mut tokens, mut slots, mut v)
-    if mode == 0u8 { out.push("</aside><main class=\"ui-center\">") }
-    else if mode == 2u8 { out.push(",\"center\":") }
+    if has_sb || mode == 2u8 {
+        emit_nodes(mode, mut out, mut shell.split.sidebar, mut tokens, mut slots, mut v)
+    }
+    if mode == 0u8 {
+        if has_sb { out.push("</aside>") }
+        out.push("<main class=\"ui-center\">")
+    } else if mode == 2u8 { out.push(",\"center\":") }
     emit_nodes(mode, mut out, mut shell.split.center, mut tokens, mut slots, mut v)
-    if mode == 0u8 { out.push("</main></div>") }
-    else if mode == 2u8 { out.push("}") }
+    if mode == 0u8 {
+        out.push("</main>")
+        if insp_right {
+            out.push("<aside class=\"ui-inspector ui-inspector-right\"><div class=\"ui-insp-title\">"); push_html_esc(mut out, shell.inspector.title); out.push("</div>")
+            emit_nodes(0u8, mut out, mut shell.inspector.sections, mut tokens, mut slots, mut v)
+            out.push("</aside>")
+        }
+        out.push("</div>")
+    } else if mode == 2u8 { out.push("}") }
 
-    if shell.inspector.visible {
+    if shell.inspector.visible && (!insp_right || mode != 0u8) {
         if mode == 0u8 { out.push("<aside class=\"ui-inspector\"><div class=\"ui-insp-title\">"); push_html_esc(mut out, shell.inspector.title); out.push("</div>") }
         else if mode == 1u8 { push_ansi_fg(mut out, tokens.text_muted); out.push("  -- "); out.push(shell.inspector.title); push_ansi_reset(mut out); out.push("\n") }
         else { out.push(",{\"kind\":\"inspector\",\"title\":\""); ir_q(mut out, shell.inspector.title); out.push(",\"sections\":") }
@@ -604,9 +683,20 @@ priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: The
 
     if mode == 0u8 {
         if shell.modal.open {
-            out.push("<div class=\"ui-modal\"><div class=\"ui-modal-title\">"); push_html_esc(mut out, shell.modal.title); out.push("</div>")
+            out.push("<div class=\"ui-modal-backdrop\" role=\"dialog\" aria-modal=\"true\"><div class=\"ui-modal\"><div class=\"ui-modal-title\">")
+            push_html_esc(mut out, shell.modal.title); out.push("</div>")
             emit_nodes(0u8, mut out, mut shell.modal.body, mut tokens, mut slots, mut v)
-            out.push("</div>")
+            if shell.modal.actions.len() > 0u64 {
+                out.push("<div class=\"ui-modal-actions\">")
+                let mai: u64 = 0u64
+                while mai < shell.modal.actions.len() {
+                    let act: UiButton = shell.modal.actions[mai]
+                    emit_button(0u8, mut out, mut act, mut tokens, mut v)
+                    mai = mai + 1u64
+                }
+                out.push("</div>")
+            }
+            out.push("</div></div>")
         }
         if shell.status_bar.len() > 0u64 {
             out.push("<footer class=\"ui-toolbar\">")

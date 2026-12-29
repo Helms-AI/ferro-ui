@@ -67,6 +67,7 @@ impl NodeDecorator for PrefixLabelDecorator {
                 let lbl: str = self.prefix.clone()
                 lbl.push(b.label)
                 UiNode.Button(UiButton {
+                    base: b.base,
                     id: b.id,
                     label: lbl,
                     tone: b.tone,
@@ -141,8 +142,8 @@ priv fn build_clean_demo_shell() -> AppShellTemplate {
     b.with_min_center_width(520u32)
 
     let tb_items: Vec<UiNode> = Vec.new()
-    tb_items.push(UiNode.Button(UiButton { id: "btn_reload", label: "Reload", tone: ButtonTone.Secondary, action_id: "reload", disabled: false }))
-    tb_items.push(UiNode.Button(UiButton { id: "btn_run", label: "Run TCK", tone: ButtonTone.Primary, action_id: "run_tck", disabled: false }))
+    tb_items.push(UiNode.Button(UiButton.new("btn_reload", "Reload", ButtonTone.Secondary, "reload")))
+    tb_items.push(UiNode.Button(UiButton.primary("btn_run", "Run TCK", "run_tck")))
     b.add_toolbar(Toolbar { id: "tb_main", items: tb_items })
 
     let nav_items: Vec<SidebarNavItem> = Vec.new()
@@ -150,30 +151,22 @@ priv fn build_clean_demo_shell() -> AppShellTemplate {
     nav_items.push(SidebarNavItem { id: "nav_gov", label: "Governance", active: false })
     b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Workspace", items: nav_items, footer: Vec.new() }))
 
-    let row_badges: Vec<UiBadge> = Vec.new()
-    row_badges.push(UiBadge { label: "Healthy", kind: BadgeKind.Status })
-    row_badges.push(UiBadge { label: "macos-arm64", kind: BadgeKind.Category })
-    let row_acts: Vec<UiButton> = Vec.new()
-    row_acts.push(UiButton { id: "row_open", label: "Open", tone: ButtonTone.Ghost, action_id: "open_row", disabled: false })
+    let row: ListRow = ListRow.new("r1", "shell_macos_swiftui", "@ferro/shell@1")
+    row.badges.push(UiBadge.new("Healthy", BadgeKind.Status))
+    row.badges.push(UiBadge.new("macos-arm64", BadgeKind.Category))
+    row.actions.push(UiButton.new("row_open", "Open", ButtonTone.Ghost, "open_row"))
     let rows: Vec<ListRow> = Vec.new()
-    rows.push(ListRow { id: "r1", title: "shell_macos_swiftui", subtitle: "@ferro/shell@1", badges: row_badges, actions: row_acts })
+    rows.push(row)
 
     let cols: Vec<str> = Vec.new()
     cols.push("Provider")
     cols.push("Status")
-    b.add_center_node(UiNode.MetricCard(MetricCard { label: "Binary Size", value: "67 KB", detail: "Zero vtables" }))
+    b.add_center_node(UiNode.MetricCard(MetricCard.new("Binary Size", "67 KB", "Zero vtables")))
     b.add_center_node(UiNode.FormField(FormField {
-        input: UiInput { id: "in_filter", label: "Filter providers", placeholder: "Search providers...", value: "", error_msg: "", action_id: "filter" },
+        input: UiInput.new("in_filter", "Filter providers", "Search providers...", "", "filter"),
         help_text: "Matches exact provider IDs.",
     }))
-    b.add_center_node(UiNode.DataTable(DataTable {
-        id: "tbl_provs",
-        columns: cols,
-        rows: rows,
-        page: 1u32,
-        total_pages: 1u32,
-        show_pagination: false,
-    }))
+    b.add_center_node(UiNode.DataTable(DataTable.new("tbl_provs", cols, rows)))
     b.build()
 }
 
@@ -251,53 +244,33 @@ test "ui_07_adversarial_anti_ai_slop_rules_a001_through_a006" {
 
     // 3 stacked toolbars -> A004 violation (> 2), plus 2 Primary CTAs -> A002 violation (> 1)
     let t1_items: Vec<UiNode> = Vec.new()
-    t1_items.push(UiNode.Button(UiButton { id: "p1", label: "Deploy", tone: ButtonTone.Primary, action_id: "d1", disabled: false }))
+    t1_items.push(UiNode.Button(UiButton.primary("p1", "Deploy", "d1")))
     let t2_items: Vec<UiNode> = Vec.new()
-    t2_items.push(UiNode.Button(UiButton { id: "p2", label: "Ship Now", tone: ButtonTone.Primary, action_id: "d2", disabled: false }))
+    t2_items.push(UiNode.Button(UiButton.primary("p2", "Ship Now", "d2")))
     b.add_toolbar(Toolbar { id: "tb1", items: t1_items })
     b.add_toolbar(Toolbar { id: "tb2", items: t2_items })
     b.add_toolbar(Toolbar { id: "tb3", items: Vec.new() })
 
     // A003 violations: empty label + placeholder > 40 chars
-    b.add_center_node(UiNode.Input(UiInput {
-        id: "in_bad",
-        label: "",
-        placeholder: "Type markdown syntax **bold** or press Cmd+Shift+K for help",
-        value: "",
-        error_msg: "",
-        action_id: "x",
-    }))
+    b.add_center_node(UiNode.Input(UiInput.new("in_bad", "", "Type markdown syntax **bold** or press Cmd+Shift+K for help", "", "x")))
 
     // A001 violation: 3 badges on one ListRow (and 2 status badges)
-    let bad_badges: Vec<UiBadge> = Vec.new()
-    bad_badges.push(UiBadge { label: "Live", kind: BadgeKind.Status })
-    bad_badges.push(UiBadge { label: "Warn", kind: BadgeKind.Status })
-    bad_badges.push(UiBadge { label: "Rust", kind: BadgeKind.Category })
+    let bad_row: ListRow = ListRow.new("r_bad", "Too Many Badges", "")
+    bad_row.badges.push(UiBadge.new("Live", BadgeKind.Status))
+    bad_row.badges.push(UiBadge.new("Warn", BadgeKind.Status))
+    bad_row.badges.push(UiBadge.new("Rust", BadgeKind.Category))
     let bad_rows: Vec<ListRow> = Vec.new()
-    bad_rows.push(ListRow { id: "r_bad", title: "Too Many Badges", subtitle: "", badges: bad_badges, actions: Vec.new() })
+    bad_rows.push(bad_row)
 
     // A006 violation: show_pagination == true when total_pages == 1
-    b.add_center_node(UiNode.DataTable(DataTable {
-        id: "tbl_bad",
-        columns: Vec.new(),
-        rows: bad_rows,
-        page: 1u32,
-        total_pages: 1u32,
-        show_pagination: true,
-    }))
+    let bad_dt: DataTable = DataTable.new("tbl_bad", Vec.new(), bad_rows)
+    bad_dt.show_pagination = true
+    b.add_center_node(UiNode.DataTable(bad_dt))
 
     // A003 violation: UiPicker missing persistent visible label
     let pk_opts: Vec<PickerOption> = Vec.new()
     pk_opts.push(PickerOption { value: "newest", label: "Keep Newest" })
-    b.add_center_node(UiNode.Picker(UiPicker {
-        id: "pk_bad",
-        label: "   ",
-        selected: "newest",
-        options: pk_opts,
-        action_id: "pick_rule",
-        disabled: false,
-        segmented: false,
-    }))
+    b.add_center_node(UiNode.Picker(UiPicker.new("pk_bad", "   ", "newest", pk_opts, "pick_rule", false)))
 
     let rep: UiAuditReport = audit_app_shell(b.build())
     assert !rep.ok
@@ -312,15 +285,7 @@ test "ui_07_adversarial_anti_ai_slop_rules_a001_through_a006" {
     let pb: AppShellBuilder = AppShellBuilder.new("Picker Audit")
     let po2: Vec<PickerOption> = Vec.new()
     po2.push(PickerOption { value: "home", label: "Home (~)" })
-    pb.add_center_node(UiNode.Picker(UiPicker {
-        id: "pk_only_bad",
-        label: "",
-        selected: "home",
-        options: po2,
-        action_id: "pick_scope",
-        disabled: false,
-        segmented: true,
-    }))
+    pb.add_center_node(UiNode.Picker(UiPicker.new("pk_only_bad", "", "home", po2, "pick_scope", true)))
     let prep: UiAuditReport = audit_app_shell(pb.build())
     assert !prep.ok
     assert prep.violations.len() == 1u64
@@ -332,31 +297,9 @@ test "ui_07_adversarial_anti_ai_slop_rules_a001_through_a006" {
     let po3: Vec<PickerOption> = Vec.new()
     po3.push(PickerOption { value: "100", label: ">= 100 MB" })
     po3.push(PickerOption { value: "500", label: ">= 500 MB" })
-    okb.add_center_node(UiNode.Picker(UiPicker {
-        id: "pk_size",
-        label: "Minimum Size",
-        selected: "100",
-        options: po3,
-        action_id: "set_min_size",
-        disabled: false,
-        segmented: false,
-    }))
-    okb.add_center_node(UiNode.Progress(UiProgress {
-        id: "pr_scan",
-        label: "Scan Progress",
-        value: 42u32,
-        max_value: 100u32,
-        style: ProgressStyle.Linear,
-        detail: "Scanning /Users",
-    }))
-    okb.add_center_node(UiNode.Progress(UiProgress {
-        id: "pr_disk",
-        label: "Macintosh HD",
-        value: 73u32,
-        max_value: 100u32,
-        style: ProgressStyle.Radial,
-        detail: "270 GB free",
-    }))
+    okb.add_center_node(UiNode.Picker(UiPicker.new("pk_size", "Minimum Size", "100", po3, "set_min_size", false)))
+    okb.add_center_node(UiNode.Progress(UiProgress.new("pr_scan", "Scan Progress", 42u32, 100u32, ProgressStyle.Linear, "Scanning /Users")))
+    okb.add_center_node(UiNode.Progress(UiProgress.new("pr_disk", "Macintosh HD", 73u32, 100u32, ProgressStyle.Radial, "270 GB free")))
     let okrep: UiAuditReport = audit_app_shell(okb.build())
     assert okrep.ok
     assert okrep.violations.len() == 0u64
@@ -405,7 +348,7 @@ test "ui_08_mvu_event_bus_and_extensibility_seams" {
     assert audit_app_shell(ext_shell).ok
 
     // 3. NodeDecorator extends a built-in UiButton cleanly
-    let raw_btn: UiNode = UiNode.Button(UiButton { id: "b1", label: "Build", tone: ButtonTone.Secondary, action_id: "build", disabled: false })
+    let raw_btn: UiNode = UiNode.Button(UiButton.new("b1", "Build", ButtonTone.Secondary, "build"))
     let dec_btn: UiNode = apply_node_decorator(PrefixLabelDecorator { prefix: "Ferro: " }, raw_btn, tokens)
     assert match dec_btn { .Button(b) => b.label == "Ferro: Build", _ => false }
 

@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "targets": {
+    "macos-arm64": {
+      "sources": [
+        "../../src/ui/version.ferro",
+        "../../src/ui/theme.ferro",
+        "../../src/ui/themes.ferro",
+        "../../src/ui/base.ferro",
+        "../../src/ui/nodes.ferro",
+        "../../src/ui/builder.ferro",
+        "../../src/ui/audit.ferro",
+        "../../src/ui/extensions.ferro",
+        "../../src/ui/icons.ferro",
+        "../../src/ui/i18n.ferro",
+        "../../src/ui/keymap_motion.ferro",
+        "../../src/ui/renderers.ferro",
+        "../../src/ui/genui.ferro",
+        "../../src/ui/genui_a2ui.ferro",
+        "../../src/ui/genui_openui.ferro",
+        "../../src/ui/llm_transport.ferro",
+        "../../src/ui/sys_controls.ferro",
+        "../../src/ui/sys_eip.ferro",
+        "../../src/ui/layout_tokens.ferro",
+        "../../src/ui/templates/pipeline.ferro",
+        "../../src/ui/templates/catalog.ferro"
+      ],
+      "link_flags": []
+    },
+    "linux-x86_64": {
+      "sources": [
+        "../../src/ui/version.ferro",
+        "../../src/ui/theme.ferro",
+        "../../src/ui/themes.ferro",
+        "../../src/ui/base.ferro",
+        "../../src/ui/nodes.ferro",
+        "../../src/ui/builder.ferro",
+        "../../src/ui/audit.ferro",
+        "../../src/ui/extensions.ferro",
+        "../../src/ui/icons.ferro",
+        "../../src/ui/i18n.ferro",
+        "../../src/ui/keymap_motion.ferro",
+        "../../src/ui/renderers.ferro",
+        "../../src/ui/genui.ferro",
+        "../../src/ui/genui_a2ui.ferro",
+        "../../src/ui/genui_openui.ferro",
+        "../../src/ui/llm_transport.ferro",
+        "../../src/ui/sys_controls.ferro",
+        "../../src/ui/sys_eip.ferro",
+        "../../src/ui/layout_tokens.ferro",
+        "../../src/ui/templates/pipeline.ferro",
+        "../../src/ui/templates/catalog.ferro"
+      ],
+      "link_flags": []
+    },
+    "linux-aarch64": {
+      "sources": [
+        "../../src/ui/version.ferro",
+        "../../src/ui/theme.ferro",
+        "../../src/ui/themes.ferro",
+        "../../src/ui/base.ferro",
+        "../../src/ui/nodes.ferro",
+        "../../src/ui/builder.ferro",
+        "../../src/ui/audit.ferro",
+        "../../src/ui/extensions.ferro",
+        "../../src/ui/icons.ferro",
+        "../../src/ui/i18n.ferro",
+        "../../src/ui/keymap_motion.ferro",
+        "../../src/ui/renderers.ferro",
+        "../../src/ui/genui.ferro",
+        "../../src/ui/genui_a2ui.ferro",
+        "../../src/ui/genui_openui.ferro",
+        "../../src/ui/llm_transport.ferro",
+        "../../src/ui/sys_controls.ferro",
+        "../../src/ui/sys_eip.ferro",
+        "../../src/ui/layout_tokens.ferro",
+        "../../src/ui/templates/pipeline.ferro",
+        "../../src/ui/templates/catalog.ferro"
+      ],
+      "link_flags": []
+    },
+    "windows-x86_64": {
+      "sources": [
+        "../../src/ui/version.ferro",
+        "../../src/ui/theme.ferro",
+        "../../src/ui/themes.ferro",
+        "../../src/ui/base.ferro",
+        "../../src/ui/nodes.ferro",
+        "../../src/ui/builder.ferro",
+        "../../src/ui/audit.ferro",
+        "../../src/ui/extensions.ferro",
+        "../../src/ui/icons.ferro",
+        "../../src/ui/i18n.ferro",
+        "../../src/ui/keymap_motion.ferro",
+        "../../src/ui/renderers.ferro",
+        "../../src/ui/genui.ferro",
+        "../../src/ui/genui_a2ui.ferro",
+        "../../src/ui/genui_openui.ferro",
+        "../../src/ui/llm_transport.ferro",
+        "../../src/ui/sys_controls.ferro",
+        "../../src/ui/sys_eip.ferro",
+        "../../src/ui/layout_tokens.ferro",
+        "../../src/ui/templates/pipeline.ferro",
+        "../../src/ui/templates/catalog.ferro"
+      ],
+      "link_flags": []
+    }
+  }
+}

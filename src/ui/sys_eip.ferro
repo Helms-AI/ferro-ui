@@ -191,21 +191,19 @@ pub fn sys_dialogs_to_json(ds: Vec<FileDialog>) -> str {
     let i: u64 = 0u64
     while i < ds.len() {
         if i > 0u64 { out.push(",") }
-        let d: FileDialog = ds[i]
-        out.push("{\"request_id\":\""); push_ui_json_esc(mut out, d.request_id); out.push("\"")
-        ir_kv(mut out, "mode", file_dialog_mode_str(d.mode))
-        ir_kv(mut out, "title", d.title)
-        out.push(",\"multi_select\":"); out.push(if d.multi_select { "true" } else { "false" })
+        out.push("{\"request_id\":\""); push_ui_json_esc(mut out, ds[i].request_id); out.push("\"")
+        ir_kv(mut out, "mode", file_dialog_mode_str(ds[i].mode))
+        ir_kv(mut out, "title", ds[i].title)
+        out.push(",\"multi_select\":"); out.push(if ds[i].multi_select { "true" } else { "false" })
         out.push(",\"filters\":[")
         let fi: u64 = 0u64
-        while fi < d.filters.len() {
+        while fi < ds[i].filters.len() {
             if fi > 0u64 { out.push(",") }
-            let fl: FileDialogFilter = d.filters[fi]
-            out.push("{\"label\":\""); push_ui_json_esc(mut out, fl.label); out.push("\",\"extensions\":[")
+            out.push("{\"label\":\""); push_ui_json_esc(mut out, ds[i].filters[fi].label); out.push("\",\"extensions\":[")
             let ei: u64 = 0u64
-            while ei < fl.extensions.len() {
+            while ei < ds[i].filters[fi].extensions.len() {
                 if ei > 0u64 { out.push(",") }
-                out.push("\""); push_ui_json_esc(mut out, fl.extensions[ei]); out.push("\"")
+                out.push("\""); push_ui_json_esc(mut out, ds[i].filters[fi].extensions[ei]); out.push("\"")
                 ei = ei + 1u64
             }
             out.push("]}")

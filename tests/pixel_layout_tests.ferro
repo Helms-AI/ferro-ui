@@ -85,7 +85,7 @@ test "ui_33_gof_flyweights_token_sheet_and_icon_symbols_dedup" {
 test "ui_34_audit_rules_a007_a008_a009_positive_adversarial_and_speed" {
     // 1. A009: Icon-only button missing accessible label MUST be flagged
     let b9: AppShellBuilder = AppShellBuilder.new("A009 Test")
-    b9.add_center_node(UiNode.Button(UiButton { id: "btn_icon_only", label: "   ", tone: ButtonTone.Ghost, action_id: "close", disabled: false }))
+    b9.add_center_node(UiNode.Button(UiButton.new("btn_icon_only", "   ", ButtonTone.Ghost, "close")))
     let rep9: UiAuditReport = audit_app_shell(b9.build())
     assert !rep9.ok
     let has_a009: bool = false
@@ -129,7 +129,7 @@ test "ui_34_audit_rules_a007_a008_a009_positive_adversarial_and_speed" {
     let bg: AppShellBuilder = AppShellBuilder.new("Clean Studio")
     bg.with_sidebar_width(248u32)
     bg.with_min_center_width(520u32)
-    bg.add_center_node(UiNode.Button(UiButton { id: "btn_ok", label: "Close", tone: ButtonTone.Secondary, action_id: "close", disabled: false }))
+    bg.add_center_node(UiNode.Button(UiButton.new("btn_ok", "Close", ButtonTone.Secondary, "close")))
     let clean_doc: UiDocument = create_document_with_factory(MacOsSystemControlFactory.new(), "doc-clean", "Clean Studio", bg.build())
     let clean_rep: UiAuditReport = audit_document(clean_doc)
     assert clean_rep.ok && clean_rep.violations.len() == 0u64

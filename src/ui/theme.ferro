@@ -143,7 +143,14 @@ pub fn push_theme_css_vars(mut out: str, selector: str, mut t: ThemeTokens) {
     out.push("  --ui-font-display: "); out.push(t.font_display)
     out.push(";\n  --ui-font-sans: "); out.push(t.font_sans)
     out.push(";\n  --ui-font-mono: "); out.push(t.font_mono)
-    out.push(";\n}\n")
+    out.push(";\n  --ui-info: "); out.push(if t.is_dark { "#38bdf8" } else { "#0284c7" })
+    out.push(";\n  --ui-accent-subtle: color-mix(in srgb, var(--ui-accent) 14%, transparent);\n  --ui-success-subtle: color-mix(in srgb, var(--ui-success) 14%, transparent);\n  --ui-warning-subtle: color-mix(in srgb, var(--ui-warning) 16%, transparent);\n  --ui-danger-subtle: color-mix(in srgb, var(--ui-danger) 14%, transparent);\n  --ui-info-subtle: color-mix(in srgb, var(--ui-info) 14%, transparent);\n  --ui-ring: color-mix(in srgb, var(--ui-accent) 45%, transparent);\n")
+    if t.is_dark {
+        out.push("  --ui-shadow-xs: 0 1px 2px rgba(0,0,0,0.35);\n  --ui-shadow-sm: 0 2px 6px rgba(0,0,0,0.42);\n  --ui-shadow-md: 0 8px 24px rgba(0,0,0,0.52);\n  --ui-shadow-lg: 0 18px 48px rgba(0,0,0,0.66);\n")
+    } else {
+        out.push("  --ui-shadow-xs: 0 1px 2px rgba(15,23,42,0.06);\n  --ui-shadow-sm: 0 2px 6px rgba(15,23,42,0.08);\n  --ui-shadow-md: 0 8px 24px rgba(15,23,42,0.12);\n  --ui-shadow-lg: 0 18px 48px rgba(15,23,42,0.18);\n")
+    }
+    out.push("  --ui-text-xs: 11px;\n  --ui-text-sm: 12px;\n  --ui-text-md: 14px;\n  --ui-text-lg: 16px;\n  --ui-text-xl: 20px;\n  --ui-text-2xl: 24px;\n  --ui-z-sticky: 10;\n  --ui-z-dropdown: 20;\n  --ui-z-drawer: 30;\n  --ui-z-modal: 40;\n  --ui-z-toast: 50;\n  --ui-dur-fast: 120ms;\n  --ui-dur-med: 200ms;\n  --ui-ease: cubic-bezier(0.2,0,0,1);\n}\n")
 }
 
 pub fn emit_theme_css_vars(t: ThemeTokens) -> str {
