@@ -1,0 +1,494 @@
+// Ferro UI — Declarative System Controls (@ferro/sys-controls@1), UiDocument,
+// GoF Abstract Factory (OsSystemControlFactory) & Fail-Closed Builders (Zero Vtables, Zero FFI).
+namespace ui;
+
+// ---- WindowChrome ----
+
+@derive(Copy)
+pub enum TitlebarStyle {
+    Standard,
+    Unified,
+    Frameless,
+}
+
+pub fn titlebar_style_str(s: TitlebarStyle) -> str {
+    match s {
+        .Standard => "standard",
+        .Unified => "unified",
+        .Frameless => "frameless",
+    }
+}
+
+pub struct WindowChrome {
+    pub title: str,
+    pub min_width: u32,
+    pub min_height: u32,
+    pub titlebar: TitlebarStyle,
+    pub vibrancy: bool,
+    pub icon_token: str,
+}
+
+// ---- Composite SystemMenuBar ----
+
+pub enum SystemMenuNode {
+    MenuItem { id: str, label: str, shortcut_id: str, enabled: bool },
+    Separator,
+    Submenu { id: str, label: str, items: Vec<SystemMenuNode> },
+}
+
+pub struct SystemMenu {
+    pub id: str,
+    pub title: str,
+    pub items: Vec<SystemMenuNode>,
+}
+
+pub struct SystemMenuBar {
+    pub menus: Vec<SystemMenu>,
+}
+
+pub fn SystemMenuBar.empty() -> SystemMenuBar {
+    SystemMenuBar { menus: Vec.new() }
+}
+
+// ---- SystemTray ----
+
+pub struct SystemTrayItem {
+    pub id: str,
+    pub label: str,
+    pub enabled: bool,
+}
+
+pub struct SystemTray {
+    pub visible: bool,
+    pub tooltip: str,
+    pub icon_token: str,
+    pub items: Vec<SystemTrayItem>,
+}
+
+pub fn SystemTray.hidden() -> SystemTray {
+    SystemTray { visible: false, tooltip: "", icon_token: "", items: Vec.new() }
+}
+
+// ---- FileDialog ----
+
+@derive(Copy)
+pub enum FileDialogMode {
+    Open,
+    Save,
+}
+
+pub fn file_dialog_mode_str(m: FileDialogMode) -> str {
+    match m {
+        .Open => "open",
+        .Save => "save",
+    }
+}
+
+pub struct FileDialogFilter {
+    pub label: str,
+    pub extensions: Vec<str>,
+}
+
+pub struct FileDialog {
+    pub request_id: str,
+    pub mode: FileDialogMode,
+    pub title: str,
+    pub multi_select: bool,
+    pub filters: Vec<FileDialogFilter>,
+}
+
+// ---- ContextMenu ----
+
+pub struct ContextMenuItem {
+    pub id: str,
+    pub label: str,
+    pub shortcut_id: str,
+    pub enabled: bool,
+}
+
+pub struct ContextMenu {
+    pub id: str,
+    pub anchor_x: i32,
+    pub anchor_y: i32,
+    pub items: Vec<ContextMenuItem>,
+}
+
+// ---- SafeAreaTokens (OS Inset Presets — Zero OS Branching in Templates) ----
+
+@derive(Copy)
+pub struct SafeAreaTokens {
+    pub top: u32,
+    pub left: u32,
+    pub right: u32,
+    pub bottom: u32,
+}
+
+pub fn SafeAreaTokens.macos() -> SafeAreaTokens {
+    SafeAreaTokens { top: 28u32, left: 78u32, right: 0u32, bottom: 0u32 }
+}
+
+pub fn SafeAreaTokens.windows() -> SafeAreaTokens {
+    SafeAreaTokens { top: 32u32, left: 0u32, right: 138u32, bottom: 0u32 }
+}
+
+pub fn SafeAreaTokens.linux() -> SafeAreaTokens {
+    SafeAreaTokens { top: 32u32, left: 0u32, right: 96u32, bottom: 0u32 }
+}
+
+pub fn SafeAreaTokens.web() -> SafeAreaTokens {
+    SafeAreaTokens { top: 0u32, left: 0u32, right: 0u32, bottom: 0u32 }
+}
+
+pub fn SafeAreaTokens.mobile() -> SafeAreaTokens {
+    SafeAreaTokens { top: 44u32, left: 0u32, right: 0u32, bottom: 34u32 }
+}
+
+// ---- SystemEffect ----
+
+pub enum SystemEffect {
+    ClipboardWrite { request_id: str, text: str },
+    ClipboardRead { request_id: str },
+    Notify { request_id: str, title: str, body: str },
+    OpenExternalUrl { request_id: str, url: str },
+    RegisterGlobalHotkey { request_id: str, hotkey_id: str, accelerator: str },
+    WatchOsAppearance { request_id: str, enabled: bool },
+}
+
+// ---- Canonical UiDocument (GoF Bridge: OS Chrome + Pixel Canvas + GenUI) ----
+
+pub struct UiDocument {
+    pub doc_id: str,
+    pub chrome: WindowChrome,
+    pub menu_bar: SystemMenuBar,
+    pub tray: SystemTray,
+    pub safe_area: SafeAreaTokens,
+    pub dialogs: Vec<FileDialog>,
+    pub context_menus: Vec<ContextMenu>,
+    pub effects: Vec<SystemEffect>,
+    pub shell: AppShellTemplate,
+    pub genui_frames: Vec<str>,
+}
+
+// ---- GoF Abstract Factory: OsSystemControlFactory (Zero Vtables) ----
+
+pub trait OsSystemControlFactory {
+    fn target_id(self) -> str
+    fn default_chrome(self, title: str) -> WindowChrome
+    fn default_safe_area(self) -> SafeAreaTokens
+    fn default_menu_bar(self, app_name: str) -> SystemMenuBar
+    fn default_tray(self, tooltip: str) -> SystemTray
+}
+
+@noinline
+priv fn mk_standard_menus(app_name: str, sc_close: str, sc_quit: str) -> SystemMenuBar {
+    let app_items: Vec<SystemMenuNode> = Vec.new()
+    app_items.push(SystemMenuNode.MenuItem { id: "app.about", label: "About", shortcut_id: "", enabled: true })
+    app_items.push(SystemMenuNode.Separator)
+    app_items.push(SystemMenuNode.MenuItem { id: "app.quit", label: "Quit", shortcut_id: sc_quit, enabled: true })
+
+    let file_items: Vec<SystemMenuNode> = Vec.new()
+    file_items.push(SystemMenuNode.MenuItem { id: "file.open", label: "Open...", shortcut_id: "open", enabled: true })
+    file_items.push(SystemMenuNode.MenuItem { id: "file.close", label: "Close Window", shortcut_id: sc_close, enabled: true })
+
+    let menus: Vec<SystemMenu> = Vec.new()
+    menus.push(SystemMenu { id: "app", title: app_name, items: app_items })
+    menus.push(SystemMenu { id: "file", title: "File", items: file_items })
+    SystemMenuBar { menus: menus }
+}
+
+@noinline
+priv fn mk_default_tray(tooltip: str, visible: bool) -> SystemTray {
+    let items: Vec<SystemTrayItem> = Vec.new()
+    items.push(SystemTrayItem { id: "tray.show", label: "Show Window", enabled: true })
+    items.push(SystemTrayItem { id: "tray.quit", label: "Quit", enabled: true })
+    SystemTray { visible: visible, tooltip: tooltip, icon_token: "ferro", items: items }
+}
+
+// 1. MacOsSystemControlFactory
+@derive(Copy)
+pub struct MacOsSystemControlFactory { pub tag: u8 }
+pub fn MacOsSystemControlFactory.new() -> MacOsSystemControlFactory { MacOsSystemControlFactory { tag: 1u8 } }
+impl OsSystemControlFactory for MacOsSystemControlFactory {
+    fn target_id(self) -> str { "macos-arm64" }
+    fn default_chrome(self, title: str) -> WindowChrome {
+        WindowChrome { title: title, min_width: 760u32, min_height: 480u32, titlebar: TitlebarStyle.Unified, vibrancy: true, icon_token: "ferro" }
+    }
+    fn default_safe_area(self) -> SafeAreaTokens { SafeAreaTokens.macos() }
+    fn default_menu_bar(self, app_name: str) -> SystemMenuBar { mk_standard_menus(app_name, "Cmd+W", "Cmd+Q") }
+    fn default_tray(self, tooltip: str) -> SystemTray { mk_default_tray(tooltip, true) }
+}
+
+// 2. WindowsSystemControlFactory
+@derive(Copy)
+pub struct WindowsSystemControlFactory { pub tag: u8 }
+pub fn WindowsSystemControlFactory.new() -> WindowsSystemControlFactory { WindowsSystemControlFactory { tag: 2u8 } }
+impl OsSystemControlFactory for WindowsSystemControlFactory {
+    fn target_id(self) -> str { "windows-x86_64" }
+    fn default_chrome(self, title: str) -> WindowChrome {
+        WindowChrome { title: title, min_width: 760u32, min_height: 480u32, titlebar: TitlebarStyle.Standard, vibrancy: true, icon_token: "ferro" }
+    }
+    fn default_safe_area(self) -> SafeAreaTokens { SafeAreaTokens.windows() }
+    fn default_menu_bar(self, app_name: str) -> SystemMenuBar { mk_standard_menus(app_name, "Ctrl+W", "Alt+F4") }
+    fn default_tray(self, tooltip: str) -> SystemTray { mk_default_tray(tooltip, true) }
+}
+
+// 3. LinuxSystemControlFactory
+@derive(Copy)
+pub struct LinuxSystemControlFactory { pub tag: u8 }
+pub fn LinuxSystemControlFactory.new() -> LinuxSystemControlFactory { LinuxSystemControlFactory { tag: 3u8 } }
+impl OsSystemControlFactory for LinuxSystemControlFactory {
+    fn target_id(self) -> str { "linux-x86_64" }
+    fn default_chrome(self, title: str) -> WindowChrome {
+        WindowChrome { title: title, min_width: 760u32, min_height: 480u32, titlebar: TitlebarStyle.Standard, vibrancy: false, icon_token: "ferro" }
+    }
+    fn default_safe_area(self) -> SafeAreaTokens { SafeAreaTokens.linux() }
+    fn default_menu_bar(self, app_name: str) -> SystemMenuBar { mk_standard_menus(app_name, "Ctrl+W", "Ctrl+Q") }
+    fn default_tray(self, tooltip: str) -> SystemTray { mk_default_tray(tooltip, true) }
+}
+
+// 4. WebSystemControlFactory
+@derive(Copy)
+pub struct WebSystemControlFactory { pub tag: u8 }
+pub fn WebSystemControlFactory.new() -> WebSystemControlFactory { WebSystemControlFactory { tag: 4u8 } }
+impl OsSystemControlFactory for WebSystemControlFactory {
+    fn target_id(self) -> str { "wasm32" }
+    fn default_chrome(self, title: str) -> WindowChrome {
+        WindowChrome { title: title, min_width: 480u32, min_height: 360u32, titlebar: TitlebarStyle.Frameless, vibrancy: false, icon_token: "ferro" }
+    }
+    fn default_safe_area(self) -> SafeAreaTokens { SafeAreaTokens.web() }
+    fn default_menu_bar(self, app_name: str) -> SystemMenuBar { mk_standard_menus(app_name, "Ctrl+W", "Ctrl+Q") }
+    fn default_tray(self, tooltip: str) -> SystemTray { mk_default_tray(tooltip, false) }
+}
+
+pub fn create_document_with_factory<F: OsSystemControlFactory>(
+    factory: F,
+    doc_id: str,
+    title: str,
+    shell: AppShellTemplate,
+) -> UiDocument {
+    UiDocument {
+        doc_id: doc_id,
+        chrome: factory.default_chrome(title),
+        menu_bar: factory.default_menu_bar(title),
+        tray: factory.default_tray(title),
+        safe_area: factory.default_safe_area(),
+        dialogs: Vec.new(),
+        context_menus: Vec.new(),
+        effects: Vec.new(),
+        shell: shell,
+        genui_frames: Vec.new(),
+    }
+}
+
+// ---- Fail-Closed GoF Builders ----
+
+pub fn sys_is_safe_external_url(url: str) -> bool {
+    let t: str = url.trim()
+    if t.len() < 8u64 { return false }
+    if t.starts_with("https://") { return true }
+    if t.starts_with("http://") { return true }
+    false
+}
+
+// 1. FileDialogBuilder
+pub struct FileDialogBuilder {
+    pub request_id: str,
+    pub mode: FileDialogMode,
+    pub title: str,
+    pub multi_select: bool,
+    pub filters: Vec<FileDialogFilter>,
+}
+
+pub fn FileDialogBuilder.new(request_id: str, mode: FileDialogMode, title: str) -> FileDialogBuilder {
+    FileDialogBuilder {
+        request_id: request_id,
+        mode: mode,
+        title: title,
+        multi_select: false,
+        filters: Vec.new(),
+    }
+}
+
+impl FileDialogBuilder {
+    fn with_multi_select(mut self, allow: bool) {
+        self.multi_select = allow
+    }
+
+    fn add_filter(mut self, label: str, extensions: Vec<str>) {
+        self.filters.push(FileDialogFilter { label: label, extensions: extensions })
+    }
+
+    fn build(self) -> Result<FileDialog, str> {
+        if self.request_id.trim().len() == 0u64 {
+            return Result<FileDialog, str>.Err("FileDialog requires non-empty request_id")
+        }
+        if self.title.trim().len() == 0u64 {
+            return Result<FileDialog, str>.Err("FileDialog requires non-empty title")
+        }
+        let is_save: bool = match self.mode { .Save => true, .Open => false }
+        if is_save && self.multi_select {
+            return Result<FileDialog, str>.Err("FileDialog Save mode forbids multi_select")
+        }
+        Result<FileDialog, str>.Ok(FileDialog {
+            request_id: self.request_id,
+            mode: self.mode,
+            title: self.title,
+            multi_select: self.multi_select,
+            filters: self.filters,
+        })
+    }
+}
+
+// 2. MenuBarBuilder
+pub struct MenuBarBuilder {
+    pub menus: Vec<SystemMenu>,
+}
+
+pub fn MenuBarBuilder.new() -> MenuBarBuilder {
+    MenuBarBuilder { menus: Vec.new() }
+}
+
+priv fn validate_menu_nodes(nodes: Vec<SystemMenuNode>) -> Result<bool, str> {
+    let i: u64 = 0u64
+    while i < nodes.len() {
+        match nodes[i] {
+            .MenuItem { id, label, .. } => {
+                if id.trim().len() == 0u64 { return Result<bool, str>.Err("MenuItem requires non-empty id") }
+                if label.trim().len() == 0u64 { return Result<bool, str>.Err("MenuItem requires non-empty label") }
+            },
+            .Separator => {},
+            .Submenu { id, label, items } => {
+                if id.trim().len() == 0u64 { return Result<bool, str>.Err("Submenu requires non-empty id") }
+                if label.trim().len() == 0u64 { return Result<bool, str>.Err("Submenu requires non-empty label") }
+                match validate_menu_nodes(items) {
+                    .Ok(_) => {},
+                    .Err(e) => { return Result<bool, str>.Err(e) },
+                }
+            },
+        }
+        i = i + 1u64
+    }
+    Result<bool, str>.Ok(true)
+}
+
+impl MenuBarBuilder {
+    fn add_menu(mut self, id: str, title: str, items: Vec<SystemMenuNode>) {
+        self.menus.push(SystemMenu { id: id, title: title, items: items })
+    }
+
+    fn build(self) -> Result<SystemMenuBar, str> {
+        let seen: Vec<str> = Vec.new()
+        let i: u64 = 0u64
+        while i < self.menus.len() {
+            let m: SystemMenu = self.menus[i]
+            if m.id.trim().len() == 0u64 {
+                return Result<SystemMenuBar, str>.Err("SystemMenu requires non-empty id")
+            }
+            if m.title.trim().len() == 0u64 {
+                return Result<SystemMenuBar, str>.Err("SystemMenu requires non-empty title")
+            }
+            let j: u64 = 0u64
+            while j < seen.len() {
+                if seen[j] == m.id {
+                    return Result<SystemMenuBar, str>.Err("SystemMenuBar contains duplicate menu id")
+                }
+                j = j + 1u64
+            }
+            seen.push(m.id)
+            match validate_menu_nodes(m.items) {
+                .Ok(_) => {},
+                .Err(e) => { return Result<SystemMenuBar, str>.Err(e) },
+            }
+            i = i + 1u64
+        }
+        Result<SystemMenuBar, str>.Ok(SystemMenuBar { menus: self.menus })
+    }
+}
+
+// 3. UiDocumentBuilder
+pub struct UiDocumentBuilder {
+    pub doc_id: str,
+    pub chrome: WindowChrome,
+    pub menu_bar: SystemMenuBar,
+    pub tray: SystemTray,
+    pub safe_area: SafeAreaTokens,
+    pub dialogs: Vec<FileDialog>,
+    pub context_menus: Vec<ContextMenu>,
+    pub effects: Vec<SystemEffect>,
+    pub shell: AppShellTemplate,
+    pub genui_frames: Vec<str>,
+}
+
+pub fn UiDocumentBuilder.new(doc_id: str, chrome: WindowChrome, shell: AppShellTemplate) -> UiDocumentBuilder {
+    UiDocumentBuilder {
+        doc_id: doc_id,
+        chrome: chrome,
+        menu_bar: SystemMenuBar.empty(),
+        tray: SystemTray.hidden(),
+        safe_area: SafeAreaTokens.web(),
+        dialogs: Vec.new(),
+        context_menus: Vec.new(),
+        effects: Vec.new(),
+        shell: shell,
+        genui_frames: Vec.new(),
+    }
+}
+
+impl UiDocumentBuilder {
+    fn with_menu_bar(mut self, mb: SystemMenuBar) { self.menu_bar = mb }
+    fn with_tray(mut self, tray: SystemTray) { self.tray = tray }
+    fn with_safe_area(mut self, sa: SafeAreaTokens) { self.safe_area = sa }
+    fn add_dialog(mut self, d: FileDialog) { self.dialogs.push(d) }
+    fn add_context_menu(mut self, cm: ContextMenu) { self.context_menus.push(cm) }
+    fn add_effect(mut self, eff: SystemEffect) { self.effects.push(eff) }
+    fn add_genui_frame(mut self, frame: str) { self.genui_frames.push(frame) }
+
+    fn build(self) -> Result<UiDocument, str> {
+        if self.doc_id.trim().len() == 0u64 {
+            return Result<UiDocument, str>.Err("UiDocument requires non-empty doc_id")
+        }
+        if self.chrome.title.trim().len() == 0u64 {
+            return Result<UiDocument, str>.Err("WindowChrome requires non-empty title")
+        }
+        if self.chrome.min_width < 320u32 {
+            return Result<UiDocument, str>.Err("WindowChrome min_width must be >= 320")
+        }
+        if self.chrome.min_height < 200u32 {
+            return Result<UiDocument, str>.Err("WindowChrome min_height must be >= 200")
+        }
+        let di: u64 = 0u64
+        while di < self.dialogs.len() {
+            if self.dialogs[di].request_id.trim().len() == 0u64 {
+                return Result<UiDocument, str>.Err("UiDocument FileDialog requires non-empty request_id")
+            }
+            di = di + 1u64
+        }
+        let ei: u64 = 0u64
+        while ei < self.effects.len() {
+            match self.effects[ei] {
+                .OpenExternalUrl { request_id, url } => {
+                    if request_id.trim().len() == 0u64 {
+                        return Result<UiDocument, str>.Err("SystemEffect requires non-empty request_id")
+                    }
+                    if !sys_is_safe_external_url(url) {
+                        return Result<UiDocument, str>.Err("OpenExternalUrl requires http:// or https:// scheme")
+                    }
+                },
+                _ => {},
+            }
+            ei = ei + 1u64
+        }
+        Result<UiDocument, str>.Ok(UiDocument {
+            doc_id: self.doc_id,
+            chrome: self.chrome,
+            menu_bar: self.menu_bar,
+            tray: self.tray,
+            safe_area: self.safe_area,
+            dialogs: self.dialogs,
+            context_menus: self.context_menus,
+            effects: self.effects,
+            shell: self.shell,
+            genui_frames: self.genui_frames,
+        })
+    }
+}

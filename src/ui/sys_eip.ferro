@@ -1,0 +1,437 @@
+// Ferro UI — EIP Envelope, Content-Based DocumentRouter, Idempotent SysControlDiffVisitor
+// & DeadLetterSink for @ferro/sys-controls@1 (100% Pure Ferro, Zero Vtables).
+namespace ui;
+
+// ---- EIP Envelope Wrapper ----
+
+pub struct SysEnvelope {
+    pub schema_version: u32,
+    pub correlation_id: str,
+    pub contract_id: str,
+    pub caller_id: str,
+    pub kind: str,
+    pub payload_json: str,
+}
+
+pub fn SysEnvelope.new(corr_id: str, caller_id: str, kind: str, payload_json: str) -> SysEnvelope {
+    SysEnvelope {
+        schema_version: 1u32,
+        correlation_id: corr_id,
+        contract_id: ui_sys_controls_contract_id(),
+        caller_id: caller_id,
+        kind: kind,
+        payload_json: payload_json,
+    }
+}
+
+@noinline
+pub fn sys_envelope_to_json(env: SysEnvelope) -> str {
+    let out: str = "{\"schema_version\":"
+    out.push_u64(env.schema_version.to_u64())
+    ir_kv(mut out, "correlation_id", env.correlation_id)
+    ir_kv(mut out, "contract_id", env.contract_id)
+    ir_kv(mut out, "caller_id", env.caller_id)
+    ir_kv(mut out, "kind", env.kind)
+    out.push(",\"payload\":")
+    out.push(if env.payload_json.len() > 0u64 { env.payload_json } else { "{}" })
+    out.push("}")
+    out
+}
+
+// ---- EIP Dead Letter Channel (DeadLetterSink) ----
+
+pub struct DeadLetterEntry {
+    pub envelope: SysEnvelope,
+    pub code: str,
+    pub reason: str,
+}
+
+pub struct DeadLetterSink {
+    pub entries: Vec<DeadLetterEntry>,
+}
+
+pub fn DeadLetterSink.new() -> DeadLetterSink {
+    DeadLetterSink { entries: Vec.new() }
+}
+
+impl DeadLetterSink {
+    fn push_denied(mut self, env: SysEnvelope, code: str, reason: str) {
+        self.entries.push(DeadLetterEntry { envelope: env, code: code, reason: reason })
+    }
+
+    fn len(self) -> u64 {
+        self.entries.len()
+    }
+
+    @noinline
+    fn to_json(self) -> str {
+        let out: str = "["
+        let i: u64 = 0u64
+        while i < self.entries.len() {
+            if i > 0u64 { out.push(",") }
+            let e: DeadLetterEntry = self.entries[i]
+            out.push("{\"schema_version\":")
+            out.push_u64(e.envelope.schema_version.to_u64())
+            ir_kv(mut out, "correlation_id", e.envelope.correlation_id)
+            ir_kv(mut out, "contract_id", e.envelope.contract_id)
+            ir_kv(mut out, "caller_id", e.envelope.caller_id)
+            ir_kv(mut out, "kind", e.envelope.kind)
+            ir_kv(mut out, "code", e.code)
+            ir_kv(mut out, "reason", e.reason)
+            out.push(",\"payload\":")
+            out.push(if e.envelope.payload_json.len() > 0u64 { e.envelope.payload_json } else { "{}" })
+            out.push("}")
+            i = i + 1u64
+        }
+        out.push("]")
+        out
+    }
+}
+
+// ---- Deterministic Canonical JSON Serializers for System Controls ----
+
+@noinline
+pub fn sys_chrome_to_json(c: WindowChrome) -> str {
+    let out: str = "{\"title\":\""
+    push_ui_json_esc(mut out, c.title); out.push("\"")
+    ir_ku(mut out, "min_width", c.min_width.to_u64())
+    ir_ku(mut out, "min_height", c.min_height.to_u64())
+    ir_kv(mut out, "titlebar", titlebar_style_str(c.titlebar))
+    out.push(",\"vibrancy\":"); out.push(if c.vibrancy { "true" } else { "false" })
+    ir_kv(mut out, "icon_token", c.icon_token)
+    out.push("}")
+    out
+}
+
+@noinline
+pub fn sys_safe_area_to_json(sa: SafeAreaTokens) -> str {
+    let out: str = "{\"top\":"
+    out.push_u64(sa.top.to_u64())
+    ir_ku(mut out, "left", sa.left.to_u64())
+    ir_ku(mut out, "right", sa.right.to_u64())
+    ir_ku(mut out, "bottom", sa.bottom.to_u64())
+    out.push("}")
+    out
+}
+
+@noinline
+priv fn push_menu_nodes_json(mut out: str, nodes: Vec<SystemMenuNode>) {
+    out.push("[")
+    let i: u64 = 0u64
+    while i < nodes.len() {
+        if i > 0u64 { out.push(",") }
+        match nodes[i] {
+            .MenuItem { id, label, shortcut_id, enabled } => {
+                out.push("{\"kind\":\"item\"")
+                ir_kv(mut out, "id", id)
+                ir_kv(mut out, "label", label)
+                ir_kv(mut out, "shortcut_id", shortcut_id)
+                out.push(",\"enabled\":"); out.push(if enabled { "true" } else { "false" })
+                out.push("}")
+            },
+            .Separator => {
+                out.push("{\"kind\":\"separator\"}")
+            },
+            .Submenu { id, label, items } => {
+                out.push("{\"kind\":\"submenu\"")
+                ir_kv(mut out, "id", id)
+                ir_kv(mut out, "label", label)
+                out.push(",\"items\":")
+                push_menu_nodes_json(mut out, items)
+                out.push("}")
+            },
+        }
+        i = i + 1u64
+    }
+    out.push("]")
+}
+
+@noinline
+pub fn sys_menu_bar_to_json(mb: SystemMenuBar) -> str {
+    let out: str = "{\"menus\":["
+    let i: u64 = 0u64
+    while i < mb.menus.len() {
+        if i > 0u64 { out.push(",") }
+        let m: SystemMenu = mb.menus[i]
+        out.push("{\"id\":\""); push_ui_json_esc(mut out, m.id); out.push("\"")
+        ir_kv(mut out, "title", m.title)
+        out.push(",\"items\":")
+        push_menu_nodes_json(mut out, m.items)
+        out.push("}")
+        i = i + 1u64
+    }
+    out.push("]}")
+    out
+}
+
+@noinline
+pub fn sys_tray_to_json(tr: SystemTray) -> str {
+    let out: str = "{\"visible\":"
+    out.push(if tr.visible { "true" } else { "false" })
+    ir_kv(mut out, "tooltip", tr.tooltip)
+    ir_kv(mut out, "icon_token", tr.icon_token)
+    out.push(",\"items\":[")
+    let i: u64 = 0u64
+    while i < tr.items.len() {
+        if i > 0u64 { out.push(",") }
+        let it: SystemTrayItem = tr.items[i]
+        out.push("{\"id\":\""); push_ui_json_esc(mut out, it.id); out.push("\"")
+        ir_kv(mut out, "label", it.label)
+        out.push(",\"enabled\":"); out.push(if it.enabled { "true" } else { "false" })
+        out.push("}")
+        i = i + 1u64
+    }
+    out.push("]}")
+    out
+}
+
+@noinline
+pub fn sys_dialogs_to_json(ds: Vec<FileDialog>) -> str {
+    let out: str = "{\"dialogs\":["
+    let i: u64 = 0u64
+    while i < ds.len() {
+        if i > 0u64 { out.push(",") }
+        let d: FileDialog = ds[i]
+        out.push("{\"request_id\":\""); push_ui_json_esc(mut out, d.request_id); out.push("\"")
+        ir_kv(mut out, "mode", file_dialog_mode_str(d.mode))
+        ir_kv(mut out, "title", d.title)
+        out.push(",\"multi_select\":"); out.push(if d.multi_select { "true" } else { "false" })
+        out.push(",\"filters\":[")
+        let fi: u64 = 0u64
+        while fi < d.filters.len() {
+            if fi > 0u64 { out.push(",") }
+            let fl: FileDialogFilter = d.filters[fi]
+            out.push("{\"label\":\""); push_ui_json_esc(mut out, fl.label); out.push("\",\"extensions\":[")
+            let ei: u64 = 0u64
+            while ei < fl.extensions.len() {
+                if ei > 0u64 { out.push(",") }
+                out.push("\""); push_ui_json_esc(mut out, fl.extensions[ei]); out.push("\"")
+                ei = ei + 1u64
+            }
+            out.push("]}")
+            fi = fi + 1u64
+        }
+        out.push("]}")
+        i = i + 1u64
+    }
+    out.push("]}")
+    out
+}
+
+priv fn push_i32_dec(mut out: str, v: i32) {
+    if v < 0i32 {
+        out.push("-")
+        out.push_u64((0i64 - v.to_i64()).to_u64())
+    } else {
+        out.push_u64(v.to_u64())
+    }
+}
+
+@noinline
+pub fn sys_context_menus_to_json(cms: Vec<ContextMenu>) -> str {
+    let out: str = "{\"context_menus\":["
+    let i: u64 = 0u64
+    while i < cms.len() {
+        if i > 0u64 { out.push(",") }
+        let cm: ContextMenu = cms[i]
+        out.push("{\"id\":\""); push_ui_json_esc(mut out, cm.id); out.push("\"")
+        out.push(",\"anchor_x\":"); push_i32_dec(mut out, cm.anchor_x)
+        out.push(",\"anchor_y\":"); push_i32_dec(mut out, cm.anchor_y)
+        out.push(",\"items\":[")
+        let ii: u64 = 0u64
+        while ii < cm.items.len() {
+            if ii > 0u64 { out.push(",") }
+            let it: ContextMenuItem = cm.items[ii]
+            out.push("{\"id\":\""); push_ui_json_esc(mut out, it.id); out.push("\"")
+            ir_kv(mut out, "label", it.label)
+            ir_kv(mut out, "shortcut_id", it.shortcut_id)
+            out.push(",\"enabled\":"); out.push(if it.enabled { "true" } else { "false" })
+            out.push("}")
+            ii = ii + 1u64
+        }
+        out.push("]}")
+        i = i + 1u64
+    }
+    out.push("]}")
+    out
+}
+
+// ---- Idempotent SysControlDiffVisitor ----
+
+pub struct SysControlDiffVisitor {
+    pub last_chrome_json: str,
+    pub last_safe_area_json: str,
+    pub last_menu_json: str,
+    pub last_tray_json: str,
+    pub last_dialogs_json: str,
+    pub last_ctx_json: str,
+    pub seq: u64,
+}
+
+pub fn SysControlDiffVisitor.new() -> SysControlDiffVisitor {
+    SysControlDiffVisitor {
+        last_chrome_json: "",
+        last_safe_area_json: "",
+        last_menu_json: "",
+        last_tray_json: "",
+        last_dialogs_json: "",
+        last_ctx_json: "",
+        seq: 0u64,
+    }
+}
+
+priv fn push_diff_line(mut out: str, mut seq: u64, corr_id: str, caller_id: str, kind: str, payload_json: str) {
+    seq = seq + 1u64
+    let env: SysEnvelope = SysEnvelope.new(corr_id, caller_id, kind, payload_json)
+    out.push(sys_envelope_to_json(env))
+    out.push("\n")
+}
+
+impl SysControlDiffVisitor {
+    @noinline
+    fn diff_document(mut self, doc: UiDocument, caller_id: str, corr_id: str) -> str {
+        let out: str = ""
+        let cj: str = sys_chrome_to_json(doc.chrome)
+        if cj != self.last_chrome_json {
+            self.last_chrome_json = cj
+            push_diff_line(mut out, mut self.seq, corr_id, caller_id, "sys_sync.window_chrome", cj)
+        }
+        let sj: str = sys_safe_area_to_json(doc.safe_area)
+        if sj != self.last_safe_area_json {
+            self.last_safe_area_json = sj
+            push_diff_line(mut out, mut self.seq, corr_id, caller_id, "sys_sync.safe_area", sj)
+        }
+        let mj: str = sys_menu_bar_to_json(doc.menu_bar)
+        if mj != self.last_menu_json {
+            self.last_menu_json = mj
+            push_diff_line(mut out, mut self.seq, corr_id, caller_id, "sys_sync.menu_bar", mj)
+        }
+        let tj: str = sys_tray_to_json(doc.tray)
+        if tj != self.last_tray_json {
+            self.last_tray_json = tj
+            push_diff_line(mut out, mut self.seq, corr_id, caller_id, "sys_sync.tray", tj)
+        }
+        if doc.dialogs.len() > 0u64 || self.last_dialogs_json.len() > 0u64 {
+            let dj: str = sys_dialogs_to_json(doc.dialogs)
+            if dj != self.last_dialogs_json {
+                self.last_dialogs_json = dj
+                push_diff_line(mut out, mut self.seq, corr_id, caller_id, "sys_sync.file_dialogs", dj)
+            }
+        }
+        if doc.context_menus.len() > 0u64 || self.last_ctx_json.len() > 0u64 {
+            let xj: str = sys_context_menus_to_json(doc.context_menus)
+            if xj != self.last_ctx_json {
+                self.last_ctx_json = xj
+                push_diff_line(mut out, mut self.seq, corr_id, caller_id, "sys_sync.context_menus", xj)
+            }
+        }
+        out
+    }
+}
+
+// ---- EIP Content-Based Router (DocumentRouter) ----
+
+pub struct RoutedDocument {
+    pub chrome_ndjson: str,
+    pub canvas_shell: AppShellTemplate,
+    pub genui_frames: Vec<str>,
+    pub effect_envelopes: Vec<SysEnvelope>,
+    pub dlq: DeadLetterSink,
+}
+
+@noinline
+priv fn route_single_effect(
+    eff: SystemEffect,
+    caller_id: str,
+    corr_id: str,
+    mut ok_envs: Vec<SysEnvelope>,
+    mut dlq: DeadLetterSink,
+) {
+    match eff {
+        .ClipboardWrite { request_id, text } => {
+            let p: str = "{\"request_id\":\""; push_ui_json_esc(mut p, request_id); p.push("\"")
+            ir_kv(mut p, "text", text); p.push("}")
+            let env: SysEnvelope = SysEnvelope.new(corr_id, caller_id, "sys_effect.clipboard_write", p)
+            if request_id.trim().len() == 0u64 {
+                dlq.push_denied(env, "E_EMPTY_REQUEST_ID", "ClipboardWrite requires non-empty request_id")
+            } else {
+                ok_envs.push(env)
+            }
+        },
+        .ClipboardRead { request_id } => {
+            let p: str = "{\"request_id\":\""; push_ui_json_esc(mut p, request_id); p.push("\"}")
+            let env: SysEnvelope = SysEnvelope.new(corr_id, caller_id, "sys_effect.clipboard_read", p)
+            if request_id.trim().len() == 0u64 {
+                dlq.push_denied(env, "E_EMPTY_REQUEST_ID", "ClipboardRead requires non-empty request_id")
+            } else {
+                ok_envs.push(env)
+            }
+        },
+        .Notify { request_id, title, body } => {
+            let p: str = "{\"request_id\":\""; push_ui_json_esc(mut p, request_id); p.push("\"")
+            ir_kv(mut p, "title", title); ir_kv(mut p, "body", body); p.push("}")
+            let env: SysEnvelope = SysEnvelope.new(corr_id, caller_id, "sys_effect.notify", p)
+            if request_id.trim().len() == 0u64 {
+                dlq.push_denied(env, "E_EMPTY_REQUEST_ID", "Notify requires non-empty request_id")
+            } else if title.trim().len() == 0u64 {
+                dlq.push_denied(env, "E_EMPTY_TITLE", "Notify requires non-empty title")
+            } else {
+                ok_envs.push(env)
+            }
+        },
+        .OpenExternalUrl { request_id, url } => {
+            let p: str = "{\"request_id\":\""; push_ui_json_esc(mut p, request_id); p.push("\"")
+            ir_kv(mut p, "url", url); p.push("}")
+            let env: SysEnvelope = SysEnvelope.new(corr_id, caller_id, "sys_effect.open_external_url", p)
+            if request_id.trim().len() == 0u64 {
+                dlq.push_denied(env, "E_EMPTY_REQUEST_ID", "OpenExternalUrl requires non-empty request_id")
+            } else if !sys_is_safe_external_url(url) {
+                dlq.push_denied(env, "E_DENIED_URL_SCHEME", "OpenExternalUrl only permits http:// or https://")
+            } else {
+                ok_envs.push(env)
+            }
+        },
+        .RegisterGlobalHotkey { request_id, hotkey_id, accelerator } => {
+            let p: str = "{\"request_id\":\""; push_ui_json_esc(mut p, request_id); p.push("\"")
+            ir_kv(mut p, "hotkey_id", hotkey_id); ir_kv(mut p, "accelerator", accelerator); p.push("}")
+            let env: SysEnvelope = SysEnvelope.new(corr_id, caller_id, "sys_effect.register_hotkey", p)
+            if request_id.trim().len() == 0u64 || hotkey_id.trim().len() == 0u64 || accelerator.trim().len() == 0u64 {
+                dlq.push_denied(env, "E_INVALID_HOTKEY", "RegisterGlobalHotkey requires request_id, hotkey_id, accelerator")
+            } else {
+                ok_envs.push(env)
+            }
+        },
+        .WatchOsAppearance { request_id, enabled } => {
+            let p: str = "{\"request_id\":\""; push_ui_json_esc(mut p, request_id); p.push("\",\"enabled\":")
+            p.push(if enabled { "true" } else { "false" }); p.push("}")
+            let env: SysEnvelope = SysEnvelope.new(corr_id, caller_id, "sys_effect.watch_os_appearance", p)
+            if request_id.trim().len() == 0u64 {
+                dlq.push_denied(env, "E_EMPTY_REQUEST_ID", "WatchOsAppearance requires non-empty request_id")
+            } else {
+                ok_envs.push(env)
+            }
+        },
+    }
+}
+
+@noinline
+pub fn route_document(doc: UiDocument, caller_id: str, corr_prefix: str) -> RoutedDocument {
+    let dv: SysControlDiffVisitor = SysControlDiffVisitor.new()
+    let chrome_ndjson: str = dv.diff_document(doc, caller_id, corr_prefix)
+    let ok_envs: Vec<SysEnvelope> = Vec.new()
+    let dlq: DeadLetterSink = DeadLetterSink.new()
+    let i: u64 = 0u64
+    while i < doc.effects.len() {
+        let cid: str = ""
+        cid.push(corr_prefix); cid.push("-"); cid.push_u64(i + 1u64)
+        route_single_effect(doc.effects[i], caller_id, cid, mut ok_envs, mut dlq)
+        i = i + 1u64
+    }
+    RoutedDocument {
+        chrome_ndjson: chrome_ndjson,
+        canvas_shell: doc.shell,
+        genui_frames: doc.genui_frames,
+        effect_envelopes: ok_envs,
+        dlq: dlq,
+    }
+}
