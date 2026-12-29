@@ -76,7 +76,7 @@ priv fn st_build_controls_gallery(tokens: ThemeTokens) -> AppShellTemplate {
 priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     let b: AppShellBuilder = AppShellBuilder.new("Enterprise Data Suite")
     b.with_theme(tokens.id)
-    b.with_sidebar_width(230u32)
+    b.with_sidebar_width(256u32)
     b.with_min_center_width(500u32)
 
     // Left pane: Flat-Arena TreeView workspace hierarchy
@@ -85,8 +85,8 @@ priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     tv.nodes.push(TreeNode { id: "t_root", label: "ferro-ui", icon: "package", badge: "v0.3", depth: 0u16, has_children: true, expanded: true, selected: false, disabled: false })
     tv.nodes.push(TreeNode { id: "t_src", label: "src/ui", icon: "folder", badge: "27", depth: 1u16, has_children: true, expanded: true, selected: false, disabled: false })
     tv.nodes.push(TreeNode { id: "t_base", label: "base.ferro", icon: "code", badge: "56B", depth: 2u16, has_children: false, expanded: false, selected: false, disabled: false })
-    tv.nodes.push(TreeNode { id: "t_dm", label: "controls/data_mgmt.ferro", icon: "database", badge: "NEW", depth: 2u16, has_children: false, expanded: false, selected: true, disabled: false })
-    tv.nodes.push(TreeNode { id: "t_cat", label: "templates/catalog.ferro", icon: "layers", badge: "6", depth: 2u16, has_children: false, expanded: false, selected: false, disabled: false })
+    tv.nodes.push(TreeNode { id: "t_dm", label: "data_mgmt.ferro", icon: "database", badge: "NEW", depth: 2u16, has_children: false, expanded: false, selected: true, disabled: false })
+    tv.nodes.push(TreeNode { id: "t_cat", label: "catalog.ferro", icon: "layers", badge: "6", depth: 2u16, has_children: false, expanded: false, selected: false, disabled: false })
     tv.nodes.push(TreeNode { id: "t_aud", label: "audit.ferro", icon: "shield", badge: "A009", depth: 2u16, has_children: false, expanded: false, selected: false, disabled: false })
     tv.nodes.push(TreeNode { id: "t_tests", label: "tests", icon: "folder", badge: "50", depth: 1u16, has_children: true, expanded: false, selected: false, disabled: false })
     b.add_sidebar_node(tv.to_custom_node(tokens))
@@ -111,7 +111,7 @@ priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     dg.columns.push(GridColumn { key: "st", title: "Status", width_px: 96u32, align: ColAlign.Left, sortable: false, sort_dir: SortDir.None, filterable: false, filter_value: "", pinned: PinSide.None, numeric: false })
 
     let r1: Vec<GridCell> = Vec.new()
-    r1.push(GridCell.Mono("ui.DataGrid")); r1.push(GridCell.Text("Data Mgmt")); r1.push(GridCell.Number("56 B")); r1.push(GridCell.Number("12.1 us")); r1.push(GridCell.Progress { value: 98u32, max_value: 100u32 }); r1.push(GridCell.Badge { label: "Active", tone: ControlTone.Success })
+    r1.push(GridCell.Mono("ui.DataGrid")); r1.push(GridCell.Text("Data Mgmt")); r1.push(GridCell.Number("56 B")); r1.push(GridCell.Number("8.0 us")); r1.push(GridCell.Progress { value: 98u32, max_value: 100u32 }); r1.push(GridCell.Badge { label: "Active", tone: ControlTone.Success })
     dg.rows.push(GridRow { id: "dg_1", cells: r1, selected: true, expanded: true, detail: "O(viewport) virtualized grid — 100,000 rows, RFC-4180 CSV & RFC-8259 JSON export, ARIA role=\"grid\"." })
 
     let r2: Vec<GridCell> = Vec.new()
@@ -123,7 +123,7 @@ priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     dg.rows.push(GridRow { id: "dg_3", cells: r3, selected: false, expanded: false, detail: "" })
 
     let r4: Vec<GridCell> = Vec.new()
-    r4.push(GridCell.Mono("ui.ControlBase")); r4.push(GridCell.Text("Foundation")); r4.push(GridCell.Number("56 B")); r4.push(GridCell.Number("0.2 us")); r4.push(GridCell.Progress { value: 100u32, max_value: 100u32 }); r4.push(GridCell.Action { id: "act_b", label: "Inspect", action_id: "inspect_base" })
+    r4.push(GridCell.Mono("ui.ControlBase")); r4.push(GridCell.Text("Foundation")); r4.push(GridCell.Number("56 B")); r4.push(GridCell.Number("0.2 us")); r4.push(GridCell.Progress { value: 100u32, max_value: 100u32 }); r4.push(GridCell.Badge { label: "Verified", tone: ControlTone.Success })
     dg.rows.push(GridRow { id: "dg_4", cells: r4, selected: false, expanded: false, detail: "" })
     b.add_center_node(dg.to_custom_node(tokens))
 
@@ -138,7 +138,7 @@ priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     let g_cb: Vec<PropertyItem> = Vec.new()
     g_cb.push(PropertyItem { key: "sz", label: "ControlBase", value: "56 B", kind: PropKind.Number, description: "8B ControlStyle + packed attrs" })
     g_cb.push(PropertyItem { key: "vrows", label: "Virtual Rows", value: "100,000", kind: PropKind.Number, description: "O(viewport) slicing" })
-    g_cb.push(PropertyItem { key: "cov", label: "Budget Headroom", value: "96", kind: PropKind.ProgressPct, description: "Within <= 25 us render gate" })
+    g_cb.push(PropertyItem { key: "cov", label: "Headroom", value: "96", kind: PropKind.ProgressPct, description: "Within <= 25 us render gate" })
     pg.groups.push(PropertyGroup { title: "Performance & Budgets", collapsed: false, items: g_cb })
 
     let g_a11y: Vec<PropertyItem> = Vec.new()
