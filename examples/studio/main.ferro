@@ -330,10 +330,65 @@ priv fn st_build_forms_suite(tokens: ThemeTokens) -> AppShellTemplate {
 }
 
 @noinline
+priv fn st_build_assistant_studio(genui_proto: str, tokens: ThemeTokens) -> AppShellTemplate {
+    let b: AppShellBuilder = AppShellBuilder.new("AI GenUI Studio")
+    b.with_theme(tokens.id)
+    b.with_sidebar_width(224u32)
+    b.with_min_center_width(500u32)
+
+    let nav: Vec<SidebarNavItem> = Vec.new()
+    nav.push(SidebarNavItem { id: "ai_chat", label: "Active Session", active: true })
+    nav.push(SidebarNavItem { id: "ai_tools", label: "Tool Calls (2)", active: false })
+    nav.push(SidebarNavItem { id: "ai_diffs", label: "Pending Diffs", active: false })
+    nav.push(SidebarNavItem { id: "ai_gates", label: "Approval Gates", active: false })
+    b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "AI Studio", items: nav, footer: Vec.new() }))
+
+    let hdr_row: Vec<UiNode> = Vec.new()
+    hdr_row.push(UiNode.Text(UiText { content: "AI GenUI Studio", variant: TextVariant.Heading }))
+    let p_opts: Vec<PickerOption> = Vec.new()
+    p_opts.push(PickerOption { value: "a2ui", label: "A2UI 0.9" })
+    p_opts.push(PickerOption { value: "openui", label: "OpenUI 1.0" })
+    hdr_row.push(UiNode.Picker(UiPicker.new("ai_proto", "Protocol", genui_proto, p_opts, "set_proto", true)))
+    b.add_center_node(UiNode.Stack { gap: 12u32, horizontal: true, children: hdr_row })
+
+    // ChatThread with CitationPills & Streaming Caret
+    let ct: ChatThread = ChatThread.new("st_ai_chat")
+    ct.messages.push(ChatMessage { id: "msg_1", role: ChatRole.User, author: "Ryan", timestamp: "18:02", body_markdown: "Verify `ControlBase` cascade and prepare signed `@ferro/ui-bridge@1` contract.", citations: Vec.new(), streaming: false })
+    let cits: Vec<CitationItem> = Vec.new()
+    cits.push(CitationItem { index: 1u32, label: "base.ferro:190", source_path: "src/ui/base.ferro", excerpt: "56B ControlBase + 8B ControlStyle" })
+    cits.push(CitationItem { index: 2u32, label: "bridge_contract.ferro:120", source_path: "src/ui/bridge_contract.ferro", excerpt: "parse_ui_bridge_event <= 4096 B" })
+    ct.messages.push(ChatMessage { id: "msg_2", role: ChatRole.Assistant, author: "Ferro Assistant", timestamp: "18:02", body_markdown: "Verified **56B** `ControlBase` (+0 B workbench bloat) and generated `@ferro/ui-bridge@1` with strict XSS rejection.", citations: cits, streaming: true })
+    b.add_center_node(ct.to_custom_node(tokens))
+
+    // ToolCallCard + DiffViewer side-by-side
+    let tc: ToolCallCard = ToolCallCard.new("st_ai_tc", "ferro_check", 38u32, ToolStatus.Succeeded, "{\"path\":\".\",\"json\":true}", "{\"schema_version\":1,\"ok\":true,\"diagnostics\":[]}", true)
+    let dv: DiffViewer = DiffViewer.new("st_ai_dv", "src/ui/bridge_contract.ferro", 2u32, 0u32)
+    dv.lines.push(DiffLine { old_no: 1u32, new_no: 1u32, kind: DiffLineKind.Context, text: "namespace ui;" })
+    dv.lines.push(DiffLine { old_no: 0u32, new_no: 2u32, kind: DiffLineKind.Added, text: "pub fn ui_bridge_contract_id() -> str { \"@ferro/ui-bridge@1\" }" })
+    dv.lines.push(DiffLine { old_no: 0u32, new_no: 3u32, kind: DiffLineKind.Added, text: "pub fn parse_ui_bridge_event(json: str) -> Result<UiBridgeEvent, str>" })
+    let mid_row: Vec<UiNode> = Vec.new()
+    mid_row.push(tc.to_custom_node(tokens))
+    mid_row.push(dv.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: mid_row })
+
+    // Human-in-the-loop ApprovalGate (single Primary CTA + Secondary Deny)
+    let ag: ApprovalGate = ApprovalGate.new("st_ai_gate", "Approve Handoff to ferro-plugger", "Dispatch @ferro/ui-bridge@1 contract schema to plugger-builder", "Helms-AI/ferro-plugger", RiskLevel.Low, "ferro check --json . && CI=true ferro test .", "Approve Handoff", "Deny")
+    b.add_center_node(ag.to_custom_node(tokens))
+
+    // Anchored PromptComposer
+    let proto_lbl: str = if genui_proto == "openui" { "OpenUI 1.0" } else { "A2UI 0.9" }
+    let pc: PromptComposer = PromptComposer.new("st_ai_comp", "Ask Ferro Assistant…", "", "qwen2.5-coder:7b", proto_lbl, "1.8k / 32k ctx", false)
+    pc.attachments.push("src/ui/bridge_contract.ferro")
+    pc.attachments.push("src/ui/controls/genui_studio.ferro")
+    b.add_center_node(pc.to_custom_node(tokens))
+    b.build()
+}
+
+@noinline
 priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> AppShellTemplate {
     if tab == "dashboard" { return match DashboardTemplate.new("System Dashboard").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Dashboard").build() } }
     if tab == "settings" { return match SettingsTemplate.new("Workspace Settings").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Settings").build() } }
-    if tab == "assistant" { return match AssistantTemplate.new("Ferro Assistant", genui_proto).build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Assistant").build() } }
+    if tab == "assistant" { return st_build_assistant_studio(genui_proto, tokens) }
     if tab == "wizard" {
         let wz: AppShellTemplate = match WizardTemplate.new("Project Setup", 1u32, 3u32).build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Wizard").build() }
         let wst: Stepper = Stepper.new("wz_stepper", false)
@@ -428,11 +483,12 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push("body{margin:0;background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:14px/1.5 var(--ui-font-sans)}.ui-shell{min-height:100vh;display:flex;flex-direction:column}.ui-hdr,.ui-toolbar{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle)}.ui-hdr{justify-content:space-between}.st-brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}.st-radio{position:absolute;opacity:0;pointer-events:none}.st-tabs{display:flex;align-items:center;gap:4px;padding:6px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle);overflow-x:auto;overflow-y:hidden}.st-tab{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0;height:var(--ui-ctrl-h,34px);padding:0 12px;border-radius:var(--ui-radius-sm);border:1px solid transparent;color:var(--ui-text-secondary);cursor:pointer;font-weight:500;user-select:none}.st-tab:hover{color:var(--ui-text-primary);background:var(--ui-bg-elevated)}.st-panel{display:none;flex:1;flex-direction:column}@media (max-width:860px){.st-tab{padding:0 8px;font-size:12px}.ui-center>.ui-stack{flex-direction:column!important}}")
     out.push("#t-workbench:checked~.st-tabs label[for=t-workbench],#t-dashboard:checked~.st-tabs label[for=t-dashboard],#t-settings:checked~.st-tabs label[for=t-settings],#t-assistant:checked~.st-tabs label[for=t-assistant],#t-wizard:checked~.st-tabs label[for=t-wizard],#t-master-detail:checked~.st-tabs label[for=t-master-detail],#t-controls:checked~.st-tabs label[for=t-controls],#t-data:checked~.st-tabs label[for=t-data],#t-overlays:checked~.st-tabs label[for=t-overlays],#t-forms:checked~.st-tabs label[for=t-forms]{background:var(--ui-bg-elevated);color:var(--ui-text-primary);border-color:var(--ui-border-subtle)}")
     out.push("#t-workbench:checked~.p-workbench,#t-dashboard:checked~.p-dashboard,#t-settings:checked~.p-settings,#t-assistant:checked~.p-assistant,#t-wizard:checked~.p-wizard,#t-master-detail:checked~.p-master-detail,#t-controls:checked~.p-controls,#t-data:checked~.p-data,#t-overlays:checked~.p-overlays,#t-forms:checked~.p-forms{display:flex}")
-    out.push(".ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);font-weight:500;cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);box-shadow:var(--ui-shadow-xs)}.ui-stack>.ui-metric,.ui-stack>.ui-progress,.ui-stack>.ui-cmdpal,.ui-stack>.ui-toast-stack,.ui-stack>.ui-card,.ui-stack>.ui-empty,.ui-stack>.ui-skel,.ui-stack>.ui-field,.ui-stack>.ui-dropzone,.ui-stack>.ui-codeview,.ui-stack>.ui-md,.ui-stack>.ui-stack{flex:1;min-width:0}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-select{border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-segmented{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);align-self:flex-start}.ui-seg{border:0;border-radius:var(--ui-radius-sm);padding:4px 10px;background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer}.ui-seg.active{background:var(--ui-accent);color:var(--ui-accent-fg)}.ui-progress{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-progress-hdr{display:flex;justify-content:space-between;align-items:center}.ui-progress-bar{width:100%;height:6px;accent-color:var(--ui-accent)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
+    out.push(".ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);font-weight:500;cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);box-shadow:var(--ui-shadow-xs)}.ui-stack>.ui-metric,.ui-stack>.ui-progress,.ui-stack>.ui-cmdpal,.ui-stack>.ui-toast-stack,.ui-stack>.ui-card,.ui-stack>.ui-empty,.ui-stack>.ui-skel,.ui-stack>.ui-field,.ui-stack>.ui-dropzone,.ui-stack>.ui-codeview,.ui-stack>.ui-md,.ui-stack>.ui-toolcard,.ui-stack>.ui-diff,.ui-stack>.ui-stack{flex:1;min-width:0}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-select{border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-segmented{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);align-self:flex-start}.ui-seg{border:0;border-radius:var(--ui-radius-sm);padding:4px 10px;background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer}.ui-seg.active{background:var(--ui-accent);color:var(--ui-accent-fg)}.ui-progress{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-progress-hdr{display:flex;justify-content:space-between;align-items:center}.ui-progress-bar{width:100%;height:6px;accent-color:var(--ui-accent)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
     out.push(sheet)
     out.push(emit_data_mgmt_css())
     out.push(emit_nav_overlays_css())
     out.push(emit_inputs_editors_css())
+    out.push(emit_genui_studio_css())
     out.push("</style>\n</head>\n<body>\n")
     out.push(icf.emit_symbol_defs())
     out.push("<div class=\"ui-shell\">\n")
