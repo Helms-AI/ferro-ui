@@ -1,5 +1,6 @@
 // Ferro UI — Interactive Pure-Ferro Workbench Application.
-// Showcases FerroTheme + all 6 themes, Atomic Design, CustomControl, NodeDecorator & 3 renderers.
+// Showcases FerroTheme + all 6 themes, Atomic Design, CustomControl, NodeDecorator,
+// pluggable @ferro/genui@1 (A2UI 0.9 + OpenUI 1.0) & 3 renderers.
 namespace ui.workbench;
 
 priv struct SparklineControl {
@@ -51,14 +52,8 @@ impl SparklineControl {
         txt.push(" pts]")
         reg.slots.push(self.slot_name())
         reg.priorities.push(priority)
-        reg.nodes.push(UiNode.Custom {
-            kind: self.control_kind(),
-            id: self.id,
-            slot: self.slot_name(),
-            props_json: props,
-            fallback_html: html,
-            fallback_text: txt,
-        })
+        reg.custom_kinds.push(self.control_kind())
+        ui_push_custom(mut reg.nodes, self.control_kind(), self.id, self.slot_name(), props, html, txt)
     }
 }
 
@@ -100,8 +95,9 @@ priv fn wb_add_chrome(mut s: AppShellTemplate, mut tokens: ThemeTokens) {
     let pbtn: UiButton = UiButton { id: "btn_run", label: "Verify", tone: ButtonTone.Primary, action_id: "verify_tck", disabled: false }
     dec.decorate_button(mut pbtn)
     let tb_items: Vec<UiNode> = Vec.new()
-    tb_items.push(UiNode.Button(UiButton { id: "btn_reload", label: "Reload", tone: ButtonTone.Secondary, action_id: "reload", disabled: false }))
-    tb_items.push(UiNode.Button(pbtn))
+    let rbtn: UiButton = UiButton { id: "btn_reload", label: "Reload", tone: ButtonTone.Secondary, action_id: "reload", disabled: false }
+    ui_push_button(mut tb_items, mut rbtn)
+    ui_push_button(mut tb_items, mut pbtn)
     s.toolbars.push(Toolbar { id: "tb_primary", items: tb_items })
 
     let nav_items: Vec<SidebarNavItem> = Vec.new()
@@ -141,28 +137,135 @@ priv fn wb_add_table(mut s: AppShellTemplate) {
 }
 
 @noinline
-priv fn build_workbench(mut t: ThemeTokens, mut out: AppShellTemplate) {
+priv fn wb_build_registry(mut t: ThemeTokens, mut reg: ExtensionRegistry) {
+    let pts: Vec<u32> = Vec.new()
+    pts.push(12u32); pts.push(18u32); pts.push(15u32); pts.push(21u32)
+    let spark: SparklineControl = SparklineControl { id: "spark_budget", label: "Render Budget", samples: pts }
+    spark.register_into(mut reg, 10i32, mut t)
+    let svg_ic: SvgInlineIcons = SvgInlineIcons.new()
+    let asc_ic: AsciiAnsiIcons = AsciiAnsiIcons.new()
+    let ic_html: str = svg_ic.render_icon_html("sparkle")
+    let ic_tui: str = asc_ic.render_icon_tui("sparkle")
+    reg.slots.push("status.bar")
+    reg.priorities.push(10i32)
+    reg.custom_kinds.push("icon")
+    ui_push_custom(mut reg.nodes, "icon", "ic_sparkle", "status.bar", "{\"icon\":\"sparkle\"}", ic_html, ic_tui)
+}
+
+@noinline
+priv fn wb_attach_prompt_genui(
+    prompt: str,
+    llm_name: str,
+    model: str,
+    proto_name: str,
+    mut t: ThemeTokens,
+    mut reg: ExtensionRegistry,
+    mut out: AppShellTemplate,
+) {
+    let is_openui: bool = proto_name == "openui"
+    let pid: str = if is_openui { "openui/1.0" } else { "a2ui/0.9" }
+    let cat: str = genui_export_catalog_json(pid, if is_openui { "" } else { "ferro-ui/standard@1" }, mut reg)
+    let req: LlmPromptRequest = LlmPromptRequest {
+        model: model,
+        system_prompt: "Emit valid GenUI JSONL frames only.",
+        user_prompt: prompt,
+        catalog_json: cat,
+        protocol_id: pid,
+    }
+    let frames_res: Result<Vec<str>, str> = if llm_name == "ollama" {
+        let ol: OllamaHttpTransport = OllamaHttpTransport.new()
+        ol.stream_genui(req)
+    } else if llm_name == "apple-fm" {
+        let afm: AppleFoundationModelsTransport = AppleFoundationModelsTransport.system()
+        afm.stream_genui(req)
+    } else if llm_name == "acp" {
+        let acp: AcpHarnessTransport = AcpHarnessTransport.auto()
+        acp.stream_genui(req)
+    } else if llm_name == "auto" {
+        let auto_llm: AutoLocalLlmTransport = AutoLocalLlmTransport.new()
+        auto_llm.stream_genui(req)
+    } else {
+        let rep: ReplayLlmTransport = ReplayLlmTransport.new()
+        rep.stream_genui(req)
+    }
+    match frames_res {
+        .Err(err) => { ui_push_text(mut out.split.center, err, TextVariant.Caption) },
+        .Ok(frames) => {
+            let store: GenUiSurfaceStore = GenUiSurfaceStore.new()
+            let i: u64 = 0u64
+            while i < frames.len() {
+                if is_openui {
+                    let ou: OpenUiProtocol = OpenUiProtocol.new()
+                    let _ = ou.apply_frame(mut store, frames[i])
+                } else {
+                    let a2: A2UiProtocol = A2UiProtocol.new()
+                    let _ = a2.apply_frame(mut store, frames[i])
+                }
+                i = i + 1u64
+            }
+            if store.last_surface_id.len() > 0u64 {
+                let viols: Vec<UiAuditViolation> = Vec.new()
+                let _ = genui_materialize_into(mut store, store.last_surface_id, mut t, mut reg, mut out.split.center, mut viols)
+            }
+        },
+    }
+}
+
+@noinline
+priv fn wb_attach_genui(proto_name: str, mut t: ThemeTokens, mut reg: ExtensionRegistry, mut out: AppShellTemplate) {
+    let store: GenUiSurfaceStore = GenUiSurfaceStore.new()
+    if proto_name == "openui" {
+        let ou: OpenUiProtocol = OpenUiProtocol.new()
+        let _ = ou.apply_frame(mut store, "{\"type\":\"component\",\"surface\":\"wb_gen\",\"id\":\"g_root\",\"kind\":\"Column\",\"children\":[\"g_hdr\",\"g_kpi\",\"g_btn\",\"g_sp\"]}")
+        let _ = ou.apply_frame(mut store, "{\"type\":\"component\",\"surface\":\"wb_gen\",\"id\":\"g_hdr\",\"kind\":\"Text\",\"text\":\"Live GenUI Stream\",\"props\":{\"variant\":\"heading\"}}")
+        let _ = ou.apply_frame(mut store, "{\"type\":\"component\",\"surface\":\"wb_gen\",\"id\":\"g_kpi\",\"kind\":\"MetricCard\",\"label\":\"GenUI Materialize\",\"text\":{\"bind\":\"/genui/latency\"},\"props\":{\"detail\":\"@ferro/genui@1 · UiAuditVisitor\"}}")
+        let _ = ou.apply_frame(mut store, "{\"type\":\"component\",\"surface\":\"wb_gen\",\"id\":\"g_btn\",\"kind\":\"Button\",\"label\":\"Inspect Stream\",\"action\":\"inspect_genui\",\"props\":{\"tone\":\"secondary\"}}")
+        let _ = ou.apply_frame(mut store, "{\"type\":\"component\",\"surface\":\"wb_gen\",\"id\":\"g_sp\",\"kind\":\"sparkline\",\"label\":\"Stream Budget\"}")
+        let _ = ou.apply_frame(mut store, "{\"type\":\"state\",\"surface\":\"wb_gen\",\"path\":\"/genui/latency\",\"value\":\"1.8 us\"}")
+        let _ = ou.apply_frame(mut store, "{\"type\":\"render\",\"surface\":\"wb_gen\",\"root\":\"g_root\"}")
+    } else {
+        let a2: A2UiProtocol = A2UiProtocol.new()
+        let _ = a2.apply_frame(mut store, "{\"surfaceUpdate\":{\"surfaceId\":\"wb_gen\",\"components\":[{\"id\":\"g_root\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"g_hdr\",\"g_kpi\",\"g_btn\",\"g_sp\"]}}}},{\"id\":\"g_hdr\",\"component\":{\"Text\":{\"text\":{\"literalString\":\"Live GenUI Stream\"},\"variant\":\"heading\"}}},{\"id\":\"g_kpi\",\"component\":{\"MetricCard\":{\"label\":{\"literalString\":\"GenUI Materialize\"},\"text\":{\"path\":\"/genui/latency\"},\"detail\":\"@ferro/genui@1 · UiAuditVisitor\"}}},{\"id\":\"g_btn\",\"component\":{\"Button\":{\"label\":{\"literalString\":\"Inspect Stream\"},\"action\":\"inspect_genui\",\"tone\":\"secondary\"}}},{\"id\":\"g_sp\",\"component\":{\"sparkline\":{\"label\":{\"literalString\":\"Stream Budget\"}}}}]}}")
+        let _ = a2.apply_frame(mut store, "{\"dataModelUpdate\":{\"surfaceId\":\"wb_gen\",\"contents\":[{\"key\":\"/genui/latency\",\"valueString\":\"1.8 us\"}]}}")
+        let _ = a2.apply_frame(mut store, "{\"beginRendering\":{\"surfaceId\":\"wb_gen\",\"root\":\"g_root\"}}")
+    }
+    let viols: Vec<UiAuditViolation> = Vec.new()
+    let _ = genui_materialize_into(mut store, "wb_gen", mut t, mut reg, mut out.split.center, mut viols)
+}
+
+@noinline
+priv fn build_workbench(
+    mut t: ThemeTokens,
+    mut reg: ExtensionRegistry,
+    genui_proto: str,
+    prompt_txt: str,
+    llm_name: str,
+    model_name: str,
+    loc: ResolvedLocale,
+    mut out: AppShellTemplate,
+) {
     if t.radius_sm == 4294967295u32 { t.is_dark = false }
-    out.title = "Ferro UI Workbench"
+    out.title = loc.translate("app.title")
     out.theme_id = t.id
     out.split.sidebar_width = 248u32
     out.split.min_center_width = 520u32
     out.inspector.title = "Contract Inspector"
     out.inspector.visible = true
     wb_add_chrome(mut out, mut t)
-    out.split.center.push(UiNode.MetricCard(MetricCard { label: "Active Theme", value: t.name, detail: "@ferro/theme@1 · WCAG 2.1 AA" }))
-    out.split.center.push(UiNode.FormField(FormField {
+    let mc: MetricCard = MetricCard { label: "Active Theme", value: t.name, detail: "@ferro/theme@1 · WCAG 2.1 AA" }
+    ui_push_metric(mut out.split.center, mut mc)
+    let ff: FormField = FormField {
         input: UiInput { id: "in_filter", label: "Filter catalog", placeholder: "Search components...", value: "", error_msg: "", action_id: "filter" },
         help_text: "Matches theme and component IDs.",
-    }))
+    }
+    ui_push_form_field(mut out.split.center, mut ff)
     wb_add_table(mut out)
-    out.inspector.sections.push(UiNode.Text(UiText { content: "Zero vtables · Pure Ferro · 0 Anti-AI-Slop violations", variant: TextVariant.Body }))
-
-    let pts: Vec<u32> = Vec.new()
-    pts.push(12u32); pts.push(18u32); pts.push(15u32); pts.push(21u32)
-    let spark: SparklineControl = SparklineControl { id: "spark_budget", label: "Render Budget", samples: pts }
-    let reg: ExtensionRegistry = ExtensionRegistry.new()
-    spark.register_into(mut reg, 10i32, mut t)
+    if prompt_txt.len() > 0u64 {
+        wb_attach_prompt_genui(prompt_txt, llm_name, model_name, genui_proto, mut t, mut reg, mut out)
+    } else if genui_proto.len() > 0u64 {
+        wb_attach_genui(genui_proto, mut t, mut reg, mut out)
+    }
+    ui_push_text(mut out.inspector.sections, "Zero vtables · Pure Ferro · 0 Anti-AI-Slop violations", TextVariant.Body)
     apply_extensions_to_shell(mut out, mut reg)
 }
 
@@ -191,7 +294,14 @@ priv fn wb_arg(i: u64) -> str { std.sys.Env.raw_arg(i) }
 pub fn main() -> u8 {
     let renderer_name: str = "html"
     let theme_id: str = "ferro"
+    let locale_id: str = "en-US"
     let out_path: str = ""
+    let genui_proto: str = ""
+    let catalog_proto: str = ""
+    let prompt_txt: str = ""
+    let llm_name: str = "replay"
+    let model_name: str = "qwen2.5:7b"
+    let reduced_motion: bool = false
     let audit_mode: bool = false
 
     let argc: u64 = std.sys.Env.raw_argc()
@@ -204,9 +314,30 @@ pub fn main() -> u8 {
         } else if a == "--theme" && i + 1u64 < argc {
             theme_id = wb_arg(i + 1u64)
             i = i + 2u64
+        } else if a == "--locale" && i + 1u64 < argc {
+            locale_id = wb_arg(i + 1u64)
+            i = i + 2u64
         } else if a == "--out" && i + 1u64 < argc {
             out_path = wb_arg(i + 1u64)
             i = i + 2u64
+        } else if a == "--genui" && i + 1u64 < argc {
+            genui_proto = wb_arg(i + 1u64)
+            i = i + 2u64
+        } else if a == "--catalog" && i + 1u64 < argc {
+            catalog_proto = wb_arg(i + 1u64)
+            i = i + 2u64
+        } else if a == "--prompt" && i + 1u64 < argc {
+            prompt_txt = wb_arg(i + 1u64)
+            i = i + 2u64
+        } else if a == "--llm" && i + 1u64 < argc {
+            llm_name = wb_arg(i + 1u64)
+            i = i + 2u64
+        } else if a == "--model" && i + 1u64 < argc {
+            model_name = wb_arg(i + 1u64)
+            i = i + 2u64
+        } else if a == "--reduced-motion" {
+            reduced_motion = true
+            i = i + 1u64
         } else if a == "--audit" {
             audit_mode = true
             i = i + 1u64
@@ -217,6 +348,24 @@ pub fn main() -> u8 {
 
     let tokens: ThemeTokens = audit_dummy_tokens()
     resolve_theme_into(theme_id, mut tokens)
+    let reg: ExtensionRegistry = ExtensionRegistry.new()
+    wb_build_registry(mut tokens, mut reg)
+
+    if catalog_proto.len() > 0u64 {
+        let cat_out: str = if catalog_proto == "openui" {
+            genui_export_catalog_json("openui/1.0", "", mut reg)
+        } else {
+            genui_export_catalog_json("a2ui/0.9", "ferro-ui/standard@1", mut reg)
+        }
+        if out_path.len() > 0u64 {
+            if !std.sys.Fs.write_str(out_path, cat_out) { return 1u8 }
+        } else {
+            std.sys.Stdio.write_out(cat_out)
+        }
+        return 0u8
+    }
+
+    let loc: ResolvedLocale = resolve_locale_by_id(locale_id)
     let shell: AppShellTemplate = AppShellTemplate {
         title: "",
         theme_id: "",
@@ -226,7 +375,7 @@ pub fn main() -> u8 {
         modal: ModalDialog { id: "", title: "", open: false, body: Vec.new(), actions: Vec.new() },
         status_bar: Vec.new(),
     }
-    build_workbench(mut tokens, mut shell)
+    build_workbench(mut tokens, mut reg, genui_proto, prompt_txt, llm_name, model_name, loc, mut shell)
 
     if audit_mode {
         let rep: UiAuditReport = audit_app_shell_mut(mut shell)
@@ -234,7 +383,11 @@ pub fn main() -> u8 {
         return if rep.ok { 0u8 } else { 1u8 }
     }
 
-    let rendered: str = render_shell_by_name(renderer_name, mut shell, mut tokens)
+    let rendered: str = render_shell_by_name_dir(renderer_name, mut shell, mut tokens, loc.dir())
+    if renderer_name == "html" || renderer_name == "html-css" {
+        let mot_css: str = if reduced_motion { ReducedMotion.new().emit_motion_css() } else { CrispMotion.new().emit_motion_css() }
+        rendered.push("<style>"); rendered.push(mot_css); rendered.push("</style>\n")
+    }
 
     if out_path.len() > 0u64 {
         if !std.sys.Fs.write_str(out_path, rendered) {

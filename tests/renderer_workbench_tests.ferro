@@ -209,9 +209,9 @@ test "ui_11_workbench_example_build_size_speed_and_cli_flags" {
     let build_budget_ms: u64 = if ci_env == "true" || ci_env == "1" { 1000u64 } else { 500u64 }
     let med_ms: u64 = btimes[1u64]
     let sz: u64 = rw_file_size(out_bin)
-    std.sys.Stdio.write_out("ui_11 workbench median_build_ms=${med_ms} (<= ${build_budget_ms}) size_bytes=${sz} (<= 112640)\n")
+    std.sys.Stdio.write_out("ui_11 workbench median_build_ms=${med_ms} (<= ${build_budget_ms}) size_bytes=${sz} (<= 158720)\n")
     assert med_ms <= build_budget_ms
-    assert sz > 0u64 && sz <= 112640u64
+    assert sz > 0u64 && sz <= 158720u64
 
     // 1. --audit JSON verified via Node JSON.parse
     let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --audit > '${out_audit}'")

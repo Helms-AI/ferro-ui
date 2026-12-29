@@ -1,0 +1,246 @@
+// Ferro UI — Executable TCKs for Pluggable UI Seams
+// (@ferro/icons@1, @ferro/state-store@1, @ferro/i18n@1, @ferro/keymap@1, @ferro/motion@1).
+// Separated from provider files (matching theme_tck.ferro & genui_tck.ferro) for fast app builds.
+namespace ui;
+
+// ---- Executable @ferro/icons@1 TCK ----
+
+pub struct IconTckCheck {
+    pub name: str,
+    pub passed: bool,
+    pub detail: str,
+}
+
+pub struct IconTckReport {
+    pub contract_id: str,
+    pub pack_id: str,
+    pub passed: u64,
+    pub failed: u64,
+    pub ok: bool,
+    pub checks: Vec<IconTckCheck>,
+}
+
+priv fn push_icon_check(mut rep: IconTckReport, name: str, ok: bool, detail: str) {
+    if ok { rep.passed = rep.passed + 1u64 } else { rep.failed = rep.failed + 1u64 }
+    rep.checks.push(IconTckCheck { name: name, passed: ok, detail: detail })
+}
+
+priv fn canonical_icon_names() -> Vec<str> {
+    let xs: Vec<str> = Vec.new()
+    xs.push("search"); xs.push("check"); xs.push("alert"); xs.push("bolt"); xs.push("layers")
+    xs.push("sparkle"); xs.push("terminal"); xs.push("theme"); xs.push("close"); xs.push("play")
+    xs
+}
+
+pub fn run_icon_tck<I: IconProvider>(provider: I) -> IconTckReport {
+    let pid: str = provider.pack_id()
+    let rep: IconTckReport = IconTckReport {
+        contract_id: ui_icons_contract_id(),
+        pack_id: pid,
+        passed: 0u64,
+        failed: 0u64,
+        ok: false,
+        checks: Vec.new(),
+    }
+
+    push_icon_check(mut rep, "pack_id_non_empty", pid.len() > 0u64, pid)
+
+    let names: Vec<str> = canonical_icon_names()
+    let html_ok: bool = true
+    let tui_ok: bool = true
+    let sf_ok: bool = true
+    let i: u64 = 0u64
+    while i < names.len() {
+        let nm: str = names[i]
+        if provider.render_icon_html(nm).len() == 0u64 { html_ok = false }
+        if provider.render_icon_tui(nm).len() == 0u64 { tui_ok = false }
+        if provider.sf_symbol_name(nm).len() == 0u64 { sf_ok = false }
+        i = i + 1u64
+    }
+    push_icon_check(mut rep, "canonical_10_icons_html_non_empty", html_ok, "10 canonical icons")
+    push_icon_check(mut rep, "canonical_10_icons_tui_non_empty", tui_ok, "10 canonical icons")
+    push_icon_check(mut rep, "canonical_10_icons_sf_symbol_non_empty", sf_ok, "10 canonical icons")
+
+    let fb_ok: bool = provider.render_icon_html("nonexistent_icon_xyz").len() > 0u64
+        && provider.render_icon_tui("nonexistent_icon_xyz").len() > 0u64
+        && provider.sf_symbol_name("nonexistent_icon_xyz").len() > 0u64
+    push_icon_check(mut rep, "unknown_icon_safe_fallback", fb_ok, "fallback rendered")
+
+    rep.ok = rep.failed == 0u64
+    rep
+}
+
+// ---- Executable @ferro/state-store@1 TCK ----
+
+pub struct StateStoreTckCheck {
+    pub name: str,
+    pub passed: bool,
+    pub detail: str,
+}
+
+pub struct StateStoreTckReport {
+    pub contract_id: str,
+    pub store_id: str,
+    pub passed: u64,
+    pub failed: u64,
+    pub ok: bool,
+    pub checks: Vec<StateStoreTckCheck>,
+}
+
+priv fn push_store_check(mut rep: StateStoreTckReport, name: str, ok: bool, detail: str) {
+    if ok { rep.passed = rep.passed + 1u64 } else { rep.failed = rep.failed + 1u64 }
+    rep.checks.push(StateStoreTckCheck { name: name, passed: ok, detail: detail })
+}
+
+pub fn run_state_store_tck<S: StateStore>(mut store: S) -> StateStoreTckReport {
+    let sid: str = store.store_id()
+    let rep: StateStoreTckReport = StateStoreTckReport {
+        contract_id: ui_state_store_contract_id(),
+        store_id: sid,
+        passed: 0u64,
+        failed: 0u64,
+        ok: false,
+        checks: Vec.new(),
+    }
+
+    push_store_check(mut rep, "store_id_non_empty", sid.len() > 0u64, sid)
+
+    let p1: bool = match store.put_state("tck.theme", "ferro") { .Ok(b) => b, .Err(_) => false }
+    let g1: bool = match store.get_state("tck.theme") { .Some(v) => v == "ferro", .None => false }
+    push_store_check(mut rep, "put_and_get_roundtrip", p1 && g1, "tck.theme=ferro")
+
+    let p2: bool = match store.put_state("tck.theme", "obsidian") { .Ok(b) => b, .Err(_) => false }
+    let g2: bool = match store.get_state("tck.theme") { .Some(v) => v == "obsidian", .None => false }
+    let keys: Vec<str> = store.list_keys()
+    let found_cnt: u64 = 0u64
+    let ki: u64 = 0u64
+    while ki < keys.len() {
+        if keys[ki] == "tck.theme" { found_cnt = found_cnt + 1u64 }
+        ki = ki + 1u64
+    }
+    push_store_check(mut rep, "overwrite_no_duplicate_keys", p2 && g2 && found_cnt == 1u64, "tck.theme=obsidian")
+
+    let d1: bool = store.delete_state("tck.theme")
+    let g3: bool = match store.get_state("tck.theme") { .Some(_) => false, .None => true }
+    let d2: bool = !store.delete_state("tck.theme")
+    push_store_check(mut rep, "delete_and_missing_key", d1 && g3 && d2, "deleted cleanly")
+
+    let empty_err: bool = match store.put_state("", "x") { .Ok(_) => false, .Err(_) => true }
+    push_store_check(mut rep, "reject_empty_key", empty_err, "empty key rejected")
+
+    rep.ok = rep.failed == 0u64
+    rep
+}
+
+// ---- Executable @ferro/i18n@1 TCK ----
+
+pub struct I18nTckCheck {
+    pub name: str,
+    pub passed: bool,
+    pub detail: str,
+}
+
+pub struct I18nTckReport {
+    pub contract_id: str,
+    pub locale_id: str,
+    pub passed: u64,
+    pub failed: u64,
+    pub ok: bool,
+    pub checks: Vec<I18nTckCheck>,
+}
+
+priv fn push_i18n_check(mut rep: I18nTckReport, name: str, ok: bool, detail: str) {
+    if ok { rep.passed = rep.passed + 1u64 } else { rep.failed = rep.failed + 1u64 }
+    rep.checks.push(I18nTckCheck { name: name, passed: ok, detail: detail })
+}
+
+pub fn run_i18n_tck<L: LocaleProvider>(loc: L) -> I18nTckReport {
+    let lid: str = loc.locale_id()
+    let rep: I18nTckReport = I18nTckReport {
+        contract_id: ui_i18n_contract_id(),
+        locale_id: lid,
+        passed: 0u64,
+        failed: 0u64,
+        ok: false,
+        checks: Vec.new(),
+    }
+
+    push_i18n_check(mut rep, "locale_id_non_empty", lid.len() > 0u64, lid)
+
+    let d_attr: str = text_dir_attr(loc.dir())
+    let dir_ok: bool = d_attr == "ltr" || d_attr == "rtl"
+    push_i18n_check(mut rep, "dir_attr_valid", dir_ok, d_attr)
+
+    let keys_ok: bool = loc.translate("app.title").len() > 0u64
+        && loc.translate("action.search").len() > 0u64
+        && loc.translate("action.reload").len() > 0u64
+        && loc.translate("action.close").len() > 0u64
+        && loc.translate("status.ready").len() > 0u64
+    push_i18n_check(mut rep, "canonical_keys_translated", keys_ok, "core UI keys present")
+
+    let fb: str = loc.translate("unknown.missing.key")
+    push_i18n_check(mut rep, "unknown_key_fallback", fb == "unknown.missing.key", fb)
+
+    rep.ok = rep.failed == 0u64
+    rep
+}
+
+// ---- Executable @ferro/keymap@1 & @ferro/motion@1 TCK ----
+
+pub struct KeymapMotionTckCheck {
+    pub name: str,
+    pub passed: bool,
+    pub detail: str,
+}
+
+pub struct KeymapMotionTckReport {
+    pub keymap_contract_id: str,
+    pub motion_contract_id: str,
+    pub keymap_id: str,
+    pub motion_id: str,
+    pub passed: u64,
+    pub failed: u64,
+    pub ok: bool,
+    pub checks: Vec<KeymapMotionTckCheck>,
+}
+
+priv fn push_km_check(mut rep: KeymapMotionTckReport, name: str, ok: bool, detail: str) {
+    if ok { rep.passed = rep.passed + 1u64 } else { rep.failed = rep.failed + 1u64 }
+    rep.checks.push(KeymapMotionTckCheck { name: name, passed: ok, detail: detail })
+}
+
+pub fn run_keymap_motion_tck<K: KeymapProvider, M: MotionProvider>(km: K, mot: M) -> KeymapMotionTckReport {
+    let kid: str = km.keymap_id()
+    let mid: str = mot.motion_id()
+    let rep: KeymapMotionTckReport = KeymapMotionTckReport {
+        keymap_contract_id: ui_keymap_contract_id(),
+        motion_contract_id: ui_motion_contract_id(),
+        keymap_id: kid,
+        motion_id: mid,
+        passed: 0u64,
+        failed: 0u64,
+        ok: false,
+        checks: Vec.new(),
+    }
+
+    push_km_check(mut rep, "keymap_id_non_empty", kid.len() > 0u64, kid)
+
+    let cmds_ok: bool = km.shortcut_for("command_palette").len() > 0u64
+        && km.shortcut_for("search").len() > 0u64
+        && km.shortcut_for("reload").len() > 0u64
+        && km.shortcut_for("save").len() > 0u64
+        && km.shortcut_for("close").len() > 0u64
+    push_km_check(mut rep, "keymap_core_commands_bound", cmds_ok, "core shortcuts bound")
+
+    push_km_check(mut rep, "motion_id_non_empty", mid.len() > 0u64, mid)
+
+    let css: str = mot.emit_motion_css()
+    let css_ok: bool = css.contains("--ui-dur-fast:") && css.contains("ms")
+    push_km_check(mut rep, "motion_css_emits_tokens", css_ok, "motion CSS vars present")
+
+    let red_ok: bool = if mot.is_reduced() { css.contains("0ms") } else { true }
+    push_km_check(mut rep, "reduced_motion_zero_duration", red_ok, if mot.is_reduced() { "0ms enforced" } else { "standard motion" })
+
+    rep.ok = rep.failed == 0u64
+    rep
+}

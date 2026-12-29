@@ -1,0 +1,104 @@
+// Ferro UI — Pluggable @ferro/keymap@1 & @ferro/motion@1 Providers + TCK (Zero Vtables).
+// Keymaps: MacOsKeymap, WindowsKeymap, VimKeymap.
+// Motion: CrispMotion, ReducedMotion (zero-duration 0ms CSS).
+namespace ui;
+
+// ---- @ferro/keymap@1 ----
+
+pub trait KeymapProvider {
+    fn keymap_id(self) -> str
+    fn shortcut_for(self, command: str) -> str
+}
+
+@derive(Copy)
+pub struct MacOsKeymap { pub tag: u8 }
+pub fn MacOsKeymap.new() -> MacOsKeymap { MacOsKeymap { tag: 1u8 } }
+
+impl KeymapProvider for MacOsKeymap {
+    fn keymap_id(self) -> str { "macos" }
+
+    fn shortcut_for(self, command: str) -> str {
+        if command == "command_palette" { return "Cmd+K" }
+        if command == "search" { return "Cmd+F" }
+        if command == "reload" { return "Cmd+R" }
+        if command == "save" { return "Cmd+S" }
+        if command == "close" { return "Cmd+W" }
+        if command == "next_item" { return "Down" }
+        if command == "prev_item" { return "Up" }
+        ""
+    }
+}
+
+@derive(Copy)
+pub struct WindowsKeymap { pub tag: u8 }
+pub fn WindowsKeymap.new() -> WindowsKeymap { WindowsKeymap { tag: 2u8 } }
+
+impl KeymapProvider for WindowsKeymap {
+    fn keymap_id(self) -> str { "windows" }
+
+    fn shortcut_for(self, command: str) -> str {
+        if command == "command_palette" { return "Ctrl+K" }
+        if command == "search" { return "Ctrl+F" }
+        if command == "reload" { return "Ctrl+R" }
+        if command == "save" { return "Ctrl+S" }
+        if command == "close" { return "Ctrl+W" }
+        if command == "next_item" { return "Down" }
+        if command == "prev_item" { return "Up" }
+        ""
+    }
+}
+
+@derive(Copy)
+pub struct VimKeymap { pub tag: u8 }
+pub fn VimKeymap.new() -> VimKeymap { VimKeymap { tag: 3u8 } }
+
+impl KeymapProvider for VimKeymap {
+    fn keymap_id(self) -> str { "vim" }
+
+    fn shortcut_for(self, command: str) -> str {
+        if command == "command_palette" { return ":" }
+        if command == "search" { return "/" }
+        if command == "reload" { return ":e" }
+        if command == "save" { return ":w" }
+        if command == "close" { return ":q" }
+        if command == "next_item" { return "j" }
+        if command == "prev_item" { return "k" }
+        ""
+    }
+}
+
+// ---- @ferro/motion@1 ----
+
+pub trait MotionProvider {
+    fn motion_id(self) -> str
+    fn emit_motion_css(self) -> str
+    fn is_reduced(self) -> bool
+}
+
+@derive(Copy)
+pub struct CrispMotion { pub tag: u8 }
+pub fn CrispMotion.new() -> CrispMotion { CrispMotion { tag: 1u8 } }
+
+impl MotionProvider for CrispMotion {
+    fn motion_id(self) -> str { "crisp" }
+
+    fn emit_motion_css(self) -> str {
+        ":root{--ui-dur-fast:120ms;--ui-dur-med:200ms;--ui-ease:cubic-bezier(0.2,0,0,1);}\n@media (prefers-reduced-motion:reduce){:root{--ui-dur-fast:0ms;--ui-dur-med:0ms;}}\n"
+    }
+
+    fn is_reduced(self) -> bool { false }
+}
+
+@derive(Copy)
+pub struct ReducedMotion { pub tag: u8 }
+pub fn ReducedMotion.new() -> ReducedMotion { ReducedMotion { tag: 2u8 } }
+
+impl MotionProvider for ReducedMotion {
+    fn motion_id(self) -> str { "reduced" }
+
+    fn emit_motion_css(self) -> str {
+        ":root{--ui-dur-fast:0ms;--ui-dur-med:0ms;--ui-ease:linear;}*{animation-duration:0ms!important;transition-duration:0ms!important;}\n"
+    }
+
+    fn is_reduced(self) -> bool { true }
+}

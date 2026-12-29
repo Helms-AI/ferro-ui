@@ -1,0 +1,224 @@
+// Ferro UI — Step 3 Live Ollama / Replay LLM GenUI Transport & Workbench CLI TDD Suite.
+namespace ui.tests;
+
+priv fn lg_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_22_llm_transport_contract_and_replay_a2ui_openui_pipeline" {
+    assert ui_llm_transport_contract_id() == "@ferro/llm-transport@1"
+
+    let tokens: ThemeTokens = resolve_theme_by_id("ferro")
+    let reg: ExtensionRegistry = ExtensionRegistry.new()
+
+    // 1. ReplayLlmTransport -> A2UiProtocol -> genui_materialize -> UiAuditVisitor -> 3 renderers
+    let llm_a: ReplayLlmTransport = ReplayLlmTransport.new()
+    assert llm_a.transport_id() == "replay"
+    let a2: A2UiProtocol = A2UiProtocol.new()
+    let res_a: Result<UiNode, str> = run_prompt_to_genui(mut llm_a, a2, "Show disk health", "qwen2.5:7b", tokens, reg)
+    let ok_a: bool = match res_a { .Ok(_) => true, .Err(_) => false }
+    assert ok_a
+
+    let node_a: UiNode = match res_a {
+        .Ok(n) => n,
+        .Err(_) => UiNode.Text(UiText { content: "", variant: TextVariant.Body }),
+    }
+    let ba: AppShellBuilder = AppShellBuilder.new("Replay A2UI")
+    ba.add_center_node(node_a)
+    let shell_a: AppShellTemplate = ba.build()
+    assert audit_app_shell(shell_a).ok
+
+    let html_a: str = HtmlCssRenderer.new().render_shell(shell_a, tokens)
+    assert html_a.contains("Show disk health")
+    let tui_a: str = TuiAnsiRenderer.new().render_shell(shell_a, tokens)
+    assert tui_a.contains("Show disk health")
+    let ir_a: str = SwiftUiIrRenderer.new().render_shell(shell_a, tokens)
+    assert ir_a.contains("Show disk health")
+
+    // 2. ReplayLlmTransport -> OpenUiProtocol -> genui_materialize -> UiAuditVisitor -> 3 renderers
+    let llm_o: ReplayLlmTransport = ReplayLlmTransport.new()
+    let ou: OpenUiProtocol = OpenUiProtocol.new()
+    let res_o: Result<UiNode, str> = run_prompt_to_genui(mut llm_o, ou, "Show memory usage", "qwen2.5:7b", tokens, reg)
+    let ok_o: bool = match res_o { .Ok(_) => true, .Err(_) => false }
+    assert ok_o
+
+    let node_o: UiNode = match res_o {
+        .Ok(n) => n,
+        .Err(_) => UiNode.Text(UiText { content: "", variant: TextVariant.Body }),
+    }
+    let bo: AppShellBuilder = AppShellBuilder.new("Replay OpenUI")
+    bo.add_center_node(node_o)
+    let shell_o: AppShellTemplate = bo.build()
+    assert audit_app_shell(shell_o).ok
+
+    let html_o: str = HtmlCssRenderer.new().render_shell(shell_o, tokens)
+    assert html_o.contains("Show memory usage")
+    let tui_o: str = TuiAnsiRenderer.new().render_shell(shell_o, tokens)
+    assert tui_o.contains("Show memory usage")
+    let ir_o: str = SwiftUiIrRenderer.new().render_shell(shell_o, tokens)
+    assert ir_o.contains("Show memory usage")
+}
+
+test "ui_23_ollama_and_openai_payload_builder_and_offline_graceful_error" {
+    let req: LlmPromptRequest = LlmPromptRequest {
+        model: "qwen2.5:7b",
+        system_prompt: "Emit A2UI JSONL only.",
+        user_prompt: "Show \"disk\" health",
+        catalog_json: "{\"protocol\":\"a2ui/0.9\"}",
+        protocol_id: "a2ui/0.9",
+    }
+
+    // Ollama JSON payload builder escapes quotes cleanly and disables streaming
+    let o_body: str = ollama_build_request_json(req)
+    assert o_body.contains("\"model\":\"qwen2.5:7b\"")
+    assert o_body.contains("\"stream\":false")
+    assert o_body.contains("Show \\\"disk\\\" health")
+
+    // OpenAI JSON payload builder produces valid chat completions body
+    let oa_body: str = openai_build_request_json(req)
+    assert oa_body.contains("\"model\":\"qwen2.5:7b\"")
+    assert oa_body.contains("\"messages\":[")
+    assert oa_body.contains("\"stream\":false")
+
+    // Frame extractor strips markdown fences and keeps JSONL lines
+    let raw: str = "```jsonl\n{\"surfaceUpdate\":{\"surfaceId\":\"s1\"}}\nnot json\n{\"beginRendering\":{\"surfaceId\":\"s1\",\"root\":\"r1\"}}\n```\n"
+    let frames: Vec<str> = extract_jsonl_frames(raw)
+    assert frames.len() == 2u64
+    assert frames[0u64].contains("surfaceUpdate")
+    assert frames[1u64].contains("beginRendering")
+
+    // Graceful offline error on unreachable port 127.0.0.1:1
+    let ol: OllamaHttpTransport = OllamaHttpTransport.with_endpoint("http://127.0.0.1:1/api/generate", 2u32)
+    assert ol.transport_id() == "ollama-http"
+    let err_ok: bool = match ol.stream_genui(req) {
+        .Ok(_) => false,
+        .Err(msg) => msg.len() > 0u64,
+    }
+    assert err_ok
+
+    let oa: OpenAiSseTransport = OpenAiSseTransport.new("http://127.0.0.1:1/v1/chat/completions", "")
+    assert oa.transport_id() == "openai-sse"
+    let oa_err_ok: bool = match oa.stream_genui(req) {
+        .Ok(_) => false,
+        .Err(msg) => msg.len() > 0u64,
+    }
+    assert oa_err_ok
+}
+
+test "ui_24_workbench_cli_prompt_replay_a2ui_rtl_svg_and_reduced_motion" {
+    let fbin: str = lg_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui24_workbench"
+    let out_html: str = "/tmp/fu_ui24_rtl.html"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/workbench/plugger.lock examples/workbench/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let rrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --prompt \"Show disk health\" --llm replay --genui a2ui --locale ar-SA --reduced-motion --renderer html --out '${out_html}'")
+    assert rrc == 0i32
+
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("dir=\"rtl\"")
+    assert html.contains("<svg")
+    assert html.contains("Show disk health")
+    assert html.contains("0ms")
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}'")
+}
+
+test "ui_25_apple_fm_mock_and_acp_harness_scripted_transports" {
+    let tokens: ThemeTokens = resolve_theme_by_id("ferro")
+    let reg: ExtensionRegistry = ExtensionRegistry.new()
+
+    let sample_a2ui: str = "{\"surfaceUpdate\":{\"surfaceId\":\"afm_s\",\"components\":[{\"id\":\"r\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"h\",\"m\"]}}}},{\"id\":\"h\",\"component\":{\"Text\":{\"text\":{\"literalString\":\"Apple FM On-Device\"},\"variant\":\"heading\"}}},{\"id\":\"m\",\"component\":{\"MetricCard\":{\"label\":{\"literalString\":\"Backend\"},\"text\":{\"path\":\"/b\"},\"detail\":\"FoundationModels\"}}}]}}\n{\"dataModelUpdate\":{\"surfaceId\":\"afm_s\",\"contents\":[{\"key\":\"/b\",\"valueString\":\"apple-foundation-models\"}]}}\n{\"beginRendering\":{\"surfaceId\":\"afm_s\",\"root\":\"r\"}}\n"
+    let sample_openui: str = "{\"type\":\"component\",\"surface\":\"acp_s\",\"id\":\"r\",\"kind\":\"Column\",\"children\":[\"h\",\"m\"]}\n{\"type\":\"component\",\"surface\":\"acp_s\",\"id\":\"h\",\"kind\":\"Text\",\"text\":\"ACP Local Harness\",\"props\":{\"variant\":\"heading\"}}\n{\"type\":\"component\",\"surface\":\"acp_s\",\"id\":\"m\",\"kind\":\"MetricCard\",\"label\":\"Backend\",\"text\":{\"bind\":\"/b\"},\"props\":{\"detail\":\"@ferro/acp-transport@1\"}}\n{\"type\":\"state\",\"surface\":\"acp_s\",\"path\":\"/b\",\"value\":\"acp-harness\"}\n{\"type\":\"render\",\"surface\":\"acp_s\",\"root\":\"r\"}\n"
+
+    // 1. AppleFoundationModelsTransport.mock -> A2UI -> UiAuditVisitor
+    let afm: AppleFoundationModelsTransport = AppleFoundationModelsTransport.mock(sample_a2ui, sample_openui)
+    assert afm.transport_id() == "apple-foundation-models"
+    let res_afm: Result<UiNode, str> = run_prompt_to_genui(mut afm, A2UiProtocol.new(), "Show status", "apple-fm", tokens, reg)
+    assert match res_afm { .Ok(_) => true, .Err(_) => false }
+
+    // Unavailable Apple FM gracefully returns Result.Err
+    let afm_off: AppleFoundationModelsTransport = AppleFoundationModelsTransport.unavailable()
+    let req_off: LlmPromptRequest = LlmPromptRequest {
+        model: "apple-fm",
+        system_prompt: "Emit JSONL",
+        user_prompt: "Show status",
+        catalog_json: "{}",
+        protocol_id: "a2ui/0.9",
+    }
+    assert match afm_off.stream_genui(req_off) { .Ok(_) => false, .Err(e) => e.len() > 0u64 }
+
+    // 2. AcpHarnessTransport.scripted -> OpenUI -> UiAuditVisitor
+    let acp: AcpHarnessTransport = AcpHarnessTransport.scripted(sample_a2ui, sample_openui)
+    assert acp.transport_id() == "acp-harness"
+    let res_acp: Result<UiNode, str> = run_prompt_to_genui(mut acp, OpenUiProtocol.new(), "Show status", "opencode", tokens, reg)
+    assert match res_acp { .Ok(_) => true, .Err(_) => false }
+}
+
+test "ui_26_auto_local_llm_fallback_chain" {
+    let tokens: ThemeTokens = resolve_theme_by_id("ferro")
+    let reg: ExtensionRegistry = ExtensionRegistry.new()
+
+    let sample_a2ui: str = "{\"surfaceUpdate\":{\"surfaceId\":\"auto_s\",\"components\":[{\"id\":\"r\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"h\"]}}}},{\"id\":\"h\",\"component\":{\"Text\":{\"text\":{\"literalString\":\"Fallback Winner\"},\"variant\":\"heading\"}}}]}}\n{\"beginRendering\":{\"surfaceId\":\"auto_s\",\"root\":\"r\"}}\n"
+
+    // Chain 1: unreachable Ollama -> mock Apple FM wins!
+    let auto_afm: AutoLocalLlmTransport = AutoLocalLlmTransport.with_providers(
+        OllamaHttpTransport.with_endpoint("http://127.0.0.1:1/api/generate", 1u32),
+        AppleFoundationModelsTransport.mock(sample_a2ui, ""),
+        AcpHarnessTransport.scripted("", ""),
+    )
+    assert auto_afm.transport_id() == "auto-local-llm"
+    let r1: Result<UiNode, str> = run_prompt_to_genui(mut auto_afm, A2UiProtocol.new(), "Check chain", "auto", tokens, reg)
+    assert match r1 { .Ok(_) => true, .Err(_) => false }
+    assert auto_afm.last_backend == "apple-foundation-models"
+
+    // Chain 2: unreachable Ollama -> unavailable Apple FM -> scripted ACP wins!
+    let auto_acp: AutoLocalLlmTransport = AutoLocalLlmTransport.with_providers(
+        OllamaHttpTransport.with_endpoint("http://127.0.0.1:1/api/generate", 1u32),
+        AppleFoundationModelsTransport.unavailable(),
+        AcpHarnessTransport.scripted(sample_a2ui, ""),
+    )
+    let r2: Result<UiNode, str> = run_prompt_to_genui(mut auto_acp, A2UiProtocol.new(), "Check chain", "auto", tokens, reg)
+    assert match r2 { .Ok(_) => true, .Err(_) => false }
+    assert auto_acp.last_backend == "acp-harness"
+
+    // Chain 3: unreachable Ollama -> unavailable Apple FM -> empty ACP -> Replay wins!
+    let auto_rep: AutoLocalLlmTransport = AutoLocalLlmTransport.with_providers(
+        OllamaHttpTransport.with_endpoint("http://127.0.0.1:1/api/generate", 1u32),
+        AppleFoundationModelsTransport.unavailable(),
+        AcpHarnessTransport.scripted("", ""),
+    )
+    let r3: Result<UiNode, str> = run_prompt_to_genui(mut auto_rep, A2UiProtocol.new(), "Show auto replay", "auto", tokens, reg)
+    assert match r3 { .Ok(_) => true, .Err(_) => false }
+    assert auto_rep.last_backend == "replay"
+}
+
+test "ui_27_workbench_cli_llm_auto_prompt_a2ui" {
+    let fbin: str = lg_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui27_workbench"
+    let out_html: str = "/tmp/fu_ui27_auto.html"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/workbench/plugger.lock examples/workbench/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    // Force offline auto chain in test via FERRO_LLM_OFFLINE=1 so CI never blocks on live network/LLM
+    let rrc: i32 = std.sys.Process.exec_sh("FERRO_LLM_OFFLINE=1 '${out_bin}' --llm auto --prompt \"Show cluster health\" --genui a2ui --renderer html --out '${out_html}'")
+    assert rrc == 0i32
+
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("<!doctype html>")
+    assert html.contains("Show cluster health")
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}'")
+}

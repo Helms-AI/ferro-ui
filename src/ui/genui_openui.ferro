@@ -1,0 +1,119 @@
+// Ferro UI — OpenUI 1.0 Pluggable Protocol Provider (`OpenUiProtocol`, "openui/1.0").
+// Translates OpenUI declarative streaming frames (`component`, `state`, `render`, `remove`)
+// into the exact same canonical `@ferro/genui@1` patches as A2UiProtocol.
+namespace ui;
+
+@derive(Copy)
+pub struct OpenUiProtocol { pub tag: u8 }
+pub fn OpenUiProtocol.new() -> OpenUiProtocol { OpenUiProtocol { tag: 2u8 } }
+
+@noinline
+priv fn openui_parse_component(s: str, n: u64) -> Vec<GenUiComponent> {
+    let comps: Vec<GenUiComponent> = Vec.new()
+    let kids: Vec<str> = Vec.new()
+    let ch_pos: i64 = genui_find_key_val(s, "children", 0u64, n)
+    if ch_pos >= 0i64 {
+        let ch_lo: u64 = ch_pos.to_u64()
+        kids = genui_get_str_array(s, ch_lo, genui_skip_val(s, ch_lo, n))
+    }
+    let p_pos: i64 = genui_find_key_val(s, "props", 0u64, n)
+    let pjson: str = if p_pos >= 0i64 {
+        let p_lo: u64 = p_pos.to_u64()
+        genui_slice(s, p_lo, genui_skip_val(s, p_lo, n))
+    } else { "{}" }
+    genui_push_parsed_comp(mut comps, s, genui_get_str(s, "id", 0u64, n), genui_get_str(s, "kind", 0u64, n), 0u64, n, kids, pjson)
+    comps
+}
+
+@noinline
+priv fn openui_decode_impl(raw_frame: str) -> Result<GenUiPatch, str> {
+    let s: str = raw_frame.trim()
+    let n: u64 = s.len()
+    if n == 0u64 { return Result<GenUiPatch, str>.Ok(GenUiPatch.Noop) }
+    if s.byte(0u64) != 123u8 { return Result<GenUiPatch, str>.Err("openui: expected JSON object") }
+
+    let ftype: str = genui_get_str(s, "type", 0u64, n)
+    let sid: str = genui_get_str(s, "surface", 0u64, n)
+    let patch: GenUiPatch = GenUiPatch.Noop
+    let matched: bool = false
+
+    if ftype == "component" {
+        patch = GenUiPatch.UpsertComponents { surface_id: sid, components: openui_parse_component(s, n) }
+        matched = true
+    } else if ftype == "state" {
+        let entries: Vec<GenUiDataEntry> = Vec.new()
+        let pth: str = genui_get_str(s, "path", 0u64, n)
+        if pth.len() > 0u64 { entries.push(GenUiDataEntry { path: pth, value: genui_get_str(s, "value", 0u64, n) }) }
+        patch = GenUiPatch.UpdateData { surface_id: sid, entries: entries }
+        matched = true
+    } else if ftype == "render" {
+        patch = GenUiPatch.CommitSurface { surface_id: sid, root_id: genui_get_str(s, "root", 0u64, n) }
+        matched = true
+    } else if ftype == "remove" {
+        patch = GenUiPatch.DeleteSurface { surface_id: sid }
+        matched = true
+    }
+    if !matched { return Result<GenUiPatch, str>.Err("openui: unrecognized frame type") }
+    Result<GenUiPatch, str>.Ok(patch)
+}
+
+@noinline
+priv fn openui_encode_action_impl(evt: GenUiUserEvent) -> str {
+    let out: str = "{\"type\":\"event\""
+    ir_kv(mut out, "surface", evt.surface_id)
+    ir_kv(mut out, "component", evt.component_id)
+    ir_kv(mut out, "action", evt.action_name)
+    out.push(",\"payload\":")
+    let pl: str = evt.payload_json.trim()
+    out.push(if pl.len() > 0u64 { pl } else { "{}" })
+    out.push("}\n")
+    out
+}
+
+@noinline
+pub fn openui_apply_frame(raw_frame: str, mut store: GenUiSurfaceStore) -> i8 {
+    let s: str = raw_frame.trim()
+    let n: u64 = s.len()
+    if n == 0u64 { return 0i8 }
+    if s.byte(0u64) != 123u8 { return -1i8 }
+
+    let ftype: str = genui_get_str(s, "type", 0u64, n)
+    let sid: str = genui_get_str(s, "surface", 0u64, n)
+    if ftype == "component" {
+        let comps: Vec<GenUiComponent> = openui_parse_component(s, n)
+        store.upsert_components(sid, mut comps)
+        return 0i8
+    }
+    if ftype == "state" {
+        let entries: Vec<GenUiDataEntry> = Vec.new()
+        let pth: str = genui_get_str(s, "path", 0u64, n)
+        if pth.len() > 0u64 { entries.push(GenUiDataEntry { path: pth, value: genui_get_str(s, "value", 0u64, n) }) }
+        store.update_data(sid, mut entries)
+        return 0i8
+    }
+    if ftype == "render" {
+        store.commit_surface(sid, genui_get_str(s, "root", 0u64, n))
+        return 1i8
+    }
+    if ftype == "remove" {
+        store.delete_surface(sid)
+        return 0i8
+    }
+    -1i8
+}
+
+impl OpenUiProtocol {
+    fn apply_frame(self, mut store: GenUiSurfaceStore, raw_frame: str) -> i8 {
+        openui_apply_frame(raw_frame, mut store)
+    }
+}
+
+impl GenUiProtocol for OpenUiProtocol {
+    fn protocol_id(self) -> str { "openui/1.0" }
+    fn decode_frame(self, raw_frame: str) -> Result<GenUiPatch, str> { openui_decode_impl(raw_frame) }
+    fn encode_user_action(self, evt: GenUiUserEvent) -> str { openui_encode_action_impl(evt) }
+    fn export_catalog(self, reg: ExtensionRegistry) -> str {
+        let r: ExtensionRegistry = reg
+        genui_export_catalog_json("openui/1.0", "", mut r)
+    }
+}

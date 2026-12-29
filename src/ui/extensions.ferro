@@ -35,6 +35,7 @@ pub struct ExtensionRegistry {
     pub slots: Vec<str>,
     pub priorities: Vec<i32>,
     pub nodes: Vec<UiNode>,
+    pub custom_kinds: Vec<str>,
 }
 
 pub fn ExtensionRegistry.new() -> ExtensionRegistry {
@@ -42,18 +43,22 @@ pub fn ExtensionRegistry.new() -> ExtensionRegistry {
         slots: Vec.new(),
         priorities: Vec.new(),
         nodes: Vec.new(),
+        custom_kinds: Vec.new(),
     }
 }
 
 impl ExtensionRegistry {
     @noinline
-    fn register_slot_mut(mut self, slot: str, priority: i32, mut node: UiNode) {
-        if self.slots.len() == 18446744073709551615u64 {
-            node = UiNode.Divider(UiDivider { label: "" })
-        }
+    fn register_custom_entry(mut self, kind: str, slot: str, priority: i32, mut node: UiNode) {
         self.slots.push(slot)
         self.priorities.push(priority)
-        self.nodes.push(node)
+        self.custom_kinds.push(kind)
+        ui_push_node(mut self.nodes, mut node)
+    }
+
+    @noinline
+    fn register_slot_mut(mut self, slot: str, priority: i32, mut node: UiNode) {
+        self.register_custom_entry("", slot, priority, mut node)
     }
 
     @noinline
@@ -109,6 +114,6 @@ pub fn register_custom_control<C: CustomControl>(
 ) -> Vec<UiAuditViolation> {
     let viols: Vec<UiAuditViolation> = ctrl.audit_control()
     let node: UiNode = ctrl.to_custom_node(tokens)
-    reg.register_slot_mut(ctrl.slot_name(), priority, mut node)
+    reg.register_custom_entry(ctrl.control_kind(), ctrl.slot_name(), priority, mut node)
     viols
 }
