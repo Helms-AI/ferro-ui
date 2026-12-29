@@ -175,6 +175,15 @@ priv fn wb_attach_prompt_genui(
     let frames_res: Result<Vec<str>, str> = if llm_name == "ollama" {
         let ol: OllamaHttpTransport = OllamaHttpTransport.new()
         ol.stream_genui(req)
+    } else if llm_name == "apple-fm" {
+        let afm: AppleFoundationModelsTransport = AppleFoundationModelsTransport.system()
+        afm.stream_genui(req)
+    } else if llm_name == "acp" {
+        let acp: AcpHarnessTransport = AcpHarnessTransport.auto()
+        acp.stream_genui(req)
+    } else if llm_name == "auto" {
+        let auto_llm: AutoLocalLlmTransport = AutoLocalLlmTransport.new()
+        auto_llm.stream_genui(req)
     } else {
         let rep: ReplayLlmTransport = ReplayLlmTransport.new()
         rep.stream_genui(req)
