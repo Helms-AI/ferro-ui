@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-28
+
+Pluggable Generative UI (`@ferro/genui@1`), 5 new pluggable UI seams, and multi-backend local AI LLM transport (`@ferro/llm-transport@1`) — 100% pure Ferro, zero vtables, `27/27` TDD tests passing.
+
+### Added
+
+- **Pluggable Generative UI (`@ferro/genui@1` — `src/ui/genui.ferro`, `src/ui/genui_a2ui.ferro`, `src/ui/genui_openui.ferro`, `src/ui/genui_tck.ferro`):**
+  - Zero-vtable `GenUiProtocol` trait, canonical EIP data model (`GenUiPatch`, `GenUiComponent`, `GenUiBoundValue`, `GenUiSurfaceStore`), reactive `/path` data binding, cycle-safe fail-closed allowlisted materializer, and automated `UiAuditVisitor` Anti-AI-Slop firewall.
+  - Concrete protocol adapters: **`A2UiProtocol`** (`a2ui/0.9`) and **`OpenUiProtocol`** (`openui/1.0`) plus executable `run_genui_tck<P: GenUiProtocol>`.
+- **5 Pluggable UI Seams (`src/ui/icons.ferro`, `src/ui/state_store.ferro`, `src/ui/i18n.ferro`, `src/ui/keymap_motion.ferro`, `src/ui/seams_tck.ferro`):**
+  - **`@ferro/icons@1`:** `IconProvider` trait + `SvgInlineIcons` (10 canonical inline `<svg>` icons), `SfSymbolsIcons` (Apple SF Symbols), `AsciiAnsiIcons` (SSH/TUI glyphs), and `run_icon_tck`.
+  - **`@ferro/state-store@1`:** `StateStore` trait + `MemoryStateStore`, `JsonlFileStateStore` (disk JSONL append/replay + compaction), `EdgeKvStateStore` (`wasm32`/Cloudflare KV adapter), and `run_state_store_tck`.
+  - **`@ferro/i18n@1`:** `TextDir` (`Ltr`/`Rtl`), `LocaleProvider` trait + `EnUsLocale`, `JaJpLocale`, `ArSaRtlLocale`, `resolve_locale_by_id`, `run_i18n_tck`, and `dir="ltr"`/`dir="rtl"` wired into `HtmlCssRenderer` and `SwiftUiIrRenderer`.
+  - **`@ferro/keymap@1` & `@ferro/motion@1`:** `KeymapProvider` (`MacOsKeymap`, `WindowsKeymap`, `VimKeymap`), `MotionProvider` (`CrispMotion`, `ReducedMotion` zero-duration `0ms` CSS), and `run_keymap_motion_tck`.
+- **Pluggable Local AI LLM Transport (`@ferro/llm-transport@1` — `src/ui/llm_transport.ferro`):**
+  - Zero-vtable `LlmTransport` trait, `LlmPromptRequest`, `extract_jsonl_frames`, and end-to-end `run_prompt_to_genui<L: LlmTransport, P: GenUiProtocol>`.
+  - Concrete providers: **`OllamaHttpTransport`** (live local Ollama HTTP), **`AppleFoundationModelsTransport`** (macOS 26+ on-device `FoundationModels.framework` with `.mock`/`.unavailable`), **`AcpHarnessTransport`** (local CLI harness detection via `~/.config/harness-detection/registry.json` + ACP/CLI fallback with `.scripted`), **`AutoLocalLlmTransport`** (GoF Chain of Responsibility `ollama-http` → `apple-foundation-models` → `acp-harness` → `replay`), **`OpenAiSseTransport`**, and **`ReplayLlmTransport`**.
+- **Upgraded Interactive Workbench (`examples/workbench/main.ferro`):**
+  - Wired `--prompt`, `--llm ollama|apple-fm|acp|auto|replay`, `--model`, `--genui a2ui|openui`, `--catalog a2ui|openui`, `--locale en-US|ja-JP|ar-SA`, `--reduced-motion`, and inline SVG/ASCII icons.
+
 ## [0.1.0] — 2026-12-28
 
 First public release of **Ferro UI** — a pluggable, themeable, zero-React, zero-Node, performance-first cross-platform UI framework written in 100% pure Ferro on top of `Helms-AI/ferro` (`v0.2.0`) and `Helms-AI/ferro-plugger`.
