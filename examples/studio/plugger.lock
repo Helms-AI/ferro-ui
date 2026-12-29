@@ -28,6 +28,7 @@
         "../../src/ui/controls/inputs_editors.ferro",
         "../../src/ui/controls/genui_studio.ferro",
         "../../src/ui/controls/enterprise_pro.ferro",
+        "../../src/ui/controls/workspace_pro.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -61,6 +62,7 @@
         "../../src/ui/controls/inputs_editors.ferro",
         "../../src/ui/controls/genui_studio.ferro",
         "../../src/ui/controls/enterprise_pro.ferro",
+        "../../src/ui/controls/workspace_pro.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -94,6 +96,7 @@
         "../../src/ui/controls/inputs_editors.ferro",
         "../../src/ui/controls/genui_studio.ferro",
         "../../src/ui/controls/enterprise_pro.ferro",
+        "../../src/ui/controls/workspace_pro.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -127,6 +130,7 @@
         "../../src/ui/controls/inputs_editors.ferro",
         "../../src/ui/controls/genui_studio.ferro",
         "../../src/ui/controls/enterprise_pro.ferro",
+        "../../src/ui/controls/workspace_pro.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"

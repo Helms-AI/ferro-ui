@@ -125,6 +125,7 @@ priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     let r4: Vec<GridCell> = Vec.new()
     r4.push(GridCell.Mono("ui.ControlBase")); r4.push(GridCell.Text("Foundation")); r4.push(GridCell.Number("56 B")); r4.push(GridCell.Number("0.2 us")); r4.push(GridCell.Progress { value: 100u32, max_value: 100u32 }); r4.push(GridCell.Badge { label: "Verified", tone: ControlTone.Success })
     dg.rows.push(GridRow { id: "dg_4", cells: r4, selected: false, expanded: false, detail: "" })
+    dg.summary_cells.push("4 modules"); dg.summary_cells.push("—"); dg.summary_cells.push("224 B total"); dg.summary_cells.push("3.6 us avg"); dg.summary_cells.push("97% avg"); dg.summary_cells.push("4/4 pass")
     b.add_center_node(dg.to_custom_node(tokens))
 
     // Right pane: Categorized PropertyGrid inside docked InspectorPanel
@@ -438,6 +439,34 @@ priv fn st_build_pro_suite(tokens: ThemeTokens) -> AppShellTemplate {
     bot_row.push(cm.to_custom_node(tokens))
     bot_row.push(tf.to_custom_node(tokens))
     b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: bot_row })
+
+    // MetricTrendCard KPI Row
+    let m1: MetricTrendCard = MetricTrendCard.new("pr_m1", "DataGrid 100k p50", "7.4 us", "-18%", TrendDir.Down, true)
+    m1.spark_points.push(28u32); m1.spark_points.push(22u32); m1.spark_points.push(16u32); m1.spark_points.push(11u32); m1.spark_points.push(7u32)
+    let m2: MetricTrendCard = MetricTrendCard.new("pr_m2", "Workbench Binary", "139 KB", "+0 B", TrendDir.Flat, true)
+    m2.spark_points.push(139u32); m2.spark_points.push(139u32); m2.spark_points.push(139u32); m2.spark_points.push(139u32)
+    let m3: MetricTrendCard = MetricTrendCard.new("pr_m3", "Test Suite Pass", "100%", "+16", TrendDir.Up, true)
+    m3.spark_points.push(44u32); m3.spark_points.push(50u32); m3.spark_points.push(55u32); m3.spark_points.push(69u32); m3.spark_points.push(72u32)
+    let kpi_row: Vec<UiNode> = Vec.new()
+    kpi_row.push(m1.to_custom_node(tokens)); kpi_row.push(m2.to_custom_node(tokens)); kpi_row.push(m3.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 12u32, horizontal: true, children: kpi_row })
+
+    // KanbanBoard
+    let kb: KanbanBoard = KanbanBoard.new("pr_kanban")
+    let k_todo: Vec<KanbanCard> = Vec.new()
+    k_todo.push(KanbanCard { id: "kb1", title: "Release v0.4.0 Tag", subtitle: "GitFlow release cut", priority: ControlTone.Info, tag: "Release", assignee: "RL", points: 2u32 })
+    let k_ip: Vec<KanbanCard> = Vec.new()
+    k_ip.push(KanbanCard { id: "kb2", title: "Live Signed Micro-Bridge", subtitle: "120fps split & theme switch", priority: ControlTone.Accent, tag: "Bridge", assignee: "PB", points: 5u32 })
+    let k_done: Vec<KanbanCard> = Vec.new()
+    k_done.push(KanbanCard { id: "kb3", title: "Enterprise Pro Suite", subtitle: "69/69 tests green", priority: ControlTone.Success, tag: "UI", assignee: "UI", points: 8u32 })
+    kb.columns.push(KanbanColumn { id: "c_todo", title: "Queued", wip_limit: 3u32, tone: ControlTone.Neutral, cards: k_todo })
+    kb.columns.push(KanbanColumn { id: "c_ip", title: "In Progress", wip_limit: 3u32, tone: ControlTone.Info, cards: k_ip })
+    kb.columns.push(KanbanColumn { id: "c_done", title: "Verified", wip_limit: 5u32, tone: ControlTone.Success, cards: k_done })
+    b.add_center_node(kb.to_custom_node(tokens))
+
+    // ResizableSplitPane
+    let rs: ResizableSplitPane = ResizableSplitPane.new("pr_rsplit", 240u32, 160u32, 420u32, "<strong>Drag Divider Preview</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Left inspector pane (240px)</p>", "<strong>Primary Stage</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Drag the vertical handle to resize smoothly at 120 fps via the signed host bridge.</p>")
+    b.add_center_node(rs.to_custom_node(tokens))
     b.build()
 }
 
@@ -538,17 +567,26 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
 
     let out: str = "<!doctype html>\n<html lang=\"en\" dir=\"ltr\" data-ferro-theme=\""
     push_html_esc(mut out, tokens.id)
+    out.push("\" data-ferro-density=\"")
+    push_html_esc(mut out, density_name)
     out.push("\">\n<head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\" /><title>Ferro UI Studio</title>\n<style>\n")
     out.push("body{margin:0;background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:14px/1.5 var(--ui-font-sans)}.ui-shell{min-height:100vh;display:flex;flex-direction:column}.ui-hdr,.ui-toolbar{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle)}.ui-hdr{justify-content:space-between}.st-brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}.st-radio{position:absolute;opacity:0;pointer-events:none}.st-tabs{display:flex;align-items:center;gap:4px;padding:6px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle);overflow-x:auto;overflow-y:hidden}.st-tab{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex-shrink:0;height:var(--ui-ctrl-h,34px);padding:0 10px;border-radius:var(--ui-radius-sm);border:1px solid transparent;color:var(--ui-text-secondary);cursor:pointer;font-weight:500;font-size:13px;user-select:none}.st-tab:hover{color:var(--ui-text-primary);background:var(--ui-bg-elevated)}.st-panel{display:none;flex:1;flex-direction:column}@media (max-width:860px){.st-tab{padding:0 8px;font-size:12px}.ui-center>.ui-stack{flex-direction:column!important}}")
     out.push("#t-workbench:checked~.st-tabs label[for=t-workbench],#t-dashboard:checked~.st-tabs label[for=t-dashboard],#t-settings:checked~.st-tabs label[for=t-settings],#t-assistant:checked~.st-tabs label[for=t-assistant],#t-wizard:checked~.st-tabs label[for=t-wizard],#t-master-detail:checked~.st-tabs label[for=t-master-detail],#t-controls:checked~.st-tabs label[for=t-controls],#t-data:checked~.st-tabs label[for=t-data],#t-overlays:checked~.st-tabs label[for=t-overlays],#t-forms:checked~.st-tabs label[for=t-forms],#t-pro:checked~.st-tabs label[for=t-pro]{background:var(--ui-bg-elevated);color:var(--ui-text-primary);border-color:var(--ui-border-subtle)}")
     out.push("#t-workbench:checked~.p-workbench,#t-dashboard:checked~.p-dashboard,#t-settings:checked~.p-settings,#t-assistant:checked~.p-assistant,#t-wizard:checked~.p-wizard,#t-master-detail:checked~.p-master-detail,#t-controls:checked~.p-controls,#t-data:checked~.p-data,#t-overlays:checked~.p-overlays,#t-forms:checked~.p-forms,#t-pro:checked~.p-pro{display:flex}")
-    out.push(".ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);font-weight:500;cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);box-shadow:var(--ui-shadow-xs)}.ui-stack>.ui-metric,.ui-stack>.ui-progress,.ui-stack>.ui-cmdpal,.ui-stack>.ui-toast-stack,.ui-stack>.ui-card,.ui-stack>.ui-empty,.ui-stack>.ui-skel,.ui-stack>.ui-field,.ui-stack>.ui-dropzone,.ui-stack>.ui-codeview,.ui-stack>.ui-md,.ui-stack>.ui-toolcard,.ui-stack>.ui-diff,.ui-stack>.ui-colorpick,.ui-stack>.ui-ctxmenu,.ui-stack>.ui-tlfeed,.ui-stack>.ui-stack{flex:1;min-width:0}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-select{border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-segmented{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);align-self:flex-start}.ui-seg{border:0;border-radius:var(--ui-radius-sm);padding:4px 10px;background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer}.ui-seg.active{background:var(--ui-accent);color:var(--ui-accent-fg)}.ui-progress{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-progress-hdr{display:flex;justify-content:space-between;align-items:center}.ui-progress-bar{width:100%;height:6px;accent-color:var(--ui-accent)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
+    out.push(".ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);font-weight:500;cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);box-shadow:var(--ui-shadow-xs)}.ui-stack>.ui-metric,.ui-stack>.ui-progress,.ui-stack>.ui-cmdpal,.ui-stack>.ui-toast-stack,.ui-stack>.ui-card,.ui-stack>.ui-empty,.ui-stack>.ui-skel,.ui-stack>.ui-field,.ui-stack>.ui-dropzone,.ui-stack>.ui-codeview,.ui-stack>.ui-md,.ui-stack>.ui-toolcard,.ui-stack>.ui-diff,.ui-stack>.ui-colorpick,.ui-stack>.ui-ctxmenu,.ui-stack>.ui-tlfeed,.ui-stack>.ui-mtrend,.ui-stack>.ui-stack{flex:1;min-width:0}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-select{border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-segmented{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);align-self:flex-start}.ui-seg{border:0;border-radius:var(--ui-radius-sm);padding:4px 10px;background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer}.ui-seg.active{background:var(--ui-accent);color:var(--ui-accent-fg)}.ui-progress{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-progress-hdr{display:flex;justify-content:space-between;align-items:center}.ui-progress-bar{width:100%;height:6px;accent-color:var(--ui-accent)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
     out.push(sheet)
     out.push(emit_data_mgmt_css())
     out.push(emit_nav_overlays_css())
     out.push(emit_inputs_editors_css())
     out.push(emit_genui_studio_css())
     out.push(emit_enterprise_pro_css())
+    out.push(emit_workspace_pro_css())
+    let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
+    let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
+    let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
+    let t_pa: ThemeTokens = resolve_theme_by_id("paper"); push_theme_css_vars(mut out, "[data-ferro-theme=\"paper\"]", mut t_pa)
+    let t_he: ThemeTokens = resolve_theme_by_id("helms"); push_theme_css_vars(mut out, "[data-ferro-theme=\"helms\"]", mut t_he)
+    let t_hc: ThemeTokens = resolve_theme_by_id("high-contrast"); push_theme_css_vars(mut out, "[data-ferro-theme=\"high-contrast\"]", mut t_hc)
     out.push("</style>\n</head>\n<body>\n")
     out.push(icf.emit_symbol_defs())
     out.push("<div class=\"ui-shell\">\n")
@@ -579,8 +617,19 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(" />\n")
 
     out.push("<header class=\"ui-hdr\"><div class=\"st-brand\">")
-    out.push(ic_layers); out.push("<span>Ferro UI Studio</span></div><span class=\"ui-badge ui-badge-status\">")
-    out.push(ic_check); out.push(" "); push_html_esc(mut out, tokens.name); out.push("</span></header>\n")
+    out.push(ic_layers); out.push("<span>Ferro UI Studio</span></div><div class=\"st-hdr-ctrls\">")
+    out.push("<select class=\"st-theme-sel\" data-theme-switch aria-label=\"Theme\">")
+    out.push("<option value=\"ferro\""); out.push(if tokens.id == "ferro" { " selected" } else { "" }); out.push(">Ferro</option>")
+    out.push("<option value=\"ferro-light\""); out.push(if tokens.id == "ferro-light" { " selected" } else { "" }); out.push(">Ferro Light</option>")
+    out.push("<option value=\"obsidian\""); out.push(if tokens.id == "obsidian" { " selected" } else { "" }); out.push(">Obsidian</option>")
+    out.push("<option value=\"paper\""); out.push(if tokens.id == "paper" { " selected" } else { "" }); out.push(">Paper</option>")
+    out.push("<option value=\"helms\""); out.push(if tokens.id == "helms" { " selected" } else { "" }); out.push(">Helms</option>")
+    out.push("<option value=\"high-contrast\""); out.push(if tokens.id == "high-contrast" { " selected" } else { "" }); out.push(">High Contrast</option>")
+    out.push("</select><div class=\"st-dens-grp\" role=\"group\" aria-label=\"Density\">")
+    out.push("<button type=\"button\" class=\"st-dens-btn"); out.push(if density_name == "compact" { " is-active" } else { "" }); out.push("\" data-density-switch=\"compact\">Compact</button>")
+    out.push("<button type=\"button\" class=\"st-dens-btn"); out.push(if density_name == "comfortable" { " is-active" } else { "" }); out.push("\" data-density-switch=\"comfortable\">Comfy</button>")
+    out.push("<button type=\"button\" class=\"st-dens-btn"); out.push(if density_name == "touch" { " is-active" } else { "" }); out.push("\" data-density-switch=\"touch\">Touch</button>")
+    out.push("</div></div></header>\n")
 
     out.push("<nav class=\"st-tabs\" role=\"tablist\" aria-label=\"Studio Views\">")
     out.push("<label class=\"st-tab\" for=\"t-workbench\">Workbench</label>")
