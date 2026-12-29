@@ -551,7 +551,12 @@ impl UiRenderer for SwiftUiIrRenderer {
 }
 
 @noinline
-pub fn render_shell_by_name(name: str, mut shell: AppShellTemplate, mut tokens: ThemeTokens) -> str {
+pub fn render_shell_by_name_dir(name: str, mut shell: AppShellTemplate, mut tokens: ThemeTokens, dir: TextDir) -> str {
     let mode: u8 = if name == "tui" || name == "tui-ansi" { 1u8 } else if name == "swiftui-ir" { 2u8 } else { 0u8 }
-    render_shell_mode(mode, mut shell, mut tokens, TextDir.Ltr)
+    render_shell_mode(mode, mut shell, mut tokens, dir)
+}
+
+@noinline
+pub fn render_shell_by_name(name: str, mut shell: AppShellTemplate, mut tokens: ThemeTokens) -> str {
+    render_shell_by_name_dir(name, mut shell, mut tokens, TextDir.Ltr)
 }

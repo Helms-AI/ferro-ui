@@ -11,3 +11,4 @@ pub fn ui_state_store_contract_id() -> str { "@ferro/state-store@1" }
 pub fn ui_i18n_contract_id() -> str { "@ferro/i18n@1" }
 pub fn ui_keymap_contract_id() -> str { "@ferro/keymap@1" }
 pub fn ui_motion_contract_id() -> str { "@ferro/motion@1" }
+pub fn ui_llm_transport_contract_id() -> str { "@ferro/llm-transport@1" }

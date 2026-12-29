@@ -142,6 +142,64 @@ priv fn wb_build_registry(mut t: ThemeTokens, mut reg: ExtensionRegistry) {
     pts.push(12u32); pts.push(18u32); pts.push(15u32); pts.push(21u32)
     let spark: SparklineControl = SparklineControl { id: "spark_budget", label: "Render Budget", samples: pts }
     spark.register_into(mut reg, 10i32, mut t)
+    let svg_ic: SvgInlineIcons = SvgInlineIcons.new()
+    let asc_ic: AsciiAnsiIcons = AsciiAnsiIcons.new()
+    let ic_html: str = svg_ic.render_icon_html("sparkle")
+    let ic_tui: str = asc_ic.render_icon_tui("sparkle")
+    reg.slots.push("status.bar")
+    reg.priorities.push(10i32)
+    reg.custom_kinds.push("icon")
+    ui_push_custom(mut reg.nodes, "icon", "ic_sparkle", "status.bar", "{\"icon\":\"sparkle\"}", ic_html, ic_tui)
+}
+
+@noinline
+priv fn wb_attach_prompt_genui(
+    prompt: str,
+    llm_name: str,
+    model: str,
+    proto_name: str,
+    mut t: ThemeTokens,
+    mut reg: ExtensionRegistry,
+    mut out: AppShellTemplate,
+) {
+    let is_openui: bool = proto_name == "openui"
+    let pid: str = if is_openui { "openui/1.0" } else { "a2ui/0.9" }
+    let cat: str = genui_export_catalog_json(pid, if is_openui { "" } else { "ferro-ui/standard@1" }, mut reg)
+    let req: LlmPromptRequest = LlmPromptRequest {
+        model: model,
+        system_prompt: "Emit valid GenUI JSONL frames only.",
+        user_prompt: prompt,
+        catalog_json: cat,
+        protocol_id: pid,
+    }
+    let frames_res: Result<Vec<str>, str> = if llm_name == "ollama" {
+        let ol: OllamaHttpTransport = OllamaHttpTransport.new()
+        ol.stream_genui(req)
+    } else {
+        let rep: ReplayLlmTransport = ReplayLlmTransport.new()
+        rep.stream_genui(req)
+    }
+    match frames_res {
+        .Err(err) => { ui_push_text(mut out.split.center, err, TextVariant.Caption) },
+        .Ok(frames) => {
+            let store: GenUiSurfaceStore = GenUiSurfaceStore.new()
+            let i: u64 = 0u64
+            while i < frames.len() {
+                if is_openui {
+                    let ou: OpenUiProtocol = OpenUiProtocol.new()
+                    let _ = ou.apply_frame(mut store, frames[i])
+                } else {
+                    let a2: A2UiProtocol = A2UiProtocol.new()
+                    let _ = a2.apply_frame(mut store, frames[i])
+                }
+                i = i + 1u64
+            }
+            if store.last_surface_id.len() > 0u64 {
+                let viols: Vec<UiAuditViolation> = Vec.new()
+                let _ = genui_materialize_into(mut store, store.last_surface_id, mut t, mut reg, mut out.split.center, mut viols)
+            }
+        },
+    }
 }
 
 @noinline
@@ -167,9 +225,18 @@ priv fn wb_attach_genui(proto_name: str, mut t: ThemeTokens, mut reg: ExtensionR
 }
 
 @noinline
-priv fn build_workbench(mut t: ThemeTokens, mut reg: ExtensionRegistry, genui_proto: str, mut out: AppShellTemplate) {
+priv fn build_workbench(
+    mut t: ThemeTokens,
+    mut reg: ExtensionRegistry,
+    genui_proto: str,
+    prompt_txt: str,
+    llm_name: str,
+    model_name: str,
+    loc: ResolvedLocale,
+    mut out: AppShellTemplate,
+) {
     if t.radius_sm == 4294967295u32 { t.is_dark = false }
-    out.title = "Ferro UI Workbench"
+    out.title = loc.translate("app.title")
     out.theme_id = t.id
     out.split.sidebar_width = 248u32
     out.split.min_center_width = 520u32
@@ -184,7 +251,9 @@ priv fn build_workbench(mut t: ThemeTokens, mut reg: ExtensionRegistry, genui_pr
     }
     ui_push_form_field(mut out.split.center, mut ff)
     wb_add_table(mut out)
-    if genui_proto.len() > 0u64 {
+    if prompt_txt.len() > 0u64 {
+        wb_attach_prompt_genui(prompt_txt, llm_name, model_name, genui_proto, mut t, mut reg, mut out)
+    } else if genui_proto.len() > 0u64 {
         wb_attach_genui(genui_proto, mut t, mut reg, mut out)
     }
     ui_push_text(mut out.inspector.sections, "Zero vtables · Pure Ferro · 0 Anti-AI-Slop violations", TextVariant.Body)
@@ -216,9 +285,14 @@ priv fn wb_arg(i: u64) -> str { std.sys.Env.raw_arg(i) }
 pub fn main() -> u8 {
     let renderer_name: str = "html"
     let theme_id: str = "ferro"
+    let locale_id: str = "en-US"
     let out_path: str = ""
     let genui_proto: str = ""
     let catalog_proto: str = ""
+    let prompt_txt: str = ""
+    let llm_name: str = "replay"
+    let model_name: str = "qwen2.5:7b"
+    let reduced_motion: bool = false
     let audit_mode: bool = false
 
     let argc: u64 = std.sys.Env.raw_argc()
@@ -231,6 +305,9 @@ pub fn main() -> u8 {
         } else if a == "--theme" && i + 1u64 < argc {
             theme_id = wb_arg(i + 1u64)
             i = i + 2u64
+        } else if a == "--locale" && i + 1u64 < argc {
+            locale_id = wb_arg(i + 1u64)
+            i = i + 2u64
         } else if a == "--out" && i + 1u64 < argc {
             out_path = wb_arg(i + 1u64)
             i = i + 2u64
@@ -240,6 +317,18 @@ pub fn main() -> u8 {
         } else if a == "--catalog" && i + 1u64 < argc {
             catalog_proto = wb_arg(i + 1u64)
             i = i + 2u64
+        } else if a == "--prompt" && i + 1u64 < argc {
+            prompt_txt = wb_arg(i + 1u64)
+            i = i + 2u64
+        } else if a == "--llm" && i + 1u64 < argc {
+            llm_name = wb_arg(i + 1u64)
+            i = i + 2u64
+        } else if a == "--model" && i + 1u64 < argc {
+            model_name = wb_arg(i + 1u64)
+            i = i + 2u64
+        } else if a == "--reduced-motion" {
+            reduced_motion = true
+            i = i + 1u64
         } else if a == "--audit" {
             audit_mode = true
             i = i + 1u64
@@ -267,6 +356,7 @@ pub fn main() -> u8 {
         return 0u8
     }
 
+    let loc: ResolvedLocale = resolve_locale_by_id(locale_id)
     let shell: AppShellTemplate = AppShellTemplate {
         title: "",
         theme_id: "",
@@ -276,7 +366,7 @@ pub fn main() -> u8 {
         modal: ModalDialog { id: "", title: "", open: false, body: Vec.new(), actions: Vec.new() },
         status_bar: Vec.new(),
     }
-    build_workbench(mut tokens, mut reg, genui_proto, mut shell)
+    build_workbench(mut tokens, mut reg, genui_proto, prompt_txt, llm_name, model_name, loc, mut shell)
 
     if audit_mode {
         let rep: UiAuditReport = audit_app_shell_mut(mut shell)
@@ -284,7 +374,11 @@ pub fn main() -> u8 {
         return if rep.ok { 0u8 } else { 1u8 }
     }
 
-    let rendered: str = render_shell_by_name(renderer_name, mut shell, mut tokens)
+    let rendered: str = render_shell_by_name_dir(renderer_name, mut shell, mut tokens, loc.dir())
+    if renderer_name == "html" || renderer_name == "html-css" {
+        let mot_css: str = if reduced_motion { ReducedMotion.new().emit_motion_css() } else { CrispMotion.new().emit_motion_css() }
+        rendered.push("<style>"); rendered.push(mot_css); rendered.push("</style>\n")
+    }
 
     if out_path.len() > 0u64 {
         if !std.sys.Fs.write_str(out_path, rendered) {
