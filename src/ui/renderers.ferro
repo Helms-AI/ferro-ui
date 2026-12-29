@@ -8,6 +8,7 @@ pub trait UiRenderer {
     fn render_shell(self, shell: AppShellTemplate, tokens: ThemeTokens) -> str
 }
 
+@noinline
 pub fn audit_dummy_tokens() -> ThemeTokens {
     let z: Rgb = Rgb { r: 0u8, g: 0u8, b: 0u8 }
     ThemeTokens {
@@ -17,11 +18,11 @@ pub fn audit_dummy_tokens() -> ThemeTokens {
         success: z, warning: z, danger: z,
         radius_sm: 0u32, radius_md: 0u32, radius_lg: 0u32,
         space_xs: 0u32, space_sm: 0u32, space_md: 0u32, space_lg: 0u32, space_xl: 0u32,
-        font_sans: "", font_mono: "",
+        font_display: "", font_sans: "", font_mono: "",
     }
 }
 
-// ---- Escapers & Shared Formatters ----
+// ---- Escapers & Shared Formatters (Direct out.push avoids %Buf literal structs!) ----
 
 @noinline
 priv fn push_esc(mut out: str, s: str, is_json: bool) {
@@ -49,13 +50,17 @@ priv fn push_esc(mut out: str, s: str, is_json: bool) {
     }
 }
 
+@noinline
 pub fn push_html_esc(mut out: str, s: str) { push_esc(mut out, s, false) }
+
+@noinline
 pub fn push_ui_json_esc(mut out: str, s: str) { push_esc(mut out, s, true) }
 
 @noinline
-priv fn html_wrap(mut out: str, open: str, text: str, close: str) {
-    out.push(open); push_html_esc(mut out, text); out.push(close)
-}
+priv fn ir_q(mut out: str, s: str) { push_esc(mut out, s, true); out.push("\"") }
+
+@noinline
+priv fn ir_bool(mut out: str, v: bool) { if v { out.push("true") } else { out.push("false") } }
 
 @noinline
 pub fn ir_kv(mut out: str, k: str, v: str) {
@@ -78,28 +83,17 @@ priv fn ir_push_slot(mut slots: Vec<str>, slot: str) {
     slots.push(slot)
 }
 
-@noinline
-priv fn tui_line(mut out: str, c: Rgb, pre: str, txt: str) {
-    push_ansi_fg(mut out, c); out.push(pre); out.push(txt); push_ansi_reset(mut out); out.push("\n")
-}
-
 // ---- Unified Leaf Emitters & Auditors (mode: 0=html, 1=tui, 2=ir, 3=audit) ----
 
 @noinline
 pub fn emit_button(mode: u8, mut out: str, mut b: UiButton, mut t: ThemeTokens, mut v: UiAuditVisitor) {
-    if out.len() == 18446744073709551615u64 { b.id = ""; t.is_dark = false }
-    let tone_s: str = match b.tone {
-        .Primary => "primary",
-        .Secondary => "secondary",
-        .Ghost => "ghost",
-        .Danger => "danger",
-    }
+    let is_prim: bool = match b.tone { .Primary => true, _ => false }
     if mode == 3u8 {
         v.nodes_visited = v.nodes_visited + 1u64
         if b.label.trim().len() == 0u64 {
             v.push_violation("A009", b.id, "icon-only button missing accessible label")
         }
-        if tone_s == "primary" {
+        if is_prim {
             v.primary_cta_count = v.primary_cta_count + 1u64
             if v.primary_cta_count > 1u64 {
                 v.push_violation("A002", b.id, "surface exceeds single Primary CTA budget")
@@ -107,25 +101,29 @@ pub fn emit_button(mode: u8, mut out: str, mut b: UiButton, mut t: ThemeTokens, 
         }
         return ()
     }
+    if mode == 1u8 {
+        push_ansi_fg(mut out, if is_prim { t.accent } else { t.text_secondary })
+        out.push("["); out.push(b.label); out.push("] "); push_ansi_reset(mut out)
+        return ()
+    }
+    let tone_s: str = match b.tone { .Primary => "primary", .Secondary => "secondary", .Ghost => "ghost", .Danger => "danger" }
     if mode == 0u8 {
         out.push("<button class=\"ui-btn ui-btn-"); out.push(tone_s)
-        html_wrap(mut out, "\" data-action=\"", b.action_id, "\"")
-        if b.disabled { out.push(" disabled") }
-        html_wrap(mut out, ">", b.label, "</button>")
-    } else if mode == 1u8 {
-        push_ansi_fg(mut out, if tone_s == "primary" { t.accent } else { t.text_secondary })
-        out.push("["); out.push(b.label); out.push("] "); push_ansi_reset(mut out)
+        out.push("\" data-action=\""); push_html_esc(mut out, b.action_id)
+        if b.disabled { out.push("\" disabled>") } else { out.push("\">") }
+        push_html_esc(mut out, b.label); out.push("</button>")
     } else {
-        out.push("{\"kind\":\"button\""); ir_kv(mut out, "id", b.id); ir_kv(mut out, "label", b.label)
-        ir_kv(mut out, "tone", tone_s); ir_kv(mut out, "action_id", b.action_id); out.push("}")
+        out.push("{\"kind\":\"button\",\"id\":\""); ir_q(mut out, b.id)
+        out.push(",\"label\":\""); ir_q(mut out, b.label)
+        out.push(",\"tone\":\""); out.push(tone_s)
+        out.push("\",\"action_id\":\""); ir_q(mut out, b.action_id)
+        out.push(",\"disabled\":"); ir_bool(mut out, b.disabled); out.push("}")
     }
 }
 
 @noinline
 priv fn emit_input(mode: u8, mut out: str, mut inp: UiInput, help: str, mut t: ThemeTokens, mut v: UiAuditVisitor) {
-    if out.len() == 18446744073709551615u64 { inp.id = ""; t.is_dark = false }
     if mode == 3u8 {
-        v.nodes_visited = v.nodes_visited + 1u64
         if inp.label.trim().len() == 0u64 {
             v.push_violation("A003", inp.id, "UiInput missing persistent visible label")
         }
@@ -135,40 +133,132 @@ priv fn emit_input(mode: u8, mut out: str, mut inp: UiInput, help: str, mut t: T
         return ()
     }
     if mode == 0u8 {
-        html_wrap(mut out, "<div class=\"ui-field\"><label class=\"ui-label\" for=\"", inp.id, "\">")
-        html_wrap(mut out, "", inp.label, "</label><input class=\"ui-input\" id=\"")
-        html_wrap(mut out, "", inp.id, "\" placeholder=\"")
-        html_wrap(mut out, "", inp.placeholder, "\" value=\"")
-        html_wrap(mut out, "", inp.value, "\" />")
-        if inp.error_msg.len() > 0u64 { html_wrap(mut out, "<div class=\"ui-error\">", inp.error_msg, "</div>") }
-        if help.len() > 0u64 { html_wrap(mut out, "<div class=\"ui-help\">", help, "</div>") }
+        out.push("<div class=\"ui-field\"><label class=\"ui-label\" for=\""); push_html_esc(mut out, inp.id)
+        out.push("\">"); push_html_esc(mut out, inp.label)
+        out.push("</label><input class=\"ui-input\" id=\""); push_html_esc(mut out, inp.id)
+        out.push("\" placeholder=\""); push_html_esc(mut out, inp.placeholder)
+        out.push("\" value=\""); push_html_esc(mut out, inp.value); out.push("\" />")
+        if inp.error_msg.len() > 0u64 { out.push("<div class=\"ui-error\">"); push_html_esc(mut out, inp.error_msg); out.push("</div>") }
+        if help.len() > 0u64 { out.push("<div class=\"ui-help\">"); push_html_esc(mut out, help); out.push("</div>") }
         out.push("</div>")
     } else if mode == 1u8 {
-        tui_line(mut out, t.text_secondary, "  ", inp.label)
+        push_ansi_fg(mut out, t.text_secondary); out.push("  "); out.push(inp.label); push_ansi_reset(mut out); out.push("\n")
     } else {
-        out.push("{\"kind\":\"form_field\""); ir_kv(mut out, "id", inp.id); ir_kv(mut out, "label", inp.label)
-        ir_kv(mut out, "placeholder", inp.placeholder); out.push("}")
+        out.push("{\"kind\":\"form_field\",\"id\":\""); ir_q(mut out, inp.id)
+        out.push(",\"label\":\""); ir_q(mut out, inp.label)
+        out.push(",\"placeholder\":\""); ir_q(mut out, inp.placeholder)
+        out.push(",\"value\":\""); ir_q(mut out, inp.value)
+        out.push(",\"error_msg\":\""); ir_q(mut out, inp.error_msg)
+        out.push(",\"help_text\":\""); ir_q(mut out, help)
+        out.push(",\"action_id\":\""); ir_q(mut out, inp.action_id); out.push("}")
+    }
+}
+
+@noinline
+priv fn emit_picker(mode: u8, mut out: str, mut pk: UiPicker, mut t: ThemeTokens, mut v: UiAuditVisitor) {
+    if mode == 3u8 {
+        if pk.label.trim().len() == 0u64 {
+            v.push_violation("A003", pk.id, "UiPicker missing persistent visible label")
+        }
+        return ()
+    }
+    if mode == 0u8 {
+        out.push("<div class=\"ui-field\"><label class=\"ui-label\" for=\""); push_html_esc(mut out, pk.id)
+        out.push("\">"); push_html_esc(mut out, pk.label)
+        if pk.segmented { out.push("</label><div class=\"ui-segmented\" role=\"radiogroup\" id=\"") }
+        else { out.push("</label><select class=\"ui-select\" id=\"") }
+        push_html_esc(mut out, pk.id)
+        out.push("\" data-action=\""); push_html_esc(mut out, pk.action_id)
+        if pk.disabled && !pk.segmented { out.push("\" disabled>") } else { out.push("\">") }
+    } else if mode == 2u8 {
+        out.push("{\"kind\":\"picker\",\"id\":\""); ir_q(mut out, pk.id)
+        out.push(",\"label\":\""); ir_q(mut out, pk.label)
+        out.push(",\"selected\":\""); ir_q(mut out, pk.selected)
+        out.push(",\"action_id\":\""); ir_q(mut out, pk.action_id)
+        out.push(",\"disabled\":"); ir_bool(mut out, pk.disabled)
+        if pk.segmented { out.push(",\"style\":\"segmented\",\"options\":[") } else { out.push(",\"style\":\"menu\",\"options\":[") }
+    }
+    let sel_lbl: str = pk.selected
+    let oi: u64 = 0u64
+    while oi < pk.options.len() {
+        let opt: PickerOption = pk.options[oi]
+        let is_sel: bool = opt.value == pk.selected
+        if mode == 0u8 {
+            if pk.segmented {
+                if is_sel { out.push("<button class=\"ui-seg active\" data-value=\"") } else { out.push("<button class=\"ui-seg\" data-value=\"") }
+                push_html_esc(mut out, opt.value)
+                if pk.disabled { out.push("\" disabled>") } else { out.push("\">") }
+                push_html_esc(mut out, opt.label); out.push("</button>")
+            } else {
+                out.push("<option value=\""); push_html_esc(mut out, opt.value)
+                if is_sel { out.push("\" selected>") } else { out.push("\">") }
+                push_html_esc(mut out, opt.label); out.push("</option>")
+            }
+        } else if mode == 1u8 {
+            if is_sel { sel_lbl = opt.label }
+        } else {
+            if oi > 0u64 { out.push(",") }
+            out.push("{\"value\":\""); ir_q(mut out, opt.value)
+            out.push(",\"label\":\""); ir_q(mut out, opt.label); out.push("}")
+        }
+        oi = oi + 1u64
+    }
+    if mode == 0u8 {
+        if pk.segmented { out.push("</div></div>") } else { out.push("</select></div>") }
+    } else if mode == 1u8 {
+        push_ansi_fg(mut out, t.text_secondary); out.push("  "); out.push(pk.label); out.push(": ")
+        push_ansi_fg(mut out, t.accent); out.push(sel_lbl); push_ansi_reset(mut out); out.push("\n")
+    } else { out.push("]}") }
+}
+
+@noinline
+priv fn emit_progress(mode: u8, mut out: str, mut pr: UiProgress, mut t: ThemeTokens) {
+    let is_radial: bool = match pr.style { .Linear => false, .Radial => true }
+    let pct: u64 = if pr.max_value == 0u32 { 0u64 } else {
+        let p: u64 = (pr.value.to_u64() * 100u64) / pr.max_value.to_u64()
+        if p > 100u64 { 100u64 } else { p }
+    }
+    if mode == 0u8 {
+        if is_radial { out.push("<div class=\"ui-progress ui-progress-radial\" data-id=\"") }
+        else { out.push("<div class=\"ui-progress ui-progress-linear\" data-id=\"") }
+        push_html_esc(mut out, pr.id)
+        out.push("\"><div class=\"ui-progress-hdr\"><span class=\"ui-label\">"); push_html_esc(mut out, pr.label)
+        out.push("</span><span class=\"ui-caption\">"); out.push_u64(pct)
+        out.push("%</span></div><progress class=\"ui-progress-bar\" value=\""); out.push_u64(pr.value.to_u64())
+        out.push("\" max=\""); out.push_u64(pr.max_value.to_u64()); out.push("\"></progress>")
+        if pr.detail.len() > 0u64 { out.push("<div class=\"ui-help\">"); push_html_esc(mut out, pr.detail); out.push("</div>") }
+        out.push("</div>")
+    } else if mode == 1u8 {
+        push_ansi_fg(mut out, t.accent); out.push("  "); out.push(pr.label); out.push(" ")
+        out.push_u64(pct); out.push("% "); out.push(pr.detail); push_ansi_reset(mut out); out.push("\n")
+    } else {
+        out.push("{\"kind\":\"progress\",\"id\":\""); ir_q(mut out, pr.id)
+        out.push(",\"label\":\""); ir_q(mut out, pr.label)
+        out.push(",\"value\":"); out.push_u64(pr.value.to_u64())
+        out.push(",\"max_value\":"); out.push_u64(pr.max_value.to_u64())
+        out.push(",\"percent\":"); out.push_u64(pct)
+        if is_radial { out.push(",\"style\":\"radial\",\"detail\":\"") } else { out.push(",\"style\":\"linear\",\"detail\":\"") }
+        ir_q(mut out, pr.detail); out.push("}")
     }
 }
 
 @noinline
 priv fn emit_list_row(mode: u8, mut out: str, mut row: ListRow, mut t: ThemeTokens, mut v: UiAuditVisitor) {
-    if out.len() == 18446744073709551615u64 { row.id = ""; t.is_dark = false }
-    if mode == 2u8 {
-        out.push("{\"kind\":\"list_row\""); ir_kv(mut out, "id", row.id); ir_kv(mut out, "title", row.title)
-        ir_ku(mut out, "badge_count", row.badges.len()); out.push("}")
-        return ()
-    }
     if mode == 3u8 {
         v.nodes_visited = v.nodes_visited + 1u64
     } else if mode == 0u8 {
-        html_wrap(mut out, "<div class=\"ui-row\" data-id=\"", row.id, "\"><div class=\"ui-row-main\">")
-        html_wrap(mut out, "<div class=\"ui-row-title\">", row.title, "</div>")
-        if row.subtitle.len() > 0u64 { html_wrap(mut out, "<div class=\"ui-row-sub\">", row.subtitle, "</div>") }
+        out.push("<div class=\"ui-row\" data-id=\""); push_html_esc(mut out, row.id)
+        out.push("\"><div class=\"ui-row-main\"><div class=\"ui-row-title\">"); push_html_esc(mut out, row.title); out.push("</div>")
+        if row.subtitle.len() > 0u64 { out.push("<div class=\"ui-row-sub\">"); push_html_esc(mut out, row.subtitle); out.push("</div>") }
         out.push("</div><div class=\"ui-row-meta\">")
-    } else {
+    } else if mode == 1u8 {
         push_ansi_fg(mut out, t.text_primary); out.push("  - "); out.push(row.title)
         if row.subtitle.len() > 0u64 { push_ansi_fg(mut out, t.text_secondary); out.push("  "); out.push(row.subtitle) }
+    } else {
+        out.push("{\"kind\":\"list_row\",\"id\":\""); ir_q(mut out, row.id)
+        out.push(",\"title\":\""); ir_q(mut out, row.title)
+        out.push(",\"subtitle\":\""); ir_q(mut out, row.subtitle)
+        out.push(",\"badge_count\":"); out.push_u64(row.badges.len()); out.push(",\"badges\":[")
     }
     let status_cnt: u64 = 0u64
     let cat_cnt: u64 = 0u64
@@ -178,6 +268,7 @@ priv fn emit_list_row(mode: u8, mut out: str, mut row: ListRow, mut t: ThemeToke
         if mode == 3u8 {
             match bg.kind { .Status => { status_cnt = status_cnt + 1u64 }, .Category => { cat_cnt = cat_cnt + 1u64 } }
         } else {
+            if mode == 2u8 && bi > 0u64 { out.push(",") }
             emit_badge(mode, mut out, mut bg, mut t)
         }
         bi = bi + 1u64
@@ -185,152 +276,175 @@ priv fn emit_list_row(mode: u8, mut out: str, mut row: ListRow, mut t: ThemeToke
     if mode == 3u8 && (row.badges.len() > 2u64 || status_cnt > 1u64 || cat_cnt > 1u64) {
         v.push_violation("A001", row.id, "ListRow exceeds badge budget (<= 2 total, <= 1 status + <= 1 category)")
     }
-    if mode == 0u8 || mode == 3u8 {
+    if mode == 2u8 { out.push("],\"actions\":[") }
+    if mode != 1u8 {
         let ai: u64 = 0u64
         while ai < row.actions.len() {
+            if mode == 2u8 && ai > 0u64 { out.push(",") }
             let act: UiButton = row.actions[ai]
             emit_button(mode, mut out, mut act, mut t, mut v)
             ai = ai + 1u64
         }
         if mode == 0u8 { out.push("</div></div>") }
+        else if mode == 2u8 { out.push("]}") }
     } else {
         push_ansi_reset(mut out); out.push("\n")
     }
 }
 
 priv fn emit_badge(mode: u8, mut out: str, mut bg: UiBadge, mut t: ThemeTokens) {
+    let is_st: bool = match bg.kind { .Status => true, .Category => false }
     if mode == 0u8 {
-        html_wrap(mut out, match bg.kind { .Status => "<span class=\"ui-badge ui-badge-status\">", .Category => "<span class=\"ui-badge ui-badge-cat\">" }, bg.label, "</span>")
+        if is_st { out.push("<span class=\"ui-badge ui-badge-status\">") } else { out.push("<span class=\"ui-badge ui-badge-cat\">") }
+        push_html_esc(mut out, bg.label); out.push("</span>")
     } else if mode == 1u8 {
         push_ansi_fg(mut out, t.success); out.push("("); out.push(bg.label); out.push(") "); push_ansi_reset(mut out)
     } else {
-        out.push("{\"kind\":\"badge\""); ir_kv(mut out, "label", bg.label); out.push("}")
+        out.push("{\"kind\":\"badge\",\"label\":\""); ir_q(mut out, bg.label)
+        if is_st { out.push(",\"badge_kind\":\"status\"}") } else { out.push(",\"badge_kind\":\"category\"}") }
     }
 }
 
 @noinline
 priv fn emit_sidebar_nav(mode: u8, mut out: str, mut nav: SidebarNav, mut t: ThemeTokens, mut slots: Vec<str>, mut v: UiAuditVisitor) {
-    if out.len() == 18446744073709551615u64 { nav.title = ""; t.is_dark = false }
     if mode == 3u8 {
-        v.nodes_visited = v.nodes_visited + 1u64
         emit_nodes(3u8, mut out, mut nav.footer, mut t, mut slots, mut v)
         return ()
     }
-    if mode == 0u8 {
-        html_wrap(mut out, "<nav class=\"ui-nav\"><div class=\"ui-nav-title\">", nav.title, "</div>")
-        let ni: u64 = 0u64
-        while ni < nav.items.len() {
-            let it: SidebarNavItem = nav.items[ni]
-            html_wrap(mut out, if it.active { "<div class=\"ui-nav-item active\">" } else { "<div class=\"ui-nav-item\">" }, it.label, "</div>")
-            ni = ni + 1u64
+    if mode == 0u8 { out.push("<nav class=\"ui-nav\"><div class=\"ui-nav-title\">"); push_html_esc(mut out, nav.title); out.push("</div>") }
+    else if mode == 1u8 { push_ansi_fg(mut out, t.text_muted); out.push("  "); out.push(nav.title); push_ansi_reset(mut out); out.push("\n") }
+    else { out.push("{\"kind\":\"sidebar_nav\",\"title\":\""); ir_q(mut out, nav.title); out.push(",\"item_count\":"); out.push_u64(nav.items.len()); out.push(",\"items\":[") }
+    let ni: u64 = 0u64
+    while ni < nav.items.len() {
+        let it: SidebarNavItem = nav.items[ni]
+        if mode == 0u8 {
+            if it.active { out.push("<div class=\"ui-nav-item active\">") } else { out.push("<div class=\"ui-nav-item\">") }
+            push_html_esc(mut out, it.label); out.push("</div>")
+        } else if mode == 1u8 {
+            push_ansi_fg(mut out, if it.active { t.accent } else { t.text_secondary })
+            if it.active { out.push("  > ") } else { out.push("    ") }
+            out.push(it.label); push_ansi_reset(mut out); out.push("\n")
+        } else {
+            if ni > 0u64 { out.push(",") }
+            out.push("{\"id\":\""); ir_q(mut out, it.id)
+            out.push(",\"label\":\""); ir_q(mut out, it.label)
+            out.push(",\"active\":"); ir_bool(mut out, it.active); out.push("}")
         }
-        if nav.footer.len() > 0u64 {
-            out.push("<div class=\"ui-nav-footer\">")
-            emit_nodes(0u8, mut out, mut nav.footer, mut t, mut slots, mut v)
-            out.push("</div>")
-        }
-        out.push("</nav>")
-    } else if mode == 1u8 {
-        tui_line(mut out, t.text_muted, "  ", nav.title)
-        let ni: u64 = 0u64
-        while ni < nav.items.len() {
-            let it: SidebarNavItem = nav.items[ni]
-            tui_line(mut out, if it.active { t.accent } else { t.text_secondary }, if it.active { "  > " } else { "    " }, it.label)
-            ni = ni + 1u64
-        }
-    } else {
-        out.push("{\"kind\":\"sidebar_nav\""); ir_kv(mut out, "title", nav.title); ir_ku(mut out, "item_count", nav.items.len()); out.push("}")
+        ni = ni + 1u64
     }
+    if mode == 0u8 {
+        if nav.footer.len() > 0u64 { out.push("<div class=\"ui-nav-footer\">"); emit_nodes(0u8, mut out, mut nav.footer, mut t, mut slots, mut v); out.push("</div>") }
+        out.push("</nav>")
+    } else if mode == 2u8 { out.push("]}") }
 }
 
 @noinline
 priv fn emit_data_table(mode: u8, mut out: str, mut dt: DataTable, mut t: ThemeTokens, mut v: UiAuditVisitor) {
-    if out.len() == 18446744073709551615u64 { dt.id = ""; t.is_dark = false }
-    if mode == 2u8 {
-        out.push("{\"kind\":\"data_table\""); ir_kv(mut out, "id", dt.id); ir_ku(mut out, "row_count", dt.rows.len()); out.push("}")
-        return ()
-    }
     if mode == 3u8 {
-        v.nodes_visited = v.nodes_visited + 1u64
         if dt.show_pagination && dt.total_pages <= 1u32 {
             v.push_violation("A006", dt.id, "DataTable must hide pagination bar when total_pages <= 1")
         }
     } else if mode == 0u8 {
-        html_wrap(mut out, "<section class=\"ui-table\" data-id=\"", dt.id, "\">")
-        if dt.columns.len() > 0u64 {
-            out.push("<div class=\"ui-table-hdr\">")
-            let ci: u64 = 0u64
-            while ci < dt.columns.len() { html_wrap(mut out, "<span>", dt.columns[ci], "</span>"); ci = ci + 1u64 }
-            out.push("</div>")
+        out.push("<section class=\"ui-table\" data-id=\""); push_html_esc(mut out, dt.id); out.push("\">")
+        if dt.columns.len() > 0u64 { out.push("<div class=\"ui-table-hdr\">") }
+    } else if mode == 2u8 {
+        out.push("{\"kind\":\"data_table\",\"id\":\""); ir_q(mut out, dt.id)
+        out.push(",\"row_count\":"); out.push_u64(dt.rows.len()); out.push(",\"columns\":[")
+    }
+    if mode == 0u8 || mode == 2u8 {
+        let ci: u64 = 0u64
+        while ci < dt.columns.len() {
+            if mode == 0u8 {
+                out.push("<span>"); push_html_esc(mut out, dt.columns[ci]); out.push("</span>")
+            } else {
+                if ci > 0u64 { out.push(",") }
+                out.push("\""); ir_q(mut out, dt.columns[ci])
+            }
+            ci = ci + 1u64
         }
+        if mode == 0u8 && dt.columns.len() > 0u64 { out.push("</div>") }
+        else if mode == 2u8 { out.push("],\"rows\":[") }
     }
     let ri: u64 = 0u64
-    while ri < dt.rows.len() { let r: ListRow = dt.rows[ri]; emit_list_row(mode, mut out, mut r, mut t, mut v); ri = ri + 1u64 }
+    while ri < dt.rows.len() {
+        if mode == 2u8 && ri > 0u64 { out.push(",") }
+        let r: ListRow = dt.rows[ri]
+        emit_list_row(mode, mut out, mut r, mut t, mut v)
+        ri = ri + 1u64
+    }
     if mode == 0u8 {
         if dt.show_pagination && dt.total_pages > 1u32 {
             out.push("<div class=\"ui-pager\">Page "); out.push_u64(dt.page.to_u64()); out.push(" / "); out.push_u64(dt.total_pages.to_u64()); out.push("</div>")
         }
         out.push("</section>")
-    }
+    } else if mode == 2u8 { out.push("]}") }
 }
 
 priv fn emit_text(mode: u8, mut out: str, mut tx: UiText, mut t: ThemeTokens) {
     if mode == 0u8 {
         match tx.variant {
-            .Heading => { html_wrap(mut out, "<h2 class=\"ui-h2\">", tx.content, "</h2>") },
-            .Body => { html_wrap(mut out, "<p class=\"ui-body\">", tx.content, "</p>") },
-            .Caption => { html_wrap(mut out, "<span class=\"ui-caption\">", tx.content, "</span>") },
-            .Code => { html_wrap(mut out, "<code class=\"ui-code\">", tx.content, "</code>") },
+            .Heading => { out.push("<h2 class=\"ui-h2\">"); push_html_esc(mut out, tx.content); out.push("</h2>") },
+            .Body => { out.push("<p class=\"ui-body\">"); push_html_esc(mut out, tx.content); out.push("</p>") },
+            .Caption => { out.push("<span class=\"ui-caption\">"); push_html_esc(mut out, tx.content); out.push("</span>") },
+            .Code => { out.push("<code class=\"ui-code\">"); push_html_esc(mut out, tx.content); out.push("</code>") },
         }
     } else if mode == 1u8 {
-        tui_line(mut out, t.text_primary, "  ", tx.content)
+        push_ansi_fg(mut out, t.text_primary); out.push("  "); out.push(tx.content); push_ansi_reset(mut out); out.push("\n")
     } else {
-        out.push("{\"kind\":\"text\""); ir_kv(mut out, "content", tx.content); out.push("}")
+        out.push("{\"kind\":\"text\",\"content\":\""); ir_q(mut out, tx.content)
+        out.push(",\"variant\":\""); out.push(match tx.variant { .Heading => "heading", .Body => "body", .Caption => "caption", .Code => "code" }); out.push("\"}")
     }
 }
 
 priv fn emit_metric(mode: u8, mut out: str, mut mc: MetricCard, mut t: ThemeTokens) {
     if mode == 0u8 {
-        html_wrap(mut out, "<div class=\"ui-metric\"><div class=\"ui-metric-lbl\">", mc.label, "</div>")
-        html_wrap(mut out, "<div class=\"ui-metric-val\">", mc.value, "</div>")
-        html_wrap(mut out, "<div class=\"ui-metric-det\">", mc.detail, "</div></div>")
+        out.push("<div class=\"ui-metric\"><div class=\"ui-metric-lbl\">"); push_html_esc(mut out, mc.label)
+        out.push("</div><div class=\"ui-metric-val\">"); push_html_esc(mut out, mc.value)
+        out.push("</div><div class=\"ui-metric-det\">"); push_html_esc(mut out, mc.detail); out.push("</div></div>")
     } else if mode == 1u8 {
         push_ansi_fg(mut out, t.accent); out.push("  * "); out.push(mc.label); out.push(": ")
-        tui_line(mut out, t.text_primary, "", mc.value)
+        push_ansi_fg(mut out, t.text_primary); out.push(mc.value); push_ansi_reset(mut out); out.push("\n")
     } else {
-        out.push("{\"kind\":\"metric_card\""); ir_kv(mut out, "label", mc.label); ir_kv(mut out, "value", mc.value); out.push("}")
+        out.push("{\"kind\":\"metric_card\",\"label\":\""); ir_q(mut out, mc.label)
+        out.push(",\"value\":\""); ir_q(mut out, mc.value)
+        out.push(",\"detail\":\""); ir_q(mut out, mc.detail); out.push("}")
     }
 }
 
 priv fn emit_custom(mode: u8, mut out: str, kind: str, id: str, slot: str, props_json: str, fallback_html: str, fallback_text: str, mut t: ThemeTokens, mut slots: Vec<str>) {
     ir_push_slot(mut slots, slot)
     if mode == 0u8 {
-        html_wrap(mut out, "<div class=\"ui-custom\" data-control=\"", kind, "\"")
-        html_wrap(mut out, " data-id=\"", id, "\"")
-        html_wrap(mut out, " data-slot=\"", slot, "\">")
+        out.push("<div class=\"ui-custom\" data-control=\""); push_html_esc(mut out, kind)
+        out.push("\" data-id=\""); push_html_esc(mut out, id)
+        out.push("\" data-slot=\""); push_html_esc(mut out, slot); out.push("\">")
         out.push(fallback_html); out.push("</div>")
     } else if mode == 1u8 {
         push_ansi_fg(mut out, t.accent); out.push(fallback_text); out.push(" "); push_ansi_reset(mut out)
     } else {
-        out.push("{\"kind\":\"custom\""); ir_kv(mut out, "control_kind", kind); ir_kv(mut out, "id", id)
-        ir_kv(mut out, "slot", slot); ir_kv(mut out, "props_json", props_json); ir_kv(mut out, "fallback_text", fallback_text); out.push("}")
+        out.push("{\"kind\":\"custom\",\"control_kind\":\""); ir_q(mut out, kind)
+        out.push(",\"id\":\""); ir_q(mut out, id)
+        out.push(",\"slot\":\""); ir_q(mut out, slot)
+        out.push(",\"props_json\":\""); ir_q(mut out, props_json)
+        out.push(",\"fallback_text\":\""); ir_q(mut out, fallback_text); out.push("}")
     }
 }
 
 priv fn emit_stack(mode: u8, mut out: str, gap: u32, horizontal: bool, mut children: Vec<UiNode>, mut t: ThemeTokens, mut slots: Vec<str>, mut v: UiAuditVisitor) {
     if mode == 3u8 {
-        v.nodes_visited = v.nodes_visited + 1u64
         emit_nodes(3u8, mut out, mut children, mut t, mut slots, mut v)
         return ()
     }
     if mode == 0u8 {
-        out.push("<div class=\"ui-stack\" style=\"display:flex;flex-direction:")
-        out.push(if horizontal { "row;gap:" } else { "column;gap:" }); out.push_u64(gap.to_u64()); out.push("px\">")
+        if horizontal { out.push("<div class=\"ui-stack\" style=\"display:flex;flex-direction:row;gap:") }
+        else { out.push("<div class=\"ui-stack\" style=\"display:flex;flex-direction:column;gap:") }
+        out.push_u64(gap.to_u64()); out.push("px\">")
         emit_nodes(0u8, mut out, mut children, mut t, mut slots, mut v); out.push("</div>")
     } else if mode == 1u8 {
         emit_nodes(1u8, mut out, mut children, mut t, mut slots, mut v)
     } else {
-        out.push("{\"kind\":\"stack\""); ir_ku(mut out, "gap", gap.to_u64()); out.push(",\"children\":")
+        out.push("{\"kind\":\"stack\",\"gap\":"); out.push_u64(gap.to_u64())
+        out.push(",\"horizontal\":"); ir_bool(mut out, horizontal)
+        out.push(",\"children\":")
         emit_nodes(2u8, mut out, mut children, mut t, mut slots, mut v); out.push("}")
     }
 }
@@ -351,38 +465,42 @@ pub fn emit_nodes(mode: u8, mut out: str, mut nodes: Vec<UiNode>, mut t: ThemeTo
 
 @noinline
 priv fn emit_node_at(mode: u8, mut out: str, mut nodes: Vec<UiNode>, idx: u64, mut t: ThemeTokens, mut slots: Vec<str>, mut v: UiAuditVisitor) {
-    if out.len() == 18446744073709551615u64 { t.is_dark = false }
+    if mode == 3u8 { v.nodes_visited = v.nodes_visited + 1u64 }
     match nodes[idx] {
-        .Text(tx) => {
-            if mode == 3u8 { v.nodes_visited = v.nodes_visited + 1u64 }
-            else { emit_text(mode, mut out, mut tx, mut t) }
-        },
+        .Text(tx) => { if mode != 3u8 { emit_text(mode, mut out, mut tx, mut t) } },
         .Button(b) => { emit_button(mode, mut out, mut b, mut t, mut v) },
-        .Badge(bg) => {
-            if mode == 3u8 { v.nodes_visited = v.nodes_visited + 1u64 }
-            else { emit_badge(mode, mut out, mut bg, mut t) }
-        },
+        .Badge(bg) => { if mode != 3u8 { emit_badge(mode, mut out, mut bg, mut t) } },
         .Input(inp) => { emit_input(mode, mut out, mut inp, "", mut t, mut v) },
-        .FormField(ff) => {
-            if mode == 3u8 { v.nodes_visited = v.nodes_visited + 1u64 }
-            emit_input(mode, mut out, mut ff.input, ff.help_text, mut t, mut v)
-        },
-        .MetricCard(mc) => {
-            if mode == 3u8 { v.nodes_visited = v.nodes_visited + 1u64 }
-            else { emit_metric(mode, mut out, mut mc, mut t) }
-        },
+        .Picker(pk) => { emit_picker(mode, mut out, mut pk, mut t, mut v) },
+        .Progress(pr) => { if mode != 3u8 { emit_progress(mode, mut out, mut pr, mut t) } },
+        .FormField(ff) => { emit_input(mode, mut out, mut ff.input, ff.help_text, mut t, mut v) },
+        .MetricCard(mc) => { if mode != 3u8 { emit_metric(mode, mut out, mut mc, mut t) } },
         .ListRow(row) => { emit_list_row(mode, mut out, mut row, mut t, mut v) },
         .SidebarNav(nav) => { emit_sidebar_nav(mode, mut out, mut nav, mut t, mut slots, mut v) },
         .DataTable(dt) => { emit_data_table(mode, mut out, mut dt, mut t, mut v) },
         .Custom { kind, id, slot, props_json, fallback_html, fallback_text } => {
-            if mode == 3u8 { v.nodes_visited = v.nodes_visited + 1u64 }
-            else { emit_custom(mode, mut out, kind, id, slot, props_json, fallback_html, fallback_text, mut t, mut slots) }
+            if mode != 3u8 { emit_custom(mode, mut out, kind, id, slot, props_json, fallback_html, fallback_text, mut t, mut slots) }
         },
         .Stack { gap, horizontal, children } => { emit_stack(mode, mut out, gap, horizontal, mut children, mut t, mut slots, mut v) },
-        _ => {
-            if mode == 3u8 { v.nodes_visited = v.nodes_visited + 1u64 }
-            else if mode == 2u8 { out.push("{\"kind\":\"node\"}") }
+        .Toggle(tg) => {
+            if mode == 2u8 {
+                out.push("{\"kind\":\"toggle\",\"id\":\""); ir_q(mut out, tg.id)
+                out.push(",\"label\":\""); ir_q(mut out, tg.label)
+                out.push(",\"action_id\":\""); ir_q(mut out, tg.action_id)
+                out.push(",\"checked\":"); ir_bool(mut out, tg.checked)
+                out.push(",\"protected_lock\":"); ir_bool(mut out, tg.protected_lock); out.push("}")
+            }
         },
+        .StatusBanner(sb) => {
+            if mode == 2u8 {
+                out.push("{\"kind\":\"status_banner\",\"message\":\""); ir_q(mut out, sb.message)
+                out.push(",\"tone\":\""); out.push(match sb.tone { .Info => "info", .Success => "success", .Warning => "warning", .Danger => "danger" }); out.push("\"}")
+            }
+        },
+        .Divider(dv) => {
+            if mode == 2u8 { out.push("{\"kind\":\"divider\",\"label\":\""); ir_q(mut out, dv.label); out.push("}") }
+        },
+        _ => { if mode == 2u8 { out.push("{\"kind\":\"node\"}") } },
     }
 }
 
@@ -390,12 +508,11 @@ priv fn emit_node_at(mode: u8, mut out: str, mut nodes: Vec<UiNode>, idx: u64, m
 
 @noinline
 priv fn push_builtin_theme_sheets_and_css(mut out: str) {
-    out.push("[data-ferro-theme=\"ferro\"]{color-scheme:dark;--ui-bg-canvas:#0b0d12;--ui-bg-surface:#131720;--ui-bg-elevated:#1c212e;--ui-border-subtle:#272e3f;--ui-border-strong:#3e4860;--ui-text-primary:#f1f5f9;--ui-text-secondary:#a1adbf;--ui-text-muted:#7c879b;--ui-accent:#dc2626;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"ferro-light\"]{color-scheme:light;--ui-bg-canvas:#f8fafc;--ui-bg-surface:#ffffff;--ui-bg-elevated:#f1f5f9;--ui-border-subtle:#e2e8f0;--ui-border-strong:#94a3b8;--ui-text-primary:#0f172a;--ui-text-secondary:#475569;--ui-text-muted:#64748b;--ui-accent:#b91c1c;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"obsidian\"]{color-scheme:dark;--ui-bg-canvas:#0b0f17;--ui-bg-surface:#121826;--ui-bg-elevated:#1b2436;--ui-border-subtle:#243047;--ui-border-strong:#3b4c6e;--ui-text-primary:#e6edf3;--ui-text-secondary:#9fb0c8;--ui-text-muted:#7c8ea8;--ui-accent:#38bdf8;--ui-accent-fg:#08121f}\n[data-ferro-theme=\"paper\"]{color-scheme:light;--ui-bg-canvas:#f8fafc;--ui-bg-surface:#ffffff;--ui-bg-elevated:#f1f5f9;--ui-border-subtle:#e2e8f0;--ui-border-strong:#94a3b8;--ui-text-primary:#0f172a;--ui-text-secondary:#475569;--ui-text-muted:#64748b;--ui-accent:#1d4ed8;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"helms\"]{color-scheme:dark;--ui-bg-canvas:#090d16;--ui-bg-surface:#111827;--ui-bg-elevated:#1c2538;--ui-border-subtle:#263248;--ui-border-strong:#3f5273;--ui-text-primary:#f1f5f9;--ui-text-secondary:#a5b4cf;--ui-text-muted:#7b8ba6;--ui-accent:#60a5fa;--ui-accent-fg:#07101f}\n[data-ferro-theme=\"high-contrast\"]{color-scheme:dark;--ui-bg-canvas:#000000;--ui-bg-surface:#0a0a0a;--ui-bg-elevated:#161616;--ui-border-subtle:#767676;--ui-border-strong:#ffffff;--ui-text-primary:#ffffff;--ui-text-secondary:#e5e5e5;--ui-text-muted:#cccccc;--ui-accent:#ffd400;--ui-accent-fg:#000000}\n*{box-sizing:border-box}body{margin:0;background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:14px/1.5 var(--ui-font-sans)}.ui-shell{min-height:100vh;display:flex;flex-direction:column}.ui-hdr,.ui-toolbar{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle)}.ui-hdr{justify-content:space-between}.ui-title{font-weight:600;font-size:15px}.ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);padding:6px 12px;font:500 13px var(--ui-font-sans);cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-theme-sel{padding:6px 10px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
+    out.push("[data-ferro-theme=\"ferro\"]{color-scheme:dark;--ui-bg-canvas:#0b0d12;--ui-bg-surface:#131720;--ui-bg-elevated:#1c212e;--ui-border-subtle:#272e3f;--ui-border-strong:#3e4860;--ui-text-primary:#f1f5f9;--ui-text-secondary:#a1adbf;--ui-text-muted:#7c879b;--ui-accent:#dc2626;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"ferro-light\"]{color-scheme:light;--ui-bg-canvas:#f8fafc;--ui-bg-surface:#ffffff;--ui-bg-elevated:#f1f5f9;--ui-border-subtle:#e2e8f0;--ui-border-strong:#94a3b8;--ui-text-primary:#0f172a;--ui-text-secondary:#475569;--ui-text-muted:#64748b;--ui-accent:#b91c1c;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"obsidian\"]{color-scheme:dark;--ui-bg-canvas:#0b0f17;--ui-bg-surface:#121826;--ui-bg-elevated:#1b2436;--ui-border-subtle:#243047;--ui-border-strong:#3b4c6e;--ui-text-primary:#e6edf3;--ui-text-secondary:#9fb0c8;--ui-text-muted:#7c8ea8;--ui-accent:#38bdf8;--ui-accent-fg:#08121f}\n[data-ferro-theme=\"paper\"]{color-scheme:light;--ui-bg-canvas:#f8fafc;--ui-bg-surface:#ffffff;--ui-bg-elevated:#f1f5f9;--ui-border-subtle:#e2e8f0;--ui-border-strong:#94a3b8;--ui-text-primary:#0f172a;--ui-text-secondary:#475569;--ui-text-muted:#64748b;--ui-accent:#1d4ed8;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"helms\"]{color-scheme:dark;--ui-bg-canvas:#090d16;--ui-bg-surface:#111827;--ui-bg-elevated:#1c2538;--ui-border-subtle:#263248;--ui-border-strong:#3f5273;--ui-text-primary:#f1f5f9;--ui-text-secondary:#a5b4cf;--ui-text-muted:#7b8ba6;--ui-accent:#60a5fa;--ui-accent-fg:#07101f}\n[data-ferro-theme=\"high-contrast\"]{color-scheme:dark;--ui-bg-canvas:#000000;--ui-bg-surface:#0a0a0a;--ui-bg-elevated:#161616;--ui-border-subtle:#767676;--ui-border-strong:#ffffff;--ui-text-primary:#ffffff;--ui-text-secondary:#e5e5e5;--ui-text-muted:#cccccc;--ui-accent:#ffd400;--ui-accent-fg:#000000}\n*{box-sizing:border-box}body{margin:0;background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:14px/1.5 var(--ui-font-sans)}.ui-shell{min-height:100vh;display:flex;flex-direction:column}.ui-hdr,.ui-toolbar{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle)}.ui-hdr{justify-content:space-between}.ui-title{font-weight:600;font-size:15px}.ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);padding:6px 12px;font:500 13px var(--ui-font-sans);cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-select,.ui-theme-sel{padding:6px 10px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-segmented{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface)}.ui-seg{border:0;border-radius:var(--ui-radius-sm);padding:4px 10px;background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer}.ui-seg.active{background:var(--ui-accent);color:var(--ui-accent-fg)}.ui-progress{display:flex;flex-direction:column;gap:4px}.ui-progress-hdr{display:flex;justify-content:space-between;align-items:center}.ui-progress-bar{width:100%;height:6px;accent-color:var(--ui-accent)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
 }
 
 @noinline
 priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: ThemeTokens, dir: TextDir) -> str {
-    if shell.title.len() == 18446744073709551615u64 { shell.title = ""; tokens.is_dark = false }
     let slots: Vec<str> = Vec.new()
     let v: UiAuditVisitor = UiAuditVisitor.new()
     let dir_s: str = text_dir_attr(dir)
@@ -405,41 +522,52 @@ priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: The
         out.push(dir_s)
         out.push("\" data-ferro-theme=\"")
         push_html_esc(mut out, tokens.id)
-        html_wrap(mut out, "\">\n<head><meta charset=\"utf-8\" /><title>", shell.title, "</title><style>\n")
+        out.push("\">\n<head><meta charset=\"utf-8\" /><title>"); push_html_esc(mut out, shell.title); out.push("</title><style>\n")
         push_theme_css_vars(mut out, ":root", mut tokens)
         push_builtin_theme_sheets_and_css(mut out)
-        html_wrap(mut out, "</style></head>\n<body><div class=\"ui-shell\"><header class=\"ui-hdr\"><span class=\"ui-title\">", shell.title, "</span><select class=\"ui-theme-sel\" aria-label=\"Theme\" onchange=\"document.documentElement.setAttribute('data-ferro-theme',this.value)\"><option value=\"ferro\">Ferro</option><option value=\"ferro-light\">Ferro Light</option><option value=\"obsidian\">Obsidian</option><option value=\"paper\">Paper</option><option value=\"helms\">Helms</option><option value=\"high-contrast\">High Contrast</option></select></header>")
+        out.push("</style></head>\n<body><div class=\"ui-shell\"><header class=\"ui-hdr\"><span class=\"ui-title\">"); push_html_esc(mut out, shell.title)
+        out.push("</span><select class=\"ui-theme-sel\" aria-label=\"Theme\" onchange=\"document.documentElement.setAttribute('data-ferro-theme',this.value)\"><option value=\"ferro\">Ferro</option><option value=\"ferro-light\">Ferro Light</option><option value=\"obsidian\">Obsidian</option><option value=\"paper\">Paper</option><option value=\"helms\">Helms</option><option value=\"high-contrast\">High Contrast</option></select></header>")
     } else if mode == 1u8 {
         push_ansi_bg(mut out, tokens.bg_surface)
         push_ansi_fg(mut out, tokens.accent); out.push("+--- ")
         push_ansi_fg(mut out, tokens.text_primary); out.push(shell.title); out.push(" ["); out.push(tokens.id); out.push("]")
         push_ansi_fg(mut out, tokens.accent); out.push(" ---+"); push_ansi_reset(mut out); out.push("\n")
     } else {
-        out.push("{\"schema_version\":1")
-        ir_kv(mut out, "renderer", "swiftui-ir")
-        ir_kv(mut out, "contract_id", ui_renderer_contract_id())
-        ir_kv(mut out, "dir", dir_s)
-        ir_kv(mut out, "title", shell.title)
-        out.push(",\"theme\":{\"id\":\""); push_ui_json_esc(mut out, tokens.id); out.push("\"")
-        ir_kv(mut out, "name", tokens.name)
-        out.push(",\"is_dark\":"); out.push(if tokens.is_dark { "true" } else { "false" })
+        out.push("{\"schema_version\":1,\"renderer\":\"swiftui-ir\",\"contract_id\":\""); push_ui_json_esc(mut out, ui_renderer_contract_id())
+        out.push("\",\"dir\":\""); push_ui_json_esc(mut out, dir_s)
+        out.push("\",\"title\":\""); ir_q(mut out, shell.title)
+        out.push(",\"theme\":{\"id\":\""); ir_q(mut out, tokens.id)
+        out.push(",\"name\":\""); ir_q(mut out, tokens.name)
+        out.push(",\"is_dark\":"); ir_bool(mut out, tokens.is_dark)
         out.push(",\"bg_canvas\":\""); push_rgb_hex(mut out, tokens.bg_canvas)
         out.push("\",\"bg_surface\":\""); push_rgb_hex(mut out, tokens.bg_surface)
+        out.push("\",\"bg_elevated\":\""); push_rgb_hex(mut out, tokens.bg_elevated)
+        out.push("\",\"border_subtle\":\""); push_rgb_hex(mut out, tokens.border_subtle)
+        out.push("\",\"border_strong\":\""); push_rgb_hex(mut out, tokens.border_strong)
         out.push("\",\"text_primary\":\""); push_rgb_hex(mut out, tokens.text_primary)
+        out.push("\",\"text_secondary\":\""); push_rgb_hex(mut out, tokens.text_secondary)
+        out.push("\",\"text_muted\":\""); push_rgb_hex(mut out, tokens.text_muted)
         out.push("\",\"accent\":\""); push_rgb_hex(mut out, tokens.accent)
-        out.push("\"},\"nodes\":[")
+        out.push("\",\"accent_fg\":\""); push_rgb_hex(mut out, tokens.accent_fg)
+        out.push("\",\"success\":\""); push_rgb_hex(mut out, tokens.success)
+        out.push("\",\"warning\":\""); push_rgb_hex(mut out, tokens.warning)
+        out.push("\",\"danger\":\""); push_rgb_hex(mut out, tokens.danger)
+        out.push("\",\"font_display\":\""); ir_q(mut out, tokens.font_display)
+        out.push(",\"font_sans\":\""); ir_q(mut out, tokens.font_sans)
+        out.push(",\"font_mono\":\""); ir_q(mut out, tokens.font_mono)
+        out.push("},\"nodes\":[")
     }
 
     let ti: u64 = 0u64
     while ti < shell.toolbars.len() {
         let tb: Toolbar = shell.toolbars[ti]
         if mode == 0u8 {
-            html_wrap(mut out, "<div class=\"ui-toolbar\" data-id=\"", tb.id, "\">")
+            out.push("<div class=\"ui-toolbar\" data-id=\""); push_html_esc(mut out, tb.id); out.push("\">")
         } else if mode == 1u8 {
             out.push("  ")
         } else {
             if ti > 0u64 { out.push(",") }
-            out.push("{\"kind\":\"toolbar\""); ir_kv(mut out, "id", tb.id); out.push(",\"items\":")
+            out.push("{\"kind\":\"toolbar\",\"id\":\""); ir_q(mut out, tb.id); out.push(",\"items\":")
         }
         emit_nodes(mode, mut out, mut tb.items, mut tokens, mut slots, mut v)
         if mode == 0u8 { out.push("</div>") }
@@ -454,9 +582,8 @@ priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: The
         out.push_u64(shell.split.min_center_width.to_u64()); out.push("px,1fr)\"><aside class=\"ui-sidebar\">")
     } else if mode == 2u8 {
         if shell.toolbars.len() > 0u64 { out.push(",") }
-        out.push("{\"kind\":\"split_pane\"")
-        ir_ku(mut out, "sidebar_width", shell.split.sidebar_width.to_u64())
-        ir_ku(mut out, "min_center_width", shell.split.min_center_width.to_u64())
+        out.push("{\"kind\":\"split_pane\",\"sidebar_width\":"); out.push_u64(shell.split.sidebar_width.to_u64())
+        out.push(",\"min_center_width\":"); out.push_u64(shell.split.min_center_width.to_u64())
         out.push(",\"sidebar\":")
     }
     emit_nodes(mode, mut out, mut shell.split.sidebar, mut tokens, mut slots, mut v)
@@ -467,9 +594,9 @@ priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: The
     else if mode == 2u8 { out.push("}") }
 
     if shell.inspector.visible {
-        if mode == 0u8 { html_wrap(mut out, "<aside class=\"ui-inspector\"><div class=\"ui-insp-title\">", shell.inspector.title, "</div>") }
-        else if mode == 1u8 { tui_line(mut out, tokens.text_muted, "  -- ", shell.inspector.title) }
-        else { out.push(",{\"kind\":\"inspector\""); ir_kv(mut out, "title", shell.inspector.title); out.push(",\"sections\":") }
+        if mode == 0u8 { out.push("<aside class=\"ui-inspector\"><div class=\"ui-insp-title\">"); push_html_esc(mut out, shell.inspector.title); out.push("</div>") }
+        else if mode == 1u8 { push_ansi_fg(mut out, tokens.text_muted); out.push("  -- "); out.push(shell.inspector.title); push_ansi_reset(mut out); out.push("\n") }
+        else { out.push(",{\"kind\":\"inspector\",\"title\":\""); ir_q(mut out, shell.inspector.title); out.push(",\"sections\":") }
         emit_nodes(mode, mut out, mut shell.inspector.sections, mut tokens, mut slots, mut v)
         if mode == 0u8 { out.push("</aside>") }
         else if mode == 2u8 { out.push("}") }
@@ -477,7 +604,7 @@ priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: The
 
     if mode == 0u8 {
         if shell.modal.open {
-            html_wrap(mut out, "<div class=\"ui-modal\"><div class=\"ui-modal-title\">", shell.modal.title, "</div>")
+            out.push("<div class=\"ui-modal\"><div class=\"ui-modal-title\">"); push_html_esc(mut out, shell.modal.title); out.push("</div>")
             emit_nodes(0u8, mut out, mut shell.modal.body, mut tokens, mut slots, mut v)
             out.push("</div>")
         }
@@ -492,7 +619,7 @@ priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: The
         let si: u64 = 0u64
         while si < slots.len() {
             if si > 0u64 { out.push(",") }
-            out.push("\""); push_ui_json_esc(mut out, slots[si]); out.push("\"")
+            out.push("\""); ir_q(mut out, slots[si])
             si = si + 1u64
         }
         out.push("]}\n")

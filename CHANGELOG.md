@@ -6,6 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
+
+Cross-platform pixel-perfect UI Templates (`@ferro/template@1`), declarative OS System Controls (`@ferro/sys-controls@1`), GoF Flyweight + Template Method architecture, and EIP diff/routing — 100% pure Ferro, zero vtables, `37/37` TDD tests passing.
+
+### Added
+
+- **Declarative System Controls & `UiDocument` (`@ferro/sys-controls@1` — `src/ui/sys_controls.ferro`, `src/ui/sys_eip.ferro`, `src/ui/sys_controls_tck.ferro`):**
+  - `WindowChrome` (`Standard`/`Unified`/`Frameless`, vibrancy, icon token), composite `SystemMenuBar` (`SystemMenuNode`), `SystemTray`, `FileDialog`, `ContextMenu`, `SafeAreaTokens` (`macos` `78px` left / `windows` `138px` right / `linux` / `web` / `mobile`), `SystemEffect`, and 9 typed `UiAction` response variants (`src/ui/mvu.ferro`).
+  - GoF Abstract Factory (`OsSystemControlFactory` for macOS, Windows, Linux, Web) and fail-closed Builders (`UiDocumentBuilder`, `MenuBarBuilder`, `FileDialogBuilder`).
+  - EIP `SysEnvelope` (`schema_version: 1`), Content-Based `DocumentRouter` (`route_document`), idempotent `SysControlDiffVisitor` (deterministic NDJSON diff), `DeadLetterSink`, and executable `run_sys_controls_tck`.
+- **Pixel-Perfect Layout Engine, Flyweights & Audit `A007`–`A009` (`src/ui/layout_tokens.ferro`, `src/ui/audit.ferro`, `src/ui/renderers.ferro`):**
+  - Zero-vtable `DensityStrategy` (`Compact` `28px`, `Comfortable` `34px`, `Touch` `40px`), `SafeAreaTokens` CSS custom-property injection (`--os-inset-top/left/right/bottom`), deterministic `appearance: none` Atom stylesheet (`tabular-nums`, `:focus-visible`, custom scrollbars, inline SVG dropdown chevron `▾`), and GoF Flyweights (`TokenSheetFlyweight` + `IconFlyweight` `<symbol>` dedup).
+  - `UiAuditVisitor` rules `A007` (titlebar safe-area clearance, `audit_document` ~52 ns), `A008` (SplitPane compact viewport budget), and `A009` (accessible labels on icon-only controls).
+- **6 Official Composable Templates & Multi-Template Showcase (`src/ui/templates/pipeline.ferro`, `src/ui/templates/catalog.ferro`, `examples/showcase/main.ferro`):**
+  - GoF Template Method `run_template_pipeline` (`resolve_tokens -> build_shell -> mount_slots -> inject_safe_area -> decorate -> audit_ui -> diff_sys_controls + render`) and 4 zero-fork customization seams (`ThemeProvider`/`DensityStrategy`, `ExtensionRegistry` named slots, `TemplateDecorator`, `UiRenderer`/`OsSystemControlFactory`).
+  - `WorkbenchTemplate`, `DashboardTemplate`, `SettingsTemplate`, `AssistantTemplate` (embedded `@ferro/genui@1` A2UI/OpenUI surface), `WizardTemplate`, and `MasterDetailTemplate` (~2.4 µs HTML render, `0` Anti-AI-Slop violations).
+  - Standalone `examples/showcase/main.ferro` verified pixel-identical across macOS `WKWebView` and Linux ARM64 Chromium (`--audit`: `6` templates, `0` violations).
+- **Additional Atoms & Renderer Optimizations (merged from `main` PR #12):**
+  - `UiPicker`, `UiProgress`, `font_display` theme token, and SwiftUI IR codegen speedup.
+
+### Changed
+
+- **Visual Parity & HTML5 Polish:** Fixed Showcase CSS cascade order so `SafeAreaTokens` padding clears the `78px` macOS traffic-light inset cleanly, scoped `MetricCard` `flex: 1` to horizontal `.ui-stack` rows, aligned `.sc-tab` icons, and injected Flyweight `<style>` before `</head>` (PR #20).
+- **CI & Governance:** Adopted centralized `Helms-AI/ferro-workflows` (`ferro.yml`, PR #16) and Rulebook `ferro-hub` (`bc6a538`).
+
 ## [0.2.0] — 2026-12-28
 
 Pluggable Generative UI (`@ferro/genui@1`), 5 new pluggable UI seams, and multi-backend local AI LLM transport (`@ferro/llm-transport@1`) — 100% pure Ferro, zero vtables, `27/27` TDD tests passing.
