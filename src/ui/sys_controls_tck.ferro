@@ -1,0 +1,92 @@
+// Ferro UI — Executable @ferro/sys-controls@1 Technology Compatibility Kit (TCK).
+// Verifies target Abstract Factory, fail-closed Builders, idempotent SysControlDiffVisitor,
+// Content-Based DocumentRouter, DeadLetterSink routing, and NDJSON envelope invariants.
+namespace ui;
+
+pub struct SysControlsTckCheck {
+    pub name: str,
+    pub passed: bool,
+    pub detail: str,
+}
+
+pub struct SysControlsTckReport {
+    pub contract_id: str,
+    pub target_id: str,
+    pub passed: u64,
+    pub failed: u64,
+    pub ok: bool,
+    pub checks: Vec<SysControlsTckCheck>,
+}
+
+priv fn push_sc_check(mut rep: SysControlsTckReport, name: str, ok: bool, detail: str) {
+    if ok { rep.passed = rep.passed + 1u64 } else { rep.failed = rep.failed + 1u64 }
+    rep.checks.push(SysControlsTckCheck { name: name, passed: ok, detail: detail })
+}
+
+pub fn run_sys_controls_tck<F: OsSystemControlFactory>(factory: F) -> SysControlsTckReport {
+    let tid: str = factory.target_id()
+    let rep: SysControlsTckReport = SysControlsTckReport {
+        contract_id: ui_sys_controls_contract_id(),
+        target_id: tid,
+        passed: 0u64,
+        failed: 0u64,
+        ok: false,
+        checks: Vec.new(),
+    }
+
+    // 1. Factory target & defaults valid
+    let b: AppShellBuilder = AppShellBuilder.new("TCK Shell")
+    let doc: UiDocument = create_document_with_factory(factory, "tck-doc", "TCK Shell", b.build())
+    let def_ok: bool = tid.len() > 0u64
+        && doc.chrome.title == "TCK Shell"
+        && doc.chrome.min_width >= 320u32
+        && doc.chrome.min_height >= 200u32
+        && doc.menu_bar.menus.len() > 0u64
+    push_sc_check(mut rep, "factory_target_and_defaults_valid", def_ok, tid)
+
+    // 2. Adversarial: FileDialogBuilder rejects empty request_id and Save+multi_select
+    let fd_empty: FileDialogBuilder = FileDialogBuilder.new("", FileDialogMode.Open, "Open")
+    let fd_save_m: FileDialogBuilder = FileDialogBuilder.new("req-1", FileDialogMode.Save, "Save")
+    fd_save_m.with_multi_select(true)
+    let fd_err1: bool = match fd_empty.build() { .Ok(_) => false, .Err(_) => true }
+    let fd_err2: bool = match fd_save_m.build() { .Ok(_) => false, .Err(_) => true }
+    push_sc_check(mut rep, "builders_reject_invalid_file_dialog", fd_err1 && fd_err2, "empty request_id & save+multi rejected")
+
+    // 3. Adversarial: UiDocumentBuilder rejects empty doc_id & invalid URL scheme
+    let db_bad: UiDocumentBuilder = UiDocumentBuilder.new("", doc.chrome, doc.shell)
+    let db_err1: bool = match db_bad.build() { .Ok(_) => false, .Err(_) => true }
+    let db_url: UiDocumentBuilder = UiDocumentBuilder.new("tck-url", doc.chrome, doc.shell)
+    db_url.add_effect(SystemEffect.OpenExternalUrl { request_id: "u1", url: "file:///etc/passwd" })
+    let db_err2: bool = match db_url.build() { .Ok(_) => false, .Err(_) => true }
+    push_sc_check(mut rep, "builders_reject_invalid_document", db_err1 && db_err2, "empty doc_id & file:// rejected")
+
+    // 4. Idempotent SysControlDiffVisitor
+    let dv: SysControlDiffVisitor = SysControlDiffVisitor.new()
+    let d1: str = dv.diff_document(doc, "tck-caller", "tck-c1")
+    let d2: str = dv.diff_document(doc, "tck-caller", "tck-c2")
+    doc.chrome.title = "TCK Shell Renamed"
+    let d3: str = dv.diff_document(doc, "tck-caller", "tck-c3")
+    let diff_ok: bool = d1.len() > 0u64 && d2.len() == 0u64 && d3.contains("sys_sync.window_chrome") && !d3.contains("sys_sync.menu_bar")
+    push_sc_check(mut rep, "diff_visitor_idempotent", diff_ok, "unchanged diff empty; single-field diff minimal")
+
+    // 5. DocumentRouter + DeadLetterSink adversarial routing
+    doc.effects.push(SystemEffect.Notify { request_id: "n1", title: "Ready", body: "ok" })
+    doc.effects.push(SystemEffect.ClipboardWrite { request_id: "", text: "bad" })
+    doc.effects.push(SystemEffect.OpenExternalUrl { request_id: "u2", url: "javascript:alert(1)" })
+    let routed: RoutedDocument = route_document(doc, "tck-caller", "tck-r")
+    let route_ok: bool = routed.effect_envelopes.len() == 1u64
+        && routed.dlq.len() == 2u64
+        && routed.dlq.to_json().contains("E_EMPTY_REQUEST_ID")
+        && routed.dlq.to_json().contains("E_DENIED_URL_SCHEME")
+    push_sc_check(mut rep, "router_dlq_captures_denied_effects", route_ok, "1 ok, 2 denied routed to DLQ")
+
+    // 6. NDJSON envelope structure check
+    let nd_ok: bool = d1.contains("\"schema_version\":1")
+        && d1.contains("\"contract_id\":\"@ferro/sys-controls@1\"")
+        && d1.contains("\"correlation_id\":\"tck-c1\"")
+        && d1.contains("\"caller_id\":\"tck-caller\"")
+    push_sc_check(mut rep, "emitted_ndjson_envelope_valid", nd_ok, "canonical SysEnvelope fields present")
+
+    rep.ok = rep.failed == 0u64
+    rep
+}

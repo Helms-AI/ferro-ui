@@ -1,0 +1,250 @@
+// Ferro UI — Pixel-Perfect Layout Engine: DensityStrategy, SafeAreaTokens CSS Injection,
+// Deterministic `appearance: none` Atom Stylesheet & GoF Flyweights (Zero Vtables).
+namespace ui;
+
+// ---- GoF Strategy: DensityStrategy (Compact 28px / Comfortable 34px / Touch 40px) ----
+
+@derive(Copy)
+pub enum DensityMode {
+    Compact,
+    Comfortable,
+    Touch,
+}
+
+@derive(Copy)
+pub struct DensityTokens {
+    pub mode: DensityMode,
+    pub control_height: u32,
+    pub pad_x: u32,
+    pub pad_y: u32,
+    pub gap: u32,
+    pub font_size: u32,
+    pub line_height_x100: u32,
+}
+
+pub trait DensityStrategy {
+    fn density_id(self) -> str
+    fn density_tokens(self) -> DensityTokens
+}
+
+@derive(Copy)
+pub struct CompactDensity { pub tag: u8 }
+pub fn CompactDensity.new() -> CompactDensity { CompactDensity { tag: 1u8 } }
+impl DensityStrategy for CompactDensity {
+    fn density_id(self) -> str { "compact" }
+    fn density_tokens(self) -> DensityTokens {
+        DensityTokens { mode: DensityMode.Compact, control_height: 28u32, pad_x: 10u32, pad_y: 4u32, gap: 6u32, font_size: 13u32, line_height_x100: 140u32 }
+    }
+}
+
+@derive(Copy)
+pub struct ComfortableDensity { pub tag: u8 }
+pub fn ComfortableDensity.new() -> ComfortableDensity { ComfortableDensity { tag: 2u8 } }
+impl DensityStrategy for ComfortableDensity {
+    fn density_id(self) -> str { "comfortable" }
+    fn density_tokens(self) -> DensityTokens {
+        DensityTokens { mode: DensityMode.Comfortable, control_height: 34u32, pad_x: 12u32, pad_y: 6u32, gap: 8u32, font_size: 14u32, line_height_x100: 150u32 }
+    }
+}
+
+@derive(Copy)
+pub struct TouchDensity { pub tag: u8 }
+pub fn TouchDensity.new() -> TouchDensity { TouchDensity { tag: 3u8 } }
+impl DensityStrategy for TouchDensity {
+    fn density_id(self) -> str { "touch" }
+    fn density_tokens(self) -> DensityTokens {
+        DensityTokens { mode: DensityMode.Touch, control_height: 40u32, pad_x: 16u32, pad_y: 10u32, gap: 12u32, font_size: 15u32, line_height_x100: 155u32 }
+    }
+}
+
+@noinline
+pub fn push_density_css_vars(mut out: str, d: DensityTokens) {
+    let lh_int: u64 = (d.line_height_x100 / 100u32).to_u64()
+    let lh_frac: u64 = (d.line_height_x100 % 100u32).to_u64()
+    out.push(":root{--ui-ctrl-h:"); out.push_u64(d.control_height.to_u64())
+    out.push("px;--ui-ctrl-px:"); out.push_u64(d.pad_x.to_u64())
+    out.push("px;--ui-ctrl-py:"); out.push_u64(d.pad_y.to_u64())
+    out.push("px;--ui-gap:"); out.push_u64(d.gap.to_u64())
+    out.push("px;--ui-font-size:"); out.push_u64(d.font_size.to_u64())
+    out.push("px;--ui-line-height:"); out.push_u64(lh_int); out.push(".")
+    if lh_frac < 10u64 { out.push("0") }
+    out.push_u64(lh_frac)
+    out.push(";}\n")
+}
+
+pub fn emit_density_css_vars<D: DensityStrategy>(strat: D) -> str {
+    let out: str = ""
+    push_density_css_vars(mut out, strat.density_tokens())
+    out
+}
+
+// ---- SafeAreaTokens CSS Custom-Property Injection (Zero `if os == ...` in Templates) ----
+
+@noinline
+pub fn push_safe_area_css_vars(mut out: str, sa: SafeAreaTokens) {
+    out.push(":root{--os-inset-top:"); out.push_u64(sa.top.to_u64())
+    out.push("px;--os-inset-left:"); out.push_u64(sa.left.to_u64())
+    out.push("px;--os-inset-right:"); out.push_u64(sa.right.to_u64())
+    out.push("px;--os-inset-bottom:"); out.push_u64(sa.bottom.to_u64())
+    out.push("px;}\n.ui-hdr{padding-top:calc(9px + var(--os-inset-top));padding-left:calc(16px + var(--os-inset-left));padding-right:calc(16px + var(--os-inset-right));}\n")
+}
+
+pub fn emit_safe_area_css_vars(sa: SafeAreaTokens) -> str {
+    let out: str = ""
+    push_safe_area_css_vars(mut out, sa)
+    out
+}
+
+// ---- Deterministic Cross-OS `appearance: none` Atom Stylesheet ----
+
+pub fn emit_deterministic_atom_css() -> str {
+    "*,*::before,*::after{box-sizing:border-box}\nbutton,input,select,textarea{appearance:none;-webkit-appearance:none;font-family:inherit;line-height:var(--ui-line-height,1.5)}\n.ui-btn,.ui-input,.ui-theme-sel{height:var(--ui-ctrl-h,34px);padding:var(--ui-ctrl-py,6px) var(--ui-ctrl-px,12px);font-size:var(--ui-font-size,14px)}\nselect.ui-theme-sel{padding-right:28px;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a1adbf' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\");background-repeat:no-repeat;background-position:right 9px center}\n.ui-metric-val,.ui-code,.ui-badge{font-variant-numeric:tabular-nums}\n:focus-visible{outline:2px solid var(--ui-accent);outline-offset:2px}\n::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--ui-border-strong);border-radius:4px}\n.ui-icon{width:16px;height:16px;display:inline-block;vertical-align:middle;flex-shrink:0}\n"
+}
+
+// ---- GoF Flyweight 1: TokenSheetFlyweight (Emits Shared CSS Once Per Document) ----
+
+pub struct TokenSheetFlyweight {
+    pub emitted: bool,
+    pub theme_id: str,
+    pub density_id: str,
+}
+
+pub fn TokenSheetFlyweight.new() -> TokenSheetFlyweight {
+    TokenSheetFlyweight { emitted: false, theme_id: "", density_id: "" }
+}
+
+impl TokenSheetFlyweight {
+    @noinline
+    fn emit_tokens_once(mut self, tokens: ThemeTokens, density_id: str, dt: DensityTokens, sa: SafeAreaTokens) -> str {
+        if self.emitted { return "" }
+        self.emitted = true
+        self.theme_id = tokens.id
+        self.density_id = density_id
+        let t: ThemeTokens = tokens
+        let out: str = ""
+        push_theme_css_vars(mut out, ":root", mut t)
+        push_density_css_vars(mut out, dt)
+        push_safe_area_css_vars(mut out, sa)
+        out.push(emit_deterministic_atom_css())
+        out
+    }
+}
+
+pub fn token_sheet_emit_once<D: DensityStrategy>(
+    mut tf: TokenSheetFlyweight,
+    tokens: ThemeTokens,
+    density: D,
+    sa: SafeAreaTokens,
+) -> str {
+    tf.emit_tokens_once(tokens, density.density_id(), density.density_tokens(), sa)
+}
+
+// ---- GoF Flyweight 2: IconFlyweight (Deduplicates <symbol> Defs Once Per Document) ----
+
+pub struct IconFlyweight {
+    pub icon_names: Vec<str>,
+}
+
+pub fn IconFlyweight.new() -> IconFlyweight {
+    IconFlyweight { icon_names: Vec.new() }
+}
+
+impl IconFlyweight {
+    @noinline
+    fn register_icon(mut self, name: str) -> str {
+        let found: bool = false
+        let i: u64 = 0u64
+        while i < self.icon_names.len() {
+            if self.icon_names[i] == name {
+                found = true
+                break
+            }
+            i = i + 1u64
+        }
+        if !found {
+            self.icon_names.push(name)
+        }
+        let out: str = "<svg class=\"ui-icon\" aria-hidden=\"true\"><use href=\"#ui-ic-"
+        push_html_esc(mut out, name)
+        out.push("\"/></svg>")
+        out
+    }
+
+    @noinline
+    fn emit_symbol_defs(self) -> str {
+        if self.icon_names.len() == 0u64 { return "" }
+        let out: str = "<svg style=\"display:none\" aria-hidden=\"true\"><defs>"
+        let i: u64 = 0u64
+        while i < self.icon_names.len() {
+            let nm: str = self.icon_names[i]
+            out.push("<symbol id=\"ui-ic-")
+            push_html_esc(mut out, nm)
+            out.push("\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">")
+            out.push(icon_svg_body(nm))
+            out.push("</symbol>")
+            i = i + 1u64
+        }
+        out.push("</defs></svg>\n")
+        out
+    }
+}
+
+// ---- Valid HTML5 Head Stylesheet Injector (Zero FOUC, No Trailing <style> After </html>) ----
+
+@noinline
+pub fn inject_style_before_head_close(html: str, css: str) -> str {
+    if css.len() == 0u64 { return html }
+    let idx: u64 = html.find("</head>")
+    if idx >= html.len() {
+        let out: str = html
+        out.push("<style>\n"); out.push(css); out.push("</style>\n")
+        return out
+    }
+    let out: str = genui_slice(html, 0u64, idx)
+    out.push("<style>\n")
+    out.push(css)
+    out.push("</style>\n")
+    out.push(genui_slice(html, idx, html.len()))
+    out
+}
+
+// ---- Document HTML Renderer Using TokenSheetFlyweight + SafeAreaTokens + DensityStrategy ----
+
+pub fn render_document_html<D: DensityStrategy>(
+    doc: UiDocument,
+    tokens: ThemeTokens,
+    density: D,
+    dir: TextDir,
+) -> str {
+    let tf: TokenSheetFlyweight = TokenSheetFlyweight.new()
+    let sheet: str = token_sheet_emit_once(mut tf, tokens, density, doc.safe_area)
+    let r: HtmlCssRenderer = HtmlCssRenderer.with_dir(dir)
+    let html: str = r.render_shell(doc.shell, tokens)
+    inject_style_before_head_close(html, sheet)
+}
+
+// ---- Document-Level Anti-AI-Slop Audit (A001..A009 incl. A007 SafeArea Clearance) ----
+
+@noinline
+pub fn audit_document(doc: UiDocument) -> UiAuditReport {
+    let s: AppShellTemplate = doc.shell
+    let rep: UiAuditReport = audit_app_shell_mut(mut s)
+    let is_unified_or_frameless: bool = match doc.chrome.titlebar {
+        .Standard => false,
+        .Unified => true,
+        .Frameless => true,
+    }
+    if is_unified_or_frameless && (doc.safe_area.left > 0u32 || doc.safe_area.right > 0u32) {
+        let sidebar_overlap: bool = s.split.sidebar_width > 0u32 && s.split.sidebar_width < doc.safe_area.left + 80u32
+        let min_w_tight: bool = doc.chrome.min_width < doc.safe_area.left + doc.safe_area.right + 320u32
+        if sidebar_overlap || min_w_tight {
+            rep.violations.push(UiAuditViolation {
+                rule: "A007",
+                node_id: doc.doc_id,
+                message: "titlebar interactive controls overlap SafeAreaTokens inset clearance",
+            })
+            rep.ok = false
+        }
+    }
+    rep
+}

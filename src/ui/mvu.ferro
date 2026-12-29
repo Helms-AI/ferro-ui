@@ -10,6 +10,15 @@ pub enum UiAction {
     SwitchTheme { theme_id: str },
     PageChange { table_id: str, page: u32 },
     DismissModal { id: str },
+    WindowResize { width: u32, height: u32 },
+    WindowFocus { focused: bool },
+    WindowCloseRequested,
+    MenuAction { command_id: str },
+    TrayAction { item_id: str },
+    FileDialogResult { request_id: str, paths: Vec<str>, cancelled: bool },
+    ClipboardData { request_id: str, text: str },
+    HotkeyTriggered { hotkey_id: str },
+    OsThemeChanged { is_dark: bool },
 }
 
 pub fn ui_action_name(action: UiAction) -> str {
@@ -22,6 +31,15 @@ pub fn ui_action_name(action: UiAction) -> str {
         .SwitchTheme { .. } => "switch_theme",
         .PageChange { .. } => "page_change",
         .DismissModal { .. } => "dismiss_modal",
+        .WindowResize { .. } => "window_resize",
+        .WindowFocus { .. } => "window_focus",
+        .WindowCloseRequested => "window_close_requested",
+        .MenuAction { .. } => "menu_action",
+        .TrayAction { .. } => "tray_action",
+        .FileDialogResult { .. } => "file_dialog_result",
+        .ClipboardData { .. } => "clipboard_data",
+        .HotkeyTriggered { .. } => "hotkey_triggered",
+        .OsThemeChanged { .. } => "os_theme_changed",
     }
 }
 

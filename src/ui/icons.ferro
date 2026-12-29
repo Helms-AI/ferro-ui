@@ -54,6 +54,10 @@ priv fn canonical_svg_body(name: str) -> str {
     "<circle cx=\"12\" cy=\"12\" r=\"4\"/>"
 }
 
+pub fn icon_svg_body(name: str) -> str {
+    canonical_svg_body(name)
+}
+
 // ---- 1. SvgInlineIcons ----
 
 @derive(Copy)

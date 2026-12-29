@@ -1,7 +1,7 @@
 // Ferro UI — Canonical SemVer Version & Metadata.
 namespace ui;
 
-pub fn ferro_ui_version() -> str { "0.2.0" }
+pub fn ferro_ui_version() -> str { "0.3.0" }
 pub fn ui_theme_contract_id() -> str { "@ferro/theme@1" }
 pub fn ui_renderer_contract_id() -> str { "@ferro/renderer@1" }
 pub fn ui_control_contract_id() -> str { "@ferro/ui-control@1" }
@@ -12,3 +12,5 @@ pub fn ui_i18n_contract_id() -> str { "@ferro/i18n@1" }
 pub fn ui_keymap_contract_id() -> str { "@ferro/keymap@1" }
 pub fn ui_motion_contract_id() -> str { "@ferro/motion@1" }
 pub fn ui_llm_transport_contract_id() -> str { "@ferro/llm-transport@1" }
+pub fn ui_sys_controls_contract_id() -> str { "@ferro/sys-controls@1" }
+pub fn ui_template_contract_id() -> str { "@ferro/template@1" }
