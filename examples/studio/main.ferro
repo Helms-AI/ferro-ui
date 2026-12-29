@@ -126,7 +126,27 @@ priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     r4.push(GridCell.Mono("ui.ControlBase")); r4.push(GridCell.Text("Foundation")); r4.push(GridCell.Number("56 B")); r4.push(GridCell.Number("0.2 us")); r4.push(GridCell.Progress { value: 100u32, max_value: 100u32 }); r4.push(GridCell.Badge { label: "Verified", tone: ControlTone.Success })
     dg.rows.push(GridRow { id: "dg_4", cells: r4, selected: false, expanded: false, detail: "" })
     dg.summary_cells.push("4 modules"); dg.summary_cells.push("—"); dg.summary_cells.push("224 B total"); dg.summary_cells.push("3.6 us avg"); dg.summary_cells.push("97% avg"); dg.summary_cells.push("4/4 pass")
+
+    // Contextual SelectionActionBar above DataGrid
+    let sel_bar: SelectionActionBar = SelectionActionBar.new("st_sel_bar", 1u64, "row selected")
+    sel_bar.actions.push(UiButton.new("sb_csv", "Export CSV", ButtonTone.Secondary, "exp_csv"))
+    sel_bar.actions.push(UiButton.new("sb_json", "Export JSON", ButtonTone.Secondary, "exp_json"))
+    sel_bar.actions.push(UiButton.new("sb_clr", "Clear", ButtonTone.Ghost, "clr_sel"))
+    b.add_center_node(sel_bar.to_custom_node(tokens))
     b.add_center_node(dg.to_custom_node(tokens))
+
+    // CrossTab PivotTable below DataGrid
+    let pv: PivotTable = PivotTable.new("st_pivot", "Render Latency by Platform & Suite (us)", "us", 18u64)
+    pv.col_headers.push("DataGrid"); pv.col_headers.push("Charts"); pv.col_headers.push("Forms")
+    let pr1: Vec<u64> = Vec.new(); pr1.push(7u64); pr1.push(12u64); pr1.push(4u64)
+    pv.rows.push(PivotRow { label: "macos-arm64", values: pr1, row_total: 23u64 })
+    let pr2: Vec<u64> = Vec.new(); pr2.push(9u64); pr2.push(15u64); pr2.push(5u64)
+    pv.rows.push(PivotRow { label: "linux-x86_64", values: pr2, row_total: 29u64 })
+    let pr3: Vec<u64> = Vec.new(); pr3.push(11u64); pr3.push(18u64); pr3.push(6u64)
+    pv.rows.push(PivotRow { label: "wasm32-edge", values: pr3, row_total: 35u64 })
+    pv.col_totals.push(27u64); pv.col_totals.push(45u64); pv.col_totals.push(15u64)
+    pv.grand_total = 87u64
+    b.add_center_node(pv.to_custom_node(tokens))
 
     // Right pane: Categorized PropertyGrid inside docked InspectorPanel
     let pg: PropertyGrid = PropertyGrid.new("st_pg_insp")
@@ -467,6 +487,33 @@ priv fn st_build_pro_suite(tokens: ThemeTokens) -> AppShellTemplate {
     // ResizableSplitPane
     let rs: ResizableSplitPane = ResizableSplitPane.new("pr_rsplit", 240u32, 160u32, 420u32, "<strong>Drag Divider Preview</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Left inspector pane (240px)</p>", "<strong>Primary Stage</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Drag the vertical handle to resize smoothly at 120 fps via the signed host bridge.</p>")
     b.add_center_node(rs.to_custom_node(tokens))
+
+    // SplitButton + DualListTransfer
+    let sbtn: SplitButton = SplitButton.new("pr_sbtn", "Deploy Release", "deploy_rel", ButtonTone.Secondary)
+    sbtn.menu_items.push("Dry Run"); sbtn.menu_items.push("Export Lockfile")
+    b.add_center_node(sbtn.to_custom_node(tokens))
+
+    let dl: DualListTransfer = DualListTransfer.new("pr_dl", "Available Capabilities", "Enabled in Sandbox")
+    dl.available.push(TransferItem { id: "d1", label: "net.http", meta: "TLS 1.3", selected: false })
+    dl.available.push(TransferItem { id: "d2", label: "fs.watch", meta: "Scoped", selected: true })
+    dl.chosen.push(TransferItem { id: "d3", label: "ui.bridge", meta: "SHA-256", selected: false })
+    dl.chosen.push(TransferItem { id: "d4", label: "js.expr_vm", meta: "Pure Ferro", selected: false })
+    b.add_center_node(dl.to_custom_node(tokens))
+
+    // DevTools Row: JsonTreeInspector + LogViewer
+    let jt: JsonTreeInspector = JsonTreeInspector.new("pr_jt", "@ferro/ui-bridge@1 Envelope")
+    jt.entries.push(JsonTreeEntry { depth: 0u16, key: "schema_version", val_preview: "1", kind_cls: "jt-num", expandable: false, open: false })
+    jt.entries.push(JsonTreeEntry { depth: 0u16, key: "kind", val_preview: "\"action\"", kind_cls: "jt-str", expandable: false, open: false })
+    jt.entries.push(JsonTreeEntry { depth: 0u16, key: "verified", val_preview: "true", kind_cls: "jt-bool", expandable: false, open: false })
+    jt.entries.push(JsonTreeEntry { depth: 0u16, key: "target_id", val_preview: "\"st_dg_main\"", kind_cls: "jt-str", expandable: true, open: true })
+
+    let lv: LogViewer = LogViewer.new("pr_lv", "Guard & Bridge Log")
+    lv.entries.push(LogEntry { ts: "18:46:01.041", level: LogLevel.Info, source: "bridge", message: "SHA-256 host micro-bridge verified" })
+    lv.entries.push(LogEntry { ts: "18:46:01.118", level: LogLevel.Warn, source: "guard", message: "Strict CSP active (script-src 'none')" })
+    lv.entries.push(LogEntry { ts: "18:46:01.204", level: LogLevel.Debug, source: "audit", message: "11/11 studio views: 0 violations" })
+    let dt_row: Vec<UiNode> = Vec.new()
+    dt_row.push(jt.to_custom_node(tokens)); dt_row.push(lv.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: dt_row })
     b.build()
 }
 
@@ -573,7 +620,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push("body{margin:0;background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:14px/1.5 var(--ui-font-sans)}.ui-shell{min-height:100vh;display:flex;flex-direction:column}.ui-hdr,.ui-toolbar{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle)}.ui-hdr{justify-content:space-between}.st-brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}.st-radio{position:absolute;opacity:0;pointer-events:none}.st-tabs{display:flex;align-items:center;gap:4px;padding:6px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle);overflow-x:auto;overflow-y:hidden}.st-tab{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex-shrink:0;height:var(--ui-ctrl-h,34px);padding:0 10px;border-radius:var(--ui-radius-sm);border:1px solid transparent;color:var(--ui-text-secondary);cursor:pointer;font-weight:500;font-size:13px;user-select:none}.st-tab:hover{color:var(--ui-text-primary);background:var(--ui-bg-elevated)}.st-panel{display:none;flex:1;flex-direction:column}@media (max-width:860px){.st-tab{padding:0 8px;font-size:12px}.ui-center>.ui-stack{flex-direction:column!important}}")
     out.push("#t-workbench:checked~.st-tabs label[for=t-workbench],#t-dashboard:checked~.st-tabs label[for=t-dashboard],#t-settings:checked~.st-tabs label[for=t-settings],#t-assistant:checked~.st-tabs label[for=t-assistant],#t-wizard:checked~.st-tabs label[for=t-wizard],#t-master-detail:checked~.st-tabs label[for=t-master-detail],#t-controls:checked~.st-tabs label[for=t-controls],#t-data:checked~.st-tabs label[for=t-data],#t-overlays:checked~.st-tabs label[for=t-overlays],#t-forms:checked~.st-tabs label[for=t-forms],#t-pro:checked~.st-tabs label[for=t-pro]{background:var(--ui-bg-elevated);color:var(--ui-text-primary);border-color:var(--ui-border-subtle)}")
     out.push("#t-workbench:checked~.p-workbench,#t-dashboard:checked~.p-dashboard,#t-settings:checked~.p-settings,#t-assistant:checked~.p-assistant,#t-wizard:checked~.p-wizard,#t-master-detail:checked~.p-master-detail,#t-controls:checked~.p-controls,#t-data:checked~.p-data,#t-overlays:checked~.p-overlays,#t-forms:checked~.p-forms,#t-pro:checked~.p-pro{display:flex}")
-    out.push(".ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);font-weight:500;cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);box-shadow:var(--ui-shadow-xs)}.ui-stack>.ui-metric,.ui-stack>.ui-progress,.ui-stack>.ui-cmdpal,.ui-stack>.ui-toast-stack,.ui-stack>.ui-card,.ui-stack>.ui-empty,.ui-stack>.ui-skel,.ui-stack>.ui-field,.ui-stack>.ui-dropzone,.ui-stack>.ui-codeview,.ui-stack>.ui-md,.ui-stack>.ui-toolcard,.ui-stack>.ui-diff,.ui-stack>.ui-colorpick,.ui-stack>.ui-ctxmenu,.ui-stack>.ui-tlfeed,.ui-stack>.ui-mtrend,.ui-stack>.ui-stack{flex:1;min-width:0}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-select{border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-segmented{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);align-self:flex-start}.ui-seg{border:0;border-radius:var(--ui-radius-sm);padding:4px 10px;background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer}.ui-seg.active{background:var(--ui-accent);color:var(--ui-accent-fg)}.ui-progress{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-progress-hdr{display:flex;justify-content:space-between;align-items:center}.ui-progress-bar{width:100%;height:6px;accent-color:var(--ui-accent)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
+    out.push(".ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);font-weight:500;cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);box-shadow:var(--ui-shadow-xs)}.ui-stack>.ui-metric,.ui-stack>.ui-progress,.ui-stack>.ui-cmdpal,.ui-stack>.ui-toast-stack,.ui-stack>.ui-card,.ui-stack>.ui-empty,.ui-stack>.ui-skel,.ui-stack>.ui-field,.ui-stack>.ui-dropzone,.ui-stack>.ui-codeview,.ui-stack>.ui-md,.ui-stack>.ui-toolcard,.ui-stack>.ui-diff,.ui-stack>.ui-colorpick,.ui-stack>.ui-ctxmenu,.ui-stack>.ui-tlfeed,.ui-stack>.ui-mtrend,.ui-stack>.ui-jsontree,.ui-stack>.ui-logview,.ui-stack>.ui-stack{flex:1;min-width:0}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-select{border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-segmented{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);align-self:flex-start}.ui-seg{border:0;border-radius:var(--ui-radius-sm);padding:4px 10px;background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer}.ui-seg.active{background:var(--ui-accent);color:var(--ui-accent-fg)}.ui-progress{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-progress-hdr{display:flex;justify-content:space-between;align-items:center}.ui-progress-bar{width:100%;height:6px;accent-color:var(--ui-accent)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
     out.push(sheet)
     out.push(emit_data_mgmt_css())
     out.push(emit_nav_overlays_css())
@@ -581,6 +628,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_genui_studio_css())
     out.push(emit_enterprise_pro_css())
     out.push(emit_workspace_pro_css())
+    out.push(emit_enterprise_editors_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
