@@ -2,7 +2,7 @@
 namespace ui.tests;
 
 test "ui_01_semver_and_contract_ids" {
-    assert ferro_ui_version() == "0.1.0"
+    assert ferro_ui_version() == "0.2.0"
     assert ui_theme_contract_id() == "@ferro/theme@1"
     assert ui_renderer_contract_id() == "@ferro/renderer@1"
 }
