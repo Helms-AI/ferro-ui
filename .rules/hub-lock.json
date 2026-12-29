@@ -3,14 +3,14 @@
   "resolvedOrder": [
     "ferro-hub"
   ],
-  "pulledAt": "2026-12-29T18:34:11.568Z",
+  "pulledAt": "2026-12-29T18:43:16.516Z",
   "hubs": {
     "ferro-hub": {
       "direct": true,
       "via": [],
       "parents": [],
       "remote": "github:Helms-AI/ferro-rulebook-hub",
-      "commit": "ce6f8672dde27cd6198ecd8d563c577272f8a66a",
+      "commit": "00fd31e563aeb7fd1788c3a1603b7cbcc125ef76",
       "packs": [
         "base",
         "ui"
@@ -68,6 +68,22 @@
       "source": "rules/stacks/ui.md",
       "kind": "rule",
       "sha256": "012488e6f5e9a9f5f92d6d9412e617bc4761dfe32f8a301eef646fbfc5adfa38",
+      "locked": false,
+      "viaHubs": []
+    },
+    "hub/ferro-hub/workflows/cross-repo-handoff.md": {
+      "hub": "ferro-hub",
+      "source": "rules/workflows/cross-repo-handoff.md",
+      "kind": "rule",
+      "sha256": "c783ba3ecd4225ac8bbb60491c5cd73f8f37e73afaf794bfe6663e672bc43d36",
+      "locked": true,
+      "viaHubs": []
+    },
+    "hub/ferro-hub/workflows/gitflow-release.md": {
+      "hub": "ferro-hub",
+      "source": "rules/workflows/gitflow-release.md",
+      "kind": "rule",
+      "sha256": "eec90165b8786f4324140ca6f2f47cda77be5c97d1536cf7e4bb65b9b9b946a6",
       "locked": false,
       "viaHubs": []
     }

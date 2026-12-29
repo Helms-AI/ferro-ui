@@ -1,6 +1,10 @@
 {
   "version": 1,
   "files": [
+    ".agents/rules/hub--ferro-hub--workflows--cross-repo-handoff.md",
+    ".agents/rules/hub--ferro-hub--workflows--gitflow-release.md",
+    ".claude/skills/rule-hub--ferro-hub--workflows--cross-repo-handoff/SKILL.md",
+    ".claude/skills/rule-hub--ferro-hub--workflows--gitflow-release/SKILL.md",
     "AGENTS.md",
     "CLAUDE.md"
   ]
