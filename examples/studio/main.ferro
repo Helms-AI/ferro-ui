@@ -708,7 +708,13 @@ priv fn st_build_composites_suite(tokens: ThemeTokens) -> AppShellTemplate {
 @noinline
 priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> AppShellTemplate {
     if tab == "dashboard" { return match DashboardTemplate.new("System Dashboard").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Dashboard").build() } }
-    if tab == "settings" { return match SettingsTemplate.new("Workspace Settings").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Settings").build() } }
+    if tab == "settings" {
+        let st_sh: AppShellTemplate = match SettingsTemplate.new("Workspace Settings").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Settings").build() }
+        let fsec: FormSection = FormSection.new("st_fsec_sec", "Security & Framing Policy", "Two-column settings frame that collapses cleanly to 1 column below 720px via @container.", "<div style=\"display:flex;flex-direction:column;gap:8px;font-size:12.5px\"><div><strong>CSP Policy:</strong> <span class=\"dg-num\" style=\"color:var(--ui-success)\">script-src 'none' (Protected)</span></div><div><strong>Container Isolation:</strong> <span class=\"dg-num\" style=\"color:var(--ui-info)\">@container inline-size active</span></div></div>")
+        let fsec_node: UiNode = fsec.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut fsec_node)
+        return st_sh
+    }
     if tab == "assistant" { return st_build_assistant_studio(genui_proto, tokens) }
     if tab == "wizard" {
         let wz: AppShellTemplate = match WizardTemplate.new("Project Setup", 1u32, 3u32).build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Wizard").build() }
@@ -727,7 +733,22 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         wz.split.center = ordered
         return wz
     }
-    if tab == "master-detail" { return match MasterDetailTemplate.new("Plugin Catalog").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Master-Detail").build() } }
+    if tab == "master-detail" {
+        let md_sh: AppShellTemplate = match MasterDetailTemplate.new("Plugin Catalog").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Master-Detail").build() }
+        let phdr: PageHeader = PageHeader.new("md_pagehdr", "Studio / Catalog", "Signed Contract Registry", "Versioned pure-Ferro SPI contracts verified at compile time.", "Verify All", "verify_contracts", "Export Lock", "export_lock")
+        let mdf: MasterDetailFrame = MasterDetailFrame.new("md_frame", "Contracts (3)", 224u32)
+        mdf.items.push(MasterItem { id: "c_ui", title: "@ferro/ui-control@1", subtitle: "56B ControlBase", meta: "v1.0", selected: true, detail_html: "<strong>@ferro/ui-control@1</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Zero-vtable custom control contract powering all Studio atoms, composites, and framing primitives.</p>" })
+        mdf.items.push(MasterItem { id: "c_js", title: "@ferro/js-runtime@1", subtitle: "FerroExprVm & JSC", meta: "v1.0", selected: false, detail_html: "<strong>@ferro/js-runtime@1</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Fail-closed sandboxed expression &amp; pipeline contract with 100% Apple JSC FTL JIT parity.</p>" })
+        mdf.items.push(MasterItem { id: "c_ch", title: "@ferro/charts@1", subtitle: "30 SVG Charts", meta: "v1.0", selected: false, detail_html: "<strong>@ferro/charts@1</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">30 pure-Ferro zero-libm SVG data visualizations rendered in 64 us.</p>" })
+        let asp: AspectFrame = AspectFrame.new("md_aspect", AspectRatio.Wide16x9, "WASM32 Live Preview Stage", "16:9 aspect-locked container · Ready for stream connection", "")
+        let ph_n: UiNode = phdr.to_custom_node(tokens)
+        let mdf_n: UiNode = mdf.to_custom_node(tokens)
+        let asp_n: UiNode = asp.to_custom_node(tokens)
+        ui_push_node(mut md_sh.split.center, mut ph_n)
+        ui_push_node(mut md_sh.split.center, mut mdf_n)
+        ui_push_node(mut md_sh.split.center, mut asp_n)
+        return md_sh
+    }
     if tab == "controls" { return st_build_controls_gallery(tokens) }
     if tab == "data" { return st_build_data_suite(tokens) }
     if tab == "overlays" { return st_build_overlays_suite(tokens) }
@@ -760,6 +781,13 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
     ui_push_node(mut wb.split.center, mut pb_node)
     let af_node: UiNode = af.to_custom_node(tokens)
     ui_push_node(mut wb.split.center, mut af_node)
+    let cdock: ConsoleDock = ConsoleDock.new("wb_cdock", false)
+    cdock.tabs.push(ConsoleTab { id: "problems", label: "Problems", count: 0u32, active: true, body_text: "0 errors · 0 warnings across 12 Studio templates (CSP script-src 'none' verified)" })
+    cdock.tabs.push(ConsoleTab { id: "output", label: "Output", count: 2u32, active: false, body_text: "[ferro] built examples/studio in 11.1s\n[audit] templates=12 violations=0" })
+    cdock.tabs.push(ConsoleTab { id: "terminal", label: "Terminal", count: 0u32, active: false, body_text: "$ CI=true ferro test .\ntest result: ok. 104 passed (self-hosted pure-Ferro)" })
+    cdock.tabs.push(ConsoleTab { id: "debug", label: "Debug", count: 0u32, active: false, body_text: "ControlBase=56B · workbench=139,264 B (+0 B)" })
+    let cd_node: UiNode = cdock.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut cd_node)
     wb
 }
 
@@ -852,6 +880,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_layouts_css())
     out.push(emit_app_framing_css())
     out.push(emit_advanced_framing_css())
+    out.push(emit_page_framing_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
