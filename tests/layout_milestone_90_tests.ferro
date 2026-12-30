@@ -74,7 +74,7 @@ test "ui_213_grid_toolbar_host_and_css_rules" {
     assert css.contains("container-type:inline-size") && css.contains("@container (max-width:640px)")
     assert css.contains(".rln-pane[hidden]{display:none}") && css.contains(".ui-relnot.only-brk .rln-item.is-feat{display:none}")
     assert css.contains(".plh-sheet[hidden]{display:none}") && css.contains(".plh-row[hidden]{display:none}")
-    assert css.contains(".gdb-rail[hidden]{display:none}") && css.contains(".ui-grdbar.is-hidden .gdb-rail{display:none}") && css.contains(".gdb-wrap.is-list")
+    assert css.contains(".gdb-rail[hidden]{display:none}") && css.contains(".ui-grdbar.is-hidden .gdb-rail{display:none}") && css.contains(".gdb-wrap.is-list") && css.contains(".gdb-chdr{display:flex;flex-direction:column")
 
     let ir_path: str = "/tmp/fu_ui213_ir.json"
     assert std.sys.Fs.write_str(ir_path, gdb.render_ir_json())
