@@ -1,0 +1,183 @@
+// Ferro UI — Iteration #11a Reactive Nested Composite Controls TDD Suite:
+// ControlFeedBus, CompositeScope, FilterableDataExplorer, ThemeTokenWorkshop,
+// SplitCatalogInspector, CompositeFormWizard (100% Pure Ferro, Zero Vtables, Zero JS).
+namespace ui.tests;
+
+priv fn cc_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_75_control_feed_bus_and_composite_scope" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. ControlFeedBus publish/read/revision propagation
+    let bus: ControlFeedBus = ControlFeedBus.new()
+    assert bus.read("explorer.query", "default") == "default"
+    assert bus.revision_of("explorer.query") == 0u32
+
+    bus.publish("explorer.query", "DataGrid")
+    assert bus.read("explorer.query", "") == "DataGrid"
+    assert bus.revision_of("explorer.query") == 1u32
+
+    bus.publish("explorer.query", "TreeView")
+    assert bus.read("explorer.query", "") == "TreeView"
+    assert bus.revision_of("explorer.query") == 2u32
+
+    // 2. FeedOp canonical names
+    assert feed_op_str(FeedOp.FilterRows) == "filter"
+    assert feed_op_str(FeedOp.BindText) == "text"
+    assert feed_op_str(FeedOp.BindAccent) == "accent"
+    assert feed_op_str(FeedOp.BindRadius) == "radius"
+    assert feed_op_str(FeedOp.BindBadge) == "badge"
+    assert feed_op_str(FeedOp.BindProgress) == "progress"
+    assert feed_op_str(FeedOp.InspectJson) == "json"
+    assert feed_op_str(FeedOp.StepProgress) == "step"
+
+    // 3. CompositeScope + adversarial XSS escaping on scope/channel/value
+    let sc: CompositeScope = CompositeScope.new("sc_xss\" onerror=alert(1)", "Test Scope")
+    sc.add_binding(FeedBinding { channel: "ch<script>", op: FeedOp.BindText, target_id: "t1", fallback: "safe" })
+    sc.append_html("<div class=\"child\">ok</div>")
+    let sch: str = sc.render_html(tok)
+    assert sch.contains("data-feed-scope=")
+    assert !sch.contains("<script>")
+    assert sch.contains("&quot; onerror=") && !sch.contains("\" onerror=")
+    assert sc.control_kind() == "composite_scope" && sc.audit().ok
+}
+
+test "ui_76_four_flagship_nested_composites_html_tui_ir" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. FilterableDataExplorer (pre-filters rows via ControlFeedBus & computes exact N of M)
+    let ex: FilterableDataExplorer = FilterableDataExplorer.new("comp_exp", "ferro", "all")
+    ex.add_row("ui.DataGrid", "Data Mgmt", "56 B", "7.4 us", "Active")
+    ex.add_row("ferro.ui.TreeView", "Hierarchy", "56 B", "3.2 us", "Active")
+    ex.add_row("ferro.charts.Treemap", "Charts", "48 B", "4.1 us", "Active")
+    let exh: str = ex.render_html(tok)
+    assert exh.contains("ui-comp-explorer") && exh.contains("data-feed-scope=\"comp_exp\"")
+    assert exh.contains("data-feed-out=\"explorer.query\"") && exh.contains("data-feed-out=\"explorer.cat\"")
+    assert exh.contains("data-feed-in=\"explorer.query\"") && exh.contains("data-feed-op=\"filter\"")
+    assert exh.contains("data-feed-op=\"badge\"") && exh.contains("2 of 3 matching")
+    assert !exh.contains("<script")
+    assert ex.render_tui(tok).contains("2 of 3 matching") && ex.control_kind() == "filterable_data_explorer" && ex.audit().ok
+
+    // 2. ThemeTokenWorkshop (ColorPicker + Slider + RadioGroup -> live UiCard + WCAG + CodeView)
+    let tw: ThemeTokenWorkshop = ThemeTokenWorkshop.new("comp_tw", "#3b82f6", Rgb { r: 59u8, g: 130u8, b: 246u8 }, 8u32, "comfortable")
+    let twh: str = tw.render_html(tok)
+    assert twh.contains("ui-comp-workshop") && twh.contains("data-feed-scope=\"comp_tw\"")
+    assert twh.contains("data-feed-out=\"token.accent\"") && twh.contains("data-feed-out=\"token.radius\"") && twh.contains("data-feed-out=\"token.density\"")
+    assert twh.contains("data-feed-in=\"token.accent\"") && twh.contains("data-feed-op=\"accent\"")
+    assert twh.contains("AA Pass") && twh.contains("--ui-accent: #3b82f6;")
+    assert !twh.contains("ui-card is-selected")
+    // Light theme dynamic WCAG tone regression: #3b82f6 on ferro-light (3.6:1) MUST emit tone-warning (never tone-success!)
+    let tok_light: ThemeTokens = resolve_theme_by_id("ferro-light")
+    let twh_light: str = tw.render_html(tok_light)
+    assert twh_light.contains("Low Contrast") && twh_light.contains("tone-warning") && !twh_light.contains("tone-success")
+    let comp_css: str = emit_composites_css()
+    assert comp_css.contains("-webkit-appearance:checkbox") && comp_css.contains("::-webkit-slider-thumb")
+    assert tw.render_tui(tok).contains("#3b82f6") && tw.control_kind() == "theme_token_workshop" && tw.audit().ok
+
+    // 3. SplitCatalogInspector (ResizableSplitPane + TreeView -> Breadcrumbs + PropertyGrid + JsonTreeInspector)
+    let si: SplitCatalogInspector = SplitCatalogInspector.new("comp_si", "controls/composites.ferro")
+    let sih: str = si.render_html(tok)
+    assert sih.contains("ui-comp-inspector") && sih.contains("data-feed-scope=\"comp_si\"")
+    assert sih.contains("data-feed-out=\"inspect.node\"") && sih.contains("data-feed-value=")
+    assert sih.contains("data-feed-in=\"inspect.node\"") && sih.contains("data-feed-op=\"json\"")
+    assert sih.contains("ui-rsplit") && sih.contains("ui-jsontree")
+    assert si.render_tui(tok).contains("controls/composites.ferro") && si.control_kind() == "split_catalog_inspector" && si.audit().ok
+
+    // 4. CompositeFormWizard (Stepper + TextField + NumericInput + Checkbox -> Progress + ApprovalGate)
+    let fw: CompositeFormWizard = CompositeFormWizard.new("comp_fw", "ferro-studio", 25u32, true)
+    let fwh: str = fw.render_html(tok)
+    assert fwh.contains("ui-comp-wizard") && fwh.contains("data-feed-scope=\"comp_fw\"")
+    assert fwh.contains("data-feed-out=\"wizard.fields\"") && fwh.contains("data-feed-in=\"wizard.fields\"")
+    assert fwh.contains("data-feed-op=\"progress\"") && fwh.contains("100%")
+    assert fwh.contains("ui-stepper") && fwh.contains("ui-gate")
+    assert fw.render_tui(tok).contains("100%") && fw.control_kind() == "composite_form_wizard" && fw.audit().ok
+
+    // Validate all 4 IR JSON outputs via Node JSON.parse
+    let ir_path: str = "/tmp/fu_ui76_ir.json"
+    let ir: str = "["
+    ir.push(ex.render_ir_json()); ir.push(",")
+    ir.push(tw.render_ir_json()); ir.push(",")
+    ir.push(si.render_ir_json()); ir.push(",")
+    ir.push(fw.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===4 && a[0].kind==='filterable_data_explorer' && a[1].kind==='theme_token_workshop' && a[2].kind==='split_catalog_inspector' && a[3].kind==='composite_form_wizard')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_77_composites_render_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let ex: FilterableDataExplorer = FilterableDataExplorer.new("p_exp", "", "all")
+    ex.add_row("ui.DataGrid", "Data", "56 B", "7.4 us", "Active")
+    ex.add_row("ui.TreeView", "Nav", "56 B", "3.2 us", "Active")
+    let tw: ThemeTokenWorkshop = ThemeTokenWorkshop.new("p_tw", "#3b82f6", Rgb { r: 59u8, g: 130u8, b: 246u8 }, 8u32, "comfortable")
+    let si: SplitCatalogInspector = SplitCatalogInspector.new("p_si", "base.ferro")
+    let fw: CompositeFormWizard = CompositeFormWizard.new("p_fw", "ferro-ui", 25u32, true)
+
+    let w: u64 = 0u64
+    while w < 6u64 {
+        let _ = ex.render_html(tok); let _ = tw.render_html(tok); let _ = si.render_html(tok); let _ = fw.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 12u64 {
+            let s1: str = ex.render_html(tok)
+            let s2: str = tw.render_html(tok)
+            let s3: str = si.render_html(tok)
+            let s4: str = fw.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() + s4.len() > 600u64
+            k = k + 1u64
+        }
+        let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt / 12u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 45000u64 } else { 25000u64 }
+    std.sys.Stdio.write_out("ui_77 composites_4_suite median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}
+
+test "ui_78_studio_composites_tab_csp_and_12_tab_fit" {
+    let fbin: str = cc_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui78_studio"
+    let out_html: str = "/tmp/fu_ui78_comp.html"
+    let out_aud: str = "/tmp/fu_ui78_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab composites --out '${out_html}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("data-feed-scope=") && html.contains("data-feed-out=")
+    assert html.contains("data-feed-in=") && html.contains("data-feed-op=")
+    assert html.contains("ui-comp-explorer") && html.contains("ui-comp-workshop")
+    assert html.contains("ui-comp-inspector") && html.contains("ui-comp-wizard")
+
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===12 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+}

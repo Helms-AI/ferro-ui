@@ -24,6 +24,16 @@ impl ThemeProvider for LowContrastBadTheme {
             success: Rgb { r: 80u8, g: 120u8, b: 80u8 },
             warning: Rgb { r: 120u8, g: 120u8, b: 80u8 },
             danger: Rgb { r: 120u8, g: 80u8, b: 80u8 },
+            info: Rgb { r: 80u8, g: 100u8, b: 120u8 },
+            signal: Rgb { r: 120u8, g: 90u8, b: 70u8 },
+            signal_node: Rgb { r: 120u8, g: 90u8, b: 70u8 },
+            focus_ring: Rgb { r: 120u8, g: 90u8, b: 70u8 },
+            accent_soft: Rgb { r: 52u8, g: 52u8, b: 52u8 },
+            signal_soft: Rgb { r: 54u8, g: 46u8, b: 40u8 },
+            success_soft: Rgb { r: 44u8, g: 54u8, b: 44u8 },
+            warning_soft: Rgb { r: 54u8, g: 54u8, b: 44u8 },
+            danger_soft: Rgb { r: 54u8, g: 44u8, b: 44u8 },
+            info_soft: Rgb { r: 44u8, g: 48u8, b: 56u8 },
             radius_sm: 4u32,
             radius_md: 6u32,
             radius_lg: 10u32,
@@ -35,6 +45,10 @@ impl ThemeProvider for LowContrastBadTheme {
             font_display: "Syne",
             font_sans: "sans-serif",
             font_mono: "monospace",
+            dur_fast_ms: 120u32,
+            dur_med_ms: 200u32,
+            dur_slow_ms: 400u32,
+            ease_curve: "cubic-bezier(0.2,0,0,1)",
         }
     }
 }
@@ -132,10 +146,10 @@ test "ui_04_adversarial_low_contrast_fails_tck_and_css_strategy_lookup" {
     assert css.contains("IBM Plex Mono")
     assert css.contains("color-scheme: light;")
 
-    // Verify numeric/muted/elevated contrast & display+mono font tokens across all 6 themes
+    // Verify numeric/muted/elevated contrast & display+mono font tokens across all 7 themes
     let all_ids: Vec<str> = Vec.new()
     all_ids.push("ferro"); all_ids.push("ferro-light"); all_ids.push("obsidian")
-    all_ids.push("paper"); all_ids.push("helms"); all_ids.push("high-contrast")
+    all_ids.push("paper"); all_ids.push("helms"); all_ids.push("helms-light"); all_ids.push("high-contrast")
     let ti: u64 = 0u64
     while ti < all_ids.len() {
         let tk: ThemeTokens = resolve_theme_by_id(all_ids[ti])

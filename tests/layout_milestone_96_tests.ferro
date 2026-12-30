@@ -1,0 +1,142 @@
+// Ferro UI — Milestone Iteration #47a (224/224 Tests, 96 Primitives!) TDD Suite:
+// SplitDiffTreeHost, DockedFilterPopoverShell, SplitFormSectionNav.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero libm, Abstraction-Driven Naming.
+namespace ui.tests;
+
+priv fn m96_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_220_diff_tree_host_and_filter_popover_shell" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. SplitDiffTreeHost (PR changed-files rail + hunk preview panes, XSS safe)
+    let dtr: SplitDiffTreeHost = SplitDiffTreeHost.new("dtr_1", "Changed <script>1</script> Files")
+    dtr.files.push(DiffTreeFile { id: "0", path: "src/ui/layout_96.ferro", add_stat: "+42", del_stat: "-0", hunk_html: "<div class=\"dtr-hl is-add\">+ pub struct SplitDiffTreeHost</div>" })
+    dtr.files.push(DiffTreeFile { id: "1", path: "src/plugger/ui_bridge.ferro", add_stat: "+28", del_stat: "-1", hunk_html: "<div class=\"dtr-hl is-del\">- // tier 2c placeholder</div>" })
+    dtr.files.push(DiffTreeFile { id: "2", path: "tests/layout_96_tests.ferro", add_stat: "+140", del_stat: "-0", hunk_html: "<div class=\"dtr-hl is-add\">+ test \"ui_220\"</div>" })
+    let dtrh: str = dtr.render_html(tok)
+    assert dtrh.contains("ui-diftre") && dtrh.contains("data-dtr-tog=\"1\"") && dtrh.contains("aria-pressed=\"true\"")
+    assert dtrh.contains("data-dtr-id=\"0\"") && dtrh.contains("src/ui/layout_96.ferro") && dtrh.contains("src/plugger/ui_bridge.ferro") && dtrh.contains("tests/layout_96_tests.ferro")
+    assert dtrh.contains("data-dtr-pane=\"0\"") && dtrh.contains("data-dtr-pane=\"1\" hidden")
+    assert !dtrh.contains("ui-btn-primary") && dtrh.contains("&lt;script&gt;1&lt;/script&gt;") && !dtrh.contains("<script>1")
+    assert dtr.control_kind() == "split_diff_tree_host" && dtr.audit().ok
+
+    // 2. DockedFilterPopoverShell (Expandable filter strip + region filter, XSS safe)
+    let fls: DockedFilterPopoverShell = DockedFilterPopoverShell.new("fls_1", "Region <script>2</script> Telemetry")
+    fls.rows.push(FilterRegionRow { reg: "us", name: "us-west-2", latency: "12 ms", status: "Healthy" })
+    fls.rows.push(FilterRegionRow { reg: "eu", name: "eu-central-1", latency: "19 ms", status: "Healthy" })
+    fls.rows.push(FilterRegionRow { reg: "us", name: "us-east-1", latency: "14 ms", status: "Healthy" })
+    let flsh: str = fls.render_html(tok)
+    assert flsh.contains("ui-fltsht") && flsh.contains("data-fls-tog=\"1\"") && flsh.contains("aria-expanded=\"false\"")
+    assert flsh.contains("fls-strip\" hidden") && flsh.contains("data-fls-reg=\"all\"") && flsh.contains("data-fls-reg=\"us\"") && flsh.contains("data-fls-reg=\"eu\"")
+    assert flsh.contains("data-fls-cnt") && flsh.contains("3 regions")
+    assert !flsh.contains("ui-btn-primary") && flsh.contains("&lt;script&gt;2&lt;/script&gt;") && !flsh.contains("<script>2")
+    assert fls.control_kind() == "docked_filter_popover_shell" && fls.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui220_ir.json"
+    let ir: str = "["
+    ir.push(dtr.render_ir_json()); ir.push(","); ir.push(fls.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='split_diff_tree_host' && a[1].kind==='docked_filter_popover_shell')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_221_form_section_nav_and_css_rules" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    let fnv: SplitFormSectionNav = SplitFormSectionNav.new("fnv_1", "Workspace <script>3</script> Form")
+    fnv.sections.push(FormNavSection { id: "0", num: "1", label: "General", body_html: "<strong>General Settings</strong>" })
+    fnv.sections.push(FormNavSection { id: "1", num: "2", label: "Limits", body_html: "<strong>Resource Limits</strong>" })
+    fnv.sections.push(FormNavSection { id: "2", num: "3", label: "Webhooks", body_html: "<strong>Signed Webhooks</strong>" })
+    let fnvh: str = fnv.render_html(tok)
+    assert fnvh.contains("ui-frmnav") && fnvh.contains("data-fnv-s=\"0\"") && fnvh.contains("data-fnv-s=\"2\"")
+    assert fnvh.contains("data-fnv-pane=\"0\"") && fnvh.contains("data-fnv-pane=\"1\" hidden")
+    assert fnvh.contains("data-fnv-act=\"rev\"") && fnvh.contains("data-fnv-act=\"save\"") && fnvh.contains("data-fnv-msg")
+    assert !fnvh.contains("ui-btn-primary") && fnvh.contains("&lt;script&gt;3&lt;/script&gt;") && !fnvh.contains("<script>3")
+    assert fnv.control_kind() == "split_form_section_nav" && fnv.audit().ok
+
+    let css: str = emit_layout_milestone_96_css()
+    assert css.contains("container-type:inline-size") && css.contains("@container (max-width:640px)")
+    assert css.contains(".dtr-rail[hidden]{display:none}") && css.contains(".ui-diftre.is-hidden .dtr-rail{display:none}") && css.contains(".dtr-pane[hidden]{display:none}")
+    assert css.contains(".fls-strip[hidden]{display:none}") && css.contains(".fls-row[hidden]{display:none}")
+    assert css.contains(".fnv-pane[hidden]{display:none}")
+
+    let ir_path: str = "/tmp/fu_ui221_ir.json"
+    assert std.sys.Fs.write_str(ir_path, fnv.render_ir_json())
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(j.kind==='split_form_section_nav' && j.id==='fnv_1')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_222_milestone_96_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let dtr: SplitDiffTreeHost = SplitDiffTreeHost.new("p_dtr", "Diff")
+    dtr.files.push(DiffTreeFile { id: "0", path: "src/ui/a.ferro", add_stat: "+1", del_stat: "-0", hunk_html: "<div>+a</div>" })
+    let fls: DockedFilterPopoverShell = DockedFilterPopoverShell.new("p_fls", "Reg")
+    fls.rows.push(FilterRegionRow { reg: "us", name: "us-west", latency: "12 ms", status: "OK" })
+    let fnv: SplitFormSectionNav = SplitFormSectionNav.new("p_fnv", "Form")
+    fnv.sections.push(FormNavSection { id: "0", num: "1", label: "Gen", body_html: "<div>G</div>" })
+
+    let w: u64 = 0u64
+    while w < 6u64 {
+        let _ = dtr.render_html(tok); let _ = fls.render_html(tok); let _ = fnv.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 12u64 {
+            let s1: str = dtr.render_html(tok)
+            let s2: str = fls.render_html(tok)
+            let s3: str = fnv.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() > 300u64
+            k = k + 1u64
+        }
+        let dt_ns: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt_ns / 12u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 45000u64 } else { 25000u64 }
+    std.sys.Stdio.write_out("ui_222 milestone_96_3_suite median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}
+
+test "ui_223_studio_milestone_96_integration_and_csp" {
+    let fbin: str = m96_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui223_studio"
+    let out_html: str = "/tmp/fu_ui223_studio.html"
+    let out_aud: str = "/tmp/fu_ui223_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab workbench --out '${out_html}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("ui-diftre") && html.contains("ui-fltsht") && html.contains("ui-frmnav")
+
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===12 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+}

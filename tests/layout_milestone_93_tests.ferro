@@ -1,0 +1,146 @@
+// Ferro UI — Milestone Iteration #46a (220/220 Tests, 93 Primitives!) TDD Suite:
+// SplitPropertySheetFrame, ResizableSplitLogViewer, SplitActionToolbarStage.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero libm, Abstraction-Driven Naming.
+namespace ui.tests;
+
+priv fn m93_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_216_property_sheet_and_log_viewer" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. SplitPropertySheetFrame (Group selector + Cozy | Compact density, XSS safe)
+    let pps: SplitPropertySheetFrame = SplitPropertySheetFrame.new("pps_1", "Inspector <script>1</script> Sheet")
+    pps.groups.push(PropSheetGroup { id: "0", label: "Appearance" })
+    pps.groups.push(PropSheetGroup { id: "1", label: "Security" })
+    pps.groups.push(PropSheetGroup { id: "2", label: "Runtime" })
+    pps.rows.push(PropSheetRow { group_id: "0", key: "Theme", val: "Ferro Dark" })
+    pps.rows.push(PropSheetRow { group_id: "1", key: "CSP", val: "script-src 'none'" })
+    pps.rows.push(PropSheetRow { group_id: "2", key: "Workbench", val: "139,264 B" })
+    let ppsh: str = pps.render_html(tok)
+    assert ppsh.contains("ui-prpsht") && ppsh.contains("data-pps-g=\"0\"") && ppsh.contains("data-pps-g=\"2\"")
+    assert ppsh.contains("data-pps-pane=\"0\"") && ppsh.contains("data-pps-pane=\"1\" hidden")
+    assert ppsh.contains("data-pps-den=\"cozy\"") && ppsh.contains("data-pps-den=\"comp\"")
+    assert !ppsh.contains("ui-btn-primary") && ppsh.contains("&lt;script&gt;1&lt;/script&gt;") && !ppsh.contains("<script>1")
+    assert pps.control_kind() == "split_property_sheet_frame" && pps.audit().ok
+
+    // 2. ResizableSplitLogViewer (Level filter + Wrap toggle, XSS safe)
+    let lgv: ResizableSplitLogViewer = ResizableSplitLogViewer.new("lgv_1", "Structured <script>2</script> Logs")
+    lgv.lines.push(LogViewerLine { lvl: "info", stamp: "10:14:01", text: "Verified 93 framing primitives" })
+    lgv.lines.push(LogViewerLine { lvl: "err", stamp: "10:14:02", text: "Blocked inline script attempt" })
+    lgv.lines.push(LogViewerLine { lvl: "info", stamp: "10:14:03", text: "220 pure-Ferro tests green" })
+    let lgvh: str = lgv.render_html(tok)
+    assert lgvh.contains("ui-logvwr") && lgvh.contains("data-lgv-lvl=\"all\"") && lgvh.contains("data-lgv-lvl=\"info\"") && lgvh.contains("data-lgv-lvl=\"err\"")
+    assert lgvh.contains("data-lgv-cnt") && lgvh.contains("3 lines") && lgvh.contains("data-lgv-wrap=\"1\"")
+    assert !lgvh.contains("ui-btn-primary") && lgvh.contains("&lt;script&gt;2&lt;/script&gt;") && !lgvh.contains("<script>2")
+    assert lgv.control_kind() == "resizable_split_log_viewer" && lgv.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui216_ir.json"
+    let ir: str = "["
+    ir.push(pps.render_ir_json()); ir.push(","); ir.push(lgv.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='split_property_sheet_frame' && a[1].kind==='resizable_split_log_viewer')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_217_action_toolbar_stage_and_css_rules" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    let atb: SplitActionToolbarStage = SplitActionToolbarStage.new("atb_1", "Preflight <script>3</script> Stage")
+    atb.checks.push(PreflightCheckItem { label: "Zero-vtable static audit", ok: true })
+    atb.checks.push(PreflightCheckItem { label: "Strict CSP (0 inline scripts)", ok: true })
+    atb.checks.push(PreflightCheckItem { label: "Workbench <= 155 KB cap", ok: true })
+    let atbh: str = atb.render_html(tok)
+    assert atbh.contains("ui-atbstg") && atbh.contains("data-atb-env=\"dev\"") && atbh.contains("data-atb-env=\"stg\"") && atbh.contains("data-atb-env=\"prod\"")
+    assert atbh.contains("data-atb-target") && atbh.contains("dev · localhost")
+    assert atbh.contains("data-atb-tog=\"1\"") && atbh.contains("aria-expanded=\"true\"") && atbh.contains("atb-chk")
+    assert !atbh.contains("ui-btn-primary") && !atbh.contains("line-through")
+    assert atbh.contains("&lt;script&gt;3&lt;/script&gt;") && !atbh.contains("<script>3")
+    assert atb.control_kind() == "split_action_toolbar_stage" && atb.audit().ok
+
+    let css: str = emit_layout_milestone_93_css()
+    assert css.contains("container-type:inline-size") && css.contains("@container (max-width:640px)")
+    assert css.contains(".pps-pane[hidden]{display:none}") && css.contains(".ui-prpsht.is-compact")
+    assert css.contains(".lgv-line[hidden]{display:none}") && css.contains(".lgv-body.is-wrap")
+    assert css.contains(".atb-chk[hidden]{display:none}") && !css.contains("line-through")
+
+    let ir_path: str = "/tmp/fu_ui217_ir.json"
+    assert std.sys.Fs.write_str(ir_path, atb.render_ir_json())
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(j.kind==='split_action_toolbar_stage' && j.id==='atb_1')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_218_milestone_93_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let pps: SplitPropertySheetFrame = SplitPropertySheetFrame.new("p_pps", "Prop")
+    pps.groups.push(PropSheetGroup { id: "0", label: "Gen" })
+    pps.rows.push(PropSheetRow { group_id: "0", key: "K", val: "V" })
+    let lgv: ResizableSplitLogViewer = ResizableSplitLogViewer.new("p_lgv", "Log")
+    lgv.lines.push(LogViewerLine { lvl: "info", stamp: "00:00", text: "OK" })
+    let atb: SplitActionToolbarStage = SplitActionToolbarStage.new("p_atb", "Pre")
+    atb.checks.push(PreflightCheckItem { label: "Check", ok: true })
+
+    let w: u64 = 0u64
+    while w < 6u64 {
+        let _ = pps.render_html(tok); let _ = lgv.render_html(tok); let _ = atb.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 12u64 {
+            let s1: str = pps.render_html(tok)
+            let s2: str = lgv.render_html(tok)
+            let s3: str = atb.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() > 300u64
+            k = k + 1u64
+        }
+        let dt_ns: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt_ns / 12u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 45000u64 } else { 25000u64 }
+    std.sys.Stdio.write_out("ui_218 milestone_93_3_suite median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}
+
+test "ui_219_studio_milestone_93_integration_and_csp" {
+    let fbin: str = m93_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui219_studio"
+    let out_html: str = "/tmp/fu_ui219_studio.html"
+    let out_aud: str = "/tmp/fu_ui219_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab workbench --out '${out_html}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("ui-prpsht") && html.contains("ui-logvwr") && html.contains("ui-atbstg")
+
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===12 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+}

@@ -1,0 +1,166 @@
+// Ferro UI — Iteration #10a Enterprise Pivot/Analytics & DevTools Controls TDD Suite:
+// PivotTable, DualListTransfer, SplitButton, SelectionActionBar, JsonTreeInspector, LogViewer.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Abstraction-Driven Naming.
+namespace ui.tests;
+
+priv fn ee_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_72_pivot_table_and_dual_list_transfer" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. PivotTable (heat-tinted numeric cells, row/col/grand totals, XSS safe)
+    let pv: PivotTable = PivotTable.new("pv_1", "Build Latency by Target (ms)", "ms", 120u64)
+    pv.col_headers.push("Q1"); pv.col_headers.push("Q2"); pv.col_headers.push("Q3")
+    let v1: Vec<u64> = Vec.new()
+    v1.push(30u64); v1.push(60u64); v1.push(120u64)
+    pv.rows.push(PivotRow { label: "macos-arm64 <ok>", values: v1, row_total: 210u64 })
+    let v2: Vec<u64> = Vec.new()
+    v2.push(45u64); v2.push(55u64); v2.push(90u64)
+    pv.rows.push(PivotRow { label: "linux-x86_64", values: v2, row_total: 190u64 })
+    pv.col_totals.push(75u64); pv.col_totals.push(115u64); pv.col_totals.push(210u64)
+    pv.grand_total = 400u64
+
+    let pvh: str = pv.render_html(tok)
+    assert pvh.contains("ui-pivot") && pvh.contains("pv-h4") && pvh.contains("400 ms")
+    assert pvh.contains("&lt;ok&gt;") && !pvh.contains("<ok>")
+    assert pv.render_tui(tok).contains("400") && pv.control_kind() == "pivot_table" && pv.audit().ok
+
+    // 2. DualListTransfer (available <-> chosen + transfer buttons)
+    let dl: DualListTransfer = DualListTransfer.new("dl_1", "Available Capabilities", "Active Capabilities")
+    dl.available.push(TransferItem { id: "a1", label: "fs.read", meta: "Sandbox", selected: true })
+    dl.available.push(TransferItem { id: "a2", label: "net.http", meta: "TLS", selected: false })
+    dl.chosen.push(TransferItem { id: "c1", label: "ui.bridge", meta: "Signed", selected: false })
+
+    let dlh: str = dl.render_html(tok)
+    assert dlh.contains("ui-transfer") && dlh.contains("Available Capabilities") && dlh.contains("Active Capabilities")
+    assert dlh.contains("ui-tr-btns") && dlh.contains("ui.bridge")
+    assert dl.render_tui(tok).contains("ui.bridge") && dl.control_kind() == "dual_list_transfer" && dl.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui72_ir.json"
+    let ir: str = "["
+    ir.push(pv.render_ir_json()); ir.push(","); ir.push(dl.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='pivot_table' && a[1].kind==='dual_list_transfer')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_73_split_button_selection_bar_json_tree_and_log_viewer" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. SplitButton
+    let sb: SplitButton = SplitButton.new("sb_1", "Export CSV", "export_csv", ButtonTone.Secondary)
+    sb.menu_items.push("Export JSON"); sb.menu_items.push("Copy Markdown")
+    let sbh: str = sb.render_html(tok)
+    assert sbh.contains("ui-splitbtn") && sbh.contains("Export CSV") && sbh.contains("chevron-down")
+    assert sb.render_tui(tok).contains("Export CSV") && sb.control_kind() == "split_button" && sb.audit().ok
+
+    // 2. SelectionActionBar
+    let bar: SelectionActionBar = SelectionActionBar.new("sel_1", 3u64, "rows selected")
+    bar.actions.push(UiButton.new("ba1", "Export CSV", ButtonTone.Secondary, "exp_csv"))
+    bar.actions.push(UiButton.new("ba2", "Clear", ButtonTone.Ghost, "clear_sel"))
+    let barh: str = bar.render_html(tok)
+    assert barh.contains("ui-selbar") && barh.contains("3 rows selected") && barh.contains("Export CSV")
+    assert bar.render_tui(tok).contains("3 rows selected") && bar.control_kind() == "selection_action_bar" && bar.audit().ok
+
+    // 3. JsonTreeInspector (native <details>, syntax-colored, zero JS, XSS safe)
+    let jt: JsonTreeInspector = JsonTreeInspector.new("jt_1", "Envelope Payload")
+    jt.entries.push(JsonTreeEntry { depth: 0u16, key: "schema_version", val_preview: "1", kind_cls: "jt-num", expandable: false, open: false })
+    jt.entries.push(JsonTreeEntry { depth: 0u16, key: "contract", val_preview: "\"@ferro/ui-bridge@1\"", kind_cls: "jt-str", expandable: false, open: false })
+    jt.entries.push(JsonTreeEntry { depth: 0u16, key: "strict", val_preview: "true", kind_cls: "jt-bool", expandable: false, open: false })
+    jt.entries.push(JsonTreeEntry { depth: 0u16, key: "payload", val_preview: "{ \"xss\": \"<script>\" }", kind_cls: "jt-obj", expandable: true, open: true })
+    let jth: str = jt.render_html(tok)
+    assert jth.contains("ui-jsontree") && jth.contains("<details") && jth.contains("jt-num") && jth.contains("jt-str") && jth.contains("jt-bool")
+    assert jth.contains("&lt;script&gt;") && !jth.contains("<script>")
+    assert jt.render_tui(tok).contains("schema_version") && jt.control_kind() == "json_tree_inspector" && jt.audit().ok
+
+    // 4. LogViewer (severity pills, monospaced timestamps, XSS safe)
+    let lv: LogViewer = LogViewer.new("lv_1", "Runtime Event Stream")
+    lv.entries.push(LogEntry { ts: "18:45:01.102", level: LogLevel.Info, source: "kernel", message: "Mounted @ferro/ui-bridge@1" })
+    lv.entries.push(LogEntry { ts: "18:45:01.240", level: LogLevel.Warn, source: "guard", message: "Blocked <script> payload" })
+    lv.entries.push(LogEntry { ts: "18:45:01.310", level: LogLevel.Error, source: "dlq", message: "E_BRIDGE_INVALID_EVENT" })
+    let lvh: str = lv.render_html(tok)
+    assert lvh.contains("ui-logview") && lvh.contains("lv-info") && lvh.contains("lv-warn") && lvh.contains("lv-err")
+    assert lvh.contains("&lt;script&gt;") && !lvh.contains("<script>")
+    assert lv.render_tui(tok).contains("E_BRIDGE_INVALID_EVENT") && lv.control_kind() == "log_viewer" && lv.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui73_ir.json"
+    let ir: str = "["
+    ir.push(sb.render_ir_json()); ir.push(",")
+    ir.push(bar.render_ir_json()); ir.push(",")
+    ir.push(jt.render_ir_json()); ir.push(",")
+    ir.push(lv.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===4 && a[0].kind==='split_button' && a[1].kind==='selection_action_bar' && a[2].kind==='json_tree_inspector' && a[3].kind==='log_viewer')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+
+    // Composite perf benchmark <= 25,000 ns local / <= 45,000 ns CI
+    let w: u64 = 0u64
+    while w < 8u64 {
+        let _ = sb.render_html(tok); let _ = bar.render_html(tok); let _ = jt.render_html(tok); let _ = lv.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 16u64 {
+            let s1: str = sb.render_html(tok)
+            let s2: str = bar.render_html(tok)
+            let s3: str = jt.render_html(tok)
+            let s4: str = lv.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() + s4.len() > 200u64
+            k = k + 1u64
+        }
+        let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt / 16u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 45000u64 } else { 25000u64 }
+    std.sys.Stdio.write_out("ui_73 enterprise_editors_composite median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}
+
+test "ui_74_studio_pivot_devtools_and_theme_chevron" {
+    let fbin: str = ee_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui74_studio"
+    let out_html: str = "/tmp/fu_ui74_data.html"
+    let out_aud: str = "/tmp/fu_ui74_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab data --out '${out_html}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("ui-pivot") && html.contains("ui-selbar")
+    assert html.contains("ui-transfer") && html.contains("ui-splitbtn")
+    assert html.contains("ui-jsontree") && html.contains("ui-logview")
+    assert html.contains("select[data-theme-switch]")
+    assert html.len() < 820000u64
+
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===12 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+}

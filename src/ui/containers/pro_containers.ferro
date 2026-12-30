@@ -1,0 +1,186 @@
+// Ferro UI — Iteration #38a Pro Containers (69 Primitives! 100% Pure Ferro, Zero JS, Zero libm).
+// Segregated module: SplitConsoleSplitFrame, ResizableMasterSplitFrame, SplitActionBannerLayout.
+namespace ui;
+
+// ============================================================================
+// 1. SplitConsoleSplitFrame (Workspace Stage + Collapsible Bottom Trace Tray)
+// ============================================================================
+
+pub struct SplitConsoleSplitFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub stage_html: str,
+    pub events_html: str,
+    pub metrics_html: str,
+}
+
+@noinline
+pub fn SplitConsoleSplitFrame.new(id: str, title: str, stage_html: str, events_html: str, metrics_html: str) -> SplitConsoleSplitFrame {
+    SplitConsoleSplitFrame { base: ControlBase.default(id), title: title, stage_html: stage_html, events_html: events_html, metrics_html: metrics_html }
+}
+
+@noinline
+priv fn pc_render_conspl_html(mut cns: SplitConsoleSplitFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-conspl is-open", mut cns.base)
+    out.push("><div class=\"cns-hdr\"><span class=\"cns-title\">"); push_html_esc(mut out, cns.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Console tray toggle\"><button type=\"button\" class=\"sb-tog active\" data-cns-tray=\"1\" aria-pressed=\"true\">Tray</button></div></div>")
+    out.push("<div class=\"cns-stage\">"); out.push(cns.stage_html); out.push("</div>")
+    out.push("<div class=\"cns-tray\"><div class=\"cns-thdr\"><span class=\"cns-tlbl\">Trace Output</span><div class=\"sb-group\" role=\"group\" aria-label=\"Trace view tabs\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-cns-tab=\"events\" aria-pressed=\"true\">Events</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-cns-tab=\"metrics\" aria-pressed=\"false\">Metrics</button>")
+    out.push("</div></div><div class=\"cns-pane\" data-cns-pane=\"events\">"); out.push(cns.events_html)
+    out.push("</div><div class=\"cns-pane\" data-cns-pane=\"metrics\" hidden>"); out.push(cns.metrics_html)
+    out.push("</div></div></section>")
+    out
+}
+
+impl SplitConsoleSplitFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitConsoleSplitFrame = self; pc_render_conspl_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ConsoleSplit: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitConsoleSplitFrame = self; let o: str = "{\"kind\":\"split_console_split_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitConsoleSplitFrame {
+    fn control_kind(self) -> str { "split_console_split_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitConsoleSplitFrame = self; UiNode.Custom { kind: "split_console_split_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pc_render_conspl_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. ResizableMasterSplitFrame (Master-Detail with Width Presets sm/md/lg)
+// ============================================================================
+
+pub struct MasterSplitEntry {
+    pub id: str,
+    pub title: str,
+    pub meta: str,
+    pub detail_html: str,
+}
+
+pub struct ResizableMasterSplitFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub width_preset: str,
+    pub entries: Vec<MasterSplitEntry>,
+}
+
+@noinline
+pub fn ResizableMasterSplitFrame.new(id: str, title: str, width_preset: str) -> ResizableMasterSplitFrame {
+    ResizableMasterSplitFrame { base: ControlBase.default(id), title: title, width_preset: width_preset, entries: Vec.new() }
+}
+
+@noinline
+priv fn pc_render_msplit_html(mut msp: ResizableMasterSplitFrame) -> str {
+    let wcls: str = if msp.width_preset == "sm" { "ui-msplit w-sm" } else if msp.width_preset == "lg" { "ui-msplit w-lg" } else { "ui-msplit w-md" }
+    let is_sm: bool = msp.width_preset == "sm"
+    let is_lg: bool = msp.width_preset == "lg"
+    let is_md: bool = !is_sm && !is_lg
+    let out: str = ""
+    emit_control_base_open(mut out, "section", wcls, mut msp.base)
+    out.push("><div class=\"msp-hdr\"><span class=\"msp-title\">"); push_html_esc(mut out, msp.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Master column width\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_sm { out.push(" active") }
+    out.push("\" data-msp-w=\"sm\" aria-pressed=\""); out.push(if is_sm { "true" } else { "false" }); out.push("\">Compact</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_md { out.push(" active") }
+    out.push("\" data-msp-w=\"md\" aria-pressed=\""); out.push(if is_md { "true" } else { "false" }); out.push("\">Balanced</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_lg { out.push(" active") }
+    out.push("\" data-msp-w=\"lg\" aria-pressed=\""); out.push(if is_lg { "true" } else { "false" }); out.push("\">Wide</button>")
+    out.push("</div></div><div class=\"msp-body\"><div class=\"msp-list\" role=\"group\" aria-label=\"Master items\">")
+    let n: u64 = msp.entries.len()
+    let i: u64 = 0u64
+    while i < n {
+        let act: bool = i == 0u64
+        out.push("<button type=\"button\" class=\"msp-row"); if act { out.push(" active") }
+        out.push("\" data-msp-id=\""); push_html_esc(mut out, msp.entries[i].id)
+        out.push("\" aria-pressed=\""); out.push(if act { "true" } else { "false" })
+        out.push("\"><span class=\"msp-rtitle\">"); push_html_esc(mut out, msp.entries[i].title)
+        out.push("</span><span class=\"msp-rmeta dg-num\">"); push_html_esc(mut out, msp.entries[i].meta)
+        out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"msp-detail\">")
+    let j: u64 = 0u64
+    while j < n {
+        out.push("<div class=\"msp-det\" data-msp-det=\""); push_html_esc(mut out, msp.entries[j].id); out.push("\"")
+        if j > 0u64 { out.push(" hidden") }
+        out.push(">"); out.push(msp.entries[j].detail_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl ResizableMasterSplitFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ResizableMasterSplitFrame = self; pc_render_msplit_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "MasterSplit: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ResizableMasterSplitFrame = self; let o: str = "{\"kind\":\"resizable_master_split_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "entries", x.entries.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ResizableMasterSplitFrame {
+    fn control_kind(self) -> str { "resizable_master_split_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ResizableMasterSplitFrame = self; UiNode.Custom { kind: "resizable_master_split_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pc_render_msplit_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. SplitActionBannerLayout (Dismissible/Restorable Notice + 2-Col Split)
+// ============================================================================
+
+pub struct SplitActionBannerLayout {
+    pub base: ControlBase,
+    pub title: str,
+    pub notice_text: str,
+    pub left_html: str,
+    pub right_html: str,
+}
+
+@noinline
+pub fn SplitActionBannerLayout.new(id: str, title: str, notice_text: str, left_html: str, right_html: str) -> SplitActionBannerLayout {
+    SplitActionBannerLayout { base: ControlBase.default(id), title: title, notice_text: notice_text, left_html: left_html, right_html: right_html }
+}
+
+@noinline
+priv fn pc_render_actban_html(mut abn: SplitActionBannerLayout) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-actban", mut abn.base)
+    out.push("><div class=\"abn-hdr\"><span class=\"abn-title\">"); push_html_esc(mut out, abn.title)
+    out.push("</span><button type=\"button\" class=\"ui-btn sz-xs\" data-abn-show=\"1\" hidden>Restore</button></div>")
+    out.push("<div class=\"abn-bar\"><span class=\"abn-msg\">"); push_html_esc(mut out, abn.notice_text)
+    out.push("</span><button type=\"button\" class=\"ui-btn sz-xs\" data-abn-hide=\"1\">Dismiss</button></div>")
+    out.push("<div class=\"abn-cols\"><div class=\"abn-col\">"); out.push(abn.left_html)
+    out.push("</div><div class=\"abn-col\">"); out.push(abn.right_html)
+    out.push("</div></div></section>")
+    out
+}
+
+impl SplitActionBannerLayout {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitActionBannerLayout = self; pc_render_actban_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ActionBanner: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitActionBannerLayout = self; let o: str = "{\"kind\":\"split_action_banner_layout\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitActionBannerLayout {
+    fn control_kind(self) -> str { "split_action_banner_layout" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitActionBannerLayout = self; UiNode.Custom { kind: "split_action_banner_layout", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pc_render_actban_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. Scoped Precision Stylesheet (Pro Containers Suite)
+// ============================================================================
+
+@noinline
+pub fn emit_pro_containers_css() -> str {
+    let s: str = ""
+    s.push(".ui-conspl{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.cns-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.cns-title{font-weight:600;font-size:12.5px}.cns-stage{padding:12px 14px;font-size:12.5px;color:var(--ui-text-secondary);min-width:0;overflow-wrap:anywhere}.cns-tray{border-top:1px solid var(--ui-border-subtle);background:var(--ui-bg-canvas)}.cns-tray[hidden]{display:none}.cns-thdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.cns-tlbl{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ui-text-muted)}.cns-pane{padding:10px 12px;font:12px/1.55 var(--ui-font-mono);color:var(--ui-text-secondary);min-width:0;overflow-wrap:anywhere}.cns-pane[hidden]{display:none}@container (max-width:640px){.cns-hdr,.cns-thdr{gap:6px}}")
+    s.push(".ui-msplit{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.msp-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.msp-title{font-weight:600;font-size:12.5px}.msp-body{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:140px}.ui-msplit.w-sm .msp-body{grid-template-columns:180px minmax(0,1fr)}.ui-msplit.w-md .msp-body{grid-template-columns:240px minmax(0,1fr)}.ui-msplit.w-lg .msp-body{grid-template-columns:310px minmax(0,1fr)}.msp-list{display:flex;flex-direction:column;gap:4px;padding:8px;background:var(--ui-bg-elevated);border-right:1px solid var(--ui-border-subtle);min-width:0}.msp-row{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding:7px 9px;border:1px solid transparent;border-radius:var(--ui-radius-sm);background:transparent;color:var(--ui-text-primary);font:500 12px var(--ui-font-sans);cursor:pointer;text-align:left;min-width:0}.msp-row:hover{background:var(--ui-bg-surface)}.msp-row.active{background:var(--ui-bg-surface);border-color:var(--ui-accent)}.msp-rtitle{min-width:0;overflow-wrap:anywhere}.msp-rmeta{font-size:11px;color:var(--ui-text-muted);flex-shrink:0}.msp-detail{padding:12px 14px;font-size:12.5px;color:var(--ui-text-secondary);min-width:0;overflow-wrap:anywhere}.msp-det{min-width:0;overflow-wrap:anywhere}.msp-det[hidden]{display:none}@container (max-width:640px){.msp-body,.ui-msplit.w-sm .msp-body,.ui-msplit.w-md .msp-body,.ui-msplit.w-lg .msp-body{grid-template-columns:1fr}.msp-list{border-right:0;border-bottom:1px solid var(--ui-border-subtle)}}")
+    s.push(".ui-actban{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.abn-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.abn-hdr [hidden]{display:none}.abn-title{font-weight:600;font-size:12.5px}.abn-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;background:color-mix(in srgb,var(--ui-info) 10%,var(--ui-bg-elevated));border-bottom:1px solid var(--ui-border-subtle);font-size:12px;color:var(--ui-text-primary)}.abn-bar[hidden]{display:none}.abn-msg{min-width:0;overflow-wrap:anywhere}.abn-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.abn-col{padding:12px 14px;font-size:12.5px;color:var(--ui-text-secondary);min-width:0;overflow-wrap:anywhere}.abn-col:first-child{border-right:1px solid var(--ui-border-subtle)}@container (max-width:640px){.abn-cols{grid-template-columns:1fr}.abn-col:first-child{border-right:0;border-bottom:1px solid var(--ui-border-subtle)}}")
+    s
+}

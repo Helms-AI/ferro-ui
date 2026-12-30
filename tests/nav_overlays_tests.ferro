@@ -1,0 +1,266 @@
+// Ferro UI — Iteration #3 Base Cascade Tooltips/Kbd + Enterprise Layout,
+// Navigation & Overlays TDD Suite (100% Pure Ferro, Zero Vtables, Zero JS).
+namespace ui.tests;
+
+priv fn no_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_50_base_tooltip_cascade_and_kbd_keycaps" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. Cascading Pure-CSS Styled Tooltip on ControlBase
+    let cb: ControlBase = ControlBase.default("btn_tt")
+    cb.with_tooltip("Save workspace <now>")
+    cb.style = cb.style.with_flags(ControlFlags.empty().with_loading(true))
+    let open: str = ""
+    emit_control_base_open(mut open, "button", "ui-btn", mut cb)
+    assert open.contains("data-tooltip=\"Save workspace &lt;now&gt;\"")
+    assert open.contains("is-loading")
+
+    let atom_css: str = emit_deterministic_atom_css()
+    assert atom_css.contains("[data-tooltip]")
+    assert atom_css.contains(".is-loading")
+
+    // 2. Kbd keycap splitting ("Cmd+K" -> 2 <kbd> tags, XSS safe)
+    let k: Kbd = Kbd.new("kbd_cmd", "Cmd+K")
+    let kh: str = k.render_html(tok)
+    assert kh.contains("<kbd class=\"ui-kbd-key\">Cmd</kbd>")
+    assert kh.contains("<kbd class=\"ui-kbd-key\">K</kbd>")
+    assert k.render_tui(tok).contains("Cmd+K")
+    assert k.render_ir_json().contains("\"kind\":\"kbd\"")
+
+    let k_xss: Kbd = Kbd.new("kbd_x", "Ctrl+<script>")
+    let kxh: str = k_xss.render_html(tok)
+    assert kxh.contains("&lt;script&gt;") && !kxh.contains("<script>")
+}
+
+test "ui_51_card_tabs_breadcrumbs_stepper_accordion" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. UiCard with ElevationLevel.Floating, selected ring, leading icon, footer actions
+    let card: UiCard = UiCard.new("card_1", "Precision Engine", "Zero-vtable native UI")
+    card.base.with_leading_icon("sparkle")
+    card.base.with_tooltip("Inspect engine")
+    card.base.style = card.base.style.with_elevation(ElevationLevel.Floating).with_flags(ControlFlags.empty().with_selected(true))
+    card.badge_label = "v0.3"
+    card.body_text = "Sub-10us render <safe>"
+    card.interactive = true
+    card.footer_actions.push(UiButton.new("c_act", "Open", ButtonTone.Secondary, "open_eng"))
+    let ch: str = card.render_html(tok)
+    assert ch.contains("ui-card") && ch.contains("el-floating") && ch.contains("is-selected")
+    assert ch.contains("data-tooltip=\"Inspect engine\"")
+    assert ch.contains("Sub-10us render &lt;safe&gt;") && !ch.contains("<safe>")
+    assert card.render_tui(tok).contains("Precision Engine")
+    assert card.control_kind() == "card" && card.audit().ok
+
+    // 2. TabStrip (Underline / Pill / Vertical)
+    let ts: TabStrip = TabStrip.new("tabs_1", TabStyle.Underline)
+    ts.items.push(TabItem { id: "t1", label: "Overview", icon: "compass", badge: "3", active: true, disabled: false })
+    ts.items.push(TabItem { id: "t2", label: "Metrics", icon: "chart-line", badge: "", active: false, disabled: false })
+    ts.items.push(TabItem { id: "t3", label: "Locked", icon: "lock", badge: "", active: false, disabled: true })
+    let tsh: str = ts.render_html(tok)
+    assert tsh.contains("role=\"tablist\"") && tsh.contains("role=\"tab\"") && tsh.contains("aria-selected=\"true\"")
+    assert ts.render_tui(tok).contains("Overview") && ts.control_kind() == "tab_strip"
+
+    // 3. Breadcrumbs
+    let bc: Breadcrumbs = Breadcrumbs.new("bc_1")
+    bc.items.push(BreadcrumbItem { id: "b1", label: "Workspace", icon: "home", current: false })
+    bc.items.push(BreadcrumbItem { id: "b2", label: "Controls", icon: "layers", current: false })
+    bc.items.push(BreadcrumbItem { id: "b3", label: "Nav & Overlays", icon: "", current: true })
+    let bch: str = bc.render_html(tok)
+    assert bch.contains("aria-label=\"Breadcrumb\"") && bch.contains("aria-current=\"page\"")
+    assert bch.contains("chevron-right")
+    assert bc.render_tui(tok).contains("Workspace / Controls / Nav & Overlays")
+
+    // 4. Stepper (clean green checkmarks for Completed, NEVER strikethrough!)
+    let st: Stepper = Stepper.new("stp_1", false)
+    st.steps.push(StepItem { number: 1u32, title: "Target & Workspace", description: "macOS arm64 verified", state: StepState.Completed })
+    st.steps.push(StepItem { number: 2u32, title: "Contract Wiring", description: "Zero-vtable seams", state: StepState.Active })
+    st.steps.push(StepItem { number: 3u32, title: "Release Gate", description: "CI & QA audit", state: StepState.Pending })
+    let sth: str = st.render_html(tok)
+    assert sth.contains("ui-stepper") && sth.contains("is-completed") && sth.contains("aria-current=\"step\"")
+    assert !sth.contains("line-through") && !sth.contains("<del") && !sth.contains("<s>")
+    assert st.render_tui(tok).contains("Target & Workspace")
+
+    // 5. Accordion (native <details>/<summary>, zero JS!)
+    let acc: Accordion = Accordion.new("acc_1")
+    acc.sections.push(AccordionSection { id: "a1", title: "CSP Security Model", subtitle: "Zero script tags", icon: "shield", badge: "Strict", body: "100% pure CSS/HTML interaction.", open: true })
+    acc.sections.push(AccordionSection { id: "a2", title: "Binary Budgets", subtitle: "Mach-O pages", icon: "gauge", badge: "139 KB", body: "Zero workbench bloat.", open: false })
+    let acch: str = acc.render_html(tok)
+    assert acch.contains("<details") && acch.contains("<summary") && acch.contains(" open>")
+    assert !acch.contains("<script")
+    assert acc.render_tui(tok).contains("CSP Security Model")
+
+    // Validate IR JSON via Node JSON.parse
+    let ir_path: str = "/tmp/fu_ui51_ir.json"
+    let combined_ir: str = "["
+    combined_ir.push(card.render_ir_json()); combined_ir.push(",")
+    combined_ir.push(ts.render_ir_json()); combined_ir.push(",")
+    combined_ir.push(bc.render_ir_json()); combined_ir.push(",")
+    combined_ir.push(st.render_ir_json()); combined_ir.push(",")
+    combined_ir.push(acc.render_ir_json()); combined_ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, combined_ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===5 && a[0].kind==='card' && a[1].kind==='tab_strip' && a[2].kind==='breadcrumbs' && a[3].kind==='stepper' && a[4].kind==='accordion')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_52_command_palette_with_keymaps_drawer_and_toast" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let km_mac: MacOsKeymap = MacOsKeymap.new()
+    let km_win: WindowsKeymap = WindowsKeymap.new()
+
+    // 1. CommandPalette wired to MacOsKeymap & WindowsKeymap
+    let cp: CommandPalette = CommandPalette.new("cp_1", "Type a command…", "ver")
+    let g1: Vec<CommandItem> = Vec.new()
+    g1.push(CommandItem { id: "c1", label: "Open Command Palette", description: "Jump to any view", icon: "terminal", shortcut: km_mac.shortcut_for("command_palette"), selected: true })
+    g1.push(CommandItem { id: "c2", label: "Search Symbols <all>", description: "Fast index lookup", icon: "search", shortcut: km_mac.shortcut_for("search"), selected: false })
+    g1.push(CommandItem { id: "c3", label: "Save Workspace", description: "Write lockfile", icon: "check", shortcut: km_win.shortcut_for("save"), selected: false })
+    cp.groups.push(CommandGroup { title: "Quick Actions", items: g1 })
+
+    let cph: str = cp.render_html(tok)
+    assert cph.contains("ui-cmdpal") && cph.contains("role=\"dialog\"") && cph.contains("role=\"listbox\"")
+    assert cph.contains("<kbd class=\"ui-kbd-key\">Cmd</kbd>")
+    assert cph.contains("<kbd class=\"ui-kbd-key\">K</kbd>")
+    assert cph.contains("<kbd class=\"ui-kbd-key\">Ctrl</kbd>")
+    assert cph.contains("Search Symbols &lt;all&gt;") && !cph.contains("<all>")
+    assert cp.render_tui(tok).contains("Cmd+K") && cp.control_kind() == "command_palette"
+
+    // 2. Drawer
+    let dr: Drawer = Drawer.new("dr_1", DrawerSide.Right, "Deployment Details", "Release v0.3.0")
+    dr.body_text = "All 50 regression tests green."
+    dr.open = true
+    dr.actions.push(UiButton.new("dr_close", "Dismiss", ButtonTone.Secondary, "close_drawer"))
+    let drh: str = dr.render_html(tok)
+    assert drh.contains("ui-drawer") && drh.contains("drawer-right") && drh.contains("Deployment Details")
+    assert dr.render_tui(tok).contains("Deployment Details")
+
+    // 3. Toast & NotificationStack
+    let ns: NotificationStack = NotificationStack.new("ns_1")
+    ns.items.push(ToastItem { id: "ts1", tone: BannerTone.Success, title: "Build Succeeded", message: "Studio compiled in 6.7s", timestamp: "Just now", action_label: "Inspect" })
+    ns.items.push(ToastItem { id: "ts2", tone: BannerTone.Warning, title: "High Latency", message: "Runner jitter detected", timestamp: "2m ago", action_label: "" })
+    let nsh: str = ns.render_html(tok)
+    assert nsh.contains("ui-toast-stack") && nsh.contains("ui-toast-success") && nsh.contains("Build Succeeded")
+    assert ns.render_tui(tok).contains("Build Succeeded")
+
+    let ir_path: str = "/tmp/fu_ui52_ir.json"
+    let combined_ir: str = "["
+    combined_ir.push(cp.render_ir_json()); combined_ir.push(",")
+    combined_ir.push(dr.render_ir_json()); combined_ir.push(",")
+    combined_ir.push(ns.render_ir_json()); combined_ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, combined_ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===3 && a[0].kind==='command_palette' && a[1].kind==='drawer' && a[2].kind==='notification_stack')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_53_empty_state_skeleton_spinner_avatar_chip_and_perf" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    let es: EmptyState = EmptyState.new("es_1", "database", "No Snapshots Yet", "Capture a baseline to compare render budgets.", "Create Snapshot", "new_snap")
+    assert es.render_html(tok).contains("ui-empty") && es.audit().ok
+
+    let sk: Skeleton = Skeleton.new("sk_1", SkeletonKind.Card, 3u32)
+    assert sk.render_html(tok).contains("ui-skel")
+
+    let sp: Spinner = Spinner.new("sp_1", "Syncing contracts…")
+    assert sp.render_html(tok).contains("role=\"status\"") && sp.render_html(tok).contains("Syncing contracts")
+
+    let ag: AvatarGroup = AvatarGroup.new("ag_1")
+    ag.avatars.push(AvatarItem { initials: "RL", name: "Ryan L.", tone: ControlTone.Accent, online: true })
+    ag.avatars.push(AvatarItem { initials: "QA", name: "QA Verifier", tone: ControlTone.Success, online: true })
+    assert ag.render_html(tok).contains("ui-avatar-group") && ag.render_html(tok).contains("is-online")
+
+    let ch: Chip = Chip.new("ch_1", "macos-arm64", "cpu", ControlTone.Info, true, true)
+    assert ch.render_html(tok).contains("ui-chip") && ch.render_html(tok).contains("is-selected")
+
+    let css: str = emit_nav_overlays_css()
+    assert css.contains("prefers-reduced-motion:reduce")
+
+    // Perf benchmark: full composite render <= 20,000 ns median
+    let bc: Breadcrumbs = Breadcrumbs.new("p_bc")
+    bc.items.push(BreadcrumbItem { id: "b1", label: "Studio", icon: "home", current: false })
+    bc.items.push(BreadcrumbItem { id: "b2", label: "Overlays", icon: "", current: true })
+    let st: Stepper = Stepper.new("p_st", false)
+    st.steps.push(StepItem { number: 1u32, title: "Plan", description: "Done", state: StepState.Completed })
+    st.steps.push(StepItem { number: 2u32, title: "Build", description: "Now", state: StepState.Active })
+    let card: UiCard = UiCard.new("p_cd", "Engine", "Fast")
+
+    let w: u64 = 0u64
+    while w < 8u64 {
+        let _ = bc.render_html(tok); let _ = st.render_html(tok); let _ = card.render_html(tok); let _ = es.render_html(tok); let _ = ag.render_html(tok); let _ = ch.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 16u64 {
+            let s1: str = bc.render_html(tok)
+            let s2: str = st.render_html(tok)
+            let s3: str = card.render_html(tok)
+            let s4: str = es.render_html(tok)
+            let s5: str = ag.render_html(tok)
+            let s6: str = ch.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() + s4.len() + s5.len() + s6.len() > 200u64
+            k = k + 1u64
+        }
+        let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt / 16u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 45000u64 } else { 20000u64 }
+    std.sys.Stdio.write_out("ui_53 nav_overlays_composite median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}
+
+test "ui_54_studio_overlays_tab_wizard_stepper_and_csp" {
+    let fbin: str = no_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui54_studio"
+    let out_ov: str = "/tmp/fu_ui54_overlays.html"
+    let out_aud: str = "/tmp/fu_ui54_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_ov}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab overlays --out '${out_ov}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_ov)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("Nav &amp; Overlays")
+    assert html.contains("aria-label=\"Breadcrumb\"")
+    assert html.contains("ui-stepper")
+    assert html.contains("<details")
+    assert html.contains("ui-cmdpal")
+    assert html.contains("<kbd class=\"ui-kbd-key\">Cmd</kbd>")
+    assert html.contains("ui-toast-stack")
+    assert html.contains("ui-card")
+    assert html.contains("ui-empty")
+    assert html.contains("ui-skel")
+    assert html.contains("ui-spinner")
+    assert html.contains("ui-avatar-group")
+    assert html.contains("ui-chip")
+    assert html.contains("data-tooltip=")
+
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===12 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_ov}' '${out_aud}'")
+}

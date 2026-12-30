@@ -1,0 +1,213 @@
+// Ferro UI — Iteration #28a Pro App Shells (100% Pure Ferro, Zero JS, Zero libm).
+// Segregated module: FocusStageFrame, DualPanelLookupFrame, WorkspaceSwitcherFrame.
+namespace ui;
+
+// ============================================================================
+// 1. FocusStageFrame (Distraction-Free Zen Mode + Side Context Framing)
+// ============================================================================
+
+pub struct FocusStageFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub zen: bool,
+    pub main_html: str,
+    pub side_html: str,
+}
+
+@noinline
+pub fn FocusStageFrame.new(id: str, title: str, zen: bool, main_html: str, side_html: str) -> FocusStageFrame {
+    FocusStageFrame { base: ControlBase.default(id), title: title, zen: zen, main_html: main_html, side_html: side_html }
+}
+
+@noinline
+priv fn asp_render_focus_html(mut fsg: FocusStageFrame) -> str {
+    let cls: str = if fsg.zen { "ui-focusstage is-zen" } else { "ui-focusstage" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut fsg.base)
+    out.push("><div class=\"fsg-hdr\"><span class=\"fsg-title\">"); push_html_esc(mut out, fsg.title)
+    out.push("</span><button type=\"button\" class=\"ui-btn sz-xs"); if fsg.zen { out.push(" active") }
+    out.push("\" data-fsg-zen aria-pressed=\""); out.push(if fsg.zen { "true" } else { "false" })
+    out.push("\">Focus Mode</button></div><div class=\"fsg-body\"><div class=\"fsg-main\">")
+    out.push(fsg.main_html)
+    out.push("</div><aside class=\"fsg-side\"><div class=\"fsg-shdr\">Context</div><div class=\"fsg-sbody\">")
+    out.push(fsg.side_html); out.push("</div></aside></div></section>")
+    out
+}
+
+impl FocusStageFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: FocusStageFrame = self; asp_render_focus_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "FocusStage: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: FocusStageFrame = self; let o: str = "{\"kind\":\"focus_stage_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for FocusStageFrame {
+    fn control_kind(self) -> str { "focus_stage_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: FocusStageFrame = self; UiNode.Custom { kind: "focus_stage_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: asp_render_focus_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. DualPanelLookupFrame (Filterable Lookup List + Live Structured Preview)
+// ============================================================================
+
+pub struct LookupEntry {
+    pub id: str,
+    pub group: str,
+    pub label: str,
+    pub meta: str,
+    pub active: bool,
+    pub detail_html: str,
+}
+
+pub struct DualPanelLookupFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_grp: str,
+    pub entries: Vec<LookupEntry>,
+}
+
+@noinline
+pub fn DualPanelLookupFrame.new(id: str, title: str, active_grp: str) -> DualPanelLookupFrame {
+    DualPanelLookupFrame { base: ControlBase.default(id), title: title, active_grp: active_grp, entries: Vec.new() }
+}
+
+@noinline
+priv fn asp_render_lookup_html(mut dpl: DualPanelLookupFrame) -> str {
+    let grp: str = if dpl.active_grp == "native" || dpl.active_grp == "edge" { dpl.active_grp } else { "all" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-duallookup", mut dpl.base)
+    out.push("><div class=\"dpl-hdr\"><span class=\"dpl-title\">"); push_html_esc(mut out, dpl.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Target group\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if grp == "all" { out.push(" active") }
+    out.push("\" data-dpl-grp=\"all\" aria-pressed=\""); out.push(if grp == "all" { "true" } else { "false" }); out.push("\">All</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if grp == "native" { out.push(" active") }
+    out.push("\" data-dpl-grp=\"native\" aria-pressed=\""); out.push(if grp == "native" { "true" } else { "false" }); out.push("\">Native</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if grp == "edge" { out.push(" active") }
+    out.push("\" data-dpl-grp=\"edge\" aria-pressed=\""); out.push(if grp == "edge" { "true" } else { "false" }); out.push("\">Edge</button>")
+    out.push("</div></div><div class=\"dpl-body\"><div class=\"dpl-list\" role=\"listbox\" aria-label=\"Lookup entries\">")
+    let i: u64 = 0u64
+    while i < dpl.entries.len() {
+        out.push("<button type=\"button\" class=\"dpl-row"); if dpl.entries[i].active { out.push(" active") }
+        out.push("\" data-dpl-id=\""); push_html_esc(mut out, dpl.entries[i].id)
+        out.push("\" data-dpl-grp=\""); push_html_esc(mut out, dpl.entries[i].group)
+        out.push("\" aria-selected=\""); out.push(if dpl.entries[i].active { "true" } else { "false" })
+        out.push("\"><span class=\"dpl-rlbl\">"); push_html_esc(mut out, dpl.entries[i].label)
+        out.push("</span><span class=\"dpl-rmeta dg-num\">"); push_html_esc(mut out, dpl.entries[i].meta)
+        out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"dpl-stage\">")
+    let j: u64 = 0u64
+    while j < dpl.entries.len() {
+        out.push("<div class=\"dpl-card"); if dpl.entries[j].active { out.push(" is-active") }
+        out.push("\" data-dpl-card=\""); push_html_esc(mut out, dpl.entries[j].id); out.push("\"")
+        if !dpl.entries[j].active { out.push(" hidden") }
+        out.push(">"); out.push(dpl.entries[j].detail_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl DualPanelLookupFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DualPanelLookupFrame = self; asp_render_lookup_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DualPanelLookup: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DualPanelLookupFrame = self; let o: str = "{\"kind\":\"dual_panel_lookup_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "entries", x.entries.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DualPanelLookupFrame {
+    fn control_kind(self) -> str { "dual_panel_lookup_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DualPanelLookupFrame = self; UiNode.Custom { kind: "dual_panel_lookup_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: asp_render_lookup_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. WorkspaceSwitcherFrame (Multi-Environment Frame + Live Split Ratio)
+// ============================================================================
+
+pub struct WorkspaceEnvPane {
+    pub id: str,
+    pub label: str,
+    pub side_html: str,
+    pub stage_html: str,
+}
+
+pub struct WorkspaceSwitcherFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_env: str,
+    pub ratio: str,
+    pub panes: Vec<WorkspaceEnvPane>,
+}
+
+@noinline
+pub fn WorkspaceSwitcherFrame.new(id: str, title: str, active_env: str, ratio: str) -> WorkspaceSwitcherFrame {
+    WorkspaceSwitcherFrame { base: ControlBase.default(id), title: title, active_env: active_env, ratio: ratio, panes: Vec.new() }
+}
+
+@noinline
+priv fn asp_render_wsswitch_html(mut wsp: WorkspaceSwitcherFrame) -> str {
+    let env: str = if wsp.active_env == "build" || wsp.active_env == "telemetry" { wsp.active_env } else { "design" }
+    let rat: str = if wsp.ratio == "50" { "50" } else { "30" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-wsswitch", mut wsp.base)
+    out.push(" data-ratio=\""); out.push(rat)
+    out.push("\"><div class=\"wsp-hdr\"><span class=\"wsp-title\">"); push_html_esc(mut out, wsp.title)
+    out.push("</span><div class=\"wsp-ctrls\"><div class=\"sb-group\" role=\"group\" aria-label=\"Workspace environment\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if env == "design" { out.push(" active") }
+    out.push("\" data-wsp-env=\"design\" aria-pressed=\""); out.push(if env == "design" { "true" } else { "false" }); out.push("\">Design</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if env == "build" { out.push(" active") }
+    out.push("\" data-wsp-env=\"build\" aria-pressed=\""); out.push(if env == "build" { "true" } else { "false" }); out.push("\">Build</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if env == "telemetry" { out.push(" active") }
+    out.push("\" data-wsp-env=\"telemetry\" aria-pressed=\""); out.push(if env == "telemetry" { "true" } else { "false" }); out.push("\">Telemetry</button>")
+    out.push("</div><div class=\"sb-group\" role=\"group\" aria-label=\"Split ratio\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if rat == "30" { out.push(" active") }
+    out.push("\" data-wsp-ratio=\"30\" aria-pressed=\""); out.push(if rat == "30" { "true" } else { "false" }); out.push("\">30/70</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if rat == "50" { out.push(" active") }
+    out.push("\" data-wsp-ratio=\"50\" aria-pressed=\""); out.push(if rat == "50" { "true" } else { "false" }); out.push("\">50/50</button>")
+    out.push("</div></div></div><div class=\"wsp-body\">")
+    let i: u64 = 0u64
+    while i < wsp.panes.len() {
+        let act: bool = wsp.panes[i].id == env
+        out.push("<div class=\"wsp-pane"); if act { out.push(" is-active") }
+        out.push("\" data-wsp-pane=\""); push_html_esc(mut out, wsp.panes[i].id); out.push("\"")
+        if !act { out.push(" hidden") }
+        out.push("><div class=\"wsp-side\">"); out.push(wsp.panes[i].side_html)
+        out.push("</div><div class=\"wsp-stage\">"); out.push(wsp.panes[i].stage_html)
+        out.push("</div></div>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl WorkspaceSwitcherFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: WorkspaceSwitcherFrame = self; asp_render_wsswitch_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "WorkspaceSwitcher: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: WorkspaceSwitcherFrame = self; let o: str = "{\"kind\":\"workspace_switcher_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "panes", x.panes.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for WorkspaceSwitcherFrame {
+    fn control_kind(self) -> str { "workspace_switcher_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: WorkspaceSwitcherFrame = self; UiNode.Custom { kind: "workspace_switcher_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: asp_render_wsswitch_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. Scoped Precision Stylesheet (Pro App Shells Suite)
+// ============================================================================
+
+@noinline
+pub fn emit_app_shells_pro_css() -> str {
+    let s: str = ""
+    s.push(".ui-focusstage{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.fsg-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.fsg-title{font-weight:600;font-size:12.5px}.fsg-body{display:grid;grid-template-columns:minmax(0,1fr) 236px;min-height:140px}.fsg-main{padding:12px 14px;font-size:12.5px;min-width:0}.fsg-side{background:var(--ui-bg-elevated);border-left:1px solid var(--ui-border-subtle);display:flex;flex-direction:column}.fsg-shdr{padding:6px 10px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ui-text-muted);border-bottom:1px solid var(--ui-border-subtle)}.fsg-sbody{padding:10px;font-size:12px;color:var(--ui-text-secondary)}.ui-focusstage.is-zen .fsg-body{grid-template-columns:1fr}.ui-focusstage.is-zen .fsg-side{display:none}.ui-focusstage.is-zen .fsg-main{max-width:680px;margin:0 auto;width:100%}@container (max-width:680px){.fsg-body{grid-template-columns:1fr}.fsg-side{display:none}}")
+    s.push(".ui-duallookup{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.dpl-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.dpl-title{font-weight:600;font-size:12.5px}.dpl-body{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:140px}.dpl-list{display:flex;flex-direction:column;gap:4px;padding:8px;background:var(--ui-bg-elevated);border-right:1px solid var(--ui-border-subtle)}.dpl-row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:7px 9px;border:1px solid transparent;border-radius:var(--ui-radius-sm);background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer;text-align:left}.dpl-row:hover{background:var(--ui-bg-surface);color:var(--ui-text-primary)}.dpl-row.active{background:var(--ui-bg-surface);color:var(--ui-text-primary);border-color:var(--ui-border-subtle);box-shadow:inset 2px 0 0 var(--ui-accent)}.dpl-row[hidden]{display:none}.dpl-rmeta{font-size:11px;color:var(--ui-text-muted);white-space:nowrap;flex-shrink:0}.dpl-stage{padding:12px 14px;min-width:0;font-size:12.5px}.dpl-card{display:none}.dpl-card.is-active{display:block}.dpl-card[hidden]{display:none}@container (max-width:660px){.dpl-body{grid-template-columns:1fr}.dpl-list{border-right:0;border-bottom:1px solid var(--ui-border-subtle)}}")
+    s.push(".ui-wsswitch{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.wsp-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.wsp-title{font-weight:600;font-size:12.5px}.wsp-ctrls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.wsp-body{display:block}.wsp-pane{display:none}.wsp-pane.is-active{display:grid;grid-template-columns:30% minmax(0,1fr);min-height:130px}.wsp-pane[hidden]{display:none}.ui-wsswitch[data-ratio=\"50\"] .wsp-pane.is-active{grid-template-columns:50% minmax(0,1fr)}.wsp-side{padding:12px;background:var(--ui-bg-elevated);border-right:1px solid var(--ui-border-subtle);font-size:12px;color:var(--ui-text-secondary);min-width:0}.wsp-stage{padding:12px 14px;font-size:12.5px;min-width:0}@container (max-width:640px){.wsp-pane.is-active{grid-template-columns:1fr!important}.wsp-side{border-right:0;border-bottom:1px solid var(--ui-border-subtle)}}")
+    s
+}

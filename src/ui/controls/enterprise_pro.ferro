@@ -1,0 +1,502 @@
+// Ferro UI — Iteration #8a Enterprise Pro Suite (100% Pure Ferro, Zero Vtables, Zero JS).
+// Segregated module: TreeList, CalendarScheduler, ColorPicker (live WCAG 2.1 AA/AAA),
+// ContextMenu, Rating, TimelineFeed. All embed 56B ControlBase & implement CustomControl.
+namespace ui;
+
+// ============================================================================
+// 1. TreeList (Hierarchical Multi-Column Tree-Grid Hybrid)
+// ============================================================================
+
+pub struct TreeListRow {
+    pub id: str,
+    pub label: str,
+    pub icon: str,
+    pub depth: u16,
+    pub has_children: bool,
+    pub expanded: bool,
+    pub selected: bool,
+    pub size_str: str,
+    pub items_str: str,
+    pub status: str,
+    pub status_tone: ControlTone,
+    pub pct: u32,
+}
+
+pub struct TreeList {
+    pub base: ControlBase,
+    pub title: str,
+    pub rows: Vec<TreeListRow>,
+}
+
+@noinline
+pub fn TreeList.new(id: str, title: str) -> TreeList {
+    TreeList { base: ControlBase.default(id), title: title, rows: Vec.new() }
+}
+
+@noinline
+priv fn ep_render_treelist_html(mut tl: TreeList) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-treelist", mut tl.base)
+    out.push(" role=\"treegrid\" aria-label=\""); push_html_esc(mut out, tl.title)
+    out.push("\"><div class=\"tl-hdr\" role=\"row\"><span>Name</span><span class=\"dg-align-r\">Size</span><span class=\"dg-align-r\">Items</span><span>Usage</span><span>Status</span></div>")
+    let i: u64 = 0u64
+    while i < tl.rows.len() {
+        let d: u64 = tl.rows[i].depth.to_u64()
+        let pct: u64 = if tl.rows[i].pct > 100u32 { 100u64 } else { tl.rows[i].pct.to_u64() }
+        out.push("<div class=\"tl-row")
+        if tl.rows[i].selected { out.push(" is-selected") }
+        out.push("\" role=\"row\" aria-level=\""); out.push_u64(d + 1u64)
+        if tl.rows[i].has_children {
+            out.push("\" aria-expanded=\""); out.push(if tl.rows[i].expanded { "true" } else { "false" })
+        }
+        if tl.rows[i].selected { out.push("\" aria-selected=\"true") }
+        out.push("\"><div class=\"tl-name\" role=\"gridcell\">")
+        let gi: u64 = 0u64
+        while gi < d { out.push("<span class=\"tv-guide\" aria-hidden=\"true\"></span>"); gi = gi + 1u64 }
+        out.push("<span class=\"tv-chev\">")
+        if tl.rows[i].has_children { push_inline_icon_svg(mut out, if tl.rows[i].expanded { "chevron-down" } else { "chevron-right" }) }
+        out.push("</span>")
+        if tl.rows[i].icon.len() > 0u64 { out.push("<span class=\"tv-ic\">"); push_inline_icon_svg(mut out, tl.rows[i].icon); out.push("</span>") }
+        out.push("<span class=\"tv-lbl\">"); push_html_esc(mut out, tl.rows[i].label); out.push("</span></div>")
+        out.push("<div class=\"dg-num dg-align-r\" role=\"gridcell\">"); push_html_esc(mut out, tl.rows[i].size_str); out.push("</div>")
+        out.push("<div class=\"dg-num dg-align-r\" role=\"gridcell\">"); push_html_esc(mut out, tl.rows[i].items_str); out.push("</div>")
+        out.push("<div class=\"dg-prog\" role=\"gridcell\"><span class=\"dg-prog-track\"><span class=\"dg-prog-fill\" style=\"width:")
+        out.push_u64(pct); out.push("%\"></span></span><span class=\"dg-num\">"); out.push_u64(pct); out.push("%</span></div>")
+        out.push("<div role=\"gridcell\"><span class=\"dg-badge tone-"); out.push(control_tone_str(tl.rows[i].status_tone)); out.push("\">")
+        push_html_esc(mut out, tl.rows[i].status); out.push("</span></div></div>")
+        i = i + 1u64
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn ep_render_treelist_tui(mut tl: TreeList) -> str {
+    let out: str = tl.title; out.push("\n")
+    let i: u64 = 0u64
+    while i < tl.rows.len() {
+        let d: u64 = tl.rows[i].depth.to_u64()
+        let gi: u64 = 0u64
+        while gi < d { out.push("  "); gi = gi + 1u64 }
+        out.push(tl.rows[i].label); out.push("  "); out.push(tl.rows[i].size_str); out.push("  ["); out.push(tl.rows[i].status); out.push("]\n")
+        i = i + 1u64
+    }
+    out
+}
+
+impl TreeList {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TreeList = self; ep_render_treelist_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let x: TreeList = self; ep_render_treelist_tui(mut x) }
+    @noinline fn render_ir_json(self) -> str { let x: TreeList = self; let o: str = "{\"kind\":\"tree_list\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TreeList {
+    fn control_kind(self) -> str { "tree_list" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TreeList = self; UiNode.Custom { kind: "tree_list", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ep_render_treelist_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. CalendarScheduler (Mon..Fri x Time Slots + Current-Time Crimson Indicator)
+// ============================================================================
+
+pub struct ScheduleEvent {
+    pub id: str,
+    pub day_idx: u8,
+    pub start_slot: u8,
+    pub span_slots: u8,
+    pub title: str,
+    pub subtitle: str,
+    pub duration: str,
+    pub tone: ControlTone,
+}
+
+pub struct CalendarScheduler {
+    pub base: ControlBase,
+    pub title: str,
+    pub now_pct: u32,
+    pub events: Vec<ScheduleEvent>,
+}
+
+@noinline
+pub fn CalendarScheduler.new(id: str, title: str, now_pct: u32) -> CalendarScheduler {
+    CalendarScheduler { base: ControlBase.default(id), title: title, now_pct: now_pct, events: Vec.new() }
+}
+
+@noinline
+priv fn ep_day_name(d: u8) -> str {
+    if d == 0u8 { return "Mon" }
+    if d == 1u8 { return "Tue" }
+    if d == 2u8 { return "Wed" }
+    if d == 3u8 { return "Thu" }
+    "Fri"
+}
+
+@noinline
+priv fn ep_render_sched_html(mut cs: CalendarScheduler) -> str {
+    let now_p: u64 = if cs.now_pct > 100u32 { 100u64 } else { cs.now_pct.to_u64() }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-sched", mut cs.base)
+    out.push("><div class=\"ui-sched-hdr\"><span>"); push_html_esc(mut out, cs.title)
+    out.push("</span><span class=\"ui-badge ui-badge-cat\">Mon–Fri</span></div><div class=\"ui-sched-grid\">")
+    out.push("<div class=\"ui-sched-col-h\"></div><div class=\"ui-sched-col-h\">Mon</div><div class=\"ui-sched-col-h\">Tue</div><div class=\"ui-sched-col-h\">Wed</div><div class=\"ui-sched-col-h\">Thu</div><div class=\"ui-sched-col-h\">Fri</div>")
+    out.push("<div class=\"ui-sched-times\"><span>09:00</span><span>11:00</span><span>13:00</span><span>15:00</span></div>")
+    let day: u8 = 0u8
+    while day < 5u8 {
+        out.push("<div class=\"ui-sched-day\">")
+        if day == 0u8 {
+            out.push("<span class=\"ui-sched-now\" style=\"top:"); out.push_u64(now_p); out.push("%\" aria-hidden=\"true\"></span>")
+        }
+        let ei: u64 = 0u64
+        while ei < cs.events.len() {
+            if cs.events[ei].day_idx == day {
+                let top_p: u64 = cs.events[ei].start_slot.to_u64() * 25u64
+                let h_p: u64 = if cs.events[ei].span_slots == 0u8 { 24u64 } else { cs.events[ei].span_slots.to_u64() * 25u64 - 2u64 }
+                out.push("<div class=\"ui-sched-ev tone-"); out.push(control_tone_str(cs.events[ei].tone))
+                out.push("\" style=\"top:"); out.push_u64(top_p); out.push("%;height:"); out.push_u64(h_p)
+                out.push("%\" data-tooltip=\""); push_html_esc(mut out, cs.events[ei].title); out.push(" · ")
+                push_html_esc(mut out, cs.events[ei].duration); out.push("\"><div class=\"ui-sched-ev-t\">")
+                push_html_esc(mut out, cs.events[ei].title); out.push("</div><div class=\"ui-sched-ev-s\">")
+                push_html_esc(mut out, cs.events[ei].subtitle); out.push("</div></div>")
+            }
+            ei = ei + 1u64
+        }
+        out.push("</div>")
+        day = day + 1u8
+    }
+    out.push("</div></div>")
+    out
+}
+
+@noinline
+priv fn ep_render_sched_tui(mut cs: CalendarScheduler) -> str {
+    let out: str = cs.title; out.push("\n")
+    let i: u64 = 0u64
+    while i < cs.events.len() {
+        out.push("  "); out.push(ep_day_name(cs.events[i].day_idx)); out.push(" ")
+        out.push(cs.events[i].duration); out.push(" "); out.push(cs.events[i].title); out.push("\n")
+        i = i + 1u64
+    }
+    out
+}
+
+impl CalendarScheduler {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: CalendarScheduler = self; ep_render_sched_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let x: CalendarScheduler = self; ep_render_sched_tui(mut x) }
+    @noinline fn render_ir_json(self) -> str { let x: CalendarScheduler = self; let o: str = "{\"kind\":\"calendar_scheduler\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "events", x.events.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for CalendarScheduler {
+    fn control_kind(self) -> str { "calendar_scheduler" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: CalendarScheduler = self; UiNode.Custom { kind: "calendar_scheduler", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ep_render_sched_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. ColorPicker (Live Pure-Ferro WCAG 2.1 AA/AAA Contrast Badge!)
+// ============================================================================
+
+pub struct ColorPicker {
+    pub base: ControlBase,
+    pub label: str,
+    pub selected_hex: str,
+    pub selected_rgb: Rgb,
+    pub swatches: Vec<str>,
+}
+
+@noinline
+pub fn ColorPicker.new(id: str, label: str, selected_hex: str, selected_rgb: Rgb) -> ColorPicker {
+    ColorPicker { base: ControlBase.default(id), label: label, selected_hex: selected_hex, selected_rgb: selected_rgb, swatches: Vec.new() }
+}
+
+@noinline
+priv fn ep_render_colorpick_html(mut cp: ColorPicker, bg: Rgb) -> str {
+    let ratio_x100: u64 = wcag_contrast_x100(cp.selected_rgb, bg)
+    let whole: u64 = ratio_x100 / 100u64
+    let frac: u64 = (ratio_x100 % 100u64) / 10u64
+    let grade: str = if ratio_x100 >= 700u64 { "AAA Pass" } else if ratio_x100 >= 450u64 { "AA Pass" } else { "Low Contrast" }
+    let gcls: str = if ratio_x100 >= 450u64 { "tone-success" } else { "tone-danger" }
+
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-colorpick", mut cp.base)
+    out.push("><div class=\"ui-cpk-hdr\"><span class=\"ui-label\">"); push_html_esc(mut out, cp.label)
+    out.push("</span><span class=\"dg-badge "); out.push(gcls); out.push("\">")
+    out.push_u64(whole); out.push("."); out.push_u64(frac); out.push(":1 · "); out.push(grade); out.push("</span></div>")
+    out.push("<div class=\"ui-cpk-cur\"><span class=\"ui-cpk-preview\" style=\"background:")
+    push_html_esc(mut out, cp.selected_hex); out.push("\"></span><div class=\"ui-cpk-meta\"><span class=\"pg-mono\">")
+    push_html_esc(mut out, cp.selected_hex); out.push("</span><span class=\"ui-cpk-rgb\">rgb(")
+    out.push_u64(cp.selected_rgb.r.to_u64()); out.push(", "); out.push_u64(cp.selected_rgb.g.to_u64()); out.push(", ")
+    out.push_u64(cp.selected_rgb.b.to_u64()); out.push(")</span></div></div>")
+    if cp.swatches.len() > 0u64 {
+        out.push("<div class=\"ui-cpk-swatches\">")
+        let i: u64 = 0u64
+        while i < cp.swatches.len() {
+            let sel: bool = cp.swatches[i] == cp.selected_hex
+            out.push("<button type=\"button\" class=\"ui-cpk-sw"); if sel { out.push(" is-selected") }
+            out.push("\" style=\"background:"); push_html_esc(mut out, cp.swatches[i])
+            out.push("\" data-color-swatch=\""); push_html_esc(mut out, cp.swatches[i])
+            out.push("\" data-color-rgb=\"rgb("); out.push_u64(cp.selected_rgb.r.to_u64()); out.push(",")
+            out.push_u64(cp.selected_rgb.g.to_u64()); out.push(","); out.push_u64(cp.selected_rgb.b.to_u64())
+            out.push(")\" data-tooltip=\""); push_html_esc(mut out, cp.swatches[i]); out.push("\" aria-label=\"Color ")
+            push_html_esc(mut out, cp.swatches[i]); out.push("\"></button>")
+            i = i + 1u64
+        }
+        out.push("</div>")
+    }
+    out.push("</div>")
+    out
+}
+
+impl ColorPicker {
+    @noinline fn render_html(self, tokens: ThemeTokens) -> str { let x: ColorPicker = self; ep_render_colorpick_html(mut x, tokens.bg_surface) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.label; o.push(": "); o.push(self.selected_hex); o }
+    @noinline fn render_ir_json(self) -> str { let x: ColorPicker = self; let o: str = "{\"kind\":\"color_picker\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "hex", x.selected_hex); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ColorPicker {
+    fn control_kind(self) -> str { "color_picker" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ColorPicker = self; UiNode.Custom { kind: "color_picker", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ep_render_colorpick_html(mut x, t.bg_surface), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. ContextMenu / DropdownMenu (Icons, @ferro/keymap@1 <kbd>, Separators, Danger)
+// ============================================================================
+
+pub struct DropdownMenuItem {
+    pub id: str,
+    pub label: str,
+    pub icon: str,
+    pub shortcut: str,
+    pub danger: bool,
+    pub disabled: bool,
+    pub separator_before: bool,
+}
+
+pub struct DropdownMenu {
+    pub base: ControlBase,
+    pub title: str,
+    pub items: Vec<DropdownMenuItem>,
+}
+
+@noinline
+pub fn DropdownMenu.new(id: str, title: str) -> DropdownMenu {
+    DropdownMenu { base: ControlBase.default(id), title: title, items: Vec.new() }
+}
+
+@noinline
+priv fn ep_render_ctxmenu_html(mut cm: DropdownMenu) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-ctxmenu el-floating", mut cm.base)
+    out.push(" role=\"menu\" aria-label=\""); push_html_esc(mut out, cm.title); out.push("\">")
+    if cm.title.len() > 0u64 { out.push("<div class=\"ui-ctx-hdr\">"); push_html_esc(mut out, cm.title); out.push("</div>") }
+    let i: u64 = 0u64
+    while i < cm.items.len() {
+        if cm.items[i].separator_before { out.push("<div class=\"ui-ctx-sep\" role=\"separator\"></div>") }
+        out.push("<div class=\"ui-ctx-item")
+        if cm.items[i].danger { out.push(" is-danger") }
+        if cm.items[i].disabled { out.push(" is-disabled") }
+        out.push("\" role=\"menuitem\" id=\""); push_html_esc(mut out, cm.items[i].id)
+        if cm.items[i].disabled { out.push("\" aria-disabled=\"true") }
+        out.push("\"><span class=\"ui-ctx-l\">")
+        if cm.items[i].icon.len() > 0u64 { push_inline_icon_svg(mut out, cm.items[i].icon) }
+        out.push("<span>"); push_html_esc(mut out, cm.items[i].label); out.push("</span></span>")
+        if cm.items[i].shortcut.len() > 0u64 { push_kbd_keycaps_html(mut out, cm.items[i].shortcut) }
+        out.push("</div>")
+        i = i + 1u64
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn ep_render_ctxmenu_tui(mut cm: DropdownMenu) -> str {
+    let out: str = "["; out.push(cm.title); out.push("]\n")
+    let i: u64 = 0u64
+    while i < cm.items.len() {
+        if cm.items[i].separator_before { out.push("  ---\n") }
+        out.push("  "); out.push(cm.items[i].label)
+        if cm.items[i].shortcut.len() > 0u64 { out.push(" ["); out.push(cm.items[i].shortcut); out.push("]") }
+        out.push("\n")
+        i = i + 1u64
+    }
+    out
+}
+
+impl DropdownMenu {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DropdownMenu = self; ep_render_ctxmenu_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let x: DropdownMenu = self; ep_render_ctxmenu_tui(mut x) }
+    @noinline fn render_ir_json(self) -> str { let x: DropdownMenu = self; let o: str = "{\"kind\":\"dropdown_menu\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", x.items.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DropdownMenu {
+    fn control_kind(self) -> str { "dropdown_menu" }
+    fn slot_name(self) -> str { "overlay" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DropdownMenu = self; UiNode.Custom { kind: "dropdown_menu", id: x.base.id, slot: "overlay", props_json: x.render_ir_json(), fallback_html: ep_render_ctxmenu_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 5. Rating (5-Star SVG with Half-Star Support & Accessible Readout)
+// ============================================================================
+
+pub struct Rating {
+    pub base: ControlBase,
+    pub label: str,
+    pub value_x10: u32,
+    pub max_stars: u32,
+    pub review_count: u32,
+}
+
+@noinline
+pub fn Rating.new(id: str, label: str, value_x10: u32, max_stars: u32, review_count: u32) -> Rating {
+    Rating { base: ControlBase.default(id), label: label, value_x10: value_x10, max_stars: max_stars, review_count: review_count }
+}
+
+@noinline
+priv fn ep_render_rating_html(mut rt: Rating) -> str {
+    let whole: u64 = (rt.value_x10 / 10u32).to_u64()
+    let tenths: u64 = (rt.value_x10 % 10u32).to_u64()
+    let mx: u64 = if rt.max_stars == 0u32 { 5u64 } else { rt.max_stars.to_u64() }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-rating", mut rt.base)
+    out.push(" role=\"img\" aria-label=\""); push_html_esc(mut out, rt.label); out.push(": ")
+    out.push_u64(whole); out.push("."); out.push_u64(tenths); out.push(" out of "); out.push_u64(mx)
+    out.push(" stars\"><span class=\"ui-rt-lbl\">"); push_html_esc(mut out, rt.label); out.push("</span><div class=\"ui-rt-stars\">")
+    let i: u64 = 1u64
+    while i <= mx {
+        let thr_full: u64 = i * 10u64
+        let thr_half: u64 = thr_full - 5u64
+        let vx: u64 = rt.value_x10.to_u64()
+        let cls: str = if vx >= thr_full { "ui-star is-full" } else if vx >= thr_half { "ui-star is-half" } else { "ui-star is-empty" }
+        out.push("<span class=\""); out.push(cls); out.push("\" aria-hidden=\"true\">")
+        push_inline_icon_svg(mut out, "star"); out.push("</span>")
+        i = i + 1u64
+    }
+    out.push("</div><span class=\"ui-rt-val dg-num\">"); out.push_u64(whole); out.push("."); out.push_u64(tenths)
+    out.push("</span><span class=\"ui-rt-cnt\">("); out.push_u64(rt.review_count.to_u64()); out.push(")</span></div>")
+    out
+}
+
+impl Rating {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: Rating = self; ep_render_rating_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str {
+        let o: str = self.label; o.push(": ")
+        o.push_u64((self.value_x10 / 10u32).to_u64()); o.push("."); o.push_u64((self.value_x10 % 10u32).to_u64())
+        o.push("/"); o.push_u64(self.max_stars.to_u64())
+        o
+    }
+    @noinline fn render_ir_json(self) -> str { let x: Rating = self; let o: str = "{\"kind\":\"rating\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "value_x10", x.value_x10.to_u64()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for Rating {
+    fn control_kind(self) -> str { "rating" }
+    fn slot_name(self) -> str { "inline" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: Rating = self; UiNode.Custom { kind: "rating", id: x.base.id, slot: "inline", props_json: x.render_ir_json(), fallback_html: ep_render_rating_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 6. TimelineFeed (Vertical Audit / Activity Feed)
+// ============================================================================
+
+pub struct TimelineEvent {
+    pub id: str,
+    pub actor_initials: str,
+    pub actor_name: str,
+    pub timestamp: str,
+    pub icon: str,
+    pub title: str,
+    pub detail: str,
+    pub badge: str,
+    pub tone: ControlTone,
+}
+
+pub struct TimelineFeed {
+    pub base: ControlBase,
+    pub title: str,
+    pub events: Vec<TimelineEvent>,
+}
+
+@noinline
+pub fn TimelineFeed.new(id: str, title: str) -> TimelineFeed {
+    TimelineFeed { base: ControlBase.default(id), title: title, events: Vec.new() }
+}
+
+@noinline
+priv fn ep_render_tlfeed_html(mut tf: TimelineFeed) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-tlfeed", mut tf.base)
+    out.push("><div class=\"ui-tlf-hdr\">"); push_html_esc(mut out, tf.title); out.push("</div><ol class=\"ui-tlf-list\">")
+    let i: u64 = 0u64
+    while i < tf.events.len() {
+        out.push("<li class=\"ui-tlf-item\"><span class=\"ui-tlf-dot tone-"); out.push(control_tone_str(tf.events[i].tone)); out.push("\">")
+        if tf.events[i].icon.len() > 0u64 { push_inline_icon_svg(mut out, tf.events[i].icon) }
+        out.push("</span><div class=\"ui-tlf-card\"><div class=\"ui-tlf-top\"><div class=\"ui-tlf-l\">")
+        out.push("<span class=\"ui-tlf-av\" data-tooltip=\""); push_html_esc(mut out, tf.events[i].actor_name); out.push("\">")
+        push_html_esc(mut out, tf.events[i].actor_initials); out.push("</span><span class=\"ui-tlf-title\">")
+        push_html_esc(mut out, tf.events[i].title); out.push("</span></div><div class=\"ui-tlf-r\">")
+        if tf.events[i].badge.len() > 0u64 {
+            out.push("<span class=\"dg-badge tone-"); out.push(control_tone_str(tf.events[i].tone)); out.push("\">")
+            push_html_esc(mut out, tf.events[i].badge); out.push("</span>")
+        }
+        out.push("<span class=\"ui-tlf-ts\">"); push_html_esc(mut out, tf.events[i].timestamp); out.push("</span></div></div>")
+        if tf.events[i].detail.len() > 0u64 { out.push("<div class=\"ui-tlf-det\">"); push_html_esc(mut out, tf.events[i].detail); out.push("</div>") }
+        out.push("</div></li>")
+        i = i + 1u64
+    }
+    out.push("</ol></div>")
+    out
+}
+
+@noinline
+priv fn ep_render_tlfeed_tui(mut tf: TimelineFeed) -> str {
+    let out: str = tf.title; out.push("\n")
+    let i: u64 = 0u64
+    while i < tf.events.len() {
+        out.push("  ● "); out.push(tf.events[i].title); out.push(" ("); out.push(tf.events[i].timestamp); out.push(")\n")
+        i = i + 1u64
+    }
+    out
+}
+
+impl TimelineFeed {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TimelineFeed = self; ep_render_tlfeed_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let x: TimelineFeed = self; ep_render_tlfeed_tui(mut x) }
+    @noinline fn render_ir_json(self) -> str { let x: TimelineFeed = self; let o: str = "{\"kind\":\"timeline_feed\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "events", x.events.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TimelineFeed {
+    fn control_kind(self) -> str { "timeline_feed" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TimelineFeed = self; UiNode.Custom { kind: "timeline_feed", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ep_render_tlfeed_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 7. Scoped Precision Workstation Stylesheet (Enterprise Pro Suite)
+// ============================================================================
+
+@noinline
+pub fn emit_enterprise_pro_css() -> str {
+    let s: str = ""
+    s.push(".ui-treelist{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden;font-size:13px}")
+    s.push(".tl-hdr,.tl-row{display:grid;grid-template-columns:minmax(180px,1.8fr) 82px 76px minmax(96px,1fr) 92px;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid var(--ui-border-subtle)}.tl-hdr{background:var(--ui-bg-elevated);font-size:11px;font-weight:600;color:var(--ui-text-secondary);text-transform:uppercase;letter-spacing:.04em}.tl-row:last-child{border-bottom:0}.tl-row.is-selected{background:color-mix(in srgb,var(--ui-accent) 7%,var(--ui-bg-surface));box-shadow:inset 2px 0 0 var(--ui-accent)}.tl-name{display:flex;align-items:center;gap:5px;min-width:0}")
+    s.push(".ui-sched{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-sched-hdr{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle);font-weight:600;font-size:13px}")
+    s.push(".ui-sched-grid{display:grid;grid-template-columns:46px repeat(5,minmax(0,1fr));font-size:11.5px}.ui-sched-col-h{padding:6px;text-align:center;font-weight:600;color:var(--ui-text-secondary);border-bottom:1px solid var(--ui-border-subtle);border-left:1px solid var(--ui-border-subtle)}.ui-sched-times{display:flex;flex-direction:column;justify-content:space-between;height:184px;padding:6px 4px;font:10.5px var(--ui-font-mono);color:var(--ui-text-muted);text-align:right}.ui-sched-day{position:relative;height:184px;border-left:1px solid var(--ui-border-subtle);background:repeating-linear-gradient(to bottom,transparent 0,transparent 45px,var(--ui-border-subtle) 45px,var(--ui-border-subtle) 46px)}")
+    s.push(".ui-sched-now{position:absolute;left:0;width:500%;height:2px;background:var(--ui-accent);z-index:1;pointer-events:none}.ui-sched-ev{position:absolute;left:3px;right:3px;padding:4px 6px;border-radius:var(--ui-radius-sm);background:color-mix(in srgb,var(--ui-accent) 16%,var(--ui-bg-elevated));border-left:2px solid var(--ui-accent);overflow:hidden;z-index:2}.ui-sched-ev.tone-success{background:var(--ui-success-subtle,var(--ui-bg-elevated));border-left-color:var(--ui-success)}.ui-sched-ev.tone-warning{background:var(--ui-warning-subtle,var(--ui-bg-elevated));border-left-color:var(--ui-warning)}.ui-sched-ev-t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ui-sched-ev-s{font-size:10.5px;color:var(--ui-text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}")
+    s.push(".ui-colorpick{display:flex;flex-direction:column;gap:10px;padding:12px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-cpk-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.ui-cpk-cur{display:flex;align-items:center;gap:10px}.ui-cpk-preview{width:34px;height:34px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-strong);flex-shrink:0}.ui-cpk-meta{display:flex;flex-direction:column;gap:2px}.ui-cpk-rgb{font:11px var(--ui-font-mono);color:var(--ui-text-muted)}.ui-cpk-swatches{display:flex;flex-wrap:wrap;gap:6px}.ui-cpk-sw{width:22px;height:22px;border-radius:4px;border:1px solid var(--ui-border-strong);cursor:pointer}.ui-cpk-sw.is-selected{box-shadow:0 0 0 2px var(--ui-bg-surface),0 0 0 4px var(--ui-accent)}")
+    s.push(".ui-ctxmenu{background:var(--ui-bg-surface);border:1px solid var(--ui-border-strong);border-radius:var(--ui-radius-md);padding:4px;display:flex;flex-direction:column;gap:2px;font-size:12.5px}.ui-ctx-hdr{padding:5px 8px;font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.05em}.ui-ctx-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 8px;border-radius:var(--ui-radius-sm);cursor:pointer}.ui-ctx-item:hover:not(.is-disabled){background:var(--ui-bg-elevated)}.ui-ctx-item.is-danger{color:var(--ui-danger)}.ui-ctx-l{display:inline-flex;align-items:center;gap:8px}.ui-ctx-sep{height:1px;background:var(--ui-border-subtle);margin:3px 0}")
+    s.push(".ui-rating{display:inline-flex;align-items:center;align-self:center;margin-left:auto;gap:8px;padding:6px 12px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);font-size:13px}.ui-rt-lbl{font-weight:500}.ui-rt-stars{display:inline-flex;gap:2px}.ui-star{color:var(--ui-text-muted);display:inline-flex}.ui-star.is-full{color:var(--ui-warning)}.ui-star.is-full svg{fill:currentColor}.ui-star.is-half{color:var(--ui-warning);opacity:.75}.ui-rt-cnt{font-size:12px;color:var(--ui-text-muted)}")
+    s.push(".ui-tlfeed{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);padding:12px 14px;display:flex;flex-direction:column;gap:10px}.ui-tlf-hdr{font-weight:600;font-size:13px}.ui-tlf-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;position:relative}.ui-tlf-item{display:flex;align-items:flex-start;gap:10px}.ui-tlf-dot{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--ui-bg-elevated);border:1px solid var(--ui-border-strong);flex-shrink:0;color:var(--ui-text-secondary)}.ui-tlf-dot.tone-success{color:var(--ui-success);border-color:var(--ui-success)}.ui-tlf-dot.tone-info{color:var(--ui-info,var(--ui-accent));border-color:var(--ui-info,var(--ui-accent))}.ui-tlf-card{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.ui-tlf-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.ui-tlf-l,.ui-tlf-r{display:flex;align-items:center;gap:6px}.ui-tlf-av{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--ui-bg-elevated);font:600 10px var(--ui-font-mono)}.ui-tlf-title{font-weight:600;font-size:12.5px}.ui-tlf-ts{font:11px var(--ui-font-mono);color:var(--ui-text-muted)}.ui-tlf-det{font-size:12px;color:var(--ui-text-secondary)}")
+    s
+}

@@ -1,0 +1,190 @@
+// Ferro UI — Iteration #36a Workspace Shells (63 Primitives! 100% Pure Ferro, Zero JS, Zero libm).
+// Segregated module: SplitCollapsibleNavFrame, DualFooterSplitDialog, StackedAccordionDrawerFrame.
+namespace ui;
+
+// ============================================================================
+// 1. SplitCollapsibleNavFrame (196px Full Sidebar <-> 56px Compact Icon Rail)
+// ============================================================================
+
+pub struct CollNavTab {
+    pub id: str,
+    pub glyph: str,
+    pub label: str,
+    pub body_html: str,
+}
+
+pub struct SplitCollapsibleNavFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_tab: str,
+    pub tabs: Vec<CollNavTab>,
+}
+
+@noinline
+pub fn SplitCollapsibleNavFrame.new(id: str, title: str, active_tab: str) -> SplitCollapsibleNavFrame {
+    SplitCollapsibleNavFrame { base: ControlBase.default(id), title: title, active_tab: active_tab, tabs: Vec.new() }
+}
+
+@noinline
+priv fn ws_render_collnav_html(mut cnv: SplitCollapsibleNavFrame) -> str {
+    let at: str = if cnv.active_tab.len() == 0u64 && cnv.tabs.len() > 0u64 { cnv.tabs[0u64].id } else { cnv.active_tab }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-collnav", mut cnv.base)
+    out.push("><div class=\"cnv-hdr\"><span class=\"cnv-title\">"); push_html_esc(mut out, cnv.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Navigation rail mode\"><button type=\"button\" class=\"sb-tog\" data-cnv-rail=\"1\" aria-pressed=\"false\">Rail</button></div></div><div class=\"cnv-body\"><nav class=\"cnv-side\" role=\"tablist\" aria-label=\"Workspace navigation\">")
+    let i: u64 = 0u64
+    while i < cnv.tabs.len() {
+        let act: bool = cnv.tabs[i].id == at
+        out.push("<button type=\"button\" class=\"cnv-nav"); if act { out.push(" active") }
+        out.push("\" data-cnv-tab=\""); push_html_esc(mut out, cnv.tabs[i].id)
+        out.push("\" aria-selected=\""); out.push(if act { "true" } else { "false" })
+        out.push("\" title=\""); push_html_esc(mut out, cnv.tabs[i].label)
+        out.push("\" aria-label=\""); push_html_esc(mut out, cnv.tabs[i].label)
+        out.push("\"><span class=\"cnv-glyph dg-num\">"); push_html_esc(mut out, cnv.tabs[i].glyph)
+        out.push("</span><span class=\"cnv-lbl\">"); push_html_esc(mut out, cnv.tabs[i].label)
+        out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("</nav><div class=\"cnv-stage\">")
+    let j: u64 = 0u64
+    while j < cnv.tabs.len() {
+        let act: bool = cnv.tabs[j].id == at
+        out.push("<div class=\"cnv-pane"); if act { out.push(" is-active") }
+        out.push("\" data-cnv-pane=\""); push_html_esc(mut out, cnv.tabs[j].id); out.push("\"")
+        if !act { out.push(" hidden") }
+        out.push(">"); out.push(cnv.tabs[j].body_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl SplitCollapsibleNavFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitCollapsibleNavFrame = self; ws_render_collnav_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "CollNav: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitCollapsibleNavFrame = self; let o: str = "{\"kind\":\"split_collapsible_nav_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "tabs", x.tabs.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitCollapsibleNavFrame {
+    fn control_kind(self) -> str { "split_collapsible_nav_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitCollapsibleNavFrame = self; UiNode.Custom { kind: "split_collapsible_nav_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ws_render_collnav_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. DualFooterSplitDialog (210px Helper Rail + Form Section + Split Footer)
+// ============================================================================
+
+pub struct DualFooterSplitDialog {
+    pub base: ControlBase,
+    pub title: str,
+    pub status_msg: str,
+    pub rail_html: str,
+    pub form_html: str,
+}
+
+@noinline
+pub fn DualFooterSplitDialog.new(id: str, title: str, status_msg: str, rail_html: str, form_html: str) -> DualFooterSplitDialog {
+    DualFooterSplitDialog { base: ControlBase.default(id), title: title, status_msg: status_msg, rail_html: rail_html, form_html: form_html }
+}
+
+@noinline
+priv fn ws_render_dualdlg_html(mut dfd: DualFooterSplitDialog) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-dualdlg", mut dfd.base)
+    out.push("><div class=\"dfd-hdr\"><span class=\"dfd-title\">"); push_html_esc(mut out, dfd.title)
+    out.push("</span></div><div class=\"dfd-body\"><aside class=\"dfd-rail\">"); out.push(dfd.rail_html)
+    out.push("</aside><div class=\"dfd-form\">"); out.push(dfd.form_html)
+    out.push("</div></div><div class=\"dfd-foot\"><span class=\"dfd-msg dg-num\" data-dfd-msg>")
+    push_html_esc(mut out, dfd.status_msg)
+    out.push("</span><div class=\"dfd-acts\"><button type=\"button\" class=\"ui-btn sz-xs\" data-dfd-act=\"reset\">Reset</button><button type=\"button\" class=\"ui-btn sz-xs\" data-dfd-act=\"validate\">Validate</button></div></div></section>")
+    out
+}
+
+impl DualFooterSplitDialog {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DualFooterSplitDialog = self; ws_render_dualdlg_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DualFooterDlg: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DualFooterSplitDialog = self; let o: str = "{\"kind\":\"dual_footer_split_dialog\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DualFooterSplitDialog {
+    fn control_kind(self) -> str { "dual_footer_split_dialog" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DualFooterSplitDialog = self; UiNode.Custom { kind: "dual_footer_split_dialog", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ws_render_dualdlg_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. StackedAccordionDrawerFrame (Multi-Section Collapsible Property Drawer)
+// ============================================================================
+
+pub struct AccDrawerSection {
+    pub id: str,
+    pub label: str,
+    pub open: bool,
+    pub body_html: str,
+}
+
+pub struct StackedAccordionDrawerFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub sections: Vec<AccDrawerSection>,
+}
+
+@noinline
+pub fn StackedAccordionDrawerFrame.new(id: str, title: str) -> StackedAccordionDrawerFrame {
+    StackedAccordionDrawerFrame { base: ControlBase.default(id), title: title, sections: Vec.new() }
+}
+
+@noinline
+priv fn ws_render_accdrw_html(mut acd: StackedAccordionDrawerFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-accdrw", mut acd.base)
+    out.push("><div class=\"acd-hdr\"><span class=\"acd-title\">"); push_html_esc(mut out, acd.title)
+    out.push("</span></div><div class=\"acd-list\">")
+    let i: u64 = 0u64
+    while i < acd.sections.len() {
+        let op: bool = acd.sections[i].open
+        out.push("<div class=\"acd-sec\"><button type=\"button\" class=\"acd-btn\" data-acd-sec=\"")
+        push_html_esc(mut out, acd.sections[i].id)
+        out.push("\" aria-expanded=\""); out.push(if op { "true" } else { "false" })
+        out.push("\"><span class=\"acd-lbl\">"); push_html_esc(mut out, acd.sections[i].label)
+        out.push("</span><span class=\"acd-chev\" aria-hidden=\"true\">&#9662;</span></button><div class=\"acd-body\" data-acd-body=\"")
+        push_html_esc(mut out, acd.sections[i].id); out.push("\"")
+        if !op { out.push(" hidden") }
+        out.push(">"); out.push(acd.sections[i].body_html); out.push("</div></div>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl StackedAccordionDrawerFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: StackedAccordionDrawerFrame = self; ws_render_accdrw_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "AccordionDrawer: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: StackedAccordionDrawerFrame = self; let o: str = "{\"kind\":\"stacked_accordion_drawer_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "sections", x.sections.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for StackedAccordionDrawerFrame {
+    fn control_kind(self) -> str { "stacked_accordion_drawer_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: StackedAccordionDrawerFrame = self; UiNode.Custom { kind: "stacked_accordion_drawer_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ws_render_accdrw_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. Scoped Precision Stylesheet (Workspace Shells Suite)
+// ============================================================================
+
+@noinline
+pub fn emit_workspace_shells_css() -> str {
+    let s: str = ""
+    s.push(".ui-collnav{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.cnv-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.cnv-title{font-weight:600;font-size:12.5px}.cnv-body{display:grid;grid-template-columns:196px minmax(0,1fr);min-height:144px}.ui-collnav.is-rail .cnv-body{grid-template-columns:56px minmax(0,1fr)}.cnv-side{display:flex;flex-direction:column;gap:4px;padding:8px;background:var(--ui-bg-elevated);border-right:1px solid var(--ui-border-subtle)}.cnv-nav{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border:1px solid transparent;border-radius:var(--ui-radius-sm);background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer;text-align:left;min-width:0}.cnv-nav:hover{background:var(--ui-bg-surface);color:var(--ui-text-primary)}.cnv-nav.active{background:var(--ui-bg-surface);color:var(--ui-text-primary);border-color:var(--ui-border-subtle);box-shadow:inset 2px 0 0 var(--ui-accent)}.cnv-glyph{width:24px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--ui-bg-canvas);border:1px solid var(--ui-border-subtle);font-size:10.5px;flex-shrink:0}.cnv-lbl{min-width:0;overflow-wrap:anywhere}.ui-collnav.is-rail .cnv-lbl{display:none}.ui-collnav.is-rail .cnv-nav{justify-content:center;padding:7px 4px}.cnv-stage{padding:12px 14px;min-width:0;font-size:12.5px;color:var(--ui-text-secondary)}.cnv-pane{display:none}.cnv-pane.is-active{display:block}.cnv-pane[hidden]{display:none}@container (max-width:640px){.cnv-body{grid-template-columns:1fr!important}.cnv-side{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--ui-border-subtle)}.cnv-nav{width:auto}.ui-collnav.is-rail .cnv-lbl{display:inline}}")
+    s.push(".ui-dualdlg{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.dfd-hdr{padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.dfd-title{font-weight:600;font-size:12.5px}.dfd-body{display:grid;grid-template-columns:210px minmax(0,1fr)}.dfd-rail{padding:12px;background:var(--ui-bg-elevated);border-right:1px solid var(--ui-border-subtle);font-size:12px;color:var(--ui-text-secondary);min-width:0;overflow-wrap:anywhere}.dfd-form{padding:12px 14px;font-size:12.5px;color:var(--ui-text-secondary);min-width:0;overflow-wrap:anywhere}.dfd-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-top:1px solid var(--ui-border-subtle)}.dfd-msg{font-size:11.5px;color:var(--ui-text-secondary)}.dfd-acts{display:flex;align-items:center;gap:6px}@container (max-width:640px){.dfd-body{grid-template-columns:1fr}.dfd-rail{border-right:0;border-bottom:1px solid var(--ui-border-subtle)}}")
+    s.push(".ui-accdrw{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.acd-hdr{padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.acd-title{font-weight:600;font-size:12.5px}.acd-list{display:flex;flex-direction:column}.acd-sec{border-top:1px solid var(--ui-border-subtle)}.acd-sec:first-child{border-top:0}.acd-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 12px;border:0;background:var(--ui-bg-elevated);color:var(--ui-text-primary);font:600 12px var(--ui-font-sans);cursor:pointer;text-align:left}.acd-btn:hover{background:var(--ui-bg-surface)}.acd-chev{display:inline-block;color:var(--ui-text-muted);transition:transform .15s}.acd-btn[aria-expanded=\"false\"] .acd-chev{transform:rotate(-90deg)}.acd-body{padding:10px 12px;font-size:12.5px;color:var(--ui-text-secondary);background:var(--ui-bg-surface);min-width:0;overflow-wrap:anywhere}.acd-body[hidden]{display:none}")
+    s
+}

@@ -1,0 +1,959 @@
+// Ferro UI — Iteration #5 Enterprise Rich Form Inputs & Editors (100% Pure Ferro, Zero Vtables).
+// Segregated module: TextField, TextArea, NumericInput, ComboBox, ChipInput, DatePicker,
+// TimePicker, Slider, Checkbox (Tri-state), RadioGroup, FileDropZone, CodeView, MarkdownView.
+// All embed 56B ControlBase & implement CustomControl (@ferro/ui-control@1) without bloating UiNode.
+namespace ui;
+
+// ---- Shared Helpers ----
+
+@noinline
+priv fn ie_push_i32(mut out: str, v: i32) {
+    if v < 0i32 {
+        out.push_byte(45u8)
+        let mag: u64 = (0i64 - v.to_i64()).to_u64()
+        out.push_u64(mag)
+    } else {
+        out.push_u64(v.to_u64())
+    }
+}
+
+@noinline
+priv fn ie_audit_label_placeholder(id: str, label: str, placeholder: str, mut v: UiAuditVisitor) {
+    if label.trim().len() == 0u64 {
+        v.push_violation("A003", id, "form input missing persistent visible label")
+    }
+    if placeholder.len() > 40u64 {
+        v.push_violation("A003", id, "form input placeholder exceeds 40-char conciseness budget")
+    }
+}
+
+@noinline
+priv fn ie_push_field_meta(mut out: str, err: str, help: str, cur_len: u64, max_chars: u32) {
+    if err.len() == 0u64 && help.len() == 0u64 && max_chars == 0u32 { return () }
+    out.push("<div class=\"ui-field-meta\"><span>")
+    if err.len() > 0u64 {
+        out.push("<span class=\"ui-field-err\">"); push_html_esc(mut out, err); out.push("</span>")
+    } else if help.len() > 0u64 {
+        push_html_esc(mut out, help)
+    }
+    out.push("</span>")
+    if max_chars > 0u32 {
+        out.push("<span class=\"ui-field-cnt\">"); out.push_u64(cur_len); out.push(" / ")
+        out.push_u64(max_chars.to_u64()); out.push("</span>")
+    }
+    out.push("</div>")
+}
+
+// ============================================================================
+// 1. TextField (Adorners, Prefix/Suffix, Char Count, Inline Validation)
+// ============================================================================
+
+pub struct TextField {
+    pub base: ControlBase,
+    pub label: str,
+    pub placeholder: str,
+    pub value: str,
+    pub prefix_text: str,
+    pub suffix_text: str,
+    pub clearable: bool,
+    pub password: bool,
+    pub max_chars: u32,
+    pub error_msg: str,
+    pub help_text: str,
+}
+
+@noinline
+pub fn TextField.new(id: str, label: str, placeholder: str, value: str) -> TextField {
+    TextField { base: ControlBase.default(id), label: label, placeholder: placeholder, value: value, prefix_text: "", suffix_text: "", clearable: false, password: false, max_chars: 0u32, error_msg: "", help_text: "" }
+}
+
+@noinline
+priv fn ie_render_tf_html(mut tf: TextField) -> str {
+    let cls: str = if tf.error_msg.len() > 0u64 { "ui-field ui-tf is-invalid" } else { "ui-field ui-tf" }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", cls, mut tf.base)
+    out.push("><label class=\"ui-label\" for=\"in_"); push_html_esc(mut out, tf.base.id); out.push("\">")
+    push_html_esc(mut out, tf.label); out.push("</label><div class=\"ui-tf-box\">")
+    let li: str = tf.base.leading_icon()
+    if li.len() > 0u64 { out.push("<span class=\"ui-tf-ic\">"); push_inline_icon_svg(mut out, li); out.push("</span>") }
+    if tf.prefix_text.len() > 0u64 { out.push("<span class=\"ui-ctrl-prefix\">"); push_html_esc(mut out, tf.prefix_text); out.push("</span>") }
+    out.push("<input class=\"ui-tf-in\" id=\"in_"); push_html_esc(mut out, tf.base.id)
+    out.push("\" type=\""); out.push(if tf.password { "password" } else { "text" })
+    out.push("\" placeholder=\""); push_html_esc(mut out, tf.placeholder)
+    out.push("\" value=\""); push_html_esc(mut out, tf.value); out.push("\"")
+    if tf.max_chars > 0u32 { out.push(" maxlength=\""); out.push_u64(tf.max_chars.to_u64()); out.push("\"") }
+    if tf.error_msg.len() > 0u64 { out.push(" aria-invalid=\"true\"") }
+    out.push(" />")
+    if tf.clearable && tf.value.len() > 0u64 { out.push("<span class=\"ui-tf-clr\" aria-hidden=\"true\">"); push_inline_icon_svg(mut out, "close"); out.push("</span>") }
+    if tf.suffix_text.len() > 0u64 { out.push("<span class=\"ui-ctrl-suffix\">"); push_html_esc(mut out, tf.suffix_text); out.push("</span>") }
+    out.push("</div>")
+    ie_push_field_meta(mut out, tf.error_msg, tf.help_text, tf.value.len(), tf.max_chars)
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn ie_audit_tf(mut tf: TextField) -> UiAuditReport {
+    let v: UiAuditVisitor = UiAuditVisitor.new()
+    v.nodes_visited = 1u64
+    ie_audit_label_placeholder(tf.base.id, tf.label, tf.placeholder, mut v)
+    v.finish()
+}
+
+impl TextField {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let f: TextField = self; ie_render_tf_html(mut f) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.label; o.push(": ["); o.push(self.prefix_text); o.push(self.value); o.push(self.suffix_text); o.push("]"); o }
+    @noinline fn render_ir_json(self) -> str { let f: TextField = self; let o: str = "{\"kind\":\"text_field\""; ir_kv(mut o, "id", f.base.id); push_control_base_ir(mut o, mut f.base); ir_kv(mut o, "label", f.label); ir_kv(mut o, "value", f.value); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let f: TextField = self; ie_audit_tf(mut f) }
+}
+
+impl CustomControl for TextField {
+    fn control_kind(self) -> str { "text_field" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { let f: TextField = self; ie_audit_tf(mut f).violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let f: TextField = self; UiNode.Custom { kind: "text_field", id: f.base.id, slot: "center.main", props_json: f.render_ir_json(), fallback_html: ie_render_tf_html(mut f), fallback_text: f.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. TextArea
+// ============================================================================
+
+pub struct TextArea {
+    pub base: ControlBase,
+    pub label: str,
+    pub placeholder: str,
+    pub value: str,
+    pub rows: u32,
+    pub max_chars: u32,
+    pub monospace: bool,
+    pub error_msg: str,
+    pub help_text: str,
+}
+
+@noinline
+pub fn TextArea.new(id: str, label: str, placeholder: str, value: str) -> TextArea {
+    TextArea { base: ControlBase.default(id), label: label, placeholder: placeholder, value: value, rows: 3u32, max_chars: 0u32, monospace: false, error_msg: "", help_text: "" }
+}
+
+@noinline
+priv fn ie_render_ta_html(mut ta: TextArea) -> str {
+    let cls: str = if ta.error_msg.len() > 0u64 { "ui-field ui-ta is-invalid" } else { "ui-field ui-ta" }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", cls, mut ta.base)
+    out.push("><label class=\"ui-label\" for=\"ta_"); push_html_esc(mut out, ta.base.id); out.push("\">")
+    push_html_esc(mut out, ta.label); out.push("</label><textarea class=\"ui-ta-in")
+    if ta.monospace { out.push(" is-mono") }
+    out.push("\" id=\"ta_"); push_html_esc(mut out, ta.base.id)
+    out.push("\" rows=\""); out.push_u64(if ta.rows == 0u32 { 3u64 } else { ta.rows.to_u64() })
+    out.push("\" placeholder=\""); push_html_esc(mut out, ta.placeholder); out.push("\">")
+    push_html_esc(mut out, ta.value); out.push("</textarea>")
+    ie_push_field_meta(mut out, ta.error_msg, ta.help_text, ta.value.len(), ta.max_chars)
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn ie_audit_ta(mut ta: TextArea) -> UiAuditReport {
+    let v: UiAuditVisitor = UiAuditVisitor.new()
+    v.nodes_visited = 1u64
+    ie_audit_label_placeholder(ta.base.id, ta.label, ta.placeholder, mut v)
+    v.finish()
+}
+
+impl TextArea {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let a: TextArea = self; ie_render_ta_html(mut a) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.label; o.push(": "); o.push(self.value); o }
+    @noinline fn render_ir_json(self) -> str { let a: TextArea = self; let o: str = "{\"kind\":\"text_area\""; ir_kv(mut o, "id", a.base.id); ir_kv(mut o, "label", a.label); ir_ku(mut o, "rows", a.rows.to_u64()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let a: TextArea = self; ie_audit_ta(mut a) }
+}
+
+impl CustomControl for TextArea {
+    fn control_kind(self) -> str { "text_area" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { let a: TextArea = self; ie_audit_ta(mut a).violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let a: TextArea = self; UiNode.Custom { kind: "text_area", id: a.base.id, slot: "center.main", props_json: a.render_ir_json(), fallback_html: ie_render_ta_html(mut a), fallback_text: a.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. NumericInput (-/+ Steppers, Unit Suffix, Tabular-Nums)
+// ============================================================================
+
+pub struct NumericInput {
+    pub base: ControlBase,
+    pub label: str,
+    pub value_str: str,
+    pub min_str: str,
+    pub max_str: str,
+    pub step_str: str,
+    pub unit_suffix: str,
+}
+
+@noinline
+pub fn NumericInput.new(id: str, label: str, value_str: str, min_str: str, max_str: str, step_str: str, unit_suffix: str) -> NumericInput {
+    NumericInput { base: ControlBase.default(id), label: label, value_str: value_str, min_str: min_str, max_str: max_str, step_str: step_str, unit_suffix: unit_suffix }
+}
+
+@noinline
+priv fn ie_render_num_html(mut ni: NumericInput) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-field ui-num-in", mut ni.base)
+    out.push("><label class=\"ui-label\" for=\"num_"); push_html_esc(mut out, ni.base.id); out.push("\">")
+    push_html_esc(mut out, ni.label); out.push("</label><div class=\"ui-tf-box\">")
+    out.push("<button type=\"button\" class=\"ui-num-step\" aria-label=\"Decrease\">-</button>")
+    out.push("<input class=\"ui-tf-in ui-num-val\" id=\"num_"); push_html_esc(mut out, ni.base.id)
+    out.push("\" type=\"number\" value=\""); push_html_esc(mut out, ni.value_str)
+    out.push("\" min=\""); push_html_esc(mut out, ni.min_str)
+    out.push("\" max=\""); push_html_esc(mut out, ni.max_str)
+    out.push("\" step=\""); push_html_esc(mut out, ni.step_str); out.push("\" />")
+    if ni.unit_suffix.len() > 0u64 { out.push("<span class=\"ui-ctrl-suffix\">"); push_html_esc(mut out, ni.unit_suffix); out.push("</span>") }
+    out.push("<button type=\"button\" class=\"ui-num-step\" aria-label=\"Increase\">+</button></div></div>")
+    out
+}
+
+impl NumericInput {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let n: NumericInput = self; ie_render_num_html(mut n) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str {
+        let o: str = self.label
+        o.push(": "); o.push(self.value_str)
+        if self.unit_suffix.len() > 0u64 { o.push(" "); o.push(self.unit_suffix) }
+        o
+    }
+    @noinline fn render_ir_json(self) -> str { let n: NumericInput = self; let o: str = "{\"kind\":\"numeric_input\""; ir_kv(mut o, "id", n.base.id); ir_kv(mut o, "value", n.value_str); ir_kv(mut o, "unit", n.unit_suffix); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; ie_audit_label_placeholder(self.base.id, self.label, "", mut v); v.finish() }
+}
+
+impl CustomControl for NumericInput {
+    fn control_kind(self) -> str { "numeric_input" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let n: NumericInput = self; UiNode.Custom { kind: "numeric_input", id: n.base.id, slot: "center.main", props_json: n.render_ir_json(), fallback_html: ie_render_num_html(mut n), fallback_text: n.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. ComboBox (Native <datalist> + Disclosure Chevron, Never Sort Arrows)
+// ============================================================================
+
+pub struct ComboOption {
+    pub value: str,
+    pub label: str,
+    pub description: str,
+    pub icon: str,
+    pub badge: str,
+}
+
+pub struct ComboBox {
+    pub base: ControlBase,
+    pub label: str,
+    pub placeholder: str,
+    pub selected_value: str,
+    pub query: str,
+    pub options: Vec<ComboOption>,
+    pub open_preview: bool,
+    pub allow_custom: bool,
+}
+
+@noinline
+pub fn ComboBox.new(id: str, label: str, placeholder: str, selected_value: str) -> ComboBox {
+    ComboBox { base: ControlBase.default(id), label: label, placeholder: placeholder, selected_value: selected_value, query: "", options: Vec.new(), open_preview: false, allow_custom: false }
+}
+
+@noinline
+priv fn ie_render_combo_html(mut cb: ComboBox) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-field ui-combo", mut cb.base)
+    out.push("><label class=\"ui-label\" for=\"cb_"); push_html_esc(mut out, cb.base.id); out.push("\">")
+    push_html_esc(mut out, cb.label); out.push("</label><div class=\"ui-tf-box\">")
+    out.push("<input class=\"ui-tf-in\" role=\"combobox\" aria-expanded=\"")
+    out.push(if cb.open_preview { "true" } else { "false" })
+    out.push("\" id=\"cb_"); push_html_esc(mut out, cb.base.id)
+    out.push("\" list=\"dl_"); push_html_esc(mut out, cb.base.id)
+    out.push("\" placeholder=\""); push_html_esc(mut out, cb.placeholder)
+    out.push("\" value=\""); push_html_esc(mut out, if cb.query.len() > 0u64 { cb.query } else { cb.selected_value })
+    out.push("\" /><span class=\"ui-tf-ic\" aria-hidden=\"true\">"); push_inline_icon_svg(mut out, "chevron-down"); out.push("</span></div>")
+    out.push("<datalist id=\"dl_"); push_html_esc(mut out, cb.base.id); out.push("\">")
+    let i: u64 = 0u64
+    while i < cb.options.len() {
+        out.push("<option value=\""); push_html_esc(mut out, cb.options[i].value); out.push("\">")
+        push_html_esc(mut out, cb.options[i].label); out.push("</option>")
+        i = i + 1u64
+    }
+    out.push("</datalist>")
+    if cb.open_preview && cb.options.len() > 0u64 {
+        out.push("<div class=\"ui-combo-menu\" role=\"listbox\">")
+        let j: u64 = 0u64
+        while j < cb.options.len() {
+            let sel: bool = cb.options[j].value == cb.selected_value
+            out.push("<div class=\"ui-combo-opt"); if sel { out.push(" is-selected") }
+            out.push("\" role=\"option\" aria-selected=\""); out.push(if sel { "true" } else { "false" }); out.push("\"><div class=\"ui-combo-l\">")
+            if cb.options[j].icon.len() > 0u64 { push_inline_icon_svg(mut out, cb.options[j].icon) }
+            out.push("<div><div class=\"ui-combo-lbl\">"); push_html_esc(mut out, cb.options[j].label); out.push("</div>")
+            if cb.options[j].description.len() > 0u64 { out.push("<div class=\"ui-combo-desc\">"); push_html_esc(mut out, cb.options[j].description); out.push("</div>") }
+            out.push("</div></div>")
+            if cb.options[j].badge.len() > 0u64 { out.push("<span class=\"ui-badge ui-badge-cat\">"); push_html_esc(mut out, cb.options[j].badge); out.push("</span>") }
+            out.push("</div>")
+            j = j + 1u64
+        }
+        out.push("</div>")
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn ie_render_combo_tui(mut cb: ComboBox) -> str {
+    let o: str = cb.label; o.push(": ")
+    let i: u64 = 0u64
+    while i < cb.options.len() {
+        if cb.options[i].value == cb.selected_value { o.push(cb.options[i].label); return o }
+        i = i + 1u64
+    }
+    o.push(cb.selected_value); o
+}
+
+@noinline
+priv fn ie_audit_combo(mut cb: ComboBox) -> UiAuditReport {
+    let v: UiAuditVisitor = UiAuditVisitor.new()
+    v.nodes_visited = 1u64
+    ie_audit_label_placeholder(cb.base.id, cb.label, cb.placeholder, mut v)
+    v.finish()
+}
+
+impl ComboBox {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let c: ComboBox = self; ie_render_combo_html(mut c) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let c: ComboBox = self; ie_render_combo_tui(mut c) }
+    @noinline fn render_ir_json(self) -> str { let c: ComboBox = self; let o: str = "{\"kind\":\"combo_box\""; ir_kv(mut o, "id", c.base.id); ir_kv(mut o, "selected", c.selected_value); ir_ku(mut o, "options", c.options.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let c: ComboBox = self; ie_audit_combo(mut c) }
+}
+
+impl CustomControl for ComboBox {
+    fn control_kind(self) -> str { "combo_box" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { let c: ComboBox = self; ie_audit_combo(mut c).violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let c: ComboBox = self; UiNode.Custom { kind: "combo_box", id: c.base.id, slot: "center.main", props_json: c.render_ir_json(), fallback_html: ie_render_combo_html(mut c), fallback_text: c.render_tui(t) } }
+}
+
+// ============================================================================
+// 5. ChipInput (Structured Multi-Value Token Input)
+// ============================================================================
+
+pub struct ChipInput {
+    pub base: ControlBase,
+    pub label: str,
+    pub placeholder: str,
+    pub chips: Vec<str>,
+    pub suggestions: Vec<str>,
+    pub max_chips: u32,
+}
+
+@noinline
+pub fn ChipInput.new(id: str, label: str, placeholder: str) -> ChipInput {
+    ChipInput { base: ControlBase.default(id), label: label, placeholder: placeholder, chips: Vec.new(), suggestions: Vec.new(), max_chips: 0u32 }
+}
+
+@noinline
+priv fn ie_render_chipin_html(mut ci: ChipInput) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-field ui-chip-in", mut ci.base)
+    out.push("><label class=\"ui-label\" for=\"ci_"); push_html_esc(mut out, ci.base.id); out.push("\">")
+    push_html_esc(mut out, ci.label); out.push("</label><div class=\"ui-chip-frame\">")
+    let i: u64 = 0u64
+    while i < ci.chips.len() {
+        out.push("<span class=\"ui-chip is-selected\"><span>"); push_html_esc(mut out, ci.chips[i])
+        out.push("</span><span class=\"ui-chip-x\" aria-hidden=\"true\">"); push_inline_icon_svg(mut out, "close"); out.push("</span></span>")
+        i = i + 1u64
+    }
+    out.push("<input class=\"ui-chip-slot\" id=\"ci_"); push_html_esc(mut out, ci.base.id)
+    out.push("\" type=\"text\" placeholder=\""); push_html_esc(mut out, ci.placeholder); out.push("\" /></div>")
+    if ci.max_chips > 0u32 {
+        ie_push_field_meta(mut out, "", "Tokenized multi-value input", ci.chips.len(), ci.max_chips)
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn ie_render_chipin_tui(mut ci: ChipInput) -> str {
+    let o: str = ci.label; o.push(": ")
+    let i: u64 = 0u64
+    while i < ci.chips.len() { o.push("["); o.push(ci.chips[i]); o.push("] "); i = i + 1u64 }
+    o
+}
+
+impl ChipInput {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let c: ChipInput = self; ie_render_chipin_html(mut c) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let c: ChipInput = self; ie_render_chipin_tui(mut c) }
+    @noinline fn render_ir_json(self) -> str { let c: ChipInput = self; let o: str = "{\"kind\":\"chip_input\""; ir_kv(mut o, "id", c.base.id); ir_ku(mut o, "count", c.chips.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; ie_audit_label_placeholder(self.base.id, self.label, self.placeholder, mut v); v.finish() }
+}
+
+impl CustomControl for ChipInput {
+    fn control_kind(self) -> str { "chip_input" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let c: ChipInput = self; UiNode.Custom { kind: "chip_input", id: c.base.id, slot: "center.main", props_json: c.render_ir_json(), fallback_html: ie_render_chipin_html(mut c), fallback_text: c.render_tui(t) } }
+}
+
+// ============================================================================
+// 6. DatePicker & TimePicker (Compact 7-Col Calendar Preview, Zero JS)
+// ============================================================================
+
+pub struct DatePicker {
+    pub base: ControlBase,
+    pub label: str,
+    pub value_iso: str,
+    pub min_iso: str,
+    pub max_iso: str,
+    pub show_calendar_preview: bool,
+}
+
+@noinline
+pub fn DatePicker.new(id: str, label: str, value_iso: str, min_iso: str, max_iso: str, show_calendar_preview: bool) -> DatePicker {
+    DatePicker { base: ControlBase.default(id), label: label, value_iso: value_iso, min_iso: min_iso, max_iso: max_iso, show_calendar_preview: show_calendar_preview }
+}
+
+@noinline
+priv fn ie_render_date_html(mut dp: DatePicker) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-field ui-date", mut dp.base)
+    out.push("><label class=\"ui-label\" for=\"dt_"); push_html_esc(mut out, dp.base.id); out.push("\">")
+    push_html_esc(mut out, dp.label); out.push("</label><div class=\"ui-tf-box\"><span class=\"ui-tf-ic\">")
+    push_inline_icon_svg(mut out, "calendar"); out.push("</span><input class=\"ui-tf-in\" id=\"dt_")
+    push_html_esc(mut out, dp.base.id); out.push("\" type=\"date\" value=\""); push_html_esc(mut out, dp.value_iso)
+    if dp.min_iso.len() > 0u64 { out.push("\" min=\""); push_html_esc(mut out, dp.min_iso) }
+    if dp.max_iso.len() > 0u64 { out.push("\" max=\""); push_html_esc(mut out, dp.max_iso) }
+    out.push("\" /></div>")
+    if dp.show_calendar_preview {
+        out.push("<div class=\"ui-cal-grid\" role=\"grid\" aria-label=\"Calendar preview\">")
+        out.push("<span class=\"ui-cal-dow\">Su</span><span class=\"ui-cal-dow\">Mo</span><span class=\"ui-cal-dow\">Tu</span><span class=\"ui-cal-dow\">We</span><span class=\"ui-cal-dow\">Th</span><span class=\"ui-cal-dow\">Fr</span><span class=\"ui-cal-dow\">Sa</span>")
+        let d: u64 = 24u64
+        while d <= 30u64 {
+            out.push("<span class=\"ui-cal-day")
+            if d == 29u64 { out.push(" is-selected is-today") }
+            out.push("\">"); out.push_u64(d); out.push("</span>")
+            d = d + 1u64
+        }
+        out.push("</div>")
+    }
+    out.push("</div>")
+    out
+}
+
+impl DatePicker {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let d: DatePicker = self; ie_render_date_html(mut d) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.label; o.push(": "); o.push(self.value_iso); o }
+    @noinline fn render_ir_json(self) -> str { let d: DatePicker = self; let o: str = "{\"kind\":\"date_picker\""; ir_kv(mut o, "id", d.base.id); ir_kv(mut o, "value", d.value_iso); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; ie_audit_label_placeholder(self.base.id, self.label, "", mut v); v.finish() }
+}
+
+impl CustomControl for DatePicker {
+    fn control_kind(self) -> str { "date_picker" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let d: DatePicker = self; UiNode.Custom { kind: "date_picker", id: d.base.id, slot: "center.main", props_json: d.render_ir_json(), fallback_html: ie_render_date_html(mut d), fallback_text: d.render_tui(t) } }
+}
+
+pub struct TimePicker {
+    pub base: ControlBase,
+    pub label: str,
+    pub value_hm: str,
+    pub use_24h: bool,
+}
+
+@noinline
+pub fn TimePicker.new(id: str, label: str, value_hm: str, use_24h: bool) -> TimePicker {
+    TimePicker { base: ControlBase.default(id), label: label, value_hm: value_hm, use_24h: use_24h }
+}
+
+@noinline
+priv fn ie_render_time_html(mut tp: TimePicker) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-field ui-time", mut tp.base)
+    out.push("><label class=\"ui-label\" for=\"tm_"); push_html_esc(mut out, tp.base.id); out.push("\">")
+    push_html_esc(mut out, tp.label); out.push("</label><div class=\"ui-tf-box\"><span class=\"ui-tf-ic\">")
+    push_inline_icon_svg(mut out, "clock"); out.push("</span><input class=\"ui-tf-in\" id=\"tm_")
+    push_html_esc(mut out, tp.base.id); out.push("\" type=\"time\" value=\""); push_html_esc(mut out, tp.value_hm)
+    out.push("\" /><span class=\"ui-ctrl-suffix\">"); out.push(if tp.use_24h { "24h" } else { "12h" }); out.push("</span></div></div>")
+    out
+}
+
+impl TimePicker {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let p: TimePicker = self; ie_render_time_html(mut p) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.label; o.push(": "); o.push(self.value_hm); o }
+    @noinline fn render_ir_json(self) -> str { let p: TimePicker = self; let o: str = "{\"kind\":\"time_picker\""; ir_kv(mut o, "id", p.base.id); ir_kv(mut o, "value", p.value_hm); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; ie_audit_label_placeholder(self.base.id, self.label, "", mut v); v.finish() }
+}
+
+impl CustomControl for TimePicker {
+    fn control_kind(self) -> str { "time_picker" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let p: TimePicker = self; UiNode.Custom { kind: "time_picker", id: p.base.id, slot: "center.main", props_json: p.render_ir_json(), fallback_html: ie_render_time_html(mut p), fallback_text: p.render_tui(t) } }
+}
+
+// ============================================================================
+// 7. Slider (Single & Range Track, Tabular Readout, Min/Max Ticks)
+// ============================================================================
+
+pub struct Slider {
+    pub base: ControlBase,
+    pub label: str,
+    pub value: i32,
+    pub min_val: i32,
+    pub max_val: i32,
+    pub step: i32,
+    pub unit: str,
+    pub range_end: i32,
+    pub is_range: bool,
+}
+
+@noinline
+pub fn Slider.new(id: str, label: str, value: i32, min_val: i32, max_val: i32, step: i32, unit: str) -> Slider {
+    Slider { base: ControlBase.default(id), label: label, value: value, min_val: min_val, max_val: max_val, step: step, unit: unit, range_end: max_val, is_range: false }
+}
+
+@noinline
+priv fn ie_slider_pct(v: i32, lo: i32, hi: i32) -> u64 {
+    if hi <= lo { return 0u64 }
+    let clamped: i32 = if v < lo { lo } else if v > hi { hi } else { v }
+    let num: i64 = (clamped - lo).to_i64() * 100i64
+    let den: i64 = (hi - lo).to_i64()
+    (num / den).to_u64()
+}
+
+@noinline
+priv fn ie_render_slider_html(mut sl: Slider) -> str {
+    let p1: u64 = ie_slider_pct(sl.value, sl.min_val, sl.max_val)
+    let p2: u64 = if sl.is_range { ie_slider_pct(sl.range_end, sl.min_val, sl.max_val) } else { p1 }
+    let left_p: u64 = if sl.is_range { if p1 < p2 { p1 } else { p2 } } else { 0u64 }
+    let width_p: u64 = if sl.is_range { if p2 > p1 { p2 - p1 } else { p1 - p2 } } else { p1 }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-field ui-slider", mut sl.base)
+    out.push("><div class=\"ui-sl-hdr\"><label class=\"ui-label\">"); push_html_esc(mut out, sl.label)
+    out.push("</label><span class=\"ui-sl-val\">"); ie_push_i32(mut out, sl.value)
+    if sl.is_range { out.push("–"); ie_push_i32(mut out, sl.range_end) }
+    if sl.unit.len() > 0u64 { out.push(" "); push_html_esc(mut out, sl.unit) }
+    out.push("</span></div><div class=\"ui-sl-track\" role=\"slider\" aria-valuemin=\""); ie_push_i32(mut out, sl.min_val)
+    out.push("\" aria-valuemax=\""); ie_push_i32(mut out, sl.max_val)
+    out.push("\" aria-valuenow=\""); ie_push_i32(mut out, sl.value)
+    out.push("\"><span class=\"ui-sl-fill\" style=\"left:"); out.push_u64(left_p); out.push("%;width:"); out.push_u64(width_p)
+    out.push("%\"></span><span class=\"ui-sl-thumb\" style=\"left:"); out.push_u64(p1); out.push("%\"></span>")
+    if sl.is_range { out.push("<span class=\"ui-sl-thumb\" style=\"left:"); out.push_u64(p2); out.push("%\"></span>") }
+    out.push("</div><div class=\"ui-sl-ticks\"><span>"); ie_push_i32(mut out, sl.min_val); out.push(" "); push_html_esc(mut out, sl.unit)
+    out.push("</span><span>"); ie_push_i32(mut out, sl.max_val); out.push(" "); push_html_esc(mut out, sl.unit); out.push("</span></div></div>")
+    out
+}
+
+impl Slider {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let s: Slider = self; ie_render_slider_html(mut s) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str {
+        let o: str = self.label
+        o.push(": "); ie_push_i32(mut o, self.value)
+        if self.is_range { o.push("-"); ie_push_i32(mut o, self.range_end) }
+        if self.unit.len() > 0u64 { o.push(" "); o.push(self.unit) }
+        o
+    }
+    @noinline fn render_ir_json(self) -> str { let s: Slider = self; let o: str = "{\"kind\":\"slider\""; ir_kv(mut o, "id", s.base.id); ir_kv(mut o, "unit", s.unit); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; ie_audit_label_placeholder(self.base.id, self.label, "", mut v); v.finish() }
+}
+
+impl CustomControl for Slider {
+    fn control_kind(self) -> str { "slider" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let s: Slider = self; UiNode.Custom { kind: "slider", id: s.base.id, slot: "center.main", props_json: s.render_ir_json(), fallback_html: ie_render_slider_html(mut s), fallback_text: s.render_tui(t) } }
+}
+
+// ============================================================================
+// 8. Checkbox (Tri-State Square) & RadioGroup (Circular Options)
+// ============================================================================
+
+@derive(Copy)
+pub enum CheckState { Unchecked, Checked, Indeterminate }
+
+pub struct Checkbox {
+    pub base: ControlBase,
+    pub label: str,
+    pub description: str,
+    pub state: CheckState,
+}
+
+@noinline
+pub fn Checkbox.new(id: str, label: str, description: str, state: CheckState) -> Checkbox {
+    Checkbox { base: ControlBase.default(id), label: label, description: description, state: state }
+}
+
+@noinline
+priv fn ie_render_chk_html(mut ck: Checkbox) -> str {
+    let sc: str = match ck.state { .Checked => "ui-chk is-checked", .Indeterminate => "ui-chk is-indeterminate", .Unchecked => "ui-chk" }
+    let aria_c: str = match ck.state { .Checked => "true", .Indeterminate => "mixed", .Unchecked => "false" }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", sc, mut ck.base)
+    out.push(" role=\"checkbox\" aria-checked=\""); out.push(aria_c); out.push("\"><span class=\"ui-chk-box\" aria-hidden=\"true\">")
+    match ck.state { .Checked => { push_inline_icon_svg(mut out, "check") }, .Indeterminate => { push_inline_icon_svg(mut out, "minus") }, .Unchecked => {} }
+    out.push("</span><div><div class=\"ui-chk-lbl\">"); push_html_esc(mut out, ck.label); out.push("</div>")
+    if ck.description.len() > 0u64 { out.push("<div class=\"ui-chk-desc\">"); push_html_esc(mut out, ck.description); out.push("</div>") }
+    out.push("</div></div>")
+    out
+}
+
+impl Checkbox {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let c: Checkbox = self; ie_render_chk_html(mut c) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = match self.state { .Checked => "[x] ", .Indeterminate => "[-] ", .Unchecked => "[ ] " }; o.push(self.label); o }
+    @noinline fn render_ir_json(self) -> str { let c: Checkbox = self; let o: str = "{\"kind\":\"checkbox\""; ir_kv(mut o, "id", c.base.id); ir_kv(mut o, "label", c.label); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; ie_audit_label_placeholder(self.base.id, self.label, "", mut v); v.finish() }
+}
+
+impl CustomControl for Checkbox {
+    fn control_kind(self) -> str { "checkbox" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let c: Checkbox = self; UiNode.Custom { kind: "checkbox", id: c.base.id, slot: "center.main", props_json: c.render_ir_json(), fallback_html: ie_render_chk_html(mut c), fallback_text: c.render_tui(t) } }
+}
+
+pub struct RadioOption {
+    pub value: str,
+    pub label: str,
+    pub description: str,
+}
+
+pub struct RadioGroup {
+    pub base: ControlBase,
+    pub label: str,
+    pub selected: str,
+    pub horizontal: bool,
+    pub options: Vec<RadioOption>,
+}
+
+@noinline
+pub fn RadioGroup.new(id: str, label: str, selected: str, horizontal: bool) -> RadioGroup {
+    RadioGroup { base: ControlBase.default(id), label: label, selected: selected, horizontal: horizontal, options: Vec.new() }
+}
+
+@noinline
+priv fn ie_render_radio_html(mut rg: RadioGroup) -> str {
+    let cls: str = if rg.horizontal { "ui-field ui-radio-grp is-horiz" } else { "ui-field ui-radio-grp" }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", cls, mut rg.base)
+    out.push(" role=\"radiogroup\" aria-label=\""); push_html_esc(mut out, rg.label)
+    out.push("\"><span class=\"ui-label\">"); push_html_esc(mut out, rg.label); out.push("</span><div class=\"ui-radio-list\">")
+    let i: u64 = 0u64
+    while i < rg.options.len() {
+        let sel: bool = rg.options[i].value == rg.selected
+        out.push("<div class=\"ui-radio-opt"); if sel { out.push(" is-selected") }
+        out.push("\" role=\"radio\" aria-checked=\""); out.push(if sel { "true" } else { "false" })
+        out.push("\"><span class=\"ui-radio-dot\" aria-hidden=\"true\"></span><div><div class=\"ui-chk-lbl\">")
+        push_html_esc(mut out, rg.options[i].label); out.push("</div>")
+        if rg.options[i].description.len() > 0u64 { out.push("<div class=\"ui-chk-desc\">"); push_html_esc(mut out, rg.options[i].description); out.push("</div>") }
+        out.push("</div></div>")
+        i = i + 1u64
+    }
+    out.push("</div></div>")
+    out
+}
+
+@noinline
+priv fn ie_render_radio_tui(mut rg: RadioGroup) -> str {
+    let o: str = rg.label; o.push(": ")
+    let i: u64 = 0u64
+    while i < rg.options.len() {
+        o.push(if rg.options[i].value == rg.selected { "(•) " } else { "( ) " })
+        o.push(rg.options[i].label); o.push("  "); i = i + 1u64
+    }
+    o
+}
+
+impl RadioGroup {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let r: RadioGroup = self; ie_render_radio_html(mut r) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let r: RadioGroup = self; ie_render_radio_tui(mut r) }
+    @noinline fn render_ir_json(self) -> str { let r: RadioGroup = self; let o: str = "{\"kind\":\"radio_group\""; ir_kv(mut o, "id", r.base.id); ir_kv(mut o, "selected", r.selected); ir_ku(mut o, "options", r.options.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; ie_audit_label_placeholder(self.base.id, self.label, "", mut v); v.finish() }
+}
+
+impl CustomControl for RadioGroup {
+    fn control_kind(self) -> str { "radio_group" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let r: RadioGroup = self; UiNode.Custom { kind: "radio_group", id: r.base.id, slot: "center.main", props_json: r.render_ir_json(), fallback_html: ie_render_radio_html(mut r), fallback_text: r.render_tui(t) } }
+}
+
+// ============================================================================
+// 9. FileDropZone
+// ============================================================================
+
+pub struct DroppedFile {
+    pub name: str,
+    pub size_label: str,
+    pub status: str,
+}
+
+pub struct FileDropZone {
+    pub base: ControlBase,
+    pub title: str,
+    pub subtitle: str,
+    pub accept_label: str,
+    pub max_size_label: str,
+    pub files: Vec<DroppedFile>,
+}
+
+@noinline
+pub fn FileDropZone.new(id: str, title: str, subtitle: str, accept_label: str, max_size_label: str) -> FileDropZone {
+    FileDropZone { base: ControlBase.default(id), title: title, subtitle: subtitle, accept_label: accept_label, max_size_label: max_size_label, files: Vec.new() }
+}
+
+@noinline
+priv fn ie_render_dropzone_html(mut fz: FileDropZone) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-dropzone", mut fz.base)
+    out.push("><div class=\"ui-dz-ic\">"); push_inline_icon_svg(mut out, "upload")
+    out.push("</div><div class=\"ui-dz-title\">"); push_html_esc(mut out, fz.title)
+    out.push("</div><div class=\"ui-dz-sub\">"); push_html_esc(mut out, fz.subtitle)
+    out.push("</div><div class=\"ui-dz-hint\">"); push_html_esc(mut out, fz.accept_label)
+    if fz.max_size_label.len() > 0u64 { out.push(" · "); push_html_esc(mut out, fz.max_size_label) }
+    out.push("</div>")
+    if fz.files.len() > 0u64 {
+        out.push("<div class=\"ui-dz-files\">")
+        let i: u64 = 0u64
+        while i < fz.files.len() {
+            out.push("<div class=\"ui-dz-file\"><span class=\"ui-dz-fname\">")
+            push_inline_icon_svg(mut out, "file"); push_html_esc(mut out, fz.files[i].name)
+            out.push("</span><span class=\"ui-dz-fmeta\">"); push_html_esc(mut out, fz.files[i].size_label)
+            out.push(" · "); push_html_esc(mut out, fz.files[i].status); out.push("</span></div>")
+            i = i + 1u64
+        }
+        out.push("</div>")
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn ie_render_dropzone_tui(mut fz: FileDropZone) -> str {
+    let o: str = fz.title; o.push(": ")
+    let i: u64 = 0u64
+    while i < fz.files.len() { o.push(fz.files[i].name); o.push(" "); i = i + 1u64 }
+    o
+}
+
+impl FileDropZone {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let f: FileDropZone = self; ie_render_dropzone_html(mut f) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let f: FileDropZone = self; ie_render_dropzone_tui(mut f) }
+    @noinline fn render_ir_json(self) -> str { let f: FileDropZone = self; let o: str = "{\"kind\":\"file_drop_zone\""; ir_kv(mut o, "id", f.base.id); ir_ku(mut o, "files", f.files.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for FileDropZone {
+    fn control_kind(self) -> str { "file_drop_zone" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let f: FileDropZone = self; UiNode.Custom { kind: "file_drop_zone", id: f.base.id, slot: "center.main", props_json: f.render_ir_json(), fallback_html: ie_render_dropzone_html(mut f), fallback_text: f.render_tui(t) } }
+}
+
+// ============================================================================
+// 10. CodeView & MarkdownView (Strict XSS-Safe Pure-Ferro Renderers)
+// ============================================================================
+
+pub struct CodeView {
+    pub base: ControlBase,
+    pub title: str,
+    pub language: str,
+    pub code: str,
+    pub show_line_numbers: bool,
+    pub highlight_line: u32,
+    pub copyable: bool,
+}
+
+@noinline
+pub fn CodeView.new(id: str, title: str, language: str, code: str, show_line_numbers: bool, highlight_line: u32, copyable: bool) -> CodeView {
+    CodeView { base: ControlBase.default(id), title: title, language: language, code: code, show_line_numbers: show_line_numbers, highlight_line: highlight_line, copyable: copyable }
+}
+
+@noinline
+priv fn ie_render_code_html(mut cv: CodeView) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-codeview", mut cv.base)
+    out.push("><div class=\"ui-cv-hdr\"><div class=\"ui-cv-t\">"); push_inline_icon_svg(mut out, "code")
+    out.push("<span>"); push_html_esc(mut out, cv.title); out.push("</span></div><div class=\"ui-cv-r\">")
+    if cv.language.len() > 0u64 { out.push("<span class=\"ui-badge ui-badge-cat\">"); push_html_esc(mut out, cv.language); out.push("</span>") }
+    if cv.copyable { out.push("<button type=\"button\" class=\"ui-btn sz-xs\">"); push_inline_icon_svg(mut out, "copy"); out.push("Copy</button>") }
+    out.push("</div></div><pre class=\"ui-cv-pre\"><code>")
+    let n: u64 = cv.code.len()
+    let pos: u64 = 0u64
+    let ln: u32 = 1u32
+    while pos <= n {
+        let eol: u64 = pos
+        while eol < n && cv.code.byte(eol) != 10u8 { eol = eol + 1u64 }
+        out.push("<span class=\"ui-cv-ln")
+        if cv.highlight_line > 0u32 && ln == cv.highlight_line { out.push(" is-hl") }
+        out.push("\">")
+        if cv.show_line_numbers { out.push("<span class=\"ui-cv-g\">"); out.push_u64(ln.to_u64()); out.push("</span>") }
+        out.push("<span class=\"ui-cv-tx\">")
+        let seg: str = ""
+        let k: u64 = pos
+        while k < eol { seg.push_byte(cv.code.byte(k)); k = k + 1u64 }
+        push_html_esc(mut out, seg)
+        out.push("</span></span>")
+        if eol >= n { break }
+        pos = eol + 1u64
+        ln = ln + 1u32
+    }
+    out.push("</code></pre></div>")
+    out
+}
+
+impl CodeView {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let c: CodeView = self; ie_render_code_html(mut c) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { self.code }
+    @noinline fn render_ir_json(self) -> str { let c: CodeView = self; let o: str = "{\"kind\":\"code_view\""; ir_kv(mut o, "id", c.base.id); ir_kv(mut o, "language", c.language); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for CodeView {
+    fn control_kind(self) -> str { "code_view" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let c: CodeView = self; UiNode.Custom { kind: "code_view", id: c.base.id, slot: "center.main", props_json: c.render_ir_json(), fallback_html: ie_render_code_html(mut c), fallback_text: c.render_tui(t) } }
+}
+
+pub struct MarkdownView {
+    pub base: ControlBase,
+    pub title: str,
+    pub markdown: str,
+}
+
+@noinline
+pub fn MarkdownView.new(id: str, title: str, markdown: str) -> MarkdownView {
+    MarkdownView { base: ControlBase.default(id), title: title, markdown: markdown }
+}
+
+@noinline
+priv fn ie_push_md_inline(mut out: str, line: str, start: u64, end_pos: u64) {
+    let i: u64 = start
+    while i < end_pos {
+        let b: u8 = line.byte(i)
+        // Inline `code`
+        if b == 96u8 {
+            let j: u64 = i + 1u64
+            while j < end_pos && line.byte(j) != 96u8 { j = j + 1u64 }
+            if j < end_pos {
+                out.push("<code>")
+                let seg: str = ""
+                let k: u64 = i + 1u64
+                while k < j { seg.push_byte(line.byte(k)); k = k + 1u64 }
+                push_html_esc(mut out, seg)
+                out.push("</code>")
+                i = j + 1u64
+                continue
+            }
+        }
+        // Inline **bold**
+        if b == 42u8 && i + 1u64 < end_pos && line.byte(i + 1u64) == 42u8 {
+            let j: u64 = i + 2u64
+            while j + 1u64 < end_pos && !(line.byte(j) == 42u8 && line.byte(j + 1u64) == 42u8) { j = j + 1u64 }
+            if j + 1u64 < end_pos {
+                out.push("<strong>")
+                let seg: str = ""
+                let k: u64 = i + 2u64
+                while k < j { seg.push_byte(line.byte(k)); k = k + 1u64 }
+                push_html_esc(mut out, seg)
+                out.push("</strong>")
+                i = j + 2u64
+                continue
+            }
+        }
+        if b == 60u8 { out.push("&lt;") }
+        else if b == 62u8 { out.push("&gt;") }
+        else if b == 38u8 { out.push("&amp;") }
+        else if b == 34u8 { out.push("&quot;") }
+        else if b == 39u8 { out.push("&#39;") }
+        else { out.push_byte(b) }
+        i = i + 1u64
+    }
+}
+
+@noinline
+priv fn ie_render_md_html(mut md: MarkdownView) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "article", "ui-md", mut md.base)
+    out.push(">")
+    if md.title.len() > 0u64 { out.push("<div class=\"ui-md-hdr\">"); push_html_esc(mut out, md.title); out.push("</div>") }
+    out.push("<div class=\"ui-md-body\">")
+    let n: u64 = md.markdown.len()
+    let pos: u64 = 0u64
+    let in_code: bool = false
+    let in_ul: bool = false
+    while pos <= n {
+        let eol: u64 = pos
+        while eol < n && md.markdown.byte(eol) != 10u8 { eol = eol + 1u64 }
+        let len: u64 = eol - pos
+        let is_fence: bool = len >= 3u64 && md.markdown.byte(pos) == 96u8 && md.markdown.byte(pos + 1u64) == 96u8 && md.markdown.byte(pos + 2u64) == 96u8
+        if is_fence {
+            if in_ul { out.push("</ul>"); in_ul = false }
+            if !in_code { out.push("<pre class=\"md-pre\"><code>"); in_code = true }
+            else { out.push("</code></pre>"); in_code = false }
+        } else if in_code {
+            let seg: str = ""
+            let k: u64 = pos
+            while k < eol { seg.push_byte(md.markdown.byte(k)); k = k + 1u64 }
+            push_html_esc(mut out, seg); out.push("\n")
+        } else if len >= 2u64 && md.markdown.byte(pos) == 45u8 && md.markdown.byte(pos + 1u64) == 32u8 {
+            if !in_ul { out.push("<ul>"); in_ul = true }
+            out.push("<li>"); ie_push_md_inline(mut out, md.markdown, pos + 2u64, eol); out.push("</li>")
+        } else {
+            if in_ul { out.push("</ul>"); in_ul = false }
+            if len >= 4u64 && md.markdown.byte(pos) == 35u8 && md.markdown.byte(pos + 1u64) == 35u8 && md.markdown.byte(pos + 2u64) == 35u8 && md.markdown.byte(pos + 3u64) == 32u8 {
+                out.push("<h3>"); ie_push_md_inline(mut out, md.markdown, pos + 4u64, eol); out.push("</h3>")
+            } else if len >= 3u64 && md.markdown.byte(pos) == 35u8 && md.markdown.byte(pos + 1u64) == 35u8 && md.markdown.byte(pos + 2u64) == 32u8 {
+                out.push("<h2>"); ie_push_md_inline(mut out, md.markdown, pos + 3u64, eol); out.push("</h2>")
+            } else if len >= 2u64 && md.markdown.byte(pos) == 35u8 && md.markdown.byte(pos + 1u64) == 32u8 {
+                out.push("<h1>"); ie_push_md_inline(mut out, md.markdown, pos + 2u64, eol); out.push("</h1>")
+            } else if len > 0u64 {
+                out.push("<p>"); ie_push_md_inline(mut out, md.markdown, pos, eol); out.push("</p>")
+            }
+        }
+        if eol >= n { break }
+        pos = eol + 1u64
+    }
+    if in_ul { out.push("</ul>") }
+    if in_code { out.push("</code></pre>") }
+    out.push("</div></article>")
+    out
+}
+
+impl MarkdownView {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let m: MarkdownView = self; ie_render_md_html(mut m) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { self.markdown }
+    @noinline fn render_ir_json(self) -> str { let m: MarkdownView = self; let o: str = "{\"kind\":\"markdown_view\""; ir_kv(mut o, "id", m.base.id); ir_kv(mut o, "title", m.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for MarkdownView {
+    fn control_kind(self) -> str { "markdown_view" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let m: MarkdownView = self; UiNode.Custom { kind: "markdown_view", id: m.base.id, slot: "center.main", props_json: m.render_ir_json(), fallback_html: ie_render_md_html(mut m), fallback_text: m.render_tui(t) } }
+}
+
+// ============================================================================
+// 11. Scoped Precision Workstation Stylesheet (Inputs & Editors)
+// ============================================================================
+
+@noinline
+pub fn emit_inputs_editors_css() -> str {
+    let s: str = ""
+    s.push(".ui-tf-box{display:flex;align-items:center;height:var(--ui-ctrl-h,34px);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-surface);overflow:hidden}.ui-tf-box:focus-within{border-color:var(--ui-accent);box-shadow:0 0 0 3px var(--ui-ring)}")
+    s.push(".ui-tf-in{flex:1;min-width:0;height:100%;border:0;background:transparent;color:var(--ui-text-primary);padding:0 10px;font:13px var(--ui-font-sans);outline:none}.ui-tf-ic,.ui-tf-clr{display:inline-flex;align-items:center;padding:0 8px;color:var(--ui-text-muted)}")
+    s.push(".ui-ta-in{width:100%;padding:8px 10px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-surface);color:var(--ui-text-primary);font:13px/1.5 var(--ui-font-sans);resize:vertical}.ui-ta-in.is-mono{font-family:var(--ui-font-mono);font-size:12px}.ui-ta-in:focus{outline:none;border-color:var(--ui-accent);box-shadow:0 0 0 3px var(--ui-ring)}")
+    s.push(".ui-num-val{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--ui-font-mono)}.ui-num-step{width:30px;height:100%;border:0;background:var(--ui-bg-elevated);color:var(--ui-text-primary);font:600 14px var(--ui-font-mono);cursor:pointer}.ui-num-step:first-child{border-right:1px solid var(--ui-border-subtle)}.ui-num-step:last-child{border-left:1px solid var(--ui-border-subtle)}")
+    s.push(".ui-combo-menu{margin-top:4px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-strong);border-radius:var(--ui-radius-md);box-shadow:var(--ui-shadow-sm);padding:4px;display:flex;flex-direction:column;gap:2px}.ui-combo-opt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:var(--ui-radius-sm)}.ui-combo-opt.is-selected{background:color-mix(in srgb,var(--ui-accent) 10%,var(--ui-bg-elevated))}.ui-combo-l{display:flex;align-items:center;gap:8px}.ui-combo-lbl{font-size:13px;font-weight:500}.ui-combo-desc{font-size:11.5px;color:var(--ui-text-secondary)}")
+    s.push(".ui-chip-frame{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:var(--ui-ctrl-h,34px);padding:4px 8px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-surface)}.ui-chip-slot{flex:1;min-width:90px;border:0;background:transparent;color:var(--ui-text-primary);font:13px var(--ui-font-sans);outline:none}")
+    s.push(".ui-cal-grid{margin-top:6px;display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:8px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);text-align:center;font-size:11.5px}.ui-cal-dow{color:var(--ui-text-muted);font-weight:600;padding:2px 0}.ui-cal-day{padding:4px 0;border-radius:var(--ui-radius-sm);font-variant-numeric:tabular-nums;color:var(--ui-text-secondary)}.ui-cal-day.is-selected{background:var(--ui-accent);color:var(--ui-accent-fg);font-weight:600}")
+    s.push(".ui-sl-hdr,.ui-sl-ticks{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.ui-sl-val{font:600 12px var(--ui-font-mono);font-variant-numeric:tabular-nums;color:var(--ui-text-primary);white-space:nowrap}.ui-sl-track{position:relative;height:6px;border-radius:999px;background:color-mix(in srgb,var(--ui-text-muted) 25%,transparent);margin:8px 0}.ui-sl-fill{position:absolute;top:0;bottom:0;border-radius:999px;background:var(--ui-accent)}.ui-sl-thumb{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:var(--ui-bg-surface);border:2px solid var(--ui-accent);transform:translate(-50%,-50%);box-shadow:var(--ui-shadow-xs)}.ui-sl-ticks{font:11px var(--ui-font-mono);color:var(--ui-text-muted)}")
+    s.push(".ui-chk,.ui-radio-opt{display:flex;align-items:flex-start;gap:10px;padding:6px 0}.ui-chk-box{width:16px;height:16px;margin-top:2px;border-radius:4px;border:1.5px solid var(--ui-border-strong);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--ui-bg-surface)}.ui-chk.is-checked .ui-chk-box,.ui-chk.is-indeterminate .ui-chk-box{background:var(--ui-accent);border-color:var(--ui-accent);color:var(--ui-accent-fg)}.ui-chk-lbl{font-size:13px;font-weight:500}.ui-chk-desc{font-size:12px;color:var(--ui-text-secondary)}")
+    s.push(".ui-radio-list{display:flex;flex-direction:column;gap:4px}.ui-radio-grp.is-horiz .ui-radio-list{flex-direction:row;gap:16px}.ui-radio-dot{width:16px;height:16px;margin-top:2px;border-radius:50%;border:1.5px solid var(--ui-border-strong);flex-shrink:0;position:relative}.ui-radio-opt.is-selected .ui-radio-dot{border-color:var(--ui-accent)}.ui-radio-opt.is-selected .ui-radio-dot::after{content:\"\";position:absolute;inset:3px;border-radius:50%;background:var(--ui-accent)}")
+    s.push(".ui-dropzone{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:18px;border:1.5px dashed var(--ui-border-strong);border-radius:var(--ui-radius-md);background:var(--ui-bg-surface)}.ui-dz-ic{color:var(--ui-accent)}.ui-dz-title{font-weight:600;font-size:13.5px}.ui-dz-sub,.ui-dz-hint{font-size:12px;color:var(--ui-text-secondary)}.ui-dz-files{width:100%;margin-top:8px;display:flex;flex-direction:column;gap:4px}.ui-dz-file{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 10px;border-radius:var(--ui-radius-sm);background:var(--ui-bg-elevated);font-size:12px}.ui-dz-fname{display:inline-flex;align-items:center;gap:6px;font-family:var(--ui-font-mono)}.ui-dz-fmeta{color:var(--ui-text-muted);white-space:nowrap}")
+    s.push(".ui-codeview,.ui-md{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-cv-hdr,.ui-md-hdr{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle);font-size:12px;font-weight:600}.ui-cv-t,.ui-cv-r{display:flex;align-items:center;gap:8px;font-family:var(--ui-font-mono)}")
+    s.push(".ui-cv-pre{margin:0;padding:10px 0;font:12px/1.6 var(--ui-font-mono);overflow-x:auto}.ui-cv-ln{display:flex;padding:0 12px;border-left:2px solid transparent}.ui-cv-ln.is-hl{background:color-mix(in srgb,var(--ui-accent) 10%,transparent);border-left-color:var(--ui-accent)}.ui-cv-g{width:28px;color:var(--ui-text-muted);user-select:none;flex-shrink:0;text-align:right;padding-right:10px}.ui-cv-tx{white-space:pre}")
+    s.push(".ui-md-body{padding:12px 14px;font-size:13px}.ui-md-body h1{font-size:16px;margin:0 0 6px}.ui-md-body h2{font-size:14px;margin:10px 0 4px}.ui-md-body h3{font-size:13px;margin:8px 0 4px}.ui-md-body p{margin:4px 0}.ui-md-body ul{margin:4px 0;padding-left:18px}.ui-md-body code{font:12px var(--ui-font-mono);padding:1px 4px;border-radius:3px;background:var(--ui-bg-elevated)}.md-pre{margin:8px 0;padding:8px 10px;border-radius:var(--ui-radius-sm);background:var(--ui-bg-canvas);border:1px solid var(--ui-border-subtle);font:12px/1.5 var(--ui-font-mono);overflow-x:auto}")
+    s.push(".fm-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}@media (max-width:860px){.fm-grid-2{grid-template-columns:1fr}}")
+    s
+}

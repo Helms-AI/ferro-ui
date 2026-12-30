@@ -1,0 +1,149 @@
+// Ferro UI — Iteration #9a Live Theme/Density Cascade, DataGrid Summary Footer,
+// KanbanBoard, ResizableSplitPane & MetricTrendCard TDD Suite (100% Pure Ferro, Zero JS).
+namespace ui.tests;
+
+priv fn wp_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_69_density_cascade_and_datagrid_summary_footer" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. [data-ferro-density] cascade rules in base atom CSS
+    let atom: str = emit_deterministic_atom_css()
+    assert atom.contains("[data-ferro-density=\"compact\"]")
+    assert atom.contains("[data-ferro-density=\"comfortable\"]")
+    assert atom.contains("[data-ferro-density=\"touch\"]")
+
+    // 2. DataGrid aggregation summary footer
+    let g: DataGrid = DataGrid.new("dg_sum")
+    g.columns.push(GridColumn { key: "m", title: "Module", width_px: 140u32, align: ColAlign.Left, sortable: true, sort_dir: SortDir.None, filterable: false, filter_value: "", pinned: PinSide.None, numeric: false })
+    g.columns.push(GridColumn { key: "sz", title: "Size", width_px: 90u32, align: ColAlign.Right, sortable: false, sort_dir: SortDir.None, filterable: false, filter_value: "", pinned: PinSide.None, numeric: true })
+    let r1: Vec<GridCell> = Vec.new()
+    r1.push(GridCell.Mono("ui.DataGrid")); r1.push(GridCell.Number("56 B"))
+    g.rows.push(GridRow { id: "r1", cells: r1, selected: false, expanded: false, detail: "" })
+    g.summary_cells.push("1 module")
+    g.summary_cells.push("56 B total")
+
+    let html: str = g.render_html(tok)
+    assert html.contains("dg-summary") && html.contains("1 module") && html.contains("56 B total")
+    assert g.render_tui(tok).contains("56 B total")
+    assert g.render_ir_json().contains("\"summary_cells\":[\"1 module\",\"56 B total\"]")
+
+    // 3. ColorPicker interactive swatch attributes
+    let cp: ColorPicker = ColorPicker.new("cp_sw", "Accent", "#3b82f6", Rgb { r: 59u8, g: 130u8, b: 246u8 })
+    cp.swatches.push("#3b82f6")
+    let cph: str = cp.render_html(tok)
+    assert cph.contains("data-color-swatch=\"#3b82f6\"")
+    assert cph.contains("data-color-rgb=")
+}
+
+test "ui_70_kanban_resizable_split_and_metric_trend_card" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. KanbanBoard
+    let kb: KanbanBoard = KanbanBoard.new("kb_sprint")
+    let c1: Vec<KanbanCard> = Vec.new()
+    c1.push(KanbanCard { id: "k1", title: "Signed UI Bridge", subtitle: "Opt-in SHA-256 micro-bridge", priority: ControlTone.Accent, tag: "Security", assignee: "PB", points: 5u32 })
+    c1.push(KanbanCard { id: "k2", title: "XSS <script> guard", subtitle: "Strict fail-closed", priority: ControlTone.Success, tag: "Audit", assignee: "QA", points: 3u32 })
+    kb.columns.push(KanbanColumn { id: "col_ip", title: "In Progress", wip_limit: 4u32, tone: ControlTone.Info, cards: c1 })
+
+    let kbh: str = kb.render_html(tok)
+    assert kbh.contains("ui-kanban") && kbh.contains("In Progress") && kbh.contains("2 / 4")
+    assert kbh.contains("Signed UI Bridge") && kbh.contains("&lt;script&gt;") && !kbh.contains("<script>")
+    assert kb.render_tui(tok).contains("Signed UI Bridge") && kb.control_kind() == "kanban_board" && kb.audit().ok
+
+    // 2. ResizableSplitPane
+    let rs: ResizableSplitPane = ResizableSplitPane.new("rs_1", 260u32, 180u32, 420u32, "<div>Left Pane</div>", "<div>Right Pane</div>")
+    let rsh: str = rs.render_html(tok)
+    assert rsh.contains("ui-rsplit") && rsh.contains("ui-split-handle")
+    assert rsh.contains("role=\"separator\"") && rsh.contains("aria-orientation=\"vertical\"") && rsh.contains("tabindex=\"0\"")
+    assert rs.render_tui(tok).contains("ResizableSplitPane") && rs.control_kind() == "resizable_split_pane" && rs.audit().ok
+
+    // 3. MetricTrendCard
+    let mt: MetricTrendCard = MetricTrendCard.new("mt_1", "Render p50", "7.4 us", "-18.2%", TrendDir.Down, true)
+    mt.spark_points.push(42u32); mt.spark_points.push(35u32); mt.spark_points.push(28u32); mt.spark_points.push(19u32); mt.spark_points.push(12u32)
+    let mth: str = mt.render_html(tok)
+    assert mth.contains("ui-mtrend") && mth.contains("Render p50") && mth.contains("7.4 us") && mth.contains("-18.2%")
+    assert mth.contains("is-good") && mth.contains("<svg") && mth.contains("<polyline")
+    assert mt.render_tui(tok).contains("7.4 us") && mt.control_kind() == "metric_trend_card" && mt.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui70_ir.json"
+    let ir: str = "["
+    ir.push(kb.render_ir_json()); ir.push(","); ir.push(rs.render_ir_json()); ir.push(","); ir.push(mt.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===3 && a[0].kind==='kanban_board' && a[1].kind==='resizable_split_pane' && a[2].kind==='metric_trend_card')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+
+    // Composite perf benchmark <= 25,000 ns local / <= 45,000 ns CI
+    let w: u64 = 0u64
+    while w < 8u64 {
+        let _ = kb.render_html(tok); let _ = rs.render_html(tok); let _ = mt.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 16u64 {
+            let s1: str = kb.render_html(tok)
+            let s2: str = rs.render_html(tok)
+            let s3: str = mt.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() > 200u64
+            k = k + 1u64
+        }
+        let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt / 16u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 45000u64 } else { 25000u64 }
+    std.sys.Stdio.write_out("ui_70 workspace_pro_composite median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}
+
+test "ui_71_studio_live_theme_density_switchers_and_workspace_pro" {
+    let fbin: str = wp_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui71_studio"
+    let out_html: str = "/tmp/fu_ui71_pro.html"
+    let out_aud: str = "/tmp/fu_ui71_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab pro --out '${out_html}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("data-theme-switch")
+    assert html.contains("data-density-switch=\"compact\"")
+    assert html.contains("data-density-switch=\"comfortable\"")
+    assert html.contains("data-density-switch=\"touch\"")
+    assert html.contains("data-ferro-density=\"comfortable\"")
+    assert html.contains("dg-summary")
+    assert html.contains("ui-kanban")
+    assert html.contains("ui-rsplit") && html.contains("ui-split-handle")
+    assert html.contains("ui-mtrend")
+    assert html.contains("data-color-swatch=")
+
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===12 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+}

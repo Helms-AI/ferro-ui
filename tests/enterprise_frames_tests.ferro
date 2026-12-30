@@ -1,0 +1,138 @@
+// Ferro UI — Iteration #35a Enterprise Frames (MILESTONE 176/176 Tests, 60 Primitives!) TDD Suite:
+// DockableInspectorSplit, StickyToolbarTableFrame, SplitOutlineCanvasFrame.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero libm, Abstraction-Driven Naming.
+namespace ui.tests;
+
+priv fn ef_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_172_dockable_inspector_and_sticky_toolbar_table" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. DockableInspectorSplit (Resizable-preset Narrow|Medium|Wide inspector split, XSS safe)
+    let din: DockableInspectorSplit = DockableInspectorSplit.new("din_1", "Config <script>1</script> Inspector", "md", "<div>Main Config Canvas</div>")
+    din.specs.push(InspectorSpecRow { key: "ControlBase", val: "56 B" })
+    din.specs.push(InspectorSpecRow { key: "Primitives", val: "60 total" })
+    let dinh: str = din.render_html(tok)
+    assert dinh.contains("ui-dockinsp") && dinh.contains("w-md")
+    assert dinh.contains("data-din-w=\"sm\"") && dinh.contains("data-din-w=\"md\"") && dinh.contains("data-din-w=\"lg\"")
+    assert dinh.contains("din-main") && dinh.contains("din-insp")
+    assert !dinh.contains("ui-btn-primary") && dinh.contains("&lt;script&gt;1&lt;/script&gt;") && !dinh.contains("<script>1")
+    assert din.control_kind() == "dockable_inspector_split" && din.audit().ok
+
+    // 2. StickyToolbarTableFrame (Bounded sticky-thead table + Comfortable|Compact density, XSS safe)
+    let stt: StickyToolbarTableFrame = StickyToolbarTableFrame.new("stt_1", "Artifact <script>2</script> Table", false, "3 targets verified")
+    stt.rows.push(StickyTableRow { name: "ferro-ui", scope: "60 prims", size_txt: "139 KB", state: "176/176 PASS" })
+    stt.rows.push(StickyTableRow { name: "ferro-plugger", scope: "3 tiers", size_txt: "24 KB", state: "62/62 PASS" })
+    let stth: str = stt.render_html(tok)
+    assert stth.contains("ui-stktbl") && stth.contains("data-stt-den=\"comf\"") && stth.contains("data-stt-den=\"comp\"")
+    assert stth.contains("stt-wrap") && stth.contains("stt-tbl") && stth.contains("stt-foot")
+    assert !stth.contains("ui-btn-primary") && stth.contains("&lt;script&gt;2&lt;/script&gt;") && !stth.contains("<script>2")
+    assert stt.control_kind() == "sticky_toolbar_table_frame" && stt.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui172_ir.json"
+    let ir: str = "["
+    ir.push(din.render_ir_json()); ir.push(","); ir.push(stt.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='dockable_inspector_split' && a[1].kind==='sticky_toolbar_table_frame')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_173_split_outline_canvas_and_css_rules" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    let olc: SplitOutlineCanvasFrame = SplitOutlineCanvasFrame.new("olc_1", "Architecture <script>3</script> Outline", "arch")
+    olc.sections.push(OutlineSection { id: "arch", label: "Architecture", body_html: "<div>60 zero-vtable primitives</div>" })
+    olc.sections.push(OutlineSection { id: "tokens", label: "Tokens", body_html: "<div>6 WCAG AA themes</div>" })
+    olc.sections.push(OutlineSection { id: "gates", label: "Gates", body_html: "<div>176/176 deterministic tests</div>" })
+    let olch: str = olc.render_html(tok)
+    assert olch.contains("ui-outcanvas") && olch.contains("data-olc-tog=\"1\"") && olch.contains("aria-pressed=\"true\"")
+    assert olch.contains("olc-rail") && olch.contains("data-olc-sec=\"arch\"") && olch.contains("data-olc-sec=\"tokens\"") && olch.contains("data-olc-sec=\"gates\"")
+    assert olch.contains("olc-sec") && !olch.contains("ui-btn-primary") && olch.contains("&lt;script&gt;3&lt;/script&gt;") && !olch.contains("<script>3")
+    assert olc.control_kind() == "split_outline_canvas_frame" && olc.audit().ok
+
+    let css: str = emit_enterprise_frames_css()
+    assert css.contains("container-type:inline-size") && css.contains("@container (max-width:640px)")
+    assert css.contains(".ui-dockinsp.w-sm") && css.contains(".ui-dockinsp.w-lg")
+    assert css.contains(".ui-stktbl.is-compact") && css.contains("position:sticky;top:0")
+    assert css.contains(".olc-rail[hidden]{display:none}") && css.contains(".olc-sec[hidden]{display:none}") && css.contains(".ui-outcanvas.is-focus")
+
+    let ir_path: str = "/tmp/fu_ui173_ir.json"
+    assert std.sys.Fs.write_str(ir_path, olc.render_ir_json())
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(j.kind==='split_outline_canvas_frame' && j.id==='olc_1')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_174_enterprise_frames_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let din: DockableInspectorSplit = DockableInspectorSplit.new("p_din", "Insp", "md", "<div>Main</div>")
+    din.specs.push(InspectorSpecRow { key: "K", val: "V" })
+    let stt: StickyToolbarTableFrame = StickyToolbarTableFrame.new("p_stt", "Tbl", false, "1 row")
+    stt.rows.push(StickyTableRow { name: "ui", scope: "60", size_txt: "139 KB", state: "OK" })
+    let olc: SplitOutlineCanvasFrame = SplitOutlineCanvasFrame.new("p_olc", "Out", "arch")
+    olc.sections.push(OutlineSection { id: "arch", label: "Arch", body_html: "<div>Body</div>" })
+
+    let w: u64 = 0u64
+    while w < 6u64 {
+        let _ = din.render_html(tok); let _ = stt.render_html(tok); let _ = olc.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 12u64 {
+            let s1: str = din.render_html(tok)
+            let s2: str = stt.render_html(tok)
+            let s3: str = olc.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() > 300u64
+            k = k + 1u64
+        }
+        let dt_ns: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt_ns / 12u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 45000u64 } else { 25000u64 }
+    std.sys.Stdio.write_out("ui_174 enterprise_frames_3_suite median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}
+
+test "ui_175_studio_enterprise_frames_integration_and_csp" {
+    let fbin: str = ef_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui175_studio"
+    let out_html: str = "/tmp/fu_ui175_studio.html"
+    let out_aud: str = "/tmp/fu_ui175_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab settings --out '${out_html}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("ui-dockinsp") && html.contains("ui-stktbl") && html.contains("ui-outcanvas")
+
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===12 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+}

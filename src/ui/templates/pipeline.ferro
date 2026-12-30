@@ -1,4 +1,4 @@
-// Ferro UI — GoF Template Method Pipeline & TemplateDecorator (@ferro/template@1).
+// Ferro UI — Template Method Pipeline & TemplateDecorator (@ferro/template@1).
 // Locks invariant lifecycle: resolve_tokens -> build_shell -> mount_slots -> inject_safe_area
 // -> decorate -> audit_ui (A001..A009) -> diff_sys_controls -> render. Zero vtables.
 namespace ui;
@@ -104,7 +104,7 @@ pub fn run_template_pipeline<
     let rendered: str = if renderer.renderer_id() == "html-css" {
         let css: str = ""
         push_density_css_vars(mut css, density.density_tokens())
-        push_safe_area_css_vars(mut css, doc2.safe_area)
+        css.push(emit_safe_area_css_for_titlebar(doc2.safe_area, doc2.chrome.titlebar))
         css.push(emit_deterministic_atom_css())
         inject_style_before_head_close(raw_rendered, css)
     } else {

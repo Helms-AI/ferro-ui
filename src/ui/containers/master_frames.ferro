@@ -1,0 +1,163 @@
+// Ferro UI — Iteration #30a Master Frames (100% Pure Ferro, Zero JS, Zero libm).
+// Segregated module: SplitSidebarDrawerFrame, HeaderBannerStageFrame, CardGroupColumnsFrame.
+namespace ui;
+
+// ============================================================================
+// 1. SplitSidebarDrawerFrame (Dual Collapsible Left + Right Sidebar App Shell)
+// ============================================================================
+
+pub struct SplitSidebarDrawerFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub left_html: str,
+    pub center_html: str,
+    pub right_html: str,
+}
+
+@noinline
+pub fn SplitSidebarDrawerFrame.new(id: str, title: str, left_html: str, center_html: str, right_html: str) -> SplitSidebarDrawerFrame {
+    SplitSidebarDrawerFrame { base: ControlBase.default(id), title: title, left_html: left_html, center_html: center_html, right_html: right_html }
+}
+
+@noinline
+priv fn mf_render_dualside_html(mut sly: SplitSidebarDrawerFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-dualside", mut sly.base)
+    out.push("><div class=\"sly-hdr\"><span class=\"sly-title\">"); push_html_esc(mut out, sly.title)
+    out.push("</span><div class=\"sly-ctrls sb-group\" role=\"group\" aria-label=\"Sidebar rails\"><button type=\"button\" class=\"sb-tog active\" data-sly-left aria-pressed=\"true\">Left Rail</button><button type=\"button\" class=\"sb-tog active\" data-sly-right aria-pressed=\"true\">Right Rail</button></div></div><div class=\"sly-body\"><aside class=\"sly-left\"><div class=\"sly-rhdr\">Navigation</div><div class=\"sly-rbody\">")
+    out.push(sly.left_html)
+    out.push("</div></aside><div class=\"sly-center\">"); out.push(sly.center_html)
+    out.push("</div><aside class=\"sly-right\"><div class=\"sly-rhdr\">Inspector</div><div class=\"sly-rbody\">")
+    out.push(sly.right_html); out.push("</div></aside></div></section>")
+    out
+}
+
+impl SplitSidebarDrawerFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitSidebarDrawerFrame = self; mf_render_dualside_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DualSideFrame: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitSidebarDrawerFrame = self; let o: str = "{\"kind\":\"split_sidebar_drawer_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitSidebarDrawerFrame {
+    fn control_kind(self) -> str { "split_sidebar_drawer_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitSidebarDrawerFrame = self; UiNode.Custom { kind: "split_sidebar_drawer_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: mf_render_dualside_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. HeaderBannerStageFrame (Dismissible Contextual Flow Banner + Restore)
+// ============================================================================
+
+pub struct HeaderBannerStageFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub banner_text: str,
+    pub stage_html: str,
+}
+
+@noinline
+pub fn HeaderBannerStageFrame.new(id: str, title: str, banner_text: str, stage_html: str) -> HeaderBannerStageFrame {
+    HeaderBannerStageFrame { base: ControlBase.default(id), title: title, banner_text: banner_text, stage_html: stage_html }
+}
+
+@noinline
+priv fn mf_render_bannerstage_html(mut bgl: HeaderBannerStageFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-bannerstage", mut bgl.base)
+    out.push("><div class=\"bgl-hdr\"><span class=\"bgl-title\">"); push_html_esc(mut out, bgl.title)
+    out.push("</span><button type=\"button\" class=\"ui-btn sz-xs\" data-bgl-restore hidden>Restore Banner</button></div><div class=\"bgl-banner\" role=\"status\"><span class=\"bgl-btxt\">")
+    push_html_esc(mut out, bgl.banner_text)
+    out.push("</span><button type=\"button\" class=\"ui-btn sz-xs\" data-bgl-dismiss>Dismiss</button></div><div class=\"bgl-stage\">")
+    out.push(bgl.stage_html); out.push("</div></section>")
+    out
+}
+
+impl HeaderBannerStageFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: HeaderBannerStageFrame = self; mf_render_bannerstage_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "HeaderBannerStage: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: HeaderBannerStageFrame = self; let o: str = "{\"kind\":\"header_banner_stage_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for HeaderBannerStageFrame {
+    fn control_kind(self) -> str { "header_banner_stage_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: HeaderBannerStageFrame = self; UiNode.Custom { kind: "header_banner_stage_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: mf_render_bannerstage_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. CardGroupColumnsFrame (Fluid Alignment & Density Grid Frame)
+// ============================================================================
+
+pub struct ColGroupCard {
+    pub title: str,
+    pub meta: str,
+    pub body: str,
+}
+
+pub struct CardGroupColumnsFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub align: str,
+    pub cards: Vec<ColGroupCard>,
+}
+
+@noinline
+pub fn CardGroupColumnsFrame.new(id: str, title: str, align: str) -> CardGroupColumnsFrame {
+    CardGroupColumnsFrame { base: ControlBase.default(id), title: title, align: align, cards: Vec.new() }
+}
+
+@noinline
+priv fn mf_render_colframe_html(mut cgd: CardGroupColumnsFrame) -> str {
+    let al: str = if cgd.align == "start" { "start" } else { "stretch" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-colframe", mut cgd.base)
+    out.push(" data-align=\""); out.push(al)
+    out.push("\"><div class=\"cgd-hdr\"><span class=\"cgd-title\">"); push_html_esc(mut out, cgd.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Card alignment\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if al == "stretch" { out.push(" active") }
+    out.push("\" data-cgd-align=\"stretch\" aria-pressed=\""); out.push(if al == "stretch" { "true" } else { "false" }); out.push("\">Equal Height</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if al == "start" { out.push(" active") }
+    out.push("\" data-cgd-align=\"start\" aria-pressed=\""); out.push(if al == "start" { "true" } else { "false" }); out.push("\">Natural Fit</button>")
+    out.push("</div></div><div class=\"cgd-grid\">")
+    let i: u64 = 0u64
+    while i < cgd.cards.len() {
+        out.push("<article class=\"cgd-card\"><div class=\"cgd-chdr\"><span class=\"cgd-ctitle\">")
+        push_html_esc(mut out, cgd.cards[i].title); out.push("</span><span class=\"cgd-cmeta dg-num\">")
+        push_html_esc(mut out, cgd.cards[i].meta); out.push("</span></div><p class=\"cgd-cbody\">")
+        push_html_esc(mut out, cgd.cards[i].body); out.push("</p></article>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl CardGroupColumnsFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: CardGroupColumnsFrame = self; mf_render_colframe_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "CardGroupCols: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: CardGroupColumnsFrame = self; let o: str = "{\"kind\":\"card_group_columns_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "cards", x.cards.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for CardGroupColumnsFrame {
+    fn control_kind(self) -> str { "card_group_columns_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: CardGroupColumnsFrame = self; UiNode.Custom { kind: "card_group_columns_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: mf_render_colframe_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. Scoped Precision Stylesheet (Master Frames Suite)
+// ============================================================================
+
+@noinline
+pub fn emit_master_frames_css() -> str {
+    let s: str = ""
+    s.push(".ui-dualside{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.sly-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.sly-title{font-weight:600;font-size:12.5px}.sly-ctrls{display:flex;align-items:center;gap:6px}.sly-body{display:flex;min-height:140px;min-width:0}.sly-left,.sly-right{width:190px;flex-shrink:0;display:flex;flex-direction:column;background:var(--ui-bg-elevated)}.sly-left{border-right:1px solid var(--ui-border-subtle)}.sly-right{border-left:1px solid var(--ui-border-subtle)}.sly-rhdr{padding:6px 10px;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ui-text-muted);border-bottom:1px solid var(--ui-border-subtle)}.sly-rbody{padding:10px;font-size:12px;color:var(--ui-text-secondary)}.sly-center{flex:1 1 auto;min-width:0;padding:12px 14px;font-size:12.5px}.ui-dualside.is-left-collapsed .sly-left{display:none}.ui-dualside.is-right-collapsed .sly-right{display:none}@container (max-width:760px){.sly-right{display:none}}")
+    s.push(".ui-bannerstage{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.bgl-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.bgl-hdr [hidden]{display:none}.bgl-title{font-weight:600;font-size:12.5px}.bgl-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:color-mix(in srgb,var(--ui-accent) 10%,var(--ui-bg-surface));border-bottom:1px solid var(--ui-border-subtle);font-size:12px}.bgl-btxt{color:var(--ui-text-primary)}.ui-bannerstage.is-banner-dismissed .bgl-banner{display:none}.bgl-stage{padding:12px 14px;font-size:12.5px;color:var(--ui-text-secondary)}")
+    s.push(".ui-colframe{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.cgd-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.cgd-title{font-weight:600;font-size:12.5px}.cgd-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;background:var(--ui-bg-canvas);align-items:stretch}.ui-colframe[data-align=\"start\"] .cgd-grid{align-items:start}.cgd-card{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);padding:10px 12px;min-width:0}.cgd-chdr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}.cgd-ctitle{font-weight:600;font-size:12.5px}.cgd-cmeta{font-size:11px;color:var(--ui-text-muted);white-space:nowrap}.cgd-cbody{margin:0;font-size:12px;color:var(--ui-text-secondary);line-height:1.45}@container (max-width:640px){.cgd-grid{grid-template-columns:1fr}}")
+    s
+}

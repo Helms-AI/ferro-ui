@@ -1,0 +1,136 @@
+// Ferro UI — Milestone Iteration #20a User-Customizable Layout Containers TDD Suite:
+// TileGrid (reorder/span), WizardShell (@container vertical->top stepper + Back disabled on Step 1), SplitToolbar.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero libm, Abstraction-Driven Naming.
+namespace ui.tests;
+
+priv fn ls_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_112_tile_grid_and_split_toolbar" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. TileGrid (reorderable & span-resizable 1x<->2x dashboard cards, XSS safe)
+    let tg: TileGrid = TileGrid.new("tg_1", "Custom <script>1</script> Tiles")
+    tg.tiles.push(TileGridCard { id: "t_perf", title: "Latency p50", subtitle: "Real-time", span: 2u32, body_html: "<div>1.1 us</div>" })
+    tg.tiles.push(TileGridCard { id: "t_bin", title: "Binary Size", subtitle: "Mach-O", span: 1u32, body_html: "<div>139 KB</div>" })
+    let tgh: str = tg.render_html(tok)
+    assert tgh.contains("ui-tilegrid") && tgh.contains("data-tile-grid=\"tg_1\"")
+    assert tgh.contains("data-tile-card=\"t_perf\"") && tgh.contains("is-span2")
+    assert tgh.contains("data-tile-span") && tgh.contains("data-tile-move=\"prev\"") && tgh.contains("data-tile-move=\"next\"")
+    assert tgh.contains("&lt;script&gt;1&lt;/script&gt;") && !tgh.contains("<script>1")
+    assert tg.control_kind() == "tile_grid" && tg.audit().ok
+
+    // 2. SplitToolbar (Left | Center | Right pane toggles + reset)
+    let st: SplitToolbar = SplitToolbar.new("stb_1", "cg_split3", true, true, true, "Reset Layout")
+    let sth: str = st.render_html(tok)
+    assert sth.contains("ui-splitbar") && sth.contains("data-splitbar-target=\"cg_split3\"")
+    assert sth.contains("data-split-vis=\"left\"") && sth.contains("data-split-vis=\"center\"") && sth.contains("data-split-vis=\"right\"")
+    assert sth.contains("sb-tog active") && !sth.contains("ui-seg active")
+    assert sth.contains("data-split-reset") && st.control_kind() == "split_toolbar" && st.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui112_ir.json"
+    let ir: str = "["
+    ir.push(tg.render_ir_json()); ir.push(","); ir.push(st.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='tile_grid' && a[1].kind==='split_toolbar')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_113_wizard_shell_step_bounds_and_container_rules" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // WizardShell on Step 1 MUST disable Back button & respect primary_solid=false
+    let ws: WizardShell = WizardShell.new("wz_1", "Workspace Setup", "Configure <script>w</script>", 0u32, false)
+    ws.steps.push(WizardShellStep { id: "s0", title: "Repository", description: "Select target", body_html: "<div>Helms-AI/ferro-ui</div>" })
+    ws.steps.push(WizardShellStep { id: "s1", title: "Contracts", description: "Zero-vtable seams", body_html: "<div>@ferro/ui-control@1</div>" })
+    ws.steps.push(WizardShellStep { id: "s2", title: "Verify", description: "Audit & build", body_html: "<div>116 tests</div>" })
+    let wsh: str = ws.render_html(tok)
+    assert wsh.contains("ui-wizshell") && wsh.contains("data-ws-step=\"0\"") && wsh.contains("data-ws-step=\"1\"")
+    assert wsh.contains("data-ws-nav=\"prev\" disabled") && wsh.contains("data-ws-nav=\"next\"")
+    assert !wsh.contains("ui-btn-primary") && wsh.contains("Step 1 of 3")
+    assert wsh.contains("&lt;script&gt;w&lt;/script&gt;") && !wsh.contains("<script>w")
+    assert ws.control_kind() == "wizard_shell" && ws.audit().ok
+
+    let css: str = emit_layout_shells_css()
+    assert css.contains("container-type:inline-size") && css.contains("@container (max-width:640px)") && css.contains("@container (max-width:720px)")
+
+    let ir_path: str = "/tmp/fu_ui113_ir.json"
+    assert std.sys.Fs.write_str(ir_path, ws.render_ir_json())
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(j.kind==='wizard_shell' && j.steps===3)) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_114_layout_shells_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let tg: TileGrid = TileGrid.new("p_tg", "Tiles")
+    tg.tiles.push(TileGridCard { id: "t1", title: "A", subtitle: "S", span: 2u32, body_html: "<div>1</div>" })
+    tg.tiles.push(TileGridCard { id: "t2", title: "B", subtitle: "S", span: 1u32, body_html: "<div>2</div>" })
+    let ws: WizardShell = WizardShell.new("p_ws", "Setup", "Sub", 0u32, false)
+    ws.steps.push(WizardShellStep { id: "s0", title: "One", description: "D", body_html: "<div>1</div>" })
+    ws.steps.push(WizardShellStep { id: "s1", title: "Two", description: "D", body_html: "<div>2</div>" })
+    let st: SplitToolbar = SplitToolbar.new("p_st", "sp1", true, true, true, "Reset")
+
+    let w: u64 = 0u64
+    while w < 6u64 {
+        let _ = tg.render_html(tok); let _ = ws.render_html(tok); let _ = st.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 12u64 {
+            let s1: str = tg.render_html(tok)
+            let s2: str = ws.render_html(tok)
+            let s3: str = st.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() > 300u64
+            k = k + 1u64
+        }
+        let dt_ns: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt_ns / 12u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 45000u64 } else { 25000u64 }
+    std.sys.Stdio.write_out("ui_114 layout_shells_3_suite median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}
+
+test "ui_115_studio_layout_shells_integration_and_csp" {
+    let fbin: str = ls_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui115_studio"
+    let out_html: str = "/tmp/fu_ui115_studio.html"
+    let out_aud: str = "/tmp/fu_ui115_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab dashboard --out '${out_html}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("ui-tilegrid") && html.contains("ui-wizshell") && html.contains("ui-splitbar")
+
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===12 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+}

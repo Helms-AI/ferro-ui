@@ -1,4 +1,4 @@
-// Ferro UI — GoF Fluent AppShellBuilder for composing AppShellTemplate surfaces.
+// Ferro UI — Fluent AppShellBuilder for composing AppShellTemplate surfaces.
 namespace ui;
 
 pub struct AppShellBuilder {
@@ -11,6 +11,7 @@ pub struct AppShellBuilder {
     pub center: Vec<UiNode>,
     pub inspector_title: str,
     pub inspector_visible: bool,
+    pub inspector_dock: DockPosition,
     pub inspector_sections: Vec<UiNode>,
     pub modal: ModalDialog,
     pub status_bar: Vec<UiNode>,
@@ -28,14 +29,9 @@ pub fn AppShellBuilder.new(title: str) -> AppShellBuilder {
         center: Vec.new(),
         inspector_title: "Inspector",
         inspector_visible: false,
+        inspector_dock: DockPosition.Right,
         inspector_sections: Vec.new(),
-        modal: ModalDialog {
-            id: "",
-            title: "",
-            open: false,
-            body: Vec.new(),
-            actions: Vec.new(),
-        },
+        modal: ModalDialog.closed(),
         status_bar: Vec.new(),
     }
 }
@@ -53,22 +49,27 @@ impl AppShellBuilder {
         self.min_center_width = w
     }
 
+    @noinline
     fn add_toolbar(mut self, tb: Toolbar) {
         self.toolbars.push(tb)
     }
 
+    @noinline
     fn add_sidebar_node(mut self, node: UiNode) {
         self.sidebar.push(node)
     }
 
+    @noinline
     fn push_sidebar(mut self, mut node: UiNode) {
         self.sidebar.push(node)
     }
 
+    @noinline
     fn add_center_node(mut self, node: UiNode) {
         self.center.push(node)
     }
 
+    @noinline
     fn push_center(mut self, mut node: UiNode) {
         self.center.push(node)
     }
@@ -78,18 +79,26 @@ impl AppShellBuilder {
         self.inspector_visible = visible
     }
 
+    fn with_inspector_dock(mut self, dock: DockPosition) {
+        self.inspector_dock = dock
+    }
+
+    @noinline
     fn add_inspector_node(mut self, node: UiNode) {
         self.inspector_sections.push(node)
     }
 
+    @noinline
     fn push_inspector(mut self, mut node: UiNode) {
         self.inspector_sections.push(node)
     }
 
+    @noinline
     fn with_modal(mut self, modal: ModalDialog) {
         self.modal = modal
     }
 
+    @noinline
     fn add_status_node(mut self, node: UiNode) {
         self.status_bar.push(node)
     }
@@ -118,11 +127,7 @@ impl AppShellBuilder {
                 sidebar: self.sidebar,
                 center: self.center,
             },
-            inspector: InspectorPanel {
-                title: self.inspector_title,
-                visible: self.inspector_visible,
-                sections: self.inspector_sections,
-            },
+            inspector: InspectorPanel.new(self.inspector_title, self.inspector_visible, self.inspector_dock, self.inspector_sections),
             modal: self.modal,
             status_bar: self.status_bar,
         }

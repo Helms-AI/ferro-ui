@@ -1,0 +1,588 @@
+// Ferro UI — Generic Theme-Agnostic Chrome, Envelope, Stage & Reveal Controls (Pure Ferro, Zero Vtables).
+// Controls: SiteHeader, SiteFooter, EnvelopeCard, AgentStage, RevealBlock.
+namespace ui;
+
+@noinline
+priv fn dsl_kb(mut out: str, k: str, v: bool) {
+    out.push(",\""); out.push(k); out.push("\":"); out.push(if v { "true" } else { "false" })
+}
+
+@noinline
+priv fn dsl_push_unit_frac(mut out: str, pct: u32) {
+    let clamped: u32 = if pct > 100u32 { 100u32 } else { pct }
+    if clamped == 100u32 { out.push("1.00"); return () }
+    out.push("0.")
+    if clamped < 10u32 { out.push("0") }
+    out.push_u64(clamped.to_u64())
+}
+
+// ============================================================================
+// 1. SiteHeader (brand mark, main nav, search/theme switch, progress rail + stations)
+// ============================================================================
+
+pub struct SiteNavLink {
+    pub id: str,
+    pub label: str,
+    pub href: str,
+    pub active: bool,
+    pub action_id: str,
+}
+
+pub struct SiteRailStation {
+    pub id: str,
+    pub label: str,
+    pub progress_pct: u32,
+    pub passed: bool,
+    pub action_id: str,
+}
+
+pub struct SiteHeader {
+    pub base: ControlBase,
+    pub brand_name: str,
+    pub brand_href: str,
+    pub nav_links: Vec<SiteNavLink>,
+    pub stations: Vec<SiteRailStation>,
+    pub theme_label: str,
+    pub theme_id: str,
+    pub theme_action: str,
+    pub search_label: str,
+    pub search_shortcut: str,
+    pub search_action: str,
+    pub progress_pct: u32,
+}
+
+@noinline
+pub fn SiteHeader.new(
+    id: str,
+    brand_name: str,
+    brand_href: str,
+    theme_label: str,
+    theme_id: str,
+    theme_action: str,
+    search_label: str,
+    search_shortcut: str,
+    search_action: str,
+    progress_pct: u32,
+) -> SiteHeader {
+    SiteHeader {
+        base: ControlBase.default(id),
+        brand_name: brand_name,
+        brand_href: brand_href,
+        nav_links: Vec.new(),
+        stations: Vec.new(),
+        theme_label: theme_label,
+        theme_id: theme_id,
+        theme_action: theme_action,
+        search_label: search_label,
+        search_shortcut: search_shortcut,
+        search_action: search_action,
+        progress_pct: progress_pct,
+    }
+}
+
+@noinline
+priv fn dsl_render_hdr_html(mut sh: SiteHeader) -> str {
+    let pct: u32 = if sh.progress_pct > 100u32 { 100u32 } else { sh.progress_pct }
+    let out: str = ""
+    emit_control_base_open(mut out, "header", "ui-site-hdr", mut sh.base)
+    out.push(" data-theme-id=\""); push_html_esc(mut out, sh.theme_id)
+    out.push("\"><div class=\"sh-wrap\"><a class=\"sh-mark\" href=\""); push_html_esc(mut out, if sh.brand_href.len() > 0u64 { sh.brand_href } else { "/" })
+    out.push("\"><i class=\"sh-sq\" aria-hidden=\"true\"></i><span>"); push_html_esc(mut out, sh.brand_name); out.push("</span></a><nav class=\"sh-nav\" aria-label=\"Main\">")
+    let ni: u64 = 0u64
+    while ni < sh.nav_links.len() {
+        let lnk: SiteNavLink = sh.nav_links[ni]
+        out.push("<a class=\"sh-link\" href=\""); push_html_esc(mut out, lnk.href); out.push("\"")
+        if lnk.active { out.push(" aria-current=\"page\"") }
+        if lnk.action_id.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, lnk.action_id); out.push("\"") }
+        out.push(">"); push_html_esc(mut out, lnk.label); out.push("</a>")
+        ni = ni + 1u64
+    }
+    out.push("</nav><div class=\"sh-tools\">")
+    if sh.search_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"sh-tool-btn\" aria-label=\""); push_html_esc(mut out, sh.search_label); out.push("\"")
+        if sh.search_action.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, sh.search_action); out.push("\"") }
+        out.push("><span>"); push_html_esc(mut out, sh.search_label); out.push("</span>")
+        if sh.search_shortcut.len() > 0u64 { out.push(" <kbd>"); push_html_esc(mut out, sh.search_shortcut); out.push("</kbd>") }
+        out.push("</button>")
+    }
+    if sh.theme_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"sh-tool-btn sh-theme-btn\"")
+        if sh.theme_action.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, sh.theme_action); out.push("\"") }
+        out.push(" data-theme-target=\""); push_html_esc(mut out, sh.theme_id)
+        out.push("\">"); push_html_esc(mut out, sh.theme_label); out.push("</button>")
+    }
+    out.push("</div></div><div class=\"sh-rail\" aria-hidden=\"true\" style=\"--sh-scroll:")
+    dsl_push_unit_frac(mut out, pct); out.push("\"><div class=\"sh-rail-fill\"></div><i class=\"sh-rail-head\"></i>")
+    let si: u64 = 0u64
+    while si < sh.stations.len() {
+        let st: SiteRailStation = sh.stations[si]
+        out.push("<button type=\"button\" class=\"sh-station"); if st.passed { out.push(" is-passed") }
+        out.push("\" title=\""); push_html_esc(mut out, st.label)
+        out.push("\" style=\"--sh-st-x:"); out.push_u64((if st.progress_pct > 100u32 { 100u32 } else { st.progress_pct }).to_u64()); out.push("%\"")
+        if st.action_id.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, st.action_id); out.push("\"") }
+        out.push(" tabindex=\"-1\"></button>")
+        si = si + 1u64
+    }
+    out.push("</div></header>")
+    out
+}
+
+@noinline
+priv fn dsl_render_hdr_ir(mut sh: SiteHeader) -> str {
+    let out: str = "{\"kind\":\"site_header\""
+    ir_kv(mut out, "id", sh.base.id)
+    ir_kv(mut out, "brand_name", sh.brand_name)
+    ir_kv(mut out, "brand_href", sh.brand_href)
+    ir_kv(mut out, "theme_label", sh.theme_label)
+    ir_kv(mut out, "theme_id", sh.theme_id)
+    ir_kv(mut out, "theme_action", sh.theme_action)
+    ir_kv(mut out, "search_label", sh.search_label)
+    ir_kv(mut out, "search_shortcut", sh.search_shortcut)
+    ir_kv(mut out, "search_action", sh.search_action)
+    ir_ku(mut out, "progress_pct", sh.progress_pct.to_u64())
+    out.push(",\"nav_links\":[")
+    let ni: u64 = 0u64
+    while ni < sh.nav_links.len() {
+        if ni > 0u64 { out.push(",") }
+        let l: SiteNavLink = sh.nav_links[ni]
+        out.push("{\"id\":\""); push_ui_json_esc(mut out, l.id); out.push("\"")
+        ir_kv(mut out, "label", l.label); ir_kv(mut out, "href", l.href)
+        dsl_kb(mut out, "active", l.active); ir_kv(mut out, "action_id", l.action_id); out.push("}")
+        ni = ni + 1u64
+    }
+    out.push("],\"stations\":[")
+    let si: u64 = 0u64
+    while si < sh.stations.len() {
+        if si > 0u64 { out.push(",") }
+        let s: SiteRailStation = sh.stations[si]
+        out.push("{\"id\":\""); push_ui_json_esc(mut out, s.id); out.push("\"")
+        ir_kv(mut out, "label", s.label); ir_ku(mut out, "progress_pct", s.progress_pct.to_u64())
+        dsl_kb(mut out, "passed", s.passed); ir_kv(mut out, "action_id", s.action_id); out.push("}")
+        si = si + 1u64
+    }
+    out.push("]}")
+    out
+}
+
+impl SiteHeader {
+    @noinline fn add_nav(mut self, id: str, label: str, href: str, active: bool, action_id: str) {
+        self.nav_links.push(SiteNavLink { id: id, label: label, href: href, active: active, action_id: action_id })
+    }
+    @noinline fn add_station(mut self, id: str, label: str, progress_pct: u32, passed: bool, action_id: str) {
+        self.stations.push(SiteRailStation { id: id, label: label, progress_pct: progress_pct, passed: passed, action_id: action_id })
+    }
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SiteHeader = self; dsl_render_hdr_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "== "; o.push(self.brand_name); o.push(" =="); o }
+    @noinline fn render_ir_json(self) -> str { let x: SiteHeader = self; dsl_render_hdr_ir(mut x) }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SiteHeader {
+    fn control_kind(self) -> str { "site_header" }
+    fn slot_name(self) -> str { "toolbar.leading" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SiteHeader = self; UiNode.Custom { kind: "site_header", id: x.base.id, slot: "toolbar.leading", props_json: x.render_ir_json(), fallback_html: dsl_render_hdr_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. SiteFooter (brand, quiet note, links & copyright)
+// ============================================================================
+
+pub struct FooterLink {
+    pub label: str,
+    pub href: str,
+    pub action_id: str,
+}
+
+pub struct SiteFooter {
+    pub base: ControlBase,
+    pub brand_name: str,
+    pub note: str,
+    pub links: Vec<FooterLink>,
+    pub copyright: str,
+}
+
+@noinline
+pub fn SiteFooter.new(id: str, brand_name: str, note: str, copyright: str) -> SiteFooter {
+    SiteFooter { base: ControlBase.default(id), brand_name: brand_name, note: note, links: Vec.new(), copyright: copyright }
+}
+
+@noinline
+priv fn dsl_render_ftr_html(mut sf: SiteFooter) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "footer", "ui-site-ftr", mut sf.base)
+    out.push("><div class=\"sf-brand\"><strong>"); push_html_esc(mut out, sf.brand_name); out.push("</strong>")
+    if sf.note.len() > 0u64 { out.push("<span class=\"sf-note\">"); push_html_esc(mut out, sf.note); out.push("</span>") }
+    out.push("</div><nav class=\"sf-links\" aria-label=\"Footer\">")
+    let i: u64 = 0u64
+    while i < sf.links.len() {
+        let l: FooterLink = sf.links[i]
+        out.push("<a class=\"sf-link\" href=\""); push_html_esc(mut out, l.href); out.push("\"")
+        if l.action_id.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, l.action_id); out.push("\"") }
+        out.push(">"); push_html_esc(mut out, l.label); out.push("</a>")
+        i = i + 1u64
+    }
+    out.push("</nav><div class=\"sf-copy\">"); push_html_esc(mut out, sf.copyright); out.push("</div></footer>")
+    out
+}
+
+@noinline
+priv fn dsl_render_ftr_ir(mut sf: SiteFooter) -> str {
+    let out: str = "{\"kind\":\"site_footer\""
+    ir_kv(mut out, "id", sf.base.id)
+    ir_kv(mut out, "brand_name", sf.brand_name)
+    ir_kv(mut out, "note", sf.note)
+    ir_kv(mut out, "copyright", sf.copyright)
+    out.push(",\"links\":[")
+    let i: u64 = 0u64
+    while i < sf.links.len() {
+        if i > 0u64 { out.push(",") }
+        let l: FooterLink = sf.links[i]
+        out.push("{\"label\":\""); push_ui_json_esc(mut out, l.label); out.push("\"")
+        ir_kv(mut out, "href", l.href); ir_kv(mut out, "action_id", l.action_id); out.push("}")
+        i = i + 1u64
+    }
+    out.push("]}")
+    out
+}
+
+impl SiteFooter {
+    @noinline fn add_link(mut self, label: str, href: str, action_id: str) {
+        self.links.push(FooterLink { label: label, href: href, action_id: action_id })
+    }
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SiteFooter = self; dsl_render_ftr_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.brand_name; o.push(" · "); o.push(self.copyright); o }
+    @noinline fn render_ir_json(self) -> str { let x: SiteFooter = self; dsl_render_ftr_ir(mut x) }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SiteFooter {
+    fn control_kind(self) -> str { "site_footer" }
+    fn slot_name(self) -> str { "status.bar" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SiteFooter = self; UiNode.Custom { kind: "site_footer", id: x.base.id, slot: "status.bar", props_json: x.render_ir_json(), fallback_html: dsl_render_ftr_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. EnvelopeCard (bus message card with rail tick, marker, reply/react hooks & honest local tag)
+// ============================================================================
+
+pub struct EnvelopeCard {
+    pub base: ControlBase,
+    pub envelope_id: str,
+    pub sender: str,
+    pub session_id: str,
+    pub marker_label: str,
+    pub marker_tone: ControlTone,
+    pub timestamp: str,
+    pub reply_to: str,
+    pub subject: str,
+    pub body: str,
+    pub reply_count: u32,
+    pub needs_reply: bool,
+    pub local_unsent: bool,
+    pub selected: bool,
+    pub action_id: str,
+    pub reply_action: str,
+    pub react_action: str,
+}
+
+@noinline
+pub fn EnvelopeCard.new(
+    id: str,
+    envelope_id: str,
+    sender: str,
+    session_id: str,
+    marker_label: str,
+    marker_tone: ControlTone,
+    timestamp: str,
+    reply_to: str,
+    subject: str,
+    body: str,
+    reply_count: u32,
+    needs_reply: bool,
+    local_unsent: bool,
+    selected: bool,
+    action_id: str,
+    reply_action: str,
+    react_action: str,
+) -> EnvelopeCard {
+    EnvelopeCard {
+        base: ControlBase.default(id),
+        envelope_id: envelope_id,
+        sender: sender,
+        session_id: session_id,
+        marker_label: marker_label,
+        marker_tone: marker_tone,
+        timestamp: timestamp,
+        reply_to: reply_to,
+        subject: subject,
+        body: body,
+        reply_count: reply_count,
+        needs_reply: needs_reply,
+        local_unsent: local_unsent,
+        selected: selected,
+        action_id: action_id,
+        reply_action: reply_action,
+        react_action: react_action,
+    }
+}
+
+@noinline
+priv fn dsl_render_env_html(mut ev: EnvelopeCard) -> str {
+    let cls: str = "ui-envelope"
+    if ev.needs_reply { cls.push(" is-needs-reply") }
+    if ev.selected { cls.push(" is-selected") }
+    let out: str = ""
+    emit_control_base_open(mut out, "article", cls, mut ev.base)
+    out.push(" data-envelope-id=\""); push_html_esc(mut out, ev.envelope_id)
+    if ev.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, ev.action_id) }
+    out.push("\"><div class=\"ev-hdr\"><strong class=\"ev-sender\">"); push_html_esc(mut out, ev.sender)
+    out.push("</strong><span class=\"ev-sess\">"); push_html_esc(mut out, ev.session_id)
+    out.push("</span><span class=\"ui-route-marker tone-"); out.push(control_tone_str(ev.marker_tone))
+    if ev.needs_reply { out.push(" is-needs-reply") }
+    out.push("\">"); push_html_esc(mut out, ev.marker_label); out.push("</span>")
+    out.push("<time class=\"ev-ts\">"); push_html_esc(mut out, ev.timestamp); out.push("</time>")
+    if ev.reply_to.len() > 0u64 { out.push("<span class=\"ev-re\">re "); push_html_esc(mut out, ev.reply_to); out.push("</span>") }
+    out.push("</div><div class=\"ev-body\">")
+    if ev.subject.len() > 0u64 { out.push("<div class=\"ev-subj\">"); push_html_esc(mut out, ev.subject); out.push("</div>") }
+    out.push("<p class=\"ev-txt\">"); push_html_esc(mut out, ev.body); out.push("</p></div><div class=\"ev-ftr\">")
+    if ev.local_unsent { out.push("<span class=\"ui-kind-chip tone-warning\">Local · not sent</span>") }
+    out.push("<span class=\"ev-rcnt\">"); out.push_u64(ev.reply_count.to_u64()); out.push(" replies</span><div class=\"ev-tools\">")
+    if ev.reply_action.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-action=\""); push_html_esc(mut out, ev.reply_action)
+        out.push("\">"); out.push(if ev.needs_reply { "Answer" } else { "Reply" }); out.push("</button>")
+    }
+    if ev.react_action.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-action=\""); push_html_esc(mut out, ev.react_action); out.push("\">React</button>")
+    }
+    out.push("</div></div></article>")
+    out
+}
+
+impl EnvelopeCard {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: EnvelopeCard = self; dsl_render_env_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.sender; o.push(": "); o.push(self.body); o }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"envelope_card\""
+        ir_kv(mut out, "id", self.base.id)
+        ir_kv(mut out, "envelope_id", self.envelope_id)
+        ir_kv(mut out, "sender", self.sender)
+        ir_kv(mut out, "session_id", self.session_id)
+        ir_kv(mut out, "marker_label", self.marker_label)
+        ir_kv(mut out, "marker_tone", control_tone_str(self.marker_tone))
+        ir_kv(mut out, "timestamp", self.timestamp)
+        ir_kv(mut out, "reply_to", self.reply_to)
+        ir_kv(mut out, "subject", self.subject)
+        ir_kv(mut out, "body", self.body)
+        ir_ku(mut out, "reply_count", self.reply_count.to_u64())
+        dsl_kb(mut out, "needs_reply", self.needs_reply)
+        dsl_kb(mut out, "local_unsent", self.local_unsent)
+        dsl_kb(mut out, "selected", self.selected)
+        ir_kv(mut out, "action_id", self.action_id)
+        ir_kv(mut out, "reply_action", self.reply_action)
+        ir_kv(mut out, "react_action", self.react_action)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for EnvelopeCard {
+    fn control_kind(self) -> str { "envelope_card" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: EnvelopeCard = self; UiNode.Custom { kind: "envelope_card", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsl_render_env_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. AgentStage (poster-backed stage, real roster buttons with paired words, dispatch log)
+// ============================================================================
+
+pub struct AgentRosterEntry {
+    pub id: str,
+    pub name: str,
+    pub state: StatusLightState,
+    pub state_label: str,
+    pub color_hex: str,
+    pub action_id: str,
+}
+
+pub struct AgentStage {
+    pub base: ControlBase,
+    pub title: str,
+    pub agents: Vec<AgentRosterEntry>,
+    pub last_event: str,
+    pub dispatch_log: Vec<str>,
+    pub tall: bool,
+    pub action_id: str,
+}
+
+@noinline
+pub fn AgentStage.new(id: str, title: str, tall: bool, action_id: str) -> AgentStage {
+    AgentStage { base: ControlBase.default(id), title: title, agents: Vec.new(), last_event: "", dispatch_log: Vec.new(), tall: tall, action_id: action_id }
+}
+
+@noinline
+priv fn dsl_render_stage_html(mut ast: AgentStage) -> str {
+    let live_cnt: u64 = 0u64
+    let i: u64 = 0u64
+    while i < ast.agents.len() {
+        let is_lv: bool = match ast.agents[i].state { .Live => true, _ => false }
+        if is_lv { live_cnt = live_cnt + 1u64 }
+        i = i + 1u64
+    }
+    let cls: str = if ast.tall { "ui-agent-stage is-tall" } else { "ui-agent-stage" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut ast.base)
+    if ast.action_id.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, ast.action_id); out.push("\"") }
+    out.push("><div class=\"as-stage\"><div class=\"as-poster\"><div class=\"as-title\">"); push_html_esc(mut out, ast.title)
+    out.push("</div><div class=\"as-summary\">"); out.push_u64(ast.agents.len()); out.push(" ready · "); out.push_u64(live_cnt); out.push(" live</div></div></div><div class=\"as-roster\" role=\"group\" aria-label=\"")
+    push_html_esc(mut out, ast.title); out.push("\">")
+    let ai: u64 = 0u64
+    while ai < ast.agents.len() {
+        let ag: AgentRosterEntry = ast.agents[ai]
+        let st: str = status_light_state_str(ag.state)
+        let word: str = if ag.state_label.len() > 0u64 { ag.state_label } else { st }
+        out.push("<button type=\"button\" class=\"as-cell\" data-agent=\""); push_html_esc(mut out, ag.id)
+        out.push("\" data-state=\""); out.push(st)
+        if ag.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, ag.action_id) }
+        out.push("\"><i class=\"sl-led\" aria-hidden=\"true\"")
+        if ag.color_hex.len() > 0u64 { out.push(" style=\"background:"); push_html_esc(mut out, ag.color_hex); out.push("\"") }
+        out.push("></i><span class=\"as-name\">"); push_html_esc(mut out, ag.name)
+        out.push("</span><b class=\"sl-word\">"); push_html_esc(mut out, word); out.push("</b></button>")
+        ai = ai + 1u64
+    }
+    out.push("</div>")
+    if ast.dispatch_log.len() > 0u64 {
+        out.push("<ul class=\"as-log\" role=\"list\">")
+        let li: u64 = 0u64
+        while li < ast.dispatch_log.len() {
+            out.push("<li class=\"as-log-item\">"); push_html_esc(mut out, ast.dispatch_log[li]); out.push("</li>")
+            li = li + 1u64
+        }
+        out.push("</ul>")
+    }
+    out.push("</section>")
+    out
+}
+
+@noinline
+priv fn dsl_render_stage_ir(mut ast: AgentStage) -> str {
+    let out: str = "{\"kind\":\"agent_stage\""
+    ir_kv(mut out, "id", ast.base.id)
+    ir_kv(mut out, "title", ast.title)
+    ir_kv(mut out, "last_event", ast.last_event)
+    dsl_kb(mut out, "tall", ast.tall)
+    ir_kv(mut out, "action_id", ast.action_id)
+    out.push(",\"agents\":[")
+    let ai: u64 = 0u64
+    while ai < ast.agents.len() {
+        if ai > 0u64 { out.push(",") }
+        let ag: AgentRosterEntry = ast.agents[ai]
+        out.push("{\"id\":\""); push_ui_json_esc(mut out, ag.id); out.push("\"")
+        ir_kv(mut out, "name", ag.name)
+        ir_kv(mut out, "state", status_light_state_str(ag.state))
+        ir_kv(mut out, "state_label", ag.state_label)
+        ir_kv(mut out, "color_hex", ag.color_hex)
+        ir_kv(mut out, "action_id", ag.action_id)
+        out.push("}")
+        ai = ai + 1u64
+    }
+    out.push("],\"dispatch_log\":[")
+    let li: u64 = 0u64
+    while li < ast.dispatch_log.len() {
+        if li > 0u64 { out.push(",") }
+        out.push("\""); push_ui_json_esc(mut out, ast.dispatch_log[li]); out.push("\"")
+        li = li + 1u64
+    }
+    out.push("]}")
+    out
+}
+
+impl AgentStage {
+    @noinline fn add_agent(mut self, id: str, name: str, state: StatusLightState, state_label: str, color_hex: str, action_id: str) {
+        self.agents.push(AgentRosterEntry { id: id, name: name, state: state, state_label: state_label, color_hex: color_hex, action_id: action_id })
+    }
+    @noinline fn add_log(mut self, line: str) { self.dispatch_log.push(line) }
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: AgentStage = self; dsl_render_stage_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.title; o.push(": "); o.push_u64(self.agents.len()); o.push(" ready"); o }
+    @noinline fn render_ir_json(self) -> str { let x: AgentStage = self; dsl_render_stage_ir(mut x) }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for AgentStage {
+    fn control_kind(self) -> str { "agent_stage" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: AgentStage = self; UiNode.Custom { kind: "agent_stage", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsl_render_stage_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 5. RevealBlock (arrive-once reveal wrapper, reduced-motion safe)
+// ============================================================================
+
+pub struct RevealBlock {
+    pub base: ControlBase,
+    pub index: u32,
+    pub revealed: bool,
+    pub heading: str,
+    pub body_html: str,
+    pub body_text: str,
+    pub action_id: str,
+}
+
+@noinline
+pub fn RevealBlock.new(id: str, index: u32, revealed: bool, heading: str, body_html: str, body_text: str, action_id: str) -> RevealBlock {
+    RevealBlock { base: ControlBase.default(id), index: index, revealed: revealed, heading: heading, body_html: body_html, body_text: body_text, action_id: action_id }
+}
+
+@noinline
+priv fn dsl_render_rv_html(mut rv: RevealBlock) -> str {
+    let cls: str = if rv.revealed { "ui-reveal is-in" } else { "ui-reveal" }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", cls, mut rv.base)
+    out.push(" style=\"--ui-reveal-i:"); out.push_u64(rv.index.to_u64())
+    out.push("\" data-reveal-index=\""); out.push_u64(rv.index.to_u64())
+    if rv.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, rv.action_id) }
+    out.push("\">")
+    if rv.heading.len() > 0u64 { out.push("<h3 class=\"rv-heading\">"); push_html_esc(mut out, rv.heading); out.push("</h3>") }
+    if rv.body_html.len() > 0u64 { out.push(rv.body_html) }
+    else if rv.body_text.len() > 0u64 { out.push("<p class=\"rv-body\">"); push_html_esc(mut out, rv.body_text); out.push("</p>") }
+    out.push("</div>")
+    out
+}
+
+impl RevealBlock {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: RevealBlock = self; dsl_render_rv_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.heading; if self.body_text.len() > 0u64 { o.push(": "); o.push(self.body_text) } o }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"reveal_block\""
+        ir_kv(mut out, "id", self.base.id)
+        ir_ku(mut out, "index", self.index.to_u64())
+        dsl_kb(mut out, "revealed", self.revealed)
+        ir_kv(mut out, "heading", self.heading)
+        ir_kv(mut out, "body_text", self.body_text)
+        ir_kv(mut out, "action_id", self.action_id)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for RevealBlock {
+    fn control_kind(self) -> str { "reveal_block" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: RevealBlock = self; UiNode.Custom { kind: "reveal_block", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsl_render_rv_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+@noinline
+pub fn emit_ds_layout_css() -> str {
+    let s: str = ""
+    s.push(".ui-site-hdr{position:sticky;top:0;z-index:var(--ui-z-sticky);background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle)}.sh-wrap{display:flex;align-items:center;justify-content:space-between;gap:var(--ui-space-md);min-height:56px;padding:0 var(--ui-space-lg)}.sh-mark{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ui-text-primary);font:600 16px/1 var(--ui-font-display)}.sh-sq{display:inline-block;width:14px;height:14px;background:var(--ui-accent);border-radius:var(--ui-radius-sm)}.sh-nav{display:flex;gap:4px;align-items:center}.sh-link{padding:6px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary);text-decoration:none;font:500 13px/1 var(--ui-font-sans)}.sh-link:hover{background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.sh-link[aria-current=\"page\"]{color:var(--ui-text-primary);box-shadow:inset 0 -2px 0 var(--ui-accent)}.sh-tools{display:flex;align-items:center;gap:8px}.sh-tool-btn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border:1px solid var(--ui-border-strong);border-radius:var(--ui-radius-sm);background:transparent;color:var(--ui-text-primary);font:500 11px/1 var(--ui-font-mono);cursor:pointer}.sh-rail{position:relative;height:2px;background:var(--ui-border-subtle)}.sh-rail-fill{height:100%;width:calc(var(--sh-scroll,0)*100%);background:var(--ui-accent)}.sh-rail-head{position:absolute;top:-4px;left:calc(var(--sh-scroll,0)*100%);width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--ui-signal-node);border:2px solid var(--ui-focus-ring)}.sh-station{position:absolute;top:-3px;left:var(--sh-st-x,0%);width:8px;height:8px;margin-left:-4px;padding:0;border:1px solid var(--ui-border-strong);background:var(--ui-bg-surface);cursor:pointer}.sh-station.is-passed{background:var(--ui-accent);border-color:var(--ui-accent)}")
+    s.push(".ui-site-ftr{display:flex;align-items:center;justify-content:space-between;gap:var(--ui-space-lg);flex-wrap:wrap;padding:var(--ui-space-lg);background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle);color:var(--ui-text-secondary);font:400 13px/1.4 var(--ui-font-sans)}.sf-brand{display:flex;flex-direction:column;gap:4px}.sf-note,.sf-copy{color:var(--ui-text-muted);font-size:12px}.sf-links{display:flex;gap:var(--ui-space-md);flex-wrap:wrap}.sf-link{color:var(--ui-text-secondary);text-decoration:none}.sf-link:hover{color:var(--ui-accent)}")
+    s.push(".ui-envelope{display:flex;flex-direction:column;gap:8px;padding:var(--ui-space-md) var(--ui-space-lg);background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-left:2px solid var(--ui-border-strong);border-radius:var(--ui-radius-md)}.ui-envelope.is-needs-reply{border-left-color:var(--ui-signal)}.ui-envelope.is-selected{background:var(--ui-accent-soft)}.ev-hdr,.ev-ftr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ev-sess,.ev-ts,.ev-re,.ev-rcnt{font:500 11px/1 var(--ui-font-mono);color:var(--ui-text-muted)}.ev-subj{font:600 14px/1.3 var(--ui-font-sans);color:var(--ui-text-primary)}.ev-txt{margin:0;max-width:68ch;font:400 14px/1.6 var(--ui-font-sans);color:var(--ui-text-secondary)}.ev-tools{margin-left:auto;display:flex;gap:6px}")
+    s.push(".ui-agent-stage{display:flex;flex-direction:column;gap:var(--ui-space-md);background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.as-stage{display:flex;align-items:center;justify-content:center;min-height:140px;padding:var(--ui-space-lg);background:var(--ui-bg-canvas);border-bottom:1px solid var(--ui-border-subtle)}.ui-agent-stage.is-tall .as-stage{min-height:220px}.as-poster{text-align:center}.as-title{font:600 18px/1.2 var(--ui-font-display);color:var(--ui-text-primary)}.as-summary{margin-top:6px;font:500 12px/1 var(--ui-font-mono);color:var(--ui-text-secondary)}.as-roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;padding:0 var(--ui-space-md)}.as-cell{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-elevated);color:var(--ui-text-primary);font:500 11px/1 var(--ui-font-mono);cursor:pointer}.as-cell[data-state=\"live\"]{background:var(--ui-signal-soft);border-color:var(--ui-signal)}.as-log{list-style:none;margin:0;padding:0 var(--ui-space-md) var(--ui-space-md);display:flex;flex-direction:column;gap:4px;font:400 11px/1.5 var(--ui-font-mono);color:var(--ui-text-muted)}.as-log-item:first-child{color:var(--ui-text-primary)}")
+    s.push(".ui-reveal{opacity:0;transform:translateY(24px);transition:opacity var(--ui-dur-slow) var(--ui-ease),transform var(--ui-dur-slow) var(--ui-ease)}.ui-reveal.is-in{opacity:1;transform:none}.rv-heading{margin:0 0 8px;font:600 16px/1.3 var(--ui-font-display);color:var(--ui-text-primary)}.rv-body{margin:0;font:400 14px/1.6 var(--ui-font-sans);color:var(--ui-text-secondary)}")
+    s.push("@media (prefers-reduced-motion:reduce){.ui-reveal{opacity:1!important;transform:none!important;transition:none!important}}\n")
+    s
+}

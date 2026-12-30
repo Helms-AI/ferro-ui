@@ -11,7 +11,7 @@ pub trait CustomControl {
     fn to_custom_node(self, tokens: ThemeTokens) -> UiNode
 }
 
-// ---- GoF Decorator Seam for Built-In or Custom Nodes ----
+// ---- Decorator Seam for Built-In or Custom Nodes ----
 
 pub trait NodeDecorator {
     fn decorate_node(self, node: UiNode, tokens: ThemeTokens) -> UiNode

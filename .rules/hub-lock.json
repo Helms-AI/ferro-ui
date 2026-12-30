@@ -10,7 +10,7 @@
       "via": [],
       "parents": [],
       "remote": "github:Helms-AI/ferro-rulebook-hub",
-      "commit": "bc6a5382a25231756143051d0b5c04f38ac76ea3",
+      "commit": "17f9c589f45df4ef797ed8350ac8a8a0b232f717",
       "packs": [
         "base",
         "ui"
@@ -51,7 +51,7 @@
       "hub": "ferro-hub",
       "source": "rules/global/pure-ferro-patterns.md",
       "kind": "rule",
-      "sha256": "8a5a508a3b9551bb68ff6c80425ed504c7a27727da1cf1488602fcb011a97cd0",
+      "sha256": "48f60ac29c9cffdd2f95e9a8c5e0f637f23277b4aa75d6df7bd3c18726100ef0",
       "locked": true,
       "viaHubs": []
     },

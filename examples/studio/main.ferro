@@ -1,0 +1,1778 @@
+// Ferro UI Studio — Permanent Precision Workstation Component Explorer & 6-Template Studio.
+// 100% Pure Ferro, Zero <script> tags (CSP script-src 'none' clean), Multi-mode CLI:
+//   --mode html|tui|swiftui|sys-controls|audit
+//   --theme ferro|ferro-light|obsidian|paper|helms|high-contrast
+//   --density compact|comfortable|touch
+//   --os macos|windows|linux|web
+//   --tab workbench|dashboard|settings|assistant|wizard|master-detail|controls|data|overlays|forms|pro|composites
+//   --genui a2ui|openui --out <file>
+namespace ui.studio;
+
+@noinline
+priv fn st_arg(i: u64) -> str { std.sys.Env.raw_arg(i) }
+
+@noinline
+priv fn st_build_controls_gallery(tokens: ThemeTokens) -> AppShellTemplate {
+    let b: AppShellBuilder = AppShellBuilder.new("Controls Gallery")
+    b.with_theme(tokens.id)
+    b.with_sidebar_width(220u32)
+    b.with_min_center_width(500u32)
+
+    let nav: Vec<SidebarNavItem> = Vec.new()
+    nav.push(SidebarNavItem { id: "cg_all", label: "All Controls", active: true })
+    nav.push(SidebarNavItem { id: "cg_btns", label: "Buttons & Actions", active: false })
+    nav.push(SidebarNavItem { id: "cg_forms", label: "Inputs & Pickers", active: false })
+    nav.push(SidebarNavItem { id: "cg_fb", label: "Status & Progress", active: false })
+    b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Gallery", items: nav, footer: Vec.new() }))
+
+    b.add_center_node(UiNode.Text(UiText { content: "Controls Gallery", variant: TextVariant.Heading }))
+    b.add_center_node(UiNode.StatusBanner(StatusBanner.new(BannerTone.Info, "Precision Workstation atoms — 100% pure CSS/HTML, zero JavaScript.")))
+    b.add_center_node(UiNode.StatusBanner(StatusBanner.new(BannerTone.Success, "WCAG 2.1 AA contrast and safe-area clearance verified.")))
+
+    let btns: Vec<UiNode> = Vec.new()
+    let bp: UiButton = UiButton.primary("cg_p", "Primary Action", "act_p")
+    bp.base.with_leading_icon("sparkle")
+    let bs: UiButton = UiButton.new("cg_s", "Secondary", ButtonTone.Secondary, "act_s")
+    bs.base.with_leading_icon("refresh")
+    let bg: UiButton = UiButton.new("cg_g", "Ghost", ButtonTone.Ghost, "act_g")
+    let bd: UiButton = UiButton.new("cg_d", "Disabled", ButtonTone.Secondary, "act_d")
+    bd.disabled = true
+    btns.push(UiNode.Button(bp)); btns.push(UiNode.Button(bs)); btns.push(UiNode.Button(bg)); btns.push(UiNode.Button(bd))
+    b.add_center_node(UiNode.Stack { gap: 8u32, horizontal: true, children: btns })
+
+    b.add_center_node(UiNode.Divider(UiDivider.new("Forms & Switches")))
+    b.add_center_node(UiNode.FormField(FormField {
+        input: UiInput.new("cg_in", "Project slug", "e.g. ferro-studio", "ferro-studio", "set_slug"),
+        help_text: "Persistent label, concise placeholder, focus ring glow.",
+    }))
+    let opts: Vec<PickerOption> = Vec.new()
+    opts.push(PickerOption { value: "compact", label: "Compact" })
+    opts.push(PickerOption { value: "comfortable", label: "Comfortable" })
+    opts.push(PickerOption { value: "touch", label: "Touch" })
+    b.add_center_node(UiNode.Picker(UiPicker.new("cg_seg", "Density preset", "comfortable", opts, "set_dens", true)))
+
+    b.add_center_node(UiNode.Toggle(UiToggle.new("cg_tg1", "Enable micro-motion (120ms)", true, "tg_motion")))
+    let tg_lock: UiToggle = UiToggle.new("cg_tg2", "CSP script-src 'none' mode", true, "tg_csp")
+    tg_lock.protected_lock = true
+    tg_lock.flags = tg_lock.flags.with_protected_lock(true)
+    b.add_center_node(UiNode.Toggle(tg_lock))
+
+    b.add_center_node(UiNode.Divider(UiDivider.new("Progress & Rows")))
+    b.add_center_node(UiNode.Progress(UiProgress.new("cg_pr", "Verification Progress", 88u32, 100u32, ProgressStyle.Linear, "38 / 43 checks complete")))
+
+    let row1: ListRow = ListRow.new("cg_r1", "ControlBase", "Unified sizing, tone, elevation, flags & ARIA")
+    row1.flags = row1.flags.with_selected(true)
+    row1.badges.push(UiBadge.new("Active", BadgeKind.Status))
+    row1.badges.push(UiBadge.new("Foundation", BadgeKind.Category))
+    let rows: Vec<ListRow> = Vec.new()
+    rows.push(row1)
+    let cols: Vec<str> = Vec.new()
+    cols.push("Component"); cols.push("State")
+    b.add_center_node(UiNode.DataTable(DataTable.new("cg_tbl", cols, rows)))
+
+    // Composable Layouts & Framing Showcase
+    b.add_center_node(UiNode.Divider(UiDivider.new("Containers, Framing & Composable Layouts")))
+    let bg: BentoGrid = BentoGrid.new("cg_bento", 4u32, GapScale.Md)
+    bg.tiles.push(BentoTile { title: "BentoGrid 2×1 Hero", subtitle: "Asymmetric dashboard tile", col_span: 2u32, row_span: 1u32, body_html: "<div style=\"font:12px var(--ui-font-mono);color:var(--ui-text-secondary)\">Pure CSS Grid · Responsive 1-col collapse &lt;= 760px</div>", accent: true })
+    bg.tiles.push(BentoTile { title: "FlexStack + Spacer", subtitle: "1×1 HStack", col_span: 1u32, row_span: 1u32, body_html: "<div class=\"ui-flex fl-row\" style=\"gap:var(--ui-space-sm);align-items:center\"><span>Left</span><div class=\"ui-flex-spacer\"></div><span class=\"dg-num\">Right</span></div>", accent: false })
+    bg.tiles.push(BentoTile { title: "Zero-Bloat Framing", subtitle: "1×1 Metric", col_span: 1u32, row_span: 1u32, body_html: "<div class=\"dg-num\" style=\"font-size:18px;font-weight:700\">56 B Base</div>", accent: false })
+    b.add_center_node(bg.to_custom_node(tokens))
+
+    let ws_surf: WindowSurface = WindowSurface.new("cg_winsurf", "WindowSurface (Floating)", ElevationLevel.Floating, true, "1280×800", "<div style=\"font-size:12.5px;color:var(--ui-text-secondary)\">Framed inner surface with macOS titlebar dots &amp; elevation token.</div>")
+    let sa_box: ScrollArea = ScrollArea.new("cg_scroll", 110u32, ScrollAxis.Vertical, "ScrollArea (Sticky Header)", "<div style=\"font:12px/1.7 var(--ui-font-mono);color:var(--ui-text-secondary)\">01 · layouts.ferro<br/>02 · app_framing.ferro<br/>03 · base.ferro<br/>04 · theme.ferro<br/>05 · audit.ferro</div>")
+    let rg_pair: ResponsiveGrid = ResponsiveGrid.new("cg_rgrid", 0u32, 260u32, GapScale.Md)
+    rg_pair.items.push(LayoutGridItem { col_span: 1u32, row_span: 1u32, body_html: ws_surf.render_html(tokens) })
+    rg_pair.items.push(LayoutGridItem { col_span: 1u32, row_span: 1u32, body_html: sa_box.render_html(tokens) })
+    b.add_center_node(rg_pair.to_custom_node(tokens))
+
+    let cf_adv: CollapsibleFrame = CollapsibleFrame.new("cg_cframe", "CollapsibleFrame (Zero-JS <details>)", "4 layout primitives", true, "<div style=\"font-size:12.5px;color:var(--ui-text-secondary)\">Nested disclosure section with animated chevron and token spacing.</div>")
+    b.add_center_node(cf_adv.to_custom_node(tokens))
+
+    // Advanced Framing: MdiWorkspace, AdaptiveShell (Desktop vs Compact Mobile @container), MasonryGrid, StickyRailLayout
+    let mdi: MdiWorkspace = MdiWorkspace.new("cg_mdi", "MdiWorkspace — Floating ToolWindows", 220u32)
+    mdi.windows.push(ToolWindow { id: "mdi_prof", title: "Render Profiler", left_px: 18u32, top_px: 16u32, width_px: 260u32, z_index: 2u32, focused: true, body_html: "<div class=\"dg-num\">containers_layouts p50: 1.2 us<br/>workbench binary: 139,264 B</div>" })
+    mdi.windows.push(ToolWindow { id: "mdi_tap", title: "Event Bus Tap", left_px: 300u32, top_px: 48u32, width_px: 250u32, z_index: 1u32, focused: false, body_html: "<div style=\"color:var(--ui-text-secondary)\">GuardChain.strict: 0 denied<br/>ControlFeedBus: 4 scopes active</div>" })
+    b.add_center_node(mdi.to_custom_node(tokens))
+
+    let ad_d: AdaptiveShell = AdaptiveShell.new("cg_ad_desk", "Desktop (>= 680px)")
+    ad_d.nav_items.push(AdaptiveNavItem { id: "home", icon: "grid", label: "Overview", active: true })
+    ad_d.nav_items.push(AdaptiveNavItem { id: "runs", icon: "bolt", label: "Builds", active: false })
+    ad_d.nav_items.push(AdaptiveNavItem { id: "cfg", icon: "layers", label: "Settings", active: false })
+    ad_d.body_html = "<div><strong>AdaptiveShell Desktop</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Renders left navigation rail when container width &gt;= 680px.</p></div>"
+    b.add_center_node(ad_d.to_custom_node(tokens))
+
+    let ad_m: AdaptiveShell = AdaptiveShell.new("cg_ad_mob", "Mobile (< 680px)")
+    ad_m.nav_items.push(AdaptiveNavItem { id: "m_home", icon: "grid", label: "Home", active: true })
+    ad_m.nav_items.push(AdaptiveNavItem { id: "m_runs", icon: "bolt", label: "Builds", active: false })
+    ad_m.nav_items.push(AdaptiveNavItem { id: "m_cfg", icon: "layers", label: "Config", active: false })
+    ad_m.body_html = "<div><strong>AdaptiveShell Mobile Preview (340px)</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Pure CSS @container auto-transforms left rail into bottom nav bar.</p></div>"
+    let mob_html: str = "<div style=\"max-width:340px\">"
+    mob_html.push(ad_m.render_html(tokens)); mob_html.push("</div>")
+    let mob_wrap: CenterContainer = CenterContainer.new("cg_ad_mob_box", ContainerWidth.Sm, mob_html)
+    b.add_center_node(mob_wrap.to_custom_node(tokens))
+
+    let ms: MasonryGrid = MasonryGrid.new("cg_masonry", 3u32)
+    ms.cards.push(MasonryCard { title: "Zero-Vtable Traits", tag: "Core", body_html: "All layout &amp; framing primitives compile via static monomorphization with zero heap dispatch." })
+    ms.cards.push(MasonryCard { title: "Container Queries", tag: "@container", body_html: "AppFrame, AdaptiveShell, MdiWorkspace, MasonryGrid &amp; StickyRail adapt to their parent pane width—not just the viewport." })
+    ms.cards.push(MasonryCard { title: "56B ControlBase", tag: "Budget", body_html: "Workbench stays pinned at 139,264 B (+0 B bloat)." })
+    b.add_center_node(ms.to_custom_node(tokens))
+
+    let srl: StickyRailLayout = StickyRailLayout.new("cg_stickyrail", "On This Page", 200u32, "<strong>StickyRailLayout</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Two-column documentation &amp; inspector framing with a sticky right summary rail that collapses cleanly to 1 column below 720px.</p>", "<div style=\"display:flex;flex-direction:column;gap:4px\"><div>1. MdiWorkspace</div><div>2. AdaptiveShell</div><div>3. MasonryGrid</div><div>4. StickyRailLayout</div></div>")
+    b.add_center_node(srl.to_custom_node(tokens))
+
+    // Spatial Framing: SplitToolbar + 3-Pane SplitterStack3 (208px left width) + Zoomable CanvasViewport
+    let stb: SplitToolbar = SplitToolbar.new("cg_splitbar", "cg_split3", true, true, true, "Reset Panes")
+    b.add_center_node(stb.to_custom_node(tokens))
+    let sp3: SplitterStack3 = SplitterStack3.new("cg_split3", 208u32, 180u32, 110u32, 300u32, "Explorer", "<div style=\"font:12px var(--ui-font-mono)\">src/ui/containers/<br/>· spatial_framing.ferro</div>", "3-Pane Center Stage", "<div><strong>SplitterStack3</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Drag either left or right vertical divider independently at 120 fps.</p></div>", "Outline", "<div style=\"font:12px var(--ui-font-mono)\">SplitterStack3<br/>CanvasViewport</div>")
+    b.add_center_node(sp3.to_custom_node(tokens))
+
+    let cvp: CanvasViewport = CanvasViewport.new("cg_canvas", "CanvasViewport — Node Graph Stage", 210u32, 100u32)
+    cvp.nodes.push(CanvasNodeCard { id: "cn1", title: "Source Input", tag: "45", x_px: 20u32, y_px: 24u32, body: "val * 2 -> 90" })
+    cvp.nodes.push(CanvasNodeCard { id: "cn2", title: "GuardChain", tag: "Strict", x_px: 230u32, y_px: 52u32, body: "11 deny rules · 0ms" })
+    cvp.nodes.push(CanvasNodeCard { id: "cn3", title: "Sink Output", tag: "100", x_px: 440u32, y_px: 24u32, body: "tier = 100" })
+    b.add_center_node(cvp.to_custom_node(tokens))
+
+    // Whole-Item Paginated PanelCarouselFrame (3 slides, bounded prev/next, zero mid-card slicing)
+    let pcr: PanelCarouselFrame = PanelCarouselFrame.new("cg_carousel", "PanelCarouselFrame — Whole-Item Viewport", 0u32)
+    pcr.slides.push(CarouselSlide { title: "1. 30 Framing Primitives", meta: "56 B ControlBase", body: "Complete suite from FlexStack and BentoGrid to AppFrame, DockSplitTree, and SafeAreaShellFrame." })
+    pcr.slides.push(CarouselSlide { title: "2. Strict CSP Baseline", meta: "0 inline scripts", body: "Every Studio template renders deterministically with script-src 'none' and signed host bridges." })
+    pcr.slides.push(CarouselSlide { title: "3. Zero-Bloat Budget", meta: "139,264 B", body: "Static zero-vtable traits keep the standalone workbench pinned at +0 B growth." })
+    b.add_center_node(pcr.to_custom_node(tokens))
+
+    // Filterable Lookup List + Live Structured Preview (DualPanelLookupFrame)
+    let dpl: DualPanelLookupFrame = DualPanelLookupFrame.new("cg_duallookup", "DualPanelLookupFrame — Target Matrix", "all")
+    dpl.entries.push(LookupEntry { id: "dl_mac", group: "native", label: "macos-arm64", meta: "139 KB", active: true, detail_html: "<strong>macOS Apple Silicon (Mach-O)</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Standalone zero-vtable native executable with +0 B workbench growth.</p>" })
+    dpl.entries.push(LookupEntry { id: "dl_lin", group: "native", label: "linux-x86_64", meta: "ELF64", active: false, detail_html: "<strong>Linux x86_64 (Static ELF64)</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Zero cross-OS symbol bleed verified across CI release builds.</p>" })
+    dpl.entries.push(LookupEntry { id: "dl_wasm", group: "edge", label: "wasm32-edge", meta: "33 KB", active: false, detail_html: "<strong>Cloudflare Worker (WASM32)</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Freestanding 33 KB bundle (22 KB gzipped) with strict CSP isolation.</p>" })
+    b.add_center_node(dpl.to_custom_node(tokens))
+
+    // Bounded Scroll List + Sticky-Right Inspector Frame (PinnedPreviewPane)
+    let prw: PinnedPreviewPane = PinnedPreviewPane.new("cg_pinprev", "PinnedPreviewPane — Bounded Artifact Preview")
+    prw.items.push(PreviewListItem { id: "pr_ui", label: "ferro-ui", meta: "54 prims", active: true, detail_html: "<strong>Helms-AI/ferro-ui</strong><p style=\"margin:6px 0 0\">54 zero-vtable framing primitives verified across 168 deterministic tests.</p>" })
+    prw.items.push(PreviewListItem { id: "pr_plg", label: "ferro-plugger", meta: "3 tiers", active: false, detail_html: "<strong>Helms-AI/ferro-plugger</strong><p style=\"margin:6px 0 0\">24 KB core bridge + 15 KB framing extension + 4 KB Studio lab.</p>" })
+    prw.items.push(PreviewListItem { id: "pr_cht", label: "ferro-charts", meta: "30 SVGs", active: false, detail_html: "<strong>Helms-AI/ferro-charts</strong><p style=\"margin:6px 0 0\">30 pure-Ferro zero-libm SVG data visualizations rendered in 64 us.</p>" })
+    prw.items.push(PreviewListItem { id: "pr_js", label: "ferro-js", meta: "209 ns", active: false, detail_html: "<strong>Helms-AI/ferro-js</strong><p style=\"margin:6px 0 0\">Fail-closed sandboxed expression VM with Apple JSC parity.</p>" })
+    prw.items.push(PreviewListItem { id: "pr_wb", label: "workbench", meta: "139 KB", active: false, detail_html: "<strong>Standalone Workbench</strong><p style=\"margin:6px 0 0\">Native macOS arm64 binary pinned at 139,264 B (+0 B growth).</p>" })
+    b.add_center_node(prw.to_custom_node(tokens))
+    b.build()
+}
+
+@noinline
+priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
+    let b: AppShellBuilder = AppShellBuilder.new("Enterprise Data Suite")
+    b.with_theme(tokens.id)
+    b.with_sidebar_width(272u32)
+    b.with_min_center_width(500u32)
+
+    // Left pane: Flat-Arena TreeView workspace hierarchy
+    let tv: TreeView = TreeView.new("st_tv_ws", "Workspace")
+    tv.show_guides = true
+    tv.nodes.push(TreeNode { id: "t_root", label: "ferro-ui", icon: "package", badge: "v0.3", depth: 0u16, has_children: true, expanded: true, selected: false, disabled: false })
+    tv.nodes.push(TreeNode { id: "t_src", label: "src/ui", icon: "folder", badge: "27", depth: 1u16, has_children: true, expanded: true, selected: false, disabled: false })
+    tv.nodes.push(TreeNode { id: "t_base", label: "base.ferro", icon: "code", badge: "56B", depth: 2u16, has_children: false, expanded: false, selected: false, disabled: false })
+    tv.nodes.push(TreeNode { id: "t_dm", label: "data_mgmt.ferro", icon: "database", badge: "NEW", depth: 2u16, has_children: false, expanded: false, selected: true, disabled: false })
+    tv.nodes.push(TreeNode { id: "t_cat", label: "catalog.ferro", icon: "layers", badge: "6", depth: 2u16, has_children: false, expanded: false, selected: false, disabled: false })
+    tv.nodes.push(TreeNode { id: "t_aud", label: "audit.ferro", icon: "shield", badge: "A009", depth: 2u16, has_children: false, expanded: false, selected: false, disabled: false })
+    tv.nodes.push(TreeNode { id: "t_tests", label: "tests", icon: "folder", badge: "50", depth: 1u16, has_children: true, expanded: false, selected: false, disabled: false })
+    b.add_sidebar_node(tv.to_custom_node(tokens))
+
+    // Center pane: 6-column Enterprise DataGrid (100,000-row virtualized window)
+    b.add_center_node(UiNode.Text(UiText { content: "Enterprise Data Suite", variant: TextVariant.Heading }))
+    let dg: DataGrid = DataGrid.new("st_dg_main")
+    dg.base.with_aria_label("Enterprise Component Telemetry")
+    dg.total_rows = 100000u64
+    dg.viewport_start = 1u64
+    dg.page = 1u32
+    dg.total_pages = 2000u32
+    dg.striped = true
+    dg.show_filter_row = true
+    dg.show_pagination = true
+
+    dg.columns.push(GridColumn { key: "comp", title: "Component", width_px: 170u32, align: ColAlign.Left, sortable: true, sort_dir: SortDir.Asc, filterable: true, filter_value: "", pinned: PinSide.Left, numeric: false })
+    dg.columns.push(GridColumn { key: "cat", title: "Category", width_px: 100u32, align: ColAlign.Left, sortable: true, sort_dir: SortDir.None, filterable: true, filter_value: "", pinned: PinSide.None, numeric: false })
+    dg.columns.push(GridColumn { key: "mem", title: "Memory", width_px: 76u32, align: ColAlign.Right, sortable: true, sort_dir: SortDir.None, filterable: false, filter_value: "", pinned: PinSide.None, numeric: true })
+    dg.columns.push(GridColumn { key: "p50", title: "Render p50", width_px: 88u32, align: ColAlign.Right, sortable: true, sort_dir: SortDir.None, filterable: false, filter_value: "", pinned: PinSide.None, numeric: true })
+    dg.columns.push(GridColumn { key: "cov", title: "Coverage", width_px: 108u32, align: ColAlign.Left, sortable: false, sort_dir: SortDir.None, filterable: false, filter_value: "", pinned: PinSide.None, numeric: false })
+    dg.columns.push(GridColumn { key: "st", title: "Status", width_px: 96u32, align: ColAlign.Left, sortable: false, sort_dir: SortDir.None, filterable: false, filter_value: "", pinned: PinSide.None, numeric: false })
+
+    let r1: Vec<GridCell> = Vec.new()
+    r1.push(GridCell.Mono("ui.DataGrid")); r1.push(GridCell.Text("Data Mgmt")); r1.push(GridCell.Number("56 B")); r1.push(GridCell.Number("8.0 us")); r1.push(GridCell.Progress { value: 98u32, max_value: 100u32 }); r1.push(GridCell.Badge { label: "Active", tone: ControlTone.Success })
+    dg.rows.push(GridRow { id: "dg_1", cells: r1, selected: true, expanded: true, detail: "O(viewport) virtualized grid — 100,000 rows, RFC-4180 CSV & RFC-8259 JSON export, ARIA role=\"grid\"." })
+
+    let r2: Vec<GridCell> = Vec.new()
+    r2.push(GridCell.Mono("ui.TreeView")); r2.push(GridCell.Text("Hierarchy")); r2.push(GridCell.Number("56 B")); r2.push(GridCell.Number("3.4 us")); r2.push(GridCell.Progress { value: 95u32, max_value: 100u32 }); r2.push(GridCell.Badge { label: "Active", tone: ControlTone.Success })
+    dg.rows.push(GridRow { id: "dg_2", cells: r2, selected: false, expanded: false, detail: "" })
+
+    let r3: Vec<GridCell> = Vec.new()
+    r3.push(GridCell.Mono("ui.PropertyGrid")); r3.push(GridCell.Text("Inspector")); r3.push(GridCell.Number("56 B")); r3.push(GridCell.Number("2.8 us")); r3.push(GridCell.Progress { value: 94u32, max_value: 100u32 }); r3.push(GridCell.Badge { label: "Active", tone: ControlTone.Info })
+    dg.rows.push(GridRow { id: "dg_3", cells: r3, selected: false, expanded: false, detail: "" })
+
+    let r4: Vec<GridCell> = Vec.new()
+    r4.push(GridCell.Mono("ui.ControlBase")); r4.push(GridCell.Text("Foundation")); r4.push(GridCell.Number("56 B")); r4.push(GridCell.Number("0.2 us")); r4.push(GridCell.Progress { value: 100u32, max_value: 100u32 }); r4.push(GridCell.Badge { label: "Verified", tone: ControlTone.Success })
+    dg.rows.push(GridRow { id: "dg_4", cells: r4, selected: false, expanded: false, detail: "" })
+    dg.summary_cells.push("4 modules"); dg.summary_cells.push("—"); dg.summary_cells.push("224 B total"); dg.summary_cells.push("3.6 us avg"); dg.summary_cells.push("97% avg"); dg.summary_cells.push("4/4 pass")
+
+    // Contextual SelectionActionBar above DataGrid
+    let sel_bar: SelectionActionBar = SelectionActionBar.new("st_sel_bar", 1u64, "row selected")
+    sel_bar.actions.push(UiButton.new("sb_csv", "Export CSV", ButtonTone.Secondary, "exp_csv"))
+    sel_bar.actions.push(UiButton.new("sb_json", "Export JSON", ButtonTone.Secondary, "exp_json"))
+    sel_bar.actions.push(UiButton.new("sb_clr", "Clear", ButtonTone.Ghost, "clr_sel"))
+    // Enterprise CommandBar above SelectionActionBar & DataGrid
+    let cmdb: CommandBar = CommandBar.new("st_cmdbar", "Filter artifacts & targets…", "New Release", "new_release", "Export CSV", "export_csv", "list")
+    b.add_center_node(cmdb.to_custom_node(tokens))
+
+    b.add_center_node(sel_bar.to_custom_node(tokens))
+    b.add_center_node(dg.to_custom_node(tokens))
+
+    // CrossTab PivotTable below DataGrid
+    let pv: PivotTable = PivotTable.new("st_pivot", "Render Latency by Platform & Suite (us)", "us", 18u64)
+    pv.col_headers.push("DataGrid"); pv.col_headers.push("Charts"); pv.col_headers.push("Forms")
+    let pr1: Vec<u64> = Vec.new(); pr1.push(7u64); pr1.push(12u64); pr1.push(4u64)
+    pv.rows.push(PivotRow { label: "macos-arm64", values: pr1, row_total: 23u64 })
+    let pr2: Vec<u64> = Vec.new(); pr2.push(9u64); pr2.push(15u64); pr2.push(5u64)
+    pv.rows.push(PivotRow { label: "linux-x86_64", values: pr2, row_total: 29u64 })
+    let pr3: Vec<u64> = Vec.new(); pr3.push(11u64); pr3.push(18u64); pr3.push(6u64)
+    pv.rows.push(PivotRow { label: "wasm32-edge", values: pr3, row_total: 35u64 })
+    pv.col_totals.push(27u64); pv.col_totals.push(45u64); pv.col_totals.push(15u64)
+    pv.grand_total = 87u64
+    b.add_center_node(pv.to_custom_node(tokens))
+
+    // VirtualScrollList (50,000 items) + StatusMatrix (30d SLA)
+    let vl: VirtualScrollList = VirtualScrollList.new("st_vlist", "Build Artifact Stream", 50000u64, 1u64)
+    vl.items.push(VirtualListItem { id: "vl1", monogram: "UI", title: "ferro-ui v0.4.0", subtitle: "83/83 tests · 139 KB workbench", status: "Verified", status_tone: ControlTone.Success, timestamp: "2m ago" })
+    vl.items.push(VirtualListItem { id: "vl2", monogram: "CH", title: "ferro-charts v0.2.0", subtitle: "17 pure-Ferro SVG charts", status: "Shipped", status_tone: ControlTone.Info, timestamp: "6m ago" })
+    let sm: StatusMatrix = StatusMatrix.new("st_smatrix", "Platform Uptime (30d)")
+    sm.services.push(ServiceUptimeRow { name: "Ferro Compiler CI", sla_pct: "99.98%", status: "Operational", days_30: "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGG" })
+    sm.services.push(ServiceUptimeRow { name: "Edge Worker Host", sla_pct: "99.91%", status: "Degraded", days_30: "GGGGGGGGGGGGGGGGGGGGWGGGGGGGGG" })
+    let ops_row: Vec<UiNode> = Vec.new()
+    ops_row.push(vl.to_custom_node(tokens)); ops_row.push(sm.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: ops_row })
+
+    // Expandable Security & Compliance AuditLogTable (zero-JS <details>)
+    let aud: AuditLogTable = AuditLogTable.new("st_auditlog", "Security & Compliance Audit Log")
+    aud.rows.push(AuditLogRow { id: "au1", timestamp: "19:45:42", actor: "qa-verifier", action: "pr.approve", resource: "Helms-AI/ferro-ui#34", status: "Verified", tone: ControlTone.Success, correlation_id: "corr_34_a8f1", source_ip: "10.0.4.18", payload_summary: "87/87 tests pass · 0 <script> · 139 KB workbench" })
+    aud.rows.push(AuditLogRow { id: "au2", timestamp: "19:46:11", actor: "guard-chain", action: "sandbox.deny", resource: "fetch://untrusted.host", status: "Blocked", tone: ControlTone.Danger, correlation_id: "corr_34_b9c2", source_ip: "10.0.4.22", payload_summary: "E_JS_DENIED_API routed fail-closed to DeadLetterSink" })
+    b.add_center_node(aud.to_custom_node(tokens))
+
+    // Categorized PropertyInspectorFrame (All | Layout | Style)
+    let pif: PropertyInspectorFrame = PropertyInspectorFrame.new("dt_propgrid", "PropertyInspectorFrame — Control Metadata", "all")
+    let pf_lay: Vec<PropField> = Vec.new()
+    pf_lay.push(PropField { key: "container-type", value: "inline-size" })
+    pf_lay.push(PropField { key: "min-center-width", value: "480px" })
+    pif.groups.push(PropCategory { id: "layout", title: "Layout", fields: pf_lay })
+    let pf_sty: Vec<PropField> = Vec.new()
+    pf_sty.push(PropField { key: "control-base", value: "56 B" })
+    pf_sty.push(PropField { key: "csp-policy", value: "script-src 'none'" })
+    pif.groups.push(PropCategory { id: "style", title: "Style", fields: pf_sty })
+    b.add_center_node(pif.to_custom_node(tokens))
+
+    // Chrome-Ceiling <= 2 Bars ToolbarBandFrame (Filters toggle + All | Active | Pinned scope)
+    let tbf: ToolbarBandFrame = ToolbarBandFrame.new("dt_toolband", "ToolbarBandFrame — Collapsible Filter Band", true, "all")
+    tbf.rows.push(ToolbarBandRow { title: "ferro-ui · 30 Framing Primitives", kind: "pinned", meta: "136 / 136 PASS" })
+    tbf.rows.push(ToolbarBandRow { title: "ferro-plugger · Signed Micro-Bridge", kind: "active", meta: "37.1 KB raw" })
+    tbf.rows.push(ToolbarBandRow { title: "ferro-charts · 30 Pure SVG Charts", kind: "pinned", meta: "64 us · 0 libm" })
+    tbf.rows.push(ToolbarBandRow { title: "ferro-js · Sandbox Expr VM", kind: "active", meta: "209 ns p50" })
+    b.add_center_node(tbf.to_custom_node(tokens))
+
+    // Context Path Breadcrumb + Swappable Directory View (SplitBreadcrumbShell)
+    let sbm: SplitBreadcrumbShell = SplitBreadcrumbShell.new("dt_crumbshell", "SplitBreadcrumbShell", "root")
+    sbm.views.push(CrumbView { path: "root", label: "ferro-ui", count_label: "42 primitives", body_html: "<div style=\"font:12px/1.6 var(--ui-font-mono)\">src/ui/containers/ · 14 segregated framing modules · 152/152 tests</div>" })
+    sbm.views.push(CrumbView { path: "containers", label: "containers", count_label: "14 modules", body_html: "<div style=\"font:12px/1.6 var(--ui-font-mono)\">layouts.ferro · app_framing.ferro · pro_layouts.ferro · layout_frames_pro.ferro</div>" })
+    sbm.views.push(CrumbView { path: "shells", label: "shells", count_label: "9 shells", body_html: "<div style=\"font:12px/1.6 var(--ui-font-mono)\">AppFrame · TabWindowFrame · SplitNavigationShell · WorkspaceSwitcherFrame · SplitBreadcrumbShell</div>" })
+    b.add_center_node(sbm.to_custom_node(tokens))
+
+    // Density-Aware Dual-Zone Container + Live Row Compression (SplitActionHeaderFrame)
+    let spt: SplitActionHeaderFrame = SplitActionHeaderFrame.new("dt_acthdr", "SplitActionHeaderFrame — Row Compression", "51 primitives", "std")
+    spt.rows.push(ActionHeaderRow { label: "ferro-ui", detail: "51 framing & layout primitives · 164/164 tests", meta: "139 KB" })
+    spt.rows.push(ActionHeaderRow { label: "ferro-plugger", detail: "3-tier signed host bridge · zero core bloat", meta: "24 KB" })
+    spt.rows.push(ActionHeaderRow { label: "ferro-charts", detail: "30 pure-Ferro zero-libm SVG charts", meta: "64 us" })
+    b.add_center_node(spt.to_custom_node(tokens))
+
+    // Interactive Column-Visibility Table Frame (ToggleColumnGridFrame)
+    let tgr: ToggleColumnGridFrame = ToggleColumnGridFrame.new("dt_colgrid", "ToggleColumnGridFrame — Column Chooser")
+    tgr.rows.push(ToggleColRow { name: "ferro-ui", size_txt: "139 KB", latency_txt: "753 ns", status_txt: "172/172 PASS" })
+    tgr.rows.push(ToggleColRow { name: "ferro-plugger", size_txt: "24 KB", latency_txt: "1.3 us", status_txt: "61/61 PASS" })
+    tgr.rows.push(ToggleColRow { name: "ferro-charts", size_txt: "48 KB", latency_txt: "64 us", status_txt: "30 SVGs" })
+    b.add_center_node(tgr.to_custom_node(tokens))
+
+    // Bounded Sticky-Header Table + Comfortable | Compact Density (StickyToolbarTableFrame)
+    let stt: StickyToolbarTableFrame = StickyToolbarTableFrame.new("dt_stktbl", "StickyToolbarTableFrame — Release Matrix", false, "4 repositories verified · 0 violations")
+    stt.rows.push(StickyTableRow { name: "ferro-ui", scope: "60 primitives", size_txt: "139 KB", state: "176/176 PASS" })
+    stt.rows.push(StickyTableRow { name: "ferro-plugger", scope: "3-tier bridge", size_txt: "24 KB", state: "62/62 PASS" })
+    stt.rows.push(StickyTableRow { name: "ferro-charts", scope: "30 SVG charts", size_txt: "48 KB", state: "64 us" })
+    stt.rows.push(StickyTableRow { name: "ferro-js", scope: "Expr VM", size_txt: "52 KB", state: "209 ns" })
+    b.add_center_node(stt.to_custom_node(tokens))
+
+    // Expandable Tree-Group Navigator + Detail Stage (SplitFilterTreeFrame)
+    let ftr: SplitFilterTreeFrame = SplitFilterTreeFrame.new("dt_fltree", "SplitFilterTreeFrame — Architecture Tree")
+    ftr.leaves.push(FilterTreeLeaf { id: "0", group: "core", label: "ControlBase", meta: "56 B", detail_html: "<strong>ControlBase (56 B)</strong><p style=\"margin:6px 0 0\">Shared static base across all 72 framing &amp; layout primitives with zero vtables.</p>" })
+    ftr.leaves.push(FilterTreeLeaf { id: "1", group: "core", label: "UiAuditVisitor", meta: "A001", detail_html: "<strong>UiAuditVisitor</strong><p style=\"margin:6px 0 0\">Verifies all 12 Studio views under strict CSP with 0 violations.</p>" })
+    ftr.leaves.push(FilterTreeLeaf { id: "2", group: "ext", label: "4-Tier Bridge", meta: "Signed", detail_html: "<strong>4-Tier Signed Host Bridge</strong><p style=\"margin:6px 0 0\">Core 24 KB + Tier 2a 8.6 KB + Tier 2b 7.2 KB + Lab 4.3 KB independently signed.</p>" })
+    b.add_center_node(ftr.to_custom_node(tokens))
+
+    // Tag-Filtered Module Matrix + 2-Col | 3-Col Density (SplitFilterMatrixFrame)
+    let flm: SplitFilterMatrixFrame = SplitFilterMatrixFrame.new("dt_fltmat", "SplitFilterMatrixFrame — Architecture Modules")
+    flm.cards.push(FilterMatrixCard { tag: "layout", title: "81 Framing Primitives", meta: "layout", summary: "Zero-vtable pure-Ferro container suite across 27 segregated modules." })
+    flm.cards.push(FilterMatrixCard { tag: "bridge", title: "4-Tier Signed Bridge", meta: "bridge", summary: "Core 24 KB + Tier 2a 8.6 KB + Tier 2b + Lab independently signed." })
+    flm.cards.push(FilterMatrixCard { tag: "perf", title: "Zero-Bloat Workbench", meta: "perf", summary: "Standalone macOS arm64 binary locked at 139,264 B (+0 B)." })
+    flm.cards.push(FilterMatrixCard { tag: "layout", title: "Container Queries", meta: "layout", summary: "Pane-aware @container responsive collapse across all 12 Studio views." })
+    b.add_center_node(flm.to_custom_node(tokens))
+
+    // Grid | List Data-Grid Framing + Collapsible Summary Drawer (SplitGridToolbarHost)
+    let gdb: SplitGridToolbarHost = SplitGridToolbarHost.new("dt_grdbar", "SplitGridToolbarHost — Milestone 90 Catalog", "<div><strong>90 Primitives</strong><p style=\"margin:6px 0 0\">30 segregated pure-Ferro framing modules · 216/216 tests PASS · 139 KB workbench.</p></div>")
+    gdb.cards.push(GridToolbarCard { title: "ferro-ui", meta: "90 primitives", detail: "Zero-vtable framing & layout suite." })
+    gdb.cards.push(GridToolbarCard { title: "ferro-plugger", meta: "4 signed tiers", detail: "FIPS 180-4 SHA-256 verified host bridge." })
+    gdb.cards.push(GridToolbarCard { title: "ferro-charts", meta: "30 SVGs", detail: "Zero libm, zero JS, 64 us full render." })
+    b.add_center_node(gdb.to_custom_node(tokens))
+
+    // Enterprise Multi-Sheet Workbook Grid (SpreadsheetGrid) + Standalone PagerControl
+    let shg: SpreadsheetGrid = SpreadsheetGrid.new("dt_sheetgrid", "SpreadsheetGrid — Suite Metrics Workbook")
+    shg.sheet1.push(SheetRow { row_no: 1u32, c1: "Module", c2: "Tests", c3: "Render", c4: "Status", fx2: "Tests" })
+    shg.sheet1.push(SheetRow { row_no: 2u32, c1: "ferro-ui", c2: "228", c3: "920 ns", c4: "PASS", fx2: "228" })
+    shg.sheet1.push(SheetRow { row_no: 3u32, c1: "ferro-plugger", c2: "76", c3: "1.4 us", c4: "PASS", fx2: "76" })
+    shg.sheet1.push(SheetRow { row_no: 4u32, c1: "ferro-charts", c2: "42", c3: "101 us", c4: "PASS", fx2: "42" })
+    shg.sheet1.push(SheetRow { row_no: 5u32, c1: "Total", c2: "346", c3: "Sub-ms", c4: "OK", fx2: "=SUM(B2:B4)" })
+    shg.sheet2.push(SheetRow { row_no: 1u32, c1: "Metric", c2: "Measured", c3: "Cap", c4: "Delta", fx2: "Measured" })
+    shg.sheet2.push(SheetRow { row_no: 2u32, c1: "Workbench", c2: "139 KB", c3: "155 KB", c4: "+0 B", fx2: "=139264/1024" })
+    shg.sheet2.push(SheetRow { row_no: 3u32, c1: "Primitives", c2: "100+", c3: "Zero VT", c4: "Century", fx2: "=96+4" })
+    b.add_center_node(shg.to_custom_node(tokens))
+
+    let pgr: PagerControl = PagerControl.new("dt_pager", 100u32, 25u32)
+    b.add_center_node(pgr.to_custom_node(tokens))
+
+    // Enterprise Documents & File Explorer (FileManagerExplorer, PdfDocumentViewer)
+    let fme: FileManagerExplorer = FileManagerExplorer.new("dt_filemgr", "FileManagerExplorer — Workspace Files")
+    b.add_center_node(fme.to_custom_node(tokens))
+    let pdf: PdfDocumentViewer = PdfDocumentViewer.new("dt_pdfview", "PdfDocumentViewer — Architecture Spec")
+    b.add_center_node(pdf.to_custom_node(tokens))
+
+    // Right pane: Categorized PropertyGrid inside docked InspectorPanel
+    let pg: PropertyGrid = PropertyGrid.new("st_pg_insp")
+    let g_id: Vec<PropertyItem> = Vec.new()
+    g_id.push(PropertyItem { key: "kind", label: "Control", value: "ui.DataGrid", kind: PropKind.Mono, description: "Active selection" })
+    g_id.push(PropertyItem { key: "spi", label: "Contract", value: "@ferro/ui-control@1", kind: PropKind.Mono, description: "Zero-vtable CustomControl seam" })
+    g_id.push(PropertyItem { key: "accent", label: "Accent", value: "#3b82f6", kind: PropKind.ColorHex, description: "Active theme accent token" })
+    pg.groups.push(PropertyGroup { title: "Identity", collapsed: false, items: g_id })
+
+    let g_cb: Vec<PropertyItem> = Vec.new()
+    g_cb.push(PropertyItem { key: "sz", label: "ControlBase", value: "56 B", kind: PropKind.Number, description: "8B ControlStyle + packed attrs" })
+    g_cb.push(PropertyItem { key: "vrows", label: "Virtual Rows", value: "100,000", kind: PropKind.Number, description: "O(viewport) slicing" })
+    g_cb.push(PropertyItem { key: "cov", label: "Headroom", value: "96", kind: PropKind.ProgressPct, description: "Within <= 25 us render gate" })
+    pg.groups.push(PropertyGroup { title: "Performance & Budgets", collapsed: false, items: g_cb })
+
+    let g_a11y: Vec<PropertyItem> = Vec.new()
+    g_a11y.push(PropertyItem { key: "csp", label: "CSP Strict", value: "script-src 'none'", kind: PropKind.ProtectedOn, description: "Zero script tags enforced" })
+    g_a11y.push(PropertyItem { key: "aria", label: "ARIA Grid", value: "role=\"grid\"", kind: PropKind.BoolOn, description: "WCAG 2.1 AA" })
+    pg.groups.push(PropertyGroup { title: "Accessibility", collapsed: false, items: g_a11y })
+
+    b.with_inspector_visible("Properties", true)
+    b.with_inspector_dock(DockPosition.Right)
+    b.add_inspector_node(pg.to_custom_node(tokens))
+    b.build()
+}
+
+@noinline
+priv fn st_build_overlays_suite(tokens: ThemeTokens) -> AppShellTemplate {
+    let b: AppShellBuilder = AppShellBuilder.new("Nav & Overlays")
+    b.with_theme(tokens.id)
+    b.with_sidebar_width(220u32)
+    b.with_min_center_width(500u32)
+
+    let nav: Vec<SidebarNavItem> = Vec.new()
+    nav.push(SidebarNavItem { id: "ov_all", label: "All Overlays", active: true })
+    nav.push(SidebarNavItem { id: "ov_nav", label: "Wayfinding & Steps", active: false })
+    nav.push(SidebarNavItem { id: "ov_cmd", label: "Command Palette", active: false })
+    nav.push(SidebarNavItem { id: "ov_fb", label: "Toasts & Skeletons", active: false })
+    b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Nav & Overlays", items: nav, footer: Vec.new() }))
+
+    // Top row: Breadcrumbs + AvatarGroup + Chips
+    let bc: Breadcrumbs = Breadcrumbs.new("ov_bc")
+    bc.items.push(BreadcrumbItem { id: "b1", label: "Studio", icon: "home", current: false })
+    bc.items.push(BreadcrumbItem { id: "b2", label: "Controls", icon: "layers", current: false })
+    bc.items.push(BreadcrumbItem { id: "b3", label: "Nav & Overlays", icon: "", current: true })
+    b.add_center_node(bc.to_custom_node(tokens))
+
+    let top_row: Vec<UiNode> = Vec.new()
+    let ts_u: TabStrip = TabStrip.new("ov_tabs_u", TabStyle.Underline)
+    ts_u.items.push(TabItem { id: "tu1", label: "Overview", icon: "compass", badge: "14", active: true, disabled: false })
+    ts_u.items.push(TabItem { id: "tu2", label: "Shortcuts", icon: "terminal", badge: "", active: false, disabled: false })
+    ts_u.items.push(TabItem { id: "tu3", label: "Feedback", icon: "bell", badge: "2", active: false, disabled: false })
+    top_row.push(ts_u.to_custom_node(tokens))
+
+    let ag: AvatarGroup = AvatarGroup.new("ov_ag")
+    ag.avatars.push(AvatarItem { initials: "RL", name: "Ryan L. (Lead)", tone: ControlTone.Accent, online: true })
+    ag.avatars.push(AvatarItem { initials: "UI", name: "UI Builder", tone: ControlTone.Success, online: true })
+    ag.avatars.push(AvatarItem { initials: "QA", name: "QA Verifier", tone: ControlTone.Neutral, online: true })
+    top_row.push(ag.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 12u32, horizontal: true, children: top_row })
+
+    let chips: Vec<UiNode> = Vec.new()
+    let c1: Chip = Chip.new("ch_mac", "macos-arm64", "cpu", ControlTone.Info, true, true)
+    c1.base.with_tooltip("Active native target")
+    let c2: Chip = Chip.new("ch_csp", "CSP script-src 'none'", "shield", ControlTone.Success, false, true)
+    let c3: Chip = Chip.new("ch_kbd", "Zero JS", "bolt", ControlTone.Neutral, false, false)
+    let sp: Spinner = Spinner.new("ov_spin", "Live Sync")
+    chips.push(c1.to_custom_node(tokens)); chips.push(c2.to_custom_node(tokens)); chips.push(c3.to_custom_node(tokens)); chips.push(sp.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 8u32, horizontal: true, children: chips })
+
+    // Live Horizontal Stepper (clean green checkmark, zero strikethrough)
+    let st: Stepper = Stepper.new("ov_stepper", false)
+    st.steps.push(StepItem { number: 1u32, title: "Base Foundation", description: "56B ControlBase", state: StepState.Completed })
+    st.steps.push(StepItem { number: 2u32, title: "Data Management", description: "100k-row DataGrid", state: StepState.Completed })
+    st.steps.push(StepItem { number: 3u32, title: "Nav & Overlays", description: "14 zero-JS controls", state: StepState.Active })
+    st.steps.push(StepItem { number: 4u32, title: "Release v0.4.0", description: "QA & Tag", state: StepState.Pending })
+    b.add_center_node(st.to_custom_node(tokens))
+
+    // Interactive Zero-JS <details> Accordion
+    let acc: Accordion = Accordion.new("ov_acc")
+    acc.sections.push(AccordionSection { id: "ac1", title: "Cascading Pure-CSS Tooltips", subtitle: "data-tooltip", icon: "sparkle", badge: "Base v2", body: "Hover any control with ControlBase.with_tooltip() for instant floating tooltips with zero JavaScript.", open: true })
+    acc.sections.push(AccordionSection { id: "ac2", title: "Native Disclosure Accordion", subtitle: "<details>/<summary>", icon: "layers", badge: "Zero JS", body: "Uses native HTML5 disclosure semantics with smooth chevron rotation.", open: false })
+    b.add_center_node(acc.to_custom_node(tokens))
+
+    // 2-Column Showcase: Floating CommandPalette (MacOsKeymap) + Toast Stack
+    let km: MacOsKeymap = MacOsKeymap.new()
+    let cp: CommandPalette = CommandPalette.new("ov_cp", "Type a command or search…", "")
+    let cg1: Vec<CommandItem> = Vec.new()
+    cg1.push(CommandItem { id: "cp1", label: "Open Command Palette", description: "Jump to any Studio view", icon: "terminal", shortcut: km.shortcut_for("command_palette"), selected: true })
+    cg1.push(CommandItem { id: "cp2", label: "Search Controls", description: "Filter 40+ pure-Ferro atoms", icon: "search", shortcut: km.shortcut_for("search"), selected: false })
+    cg1.push(CommandItem { id: "cp3", label: "Save Theme Snapshot", description: "Export token JSON", icon: "check", shortcut: km.shortcut_for("save"), selected: false })
+    cp.groups.push(CommandGroup { title: "Workspace Actions", items: cg1 })
+
+    let ns: NotificationStack = NotificationStack.new("ov_toasts")
+    ns.items.push(ToastItem { id: "t1", tone: BannerTone.Success, title: "Iteration #2 Merged", message: "50/50 tests green · +0 B workbench bloat", timestamp: "2m ago", action_label: "View" })
+    ns.items.push(ToastItem { id: "t2", tone: BannerTone.Info, title: "Keymap Bound", message: "MacOsKeymap active (Cmd+K / Cmd+F / Cmd+S)", timestamp: "Now", action_label: "" })
+
+    let pair1: Vec<UiNode> = Vec.new()
+    pair1.push(cp.to_custom_node(tokens))
+    pair1.push(ns.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: pair1 })
+
+    // Card Elevation Showcase + EmptyState & Skeleton
+    let card1: UiCard = UiCard.new("ov_c1", "Floating Surface", "ElevationLevel.Floating + Selected")
+    card1.base.with_leading_icon("sparkle")
+    card1.base.with_tooltip("Hover tooltip from ControlBase")
+    card1.base.style = card1.base.style.with_elevation(ElevationLevel.Floating).with_flags(ControlFlags.empty().with_selected(true))
+    card1.badge_label = "Selected"
+    card1.body_text = "Zero-vtable card inheriting 56B ControlBase cascade."
+    card1.interactive = true
+
+    let es: EmptyState = EmptyState.new("ov_es", "database", "No Archived Snapshots", "Capture a visual snapshot to diff against baseline.", "Capture Baseline", "capture_snap")
+    let sk: Skeleton = Skeleton.new("ov_sk", SkeletonKind.Card, 3u32)
+
+    let pair2: Vec<UiNode> = Vec.new()
+    pair2.push(card1.to_custom_node(tokens))
+    pair2.push(es.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 12u32, horizontal: true, children: pair2 })
+    b.add_center_node(sk.to_custom_node(tokens))
+
+    // Filterable NotificationCenter
+    let nc: NotificationCenter = NotificationCenter.new("ov_ncenter", "Workspace Inbox", "all")
+    nc.items.push(NotifEntry { id: "nc1", category: "builds", title: "PR #32 Merged to develop", detail: "Reactive Composites verified in Dark & Light", timestamp: "3m ago", unread: true, tone: ControlTone.Success })
+    nc.items.push(NotifEntry { id: "nc2", category: "alerts", title: "WCAG AA Contrast Guard", detail: "All 6 themes pass >= 4.5:1 text contrast", timestamp: "11m ago", unread: false, tone: ControlTone.Info })
+    b.add_center_node(nc.to_custom_node(tokens))
+
+    // Left-accented AlertCallout banners
+    let al1: AlertCallout = AlertCallout.new("ov_al_info", ControlTone.Info, "Strict CSP Verified", "Zero inline <script> tags emitted across all 12 pure-Ferro Studio templates.", "View Audit", "view_csp_audit", true)
+    let al2: AlertCallout = AlertCallout.new("ov_al_warn", ControlTone.Warning, "Binary Budget Watch", "Workbench Mach-O executable sits at 139 KB against the 142 KB target ceiling.", "Inspect", "inspect_budget", true)
+    let al_row: Vec<UiNode> = Vec.new()
+    al_row.push(al1.to_custom_node(tokens)); al_row.push(al2.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 12u32, horizontal: true, children: al_row })
+
+    // Right-docked SlideOverDrawer
+    let dr: SlideOverDrawer = SlideOverDrawer.new("ov_drawer", "Sandbox Policy Inspector", "Capability boundaries for @ferro/ui-bridge@1", "Open Policy Drawer", true, "Apply Policy", "Cancel")
+    dr.sections.push(DrawerSection { heading: "Denied APIs", detail: "Blocks fetch, eval, Function, cookie, localStorage, and WebSocket.", meta: "11 rules" })
+    dr.sections.push(DrawerSection { heading: "Integrity", detail: "Signed host bridge verified via SHA-256 before injection.", meta: "Verified" })
+    b.add_center_node(dr.to_custom_node(tokens))
+
+    // Categorized ShortcutOverlay
+    let sc: ShortcutOverlay = ShortcutOverlay.new("ov_shortcuts", "Studio Keyboard Shortcuts")
+    let sc_nav: Vec<ShortcutBinding> = Vec.new()
+    sc_nav.push(ShortcutBinding { label: "Open Command Palette", keys: "Cmd+K" })
+    sc_nav.push(ShortcutBinding { label: "Dismiss Active Overlay", keys: "Esc" })
+    sc.categories.push(ShortcutCategory { title: "Navigation", items: sc_nav })
+    let sc_ed: Vec<ShortcutBinding> = Vec.new()
+    sc_ed.push(ShortcutBinding { label: "Save Theme Snapshot", keys: "Cmd+S" })
+    sc_ed.push(ShortcutBinding { label: "Search Controls", keys: "Cmd+F" })
+    sc.categories.push(ShortcutCategory { title: "Editing", items: sc_ed })
+    let sc_dg: Vec<ShortcutBinding> = Vec.new()
+    sc_dg.push(ShortcutBinding { label: "Next Grid Page", keys: "Alt+Right" })
+    sc_dg.push(ShortcutBinding { label: "Clear Selection", keys: "Shift+Esc" })
+    sc.categories.push(ShortcutCategory { title: "DataGrid", items: sc_dg })
+    let sc_js: Vec<ShortcutBinding> = Vec.new()
+    sc_js.push(ShortcutBinding { label: "Evaluate Formula", keys: "Cmd+Enter" })
+    sc_js.push(ShortcutBinding { label: "Undo Store State", keys: "Cmd+Z" })
+    sc.categories.push(ShortcutCategory { title: "JS Studio", items: sc_js })
+    b.add_center_node(sc.to_custom_node(tokens))
+
+    // Responsive SheetModal (@container Dialog >= 600px -> Bottom Sheet < 600px; quiet confirm to preserve single primary CTA on Overlays)
+    let sh_m: SheetModal = SheetModal.new("ov_sheet", "Export Studio Bundle", "Transforms into a bottom sheet below 600px via @container", "Open Sheet", true, "Export Bundle", false, "Cancel", "<div style=\"display:flex;flex-direction:column;gap:6px\"><div><strong>Target:</strong> <span class=\"dg-num\">macos-arm64 · wasm32</span></div><div><strong>CSP:</strong> <span class=\"dg-num\" style=\"color:var(--ui-success)\">script-src 'none'</span></div></div>")
+    b.add_center_node(sh_m.to_custom_node(tokens))
+
+    // Collapsible Peek-Rail SplitDrawerFrame (48px <-> 220px)
+    let pk_f: SplitDrawerFrame = SplitDrawerFrame.new("ov_peek", "Workspace", true, "<strong>SplitDrawerFrame</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">True-docking 48px icon rail ↔ 220px expanded rail toggled via <code>[data-peek-toggle]</code> without ever overlaying the primary stage.</p>")
+    pk_f.items.push(PeekNavItem { id: "pk_ov", icon: "grid", label: "Overview", active: true })
+    pk_f.items.push(PeekNavItem { id: "pk_tr", icon: "terminal", label: "Console", active: false })
+    pk_f.items.push(PeekNavItem { id: "pk_ly", icon: "layers", label: "Framing", active: false })
+    b.add_center_node(pk_f.to_custom_node(tokens))
+
+    // Non-Occluding True-Docking DockOverlayHost
+    let doh: DockOverlayHost = DockOverlayHost.new("ov_dockhost", "DockOverlayHost — True-Docking Utility Inspector", "Utility Inspector", true, "<strong>Primary Stage</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Docked utility panel claims real layout flow (never hovering over content) and auto-stacks underneath below 680px.</p>", "<div><strong>Docked Telemetry</strong><p style=\"margin:4px 0 0\">0 z-layer collisions · 128/128 tests</p></div>")
+    b.add_center_node(doh.to_custom_node(tokens))
+
+    // Multi-Edge Dockable Utility SplitDrawerShelf (Bottom | Right | Left + Toggle)
+    let sds: SplitDrawerShelf = SplitDrawerShelf.new("ov_shelf", "SplitDrawerShelf — Multi-Edge Dockable Shelf", "bottom", true, "<strong>Workspace Stage</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Switch utility shelf dock edge live between Bottom, Right, and Left while always claiming true layout flow.</p>", "<div class=\"dg-num\">Events: 0 errors · CSP: script-src 'none' · 144/144 tests</div>")
+    b.add_center_node(sds.to_custom_node(tokens))
+
+    // IDE Status Strip + True-Flow Pull-Up Diagnostics Tray (FooterDrawerFrame)
+    let fdr: FooterDrawerFrame = FooterDrawerFrame.new("ov_footdrawer", "FooterDrawerFrame — True-Flow Diagnostics Tray", "0 errors · 51 primitives · 139 KB", false, "<strong>Active Editor Stage</strong><p style=\"margin:6px 0 0\">Toggle Diagnostics in the status strip below to pull up a docked log tray in true layout flow with zero overlay occlusion.</p>", "[ferro-ui] 164/164 tests PASS\n[audit] 12/12 Studio views: 0 violations · 0 &lt;script&gt; tags")
+    b.add_center_node(fdr.to_custom_node(tokens))
+
+    // Framed Inline Review & Decision Stage (SplitActionModalFrame)
+    let fsp: SplitActionModalFrame = SplitActionModalFrame.new("ov_actstage", "SplitActionModalFrame — Inline Release Review", "summary", "Pending review", "<strong>Release Candidate Summary</strong><p style=\"margin:6px 0 0\">57 framing &amp; layout primitives verified with zero vtables, zero inline scripts, and 139 KB standalone workbench.</p>", "<strong>Verification Checks</strong><p style=\"margin:6px 0 0\">172/172 tests PASS · 12/12 Studio views: 0 audit violations · 0 CSS collisions.</p>")
+    b.add_center_node(fsp.to_custom_node(tokens))
+
+    // Collapsible 196px Sidebar <-> 56px Compact Icon Rail (SplitCollapsibleNavFrame)
+    let cnv: SplitCollapsibleNavFrame = SplitCollapsibleNavFrame.new("ov_collnav", "SplitCollapsibleNavFrame — Sidebar ↔ Icon Rail", "home")
+    cnv.tabs.push(CollNavTab { id: "home", glyph: "HM", label: "Home", body_html: "<strong>Workspace Home</strong><p style=\"margin:6px 0 0\">Toggle Rail to collapse the 196px navigation sidebar down to a 56px monogram icon rail while preserving tooltips and aria-label accessibility.</p>" })
+    cnv.tabs.push(CollNavTab { id: "builds", glyph: "BD", label: "Builds", body_html: "<strong>Build Pipeline</strong><p style=\"margin:6px 0 0\">180/180 deterministic tests PASS across 63 framing &amp; layout primitives.</p>" })
+    cnv.tabs.push(CollNavTab { id: "deploy", glyph: "DP", label: "Deploy", body_html: "<strong>Deployment Targets</strong><p style=\"margin:6px 0 0\">macOS arm64 (139 KB), Linux ELF64, Windows COFF, and freestanding wasm32 (33 KB).</p>" })
+    b.add_center_node(cnv.to_custom_node(tokens))
+
+    // Severity-Filtered Notification & Alert Stack (SplitAlertStackFrame)
+    let als: SplitAlertStackFrame = SplitAlertStackFrame.new("ov_alstack", "SplitAlertStackFrame — Workspace Notices")
+    als.rows.push(AlertStackRow { sev: "info", title: "75 framing primitives verified with 0 audit violations", meta: "1m ago" })
+    als.rows.push(AlertStackRow { sev: "warn", title: "Monitor Tier 2b raw headroom on future waves", meta: "4m ago" })
+    als.rows.push(AlertStackRow { sev: "info", title: "Workbench Mach-O locked at 139,264 B (+0 B)", meta: "8m ago" })
+    b.add_center_node(als.to_custom_node(tokens))
+
+    // Action Confirmation + Expandable Impact Preview Drawer (SplitActionDrawerWizard)
+    let adw: SplitActionDrawerWizard = SplitActionDrawerWizard.new("ov_adwiz", "SplitActionDrawerWizard — Promote Framing Wave", "<strong>Promote 87 Framing Primitives</strong><p style=\"margin:6px 0 0\">Inspect the impact drawer before running a dry run or executing the promotion.</p>", "<div>12 Studio views verified · 0 inline scripts · 139,264 B workbench (+0 B)</div>")
+    b.add_center_node(adw.to_custom_node(tokens))
+
+    // 6-Slot Segmented Verification Code Input (OtpCodeInput)
+    let otp: OtpCodeInput = OtpCodeInput.new("ov_otp", "OtpCodeInput — 2FA Verification PIN", "482916")
+    b.add_center_node(otp.to_custom_node(tokens))
+
+    // Enterprise Navigation & Chrome (AppBarHeader, BottomNavBar, FloatingActionMenu, PanelBarNav, ContextMenuSurface)
+    let apb: AppBarHeader = AppBarHeader.new("ov_appbar", "AppBarHeader — Ferro Cloud")
+    b.add_center_node(apb.to_custom_node(tokens))
+    let bnb: BottomNavBar = BottomNavBar.new("ov_bottomnav", "BottomNavBar — Mobile Shell")
+    let fab: FloatingActionMenu = FloatingActionMenu.new("ov_fabmenu", "FloatingActionMenu — Quick Actions")
+    let nav_r1: Vec<UiNode> = Vec.new()
+    nav_r1.push(bnb.to_custom_node(tokens)); nav_r1.push(fab.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: nav_r1 })
+    let pbn: PanelBarNav = PanelBarNav.new("ov_panelbar", "PanelBarNav — Section Rail")
+    let cxm: ContextMenuSurface = ContextMenuSurface.new("ov_ctxsurf", "ContextMenuSurface — Command Menu")
+    let nav_r2: Vec<UiNode> = Vec.new()
+    nav_r2.push(pbn.to_custom_node(tokens)); nav_r2.push(cxm.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: nav_r2 })
+
+    // Enterprise Windowing & Anchored Popovers (DraggableWindowHost, PopoverTooltipHost)
+    let dwh: DraggableWindowHost = DraggableWindowHost.new("ov_dragwin", "DraggableWindowHost — Floating Tool Window")
+    let pop: PopoverTooltipHost = PopoverTooltipHost.new("ov_popover", "PopoverTooltipHost — Anchored Contract Card")
+    let ov_r3: Vec<UiNode> = Vec.new()
+    ov_r3.push(dwh.to_custom_node(tokens)); ov_r3.push(pop.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: ov_r3 })
+    b.build()
+}
+
+@noinline
+priv fn st_build_forms_suite(tokens: ThemeTokens) -> AppShellTemplate {
+    let b: AppShellBuilder = AppShellBuilder.new("Forms & Editors")
+    b.with_theme(tokens.id)
+    b.with_sidebar_width(220u32)
+    b.with_min_center_width(500u32)
+
+    let nav: Vec<SidebarNavItem> = Vec.new()
+    nav.push(SidebarNavItem { id: "fm_all", label: "All Inputs & Editors", active: true })
+    nav.push(SidebarNavItem { id: "fm_txt", label: "Text & Numeric", active: false })
+    nav.push(SidebarNavItem { id: "fm_pick", label: "Pickers & Tokens", active: false })
+    nav.push(SidebarNavItem { id: "fm_ed", label: "Code & Markdown", active: false })
+    b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Forms & Editors", items: nav, footer: Vec.new() }))
+
+    b.add_center_node(UiNode.Text(UiText { content: "Enterprise Forms & Editors", variant: TextVariant.Heading }))
+
+    // Tabbed Command RibbonBar (Home | Layout | Inspect, quiet secondary actions)
+    let rb: RibbonBar = RibbonBar.new("fm_ribbon", false)
+    let rg_h: Vec<RibbonGroup> = Vec.new()
+    let ra_clip: Vec<str> = Vec.new(); ra_clip.push("Cut"); ra_clip.push("Copy"); ra_clip.push("Paste")
+    rg_h.push(RibbonGroup { caption: "Clipboard", actions: ra_clip })
+    let ra_fmt: Vec<str> = Vec.new(); ra_fmt.push("Format"); ra_fmt.push("Wrap")
+    rg_h.push(RibbonGroup { caption: "Text", actions: ra_fmt })
+    rb.tabs.push(RibbonTab { id: "home", label: "Home", active: true, groups: rg_h })
+    let rg_l: Vec<RibbonGroup> = Vec.new()
+    let ra_lay: Vec<str> = Vec.new(); ra_lay.push("Split H"); ra_lay.push("Split V"); ra_lay.push("Reset")
+    rg_l.push(RibbonGroup { caption: "Workspace", actions: ra_lay })
+    rb.tabs.push(RibbonTab { id: "layout", label: "Layout", active: false, groups: rg_l })
+    let rg_i: Vec<RibbonGroup> = Vec.new()
+    let ra_ins: Vec<str> = Vec.new(); ra_ins.push("Audit A11y"); ra_ins.push("CSP Check")
+    rg_i.push(RibbonGroup { caption: "Diagnostics", actions: ra_ins })
+    rb.tabs.push(RibbonTab { id: "inspect", label: "Inspect", active: false, groups: rg_i })
+    b.add_center_node(rb.to_custom_node(tokens))
+
+    // Row 1: TextField + NumericInput
+    let tf: TextField = TextField.new("fm_slug", "Workspace Slug", "e.g. ferro-studio", "ferro-studio")
+    tf.base.with_leading_icon("globe")
+    tf.prefix_text = "https://"
+    tf.suffix_text = ".ferro.dev"
+    tf.clearable = true
+    tf.max_chars = 64u32
+    tf.help_text = "Persistent label, prefix/suffix adorners & live count."
+
+    let ni: NumericInput = NumericInput.new("fm_budget", "Render Budget", "25", "1", "100", "5", "us")
+    let row1: Vec<UiNode> = Vec.new()
+    row1.push(tf.to_custom_node(tokens)); row1.push(ni.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: row1 })
+
+    // Row 2: ComboBox + ChipInput
+    let cb: ComboBox = ComboBox.new("fm_target", "Target Triple", "Select target…", "macos-arm64")
+    cb.open_preview = true
+    cb.options.push(ComboOption { value: "macos-arm64", label: "macOS arm64", description: "Apple Silicon Mach-O", icon: "cpu", badge: "Active" })
+    cb.options.push(ComboOption { value: "linux-x86_64", label: "Linux x86_64", description: "Static ELF64", icon: "server", badge: "CI" })
+
+    let ci: ChipInput = ChipInput.new("fm_chips", "Enabled Targets", "Add target…")
+    ci.chips.push("macos-arm64"); ci.chips.push("linux-x86_64"); ci.chips.push("wasm32")
+    ci.max_chips = 8u32
+    let row2: Vec<UiNode> = Vec.new()
+    row2.push(cb.to_custom_node(tokens)); row2.push(ci.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: row2 })
+
+    // Row 3: DatePicker + TimePicker + Slider
+    let dp: DatePicker = DatePicker.new("fm_date", "Release Date", "2026-12-29", "2026-01-01", "2027-12-31", true)
+    let tp: TimePicker = TimePicker.new("fm_time", "Deploy Window", "14:30", true)
+    let sl: Slider = Slider.new("fm_sl", "Memory Ceiling", 64i32, 16i32, 256i32, 16i32, "MB")
+    sl.is_range = true; sl.range_end = 192i32
+    let row3: Vec<UiNode> = Vec.new()
+    row3.push(dp.to_custom_node(tokens)); row3.push(tp.to_custom_node(tokens)); row3.push(sl.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: row3 })
+
+    // Row 4: TextArea + Checkbox/RadioGroup + FileDropZone
+    let ta: TextArea = TextArea.new("fm_ta", "Release Summary", "Describe release…", "Pure-Ferro zero-vtable rich form controls with CSP strict mode.")
+    ta.rows = 3u32; ta.max_chars = 280u32; ta.monospace = true
+
+    let ck: Checkbox = Checkbox.new("fm_chk", "Select All Modules", "12 of 14 targets enabled", CheckState.Indeterminate)
+    let rg: RadioGroup = RadioGroup.new("fm_rg", "Binary Linking", "static", false)
+    rg.options.push(RadioOption { value: "static", label: "Static Zero-Vtable", description: "Single native executable" })
+    rg.options.push(RadioOption { value: "wasm", label: "WASM32 Edge", description: "Freestanding Worker module" })
+    let sel_col: Vec<UiNode> = Vec.new()
+    sel_col.push(ck.to_custom_node(tokens)); sel_col.push(rg.to_custom_node(tokens))
+
+    let fz: FileDropZone = FileDropZone.new("fm_dz", "Drop Plugger Lockfiles", "Drag files or browse", ".ferro, .lock, .json", "Max 10 MB")
+    fz.files.push(DroppedFile { name: "plugger.lock", size_label: "4.2 KB", status: "Verified" })
+
+    let row4: Vec<UiNode> = Vec.new()
+    row4.push(ta.to_custom_node(tokens))
+    row4.push(UiNode.Stack { gap: 8u32, horizontal: false, children: sel_col })
+    row4.push(fz.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: row4 })
+
+    // Row 5: CodeView + MarkdownView
+    let cv: CodeView = CodeView.new("fm_cv", "src/ui/base.ferro", "ferro", "pub struct ControlBase {\n    pub id: str,\n    pub attrs: str,\n    pub style: ControlStyle,\n}", true, 4u32, true)
+    let md: MarkdownView = MarkdownView.new("fm_md", "Architecture Note", "# Zero-JS Forms\n## Guarantees\n- **56B** `ControlBase` cascade\n- Strict `A003` label & placeholder audit\n```ferro\nlet tf: TextField = TextField.new(\"id\", \"Label\", \"Hint\", \"\")\n```")
+    let row5: Vec<UiNode> = Vec.new()
+    row5.push(cv.to_custom_node(tokens)); row5.push(md.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: row5 })
+
+    let rte: RichTextEditor = RichTextEditor.new("fm_rte", "Release RFC Editor", "Ferro UI composes atomized controls via ControlFeedBus with zero vtables and zero runtime JS.")
+    b.add_center_node(rte.to_custom_node(tokens))
+
+    let tpk: TagPicker = TagPicker.new("fm_tagpick", "Release Classification Labels", "Add label…")
+    tpk.tags.push(TagOption { id: "pure_ferro", label: "pure-ferro", tone: ControlTone.Success, selected: true })
+    tpk.tags.push(TagOption { id: "csp_strict", label: "csp-strict", tone: ControlTone.Info, selected: true })
+    tpk.tags.push(TagOption { id: "zero_bloat", label: "zero-bloat", tone: ControlTone.Accent, selected: false })
+    tpk.tags.push(TagOption { id: "wcag_aa", label: "wcag-aa", tone: ControlTone.Warning, selected: false })
+    b.add_center_node(tpk.to_custom_node(tokens))
+
+    // Multi-Scale Device Preview Stage (50% | 75% | 100% + Landscape | Portrait)
+    let vst: ViewportZoomStage = ViewportZoomStage.new("fm_vstage", "ViewportZoomStage — Multi-Scale Preview", "1", "land", "<strong>Responsive Surface Preview</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Toggle zoom scale and landscape/portrait orientation cleanly with subtle top ruler ticks and zero layout jitter.</p>")
+    b.add_center_node(vst.to_custom_node(tokens))
+
+    // Fluid Alignment & Density Grid Frame (Equal Height vs Natural Fit)
+    let cgd: CardGroupColumnsFrame = CardGroupColumnsFrame.new("fm_colframe", "CardGroupColumnsFrame — Equal Height vs Natural Fit", "stretch")
+    cgd.cards.push(ColGroupCard { title: "Compact Spec", meta: "1 line", body: "56 B ControlBase." })
+    cgd.cards.push(ColGroupCard { title: "Detailed Spec", meta: "3 lines", body: "Toggle between Equal Height (align-items: stretch) and Natural Fit (align-items: start) to inspect how uneven copy cards align live across columns." })
+    cgd.cards.push(ColGroupCard { title: "Medium Spec", meta: "2 lines", body: "45 pure-Ferro framing primitives verified with zero inline scripts." })
+    b.add_center_node(cgd.to_custom_node(tokens))
+
+    // Two-Column Form Framing Layout + Split Footer (DualFooterSplitDialog)
+    let dfd: DualFooterSplitDialog = DualFooterSplitDialog.new("fm_dualdlg", "DualFooterSplitDialog — Target Release Form", "Ready to validate", "<strong>Release Guidance</strong><p style=\"margin:6px 0 0\">210px helper rail pairs contextual guidance beside structured form fields with quiet split-footer actions.</p>", "<div style=\"display:flex;flex-direction:column;gap:6px\"><div><strong>Package:</strong> <span class=\"dg-num\">Helms-AI/ferro-ui</span></div><div><strong>Primitives:</strong> <span class=\"dg-num\">63 framing &amp; layout shells</span></div><div><strong>Policy:</strong> <span class=\"dg-num\">CSP script-src 'none'</span></div></div>")
+    b.add_center_node(dfd.to_custom_node(tokens))
+
+    // Side-by-Side Spec Editor + Live Preview with 30/50/70 Presets (ResizableSplitPreviewFrame)
+    let rpv: ResizableSplitPreviewFrame = ResizableSplitPreviewFrame.new("fm_rprev", "ResizableSplitPreviewFrame — Spec & Live Preview", "50", "<pre style=\"margin:0;font:11.5px/1.55 var(--ui-font-mono);white-space:pre-wrap\">pub struct ResizableSplitPreviewFrame {\n  ratio: \"30\" | \"50\" | \"70\",\n  csp: \"script-src 'none'\"\n}</pre>", "<strong>Live Split Preview</strong><p style=\"margin:6px 0 0\">Switch between 30/70, 50/50, and 70/30 split ratios cleanly with zero horizontal overflow across all presets.</p>")
+    b.add_center_node(rpv.to_custom_node(tokens))
+
+    // Enterprise RBAC / Capability Permission Matrix (SplitRoleMatrixFrame)
+    let rlm: SplitRoleMatrixFrame = SplitRoleMatrixFrame.new("fm_rolmat", "SplitRoleMatrixFrame — Capability Permissions")
+    rlm.rows.push(RoleMatrixRow { scope: "ui", cap: "Inspect Studio Views", viewer: true, editor: true, admin: true })
+    rlm.rows.push(RoleMatrixRow { scope: "ui", cap: "Author Framing Primitives", viewer: false, editor: true, admin: true })
+    rlm.rows.push(RoleMatrixRow { scope: "ui", cap: "Publish Release Tags", viewer: false, editor: false, admin: true })
+    rlm.rows.push(RoleMatrixRow { scope: "bridge", cap: "Verify SHA-256 Digest", viewer: true, editor: true, admin: true })
+    rlm.rows.push(RoleMatrixRow { scope: "bridge", cap: "Edit Tier 2b Framing Ext", viewer: false, editor: true, admin: true })
+    rlm.rows.push(RoleMatrixRow { scope: "bridge", cap: "Rotate Signing Keys", viewer: false, editor: false, admin: true })
+    b.add_center_node(rlm.to_custom_node(tokens))
+
+    // Multi-Section Enterprise Form Framing Shell (SplitFormSectionNav)
+    let fnv: SplitFormSectionNav = SplitFormSectionNav.new("fm_frmnav", "SplitFormSectionNav — Workspace Configuration")
+    fnv.sections.push(FormNavSection { id: "0", num: "1", label: "General", body_html: "<strong>General Settings</strong><p style=\"margin:6px 0 0\">Configure workspace identity, default Ferro Dark theme, and strict CSP policy.</p>" })
+    fnv.sections.push(FormNavSection { id: "1", num: "2", label: "Limits", body_html: "<strong>Resource Limits</strong><p style=\"margin:6px 0 0\">Enforce 139 KB standalone workbench cap and sub-25 us container render latency.</p>" })
+    fnv.sections.push(FormNavSection { id: "2", num: "3", label: "Webhooks", body_html: "<strong>Signed Webhooks</strong><p style=\"margin:6px 0 0\">Verify FIPS 180-4 SHA-256 digests across all 5 modular host bridge tiers.</p>" })
+    b.add_center_node(fnv.to_custom_node(tokens))
+
+    // Visual Composable Query/Filter Builder (FilterExpressionBuilder)
+    let flb: FilterExpressionBuilder = FilterExpressionBuilder.new("fm_fltbuild", "FilterExpressionBuilder — Live Query Rules")
+    flb.rules.push(FilterRuleItem { id: "0", field: "status", op: "==", val: "\"active\"", expr: "status == \"active\"" })
+    flb.rules.push(FilterRuleItem { id: "1", field: "latency_ms", op: "<", val: "20", expr: "latency_ms < 20" })
+    flb.rules.push(FilterRuleItem { id: "2", field: "region", op: "==", val: "\"us-west-2\"", expr: "region == \"us-west-2\"" })
+    b.add_center_node(flb.to_custom_node(tokens))
+
+    // Specialized Enterprise Inputs & Pickers (DateRangePicker, DateTimePicker, MaskedTextField)
+    let drp: DateRangePicker = DateRangePicker.new("fm_daterange", "DateRangePicker — Reporting Window", "2026-12-24", "2026-12-30", "7 days")
+    b.add_center_node(drp.to_custom_node(tokens))
+
+    let dtp: DateTimePicker = DateTimePicker.new("fm_datetime", "DateTimePicker — Release Timestamp")
+    let msk: MaskedTextField = MaskedTextField.new("fm_masked", "MaskedTextField — Formatted Pattern Input")
+    let inp_row: Vec<UiNode> = Vec.new()
+    inp_row.push(dtp.to_custom_node(tokens)); inp_row.push(msk.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: inp_row })
+
+    // Enterprise Selectors & Range (MultiColumnComboBox, DropDownTree, RangeSlider)
+    let mcc: MultiColumnComboBox = MultiColumnComboBox.new("fm_mcolcombo", "MultiColumnComboBox — Host Provider")
+    mcc.rows.push(MultiColRow { id: "0", cat: "desktop", name: "ferro-webkit-macos", target: "macOS arm64", latency: "1.2 ms", status: "Ready" })
+    mcc.rows.push(MultiColRow { id: "1", cat: "desktop", name: "ferro-gtk-linux", target: "Linux x86_64", latency: "1.6 ms", status: "Ready" })
+    mcc.rows.push(MultiColRow { id: "2", cat: "edge", name: "ferro-wasm-edge", target: "wasm32", latency: "0.4 ms", status: "Ready" })
+    mcc.rows.push(MultiColRow { id: "3", cat: "desktop", name: "ferro-win32-dx", target: "Win x86_64", latency: "1.9 ms", status: "Beta" })
+    b.add_center_node(mcc.to_custom_node(tokens))
+
+    let ddt: DropDownTree = DropDownTree.new("fm_ddtree", "DropDownTree — Module Hierarchy")
+    let rsl: RangeSlider = RangeSlider.new("fm_rangeslide", "RangeSlider — Latency SLA Window", 20u32, 140u32, 200u32)
+    let sel_r: Vec<UiNode> = Vec.new()
+    sel_r.push(ddt.to_custom_node(tokens)); sel_r.push(rsl.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: sel_r })
+
+    let sig: SignaturePad = SignaturePad.new("fm_sigpad", "SignaturePad — Release Sign-Off")
+    b.add_center_node(sig.to_custom_node(tokens))
+    b.build()
+}
+
+@noinline
+priv fn st_build_assistant_studio(genui_proto: str, tokens: ThemeTokens) -> AppShellTemplate {
+    let b: AppShellBuilder = AppShellBuilder.new("AI GenUI Studio")
+    b.with_theme(tokens.id)
+    b.with_sidebar_width(224u32)
+    b.with_min_center_width(500u32)
+
+    let nav: Vec<SidebarNavItem> = Vec.new()
+    nav.push(SidebarNavItem { id: "ai_chat", label: "Active Session", active: true })
+    nav.push(SidebarNavItem { id: "ai_tools", label: "Tool Calls (2)", active: false })
+    nav.push(SidebarNavItem { id: "ai_diffs", label: "Pending Diffs", active: false })
+    nav.push(SidebarNavItem { id: "ai_gates", label: "Approval Gates", active: false })
+    b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "AI Studio", items: nav, footer: Vec.new() }))
+
+    let hdr_row: Vec<UiNode> = Vec.new()
+    hdr_row.push(UiNode.Text(UiText { content: "AI GenUI Studio", variant: TextVariant.Heading }))
+    let p_opts: Vec<PickerOption> = Vec.new()
+    p_opts.push(PickerOption { value: "a2ui", label: "A2UI 0.9" })
+    p_opts.push(PickerOption { value: "openui", label: "OpenUI 1.0" })
+    hdr_row.push(UiNode.Picker(UiPicker.new("ai_proto", "Protocol", genui_proto, p_opts, "set_proto", true)))
+    b.add_center_node(UiNode.Stack { gap: 12u32, horizontal: true, children: hdr_row })
+
+    // ChatThread with CitationPills & Streaming Caret
+    let ct: ChatThread = ChatThread.new("st_ai_chat")
+    ct.messages.push(ChatMessage { id: "msg_1", role: ChatRole.User, author: "Ryan", timestamp: "18:02", body_markdown: "Verify `ControlBase` cascade and prepare signed `@ferro/ui-bridge@1` contract.", citations: Vec.new(), streaming: false })
+    let cits: Vec<CitationItem> = Vec.new()
+    cits.push(CitationItem { index: 1u32, label: "base.ferro:190", source_path: "src/ui/base.ferro", excerpt: "56B ControlBase + 8B ControlStyle" })
+    cits.push(CitationItem { index: 2u32, label: "bridge_contract.ferro:120", source_path: "src/ui/bridge_contract.ferro", excerpt: "parse_ui_bridge_event <= 4096 B" })
+    ct.messages.push(ChatMessage { id: "msg_2", role: ChatRole.Assistant, author: "Ferro Assistant", timestamp: "18:02", body_markdown: "Verified **56B** `ControlBase` (+0 B workbench bloat) and generated `@ferro/ui-bridge@1` with strict XSS rejection.", citations: cits, streaming: true })
+    b.add_center_node(ct.to_custom_node(tokens))
+
+    // ToolCallCard + DiffViewer side-by-side
+    let tc: ToolCallCard = ToolCallCard.new("st_ai_tc", "ferro_check", 38u32, ToolStatus.Succeeded, "{\"path\":\".\",\"json\":true}", "{\"schema_version\":1,\"ok\":true,\"diagnostics\":[]}", true)
+    let dv: DiffViewer = DiffViewer.new("st_ai_dv", "src/ui/bridge_contract.ferro", 2u32, 0u32)
+    dv.lines.push(DiffLine { old_no: 1u32, new_no: 1u32, kind: DiffLineKind.Context, text: "namespace ui;" })
+    dv.lines.push(DiffLine { old_no: 0u32, new_no: 2u32, kind: DiffLineKind.Added, text: "pub fn ui_bridge_contract_id() -> str { \"@ferro/ui-bridge@1\" }" })
+    dv.lines.push(DiffLine { old_no: 0u32, new_no: 3u32, kind: DiffLineKind.Added, text: "pub fn parse_ui_bridge_event(json: str) -> Result<UiBridgeEvent, str>" })
+    let mid_row: Vec<UiNode> = Vec.new()
+    mid_row.push(tc.to_custom_node(tokens))
+    mid_row.push(dv.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: mid_row })
+
+    // Human-in-the-loop ApprovalGate (single Primary CTA + Secondary Deny)
+    let ag: ApprovalGate = ApprovalGate.new("st_ai_gate", "Approve Handoff to ferro-plugger", "Dispatch @ferro/ui-bridge@1 contract schema to plugger-builder", "Helms-AI/ferro-plugger", RiskLevel.Low, "ferro check --json . && CI=true ferro test .", "Approve Handoff", "Deny")
+    b.add_center_node(ag.to_custom_node(tokens))
+
+    // Anchored PromptComposer
+    let proto_lbl: str = if genui_proto == "openui" { "OpenUI 1.0" } else { "A2UI 0.9" }
+    let pc: PromptComposer = PromptComposer.new("st_ai_comp", "Ask Ferro Assistant…", "", "qwen2.5-coder:7b", proto_lbl, "1.8k / 32k ctx", false)
+    pc.attachments.push("src/ui/bridge_contract.ferro")
+    pc.attachments.push("src/ui/controls/genui_studio.ferro")
+    b.add_center_node(pc.to_custom_node(tokens))
+
+    // Desktop CommandHeaderFrame (Menu bar + Breadcrumb + Collapsible AI Copilot rail)
+    let cmdf: CommandHeaderFrame = CommandHeaderFrame.new("as_cmdframe", "Workspace / ferro-ui / src / ui / containers", "AI Copilot", true, "<strong>CommandHeaderFrame</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Desktop menu bar + live breadcrumb in strictly 2 chrome bars, with a toggleable right Copilot rail that auto-collapses below 820px.</p>", "<div><strong>Context Ready</strong><p style=\"margin:4px 0 0\">120/120 pure-Ferro tests · 0 &lt;script&gt; tags</p></div>")
+    cmdf.menus.push("File"); cmdf.menus.push("Edit"); cmdf.menus.push("View"); cmdf.menus.push("Window")
+    b.add_center_node(cmdf.to_custom_node(tokens))
+
+    // Distraction-Free Zen Mode + Side Context Rail (FocusStageFrame)
+    let fsg: FocusStageFrame = FocusStageFrame.new("as_focusstage", "FocusStageFrame — Zen Writing & Review Stage", false, "<strong>Architectural Review Draft</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Toggle Focus Mode to collapse the side context rail and center the writing column at 680px with zero layout jitter.</p>", "<div><strong>Active Context</strong><p style=\"margin:4px 0 0\">39 framing primitives · 148/148 tests · CSP strict</p></div>")
+    b.add_center_node(fsg.to_custom_node(tokens))
+
+    // Asymmetric Welcome/Feature Stage + Live Media-Side Flip (HeroSplitShell)
+    let hrg: HeroSplitShell = HeroSplitShell.new("as_herosplit", "HeroSplitShell — Architecture Showcase", "right", "54 Pure-Ferro Framing Primitives", "Flip the architectural schematic live between Media Right and Media Left while maintaining clean 2-column rhythm and single-column collapse below 680px.")
+    b.add_center_node(hrg.to_custom_node(tokens))
+
+    // Workspace Stage + Collapsible Bottom Trace Tray (SplitConsoleSplitFrame)
+    let cns: SplitConsoleSplitFrame = SplitConsoleSplitFrame.new("as_conspl", "SplitConsoleSplitFrame — Live Trace Stage", "<strong>Assistant Execution Workspace</strong><p style=\"margin:6px 0 0\">Toggle the bottom trace tray or switch between Events and Metrics tabs with zero layout jitter.</p>", "<div>[05:06] Verified 69 framing primitives (0 violations)</div><div>[05:06] Strict CSP script-src 'none' active across 12 Studio views</div>", "<div>render_p50: 760 ns · workbench: 139,264 B (+0 B)</div><div>tests: 188 / 188 deterministic pure-Ferro PASS</div>")
+    b.add_center_node(cns.to_custom_node(tokens))
+
+    // Workspace Stage + Collapsible Shortcuts Drawer (SplitCommandDrawerFrame)
+    let cmdw: SplitCommandDrawerFrame = SplitCommandDrawerFrame.new("as_cmddrw", "SplitCommandDrawerFrame — Command Shortcuts", "<strong>Keyboard-First Assistant</strong><p style=\"margin:6px 0 0\">Toggle the docked shortcuts drawer or filter Nav vs Edit bindings cleanly in layout flow.</p>")
+    cmdw.items.push(CommandDrawerItem { cat: "nav", label: "Jump to Symbol", shortcut: "Cmd+K" })
+    cmdw.items.push(CommandDrawerItem { cat: "nav", label: "Next Tab", shortcut: "Cmd+]" })
+    cmdw.items.push(CommandDrawerItem { cat: "edit", label: "Format Buffer", shortcut: "Alt+F" })
+    cmdw.items.push(CommandDrawerItem { cat: "edit", label: "Run Audit", shortcut: "Cmd+Enter" })
+    b.add_center_node(cmdw.to_custom_node(tokens))
+
+    // Embedded Docked Command Palette Host (DockedCommandPaletteHost)
+    let plh: DockedCommandPaletteHost = DockedCommandPaletteHost.new("as_palhst", "DockedCommandPaletteHost — Quick Actions")
+    plh.rows.push(PaletteHostRow { scope: "go", label: "Go to Workbench", shortcut: "G W" })
+    plh.rows.push(PaletteHostRow { scope: "go", label: "Go to Data Suite", shortcut: "G D" })
+    plh.rows.push(PaletteHostRow { scope: "act", label: "Run CSP Audit", shortcut: "Cmd+Shift+A" })
+    plh.rows.push(PaletteHostRow { scope: "act", label: "Export Signed Bundle", shortcut: "Cmd+E" })
+    b.add_center_node(plh.to_custom_node(tokens))
+
+    // Enterprise AI Prompt Workbench & Voice Input (AiAssistPromptView, SpeechVoiceInputBar)
+    let aap: AiAssistPromptView = AiAssistPromptView.new("as_aiassist", "AiAssistPromptView — Guided Prompt Workbench")
+    b.add_center_node(aap.to_custom_node(tokens))
+    let svi: SpeechVoiceInputBar = SpeechVoiceInputBar.new("as_voicebar", "SpeechVoiceInputBar — Voice Command Bar")
+    b.add_center_node(svi.to_custom_node(tokens))
+    b.build()
+}
+
+@noinline
+priv fn st_build_pro_suite(tokens: ThemeTokens) -> AppShellTemplate {
+    let b: AppShellBuilder = AppShellBuilder.new("Enterprise Pro")
+    b.with_theme(tokens.id)
+    b.with_sidebar_width(220u32)
+    b.with_min_center_width(500u32)
+
+    let nav: Vec<SidebarNavItem> = Vec.new()
+    nav.push(SidebarNavItem { id: "pr_all", label: "All Pro Controls", active: true })
+    nav.push(SidebarNavItem { id: "pr_tl", label: "TreeList Explorer", active: false })
+    nav.push(SidebarNavItem { id: "pr_cal", label: "Calendar Scheduler", active: false })
+    nav.push(SidebarNavItem { id: "pr_wcag", label: "WCAG ColorPicker", active: false })
+    b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Enterprise Pro", items: nav, footer: Vec.new() }))
+
+    let hdr_row: Vec<UiNode> = Vec.new()
+    hdr_row.push(UiNode.Text(UiText { content: "Enterprise Pro Suite", variant: TextVariant.Heading }))
+    let rt: Rating = Rating.new("pr_rt", "Precision Craft", 45u32, 5u32, 128u32)
+    hdr_row.push(rt.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 12u32, horizontal: true, children: hdr_row })
+
+    // TreeList (FerroDisk-grade hierarchical multi-column tree-grid)
+    let tl: TreeList = TreeList.new("pr_tl_main", "Storage TreeList")
+    tl.rows.push(TreeListRow { id: "tl0", label: "Macintosh HD", icon: "database", depth: 0u16, has_children: true, expanded: true, selected: false, size_str: "412 GB", items_str: "142,810", status: "Healthy", status_tone: ControlTone.Success, pct: 82u32 })
+    tl.rows.push(TreeListRow { id: "tl1", label: "GitHub/helms-ai", icon: "folder", depth: 1u16, has_children: true, expanded: true, selected: true, size_str: "64.2 GB", items_str: "18,402", status: "Indexed", status_tone: ControlTone.Info, pct: 46u32 })
+    tl.rows.push(TreeListRow { id: "tl2", label: "ferro-ui", icon: "package", depth: 2u16, has_children: false, expanded: false, selected: false, size_str: "18.4 MB", items_str: "94", status: "Clean", status_tone: ControlTone.Success, pct: 14u32 })
+    tl.rows.push(TreeListRow { id: "tl3", label: "ferro-charts", icon: "chart-bar", depth: 2u16, has_children: false, expanded: false, selected: false, size_str: "4.2 MB", items_str: "28", status: "Clean", status_tone: ControlTone.Success, pct: 6u32 })
+    b.add_center_node(tl.to_custom_node(tokens))
+
+    // CalendarScheduler (Mon..Fri x Time Slots)
+    let cs: CalendarScheduler = CalendarScheduler.new("pr_sched", "Release Sprint — Week 52", 38u32)
+    cs.events.push(ScheduleEvent { id: "se1", day_idx: 0u8, start_slot: 0u8, span_slots: 2u8, title: "Studio Review", subtitle: "Precision UI", duration: "09:00–11:00", tone: ControlTone.Accent })
+    cs.events.push(ScheduleEvent { id: "se2", day_idx: 2u8, start_slot: 1u8, span_slots: 1u8, title: "WCAG Audit", subtitle: "AA & AAA", duration: "11:00–13:00", tone: ControlTone.Success })
+    cs.events.push(ScheduleEvent { id: "se3", day_idx: 4u8, start_slot: 2u8, span_slots: 2u8, title: "v0.4.0 Tag", subtitle: "GitFlow Main", duration: "13:00–15:00", tone: ControlTone.Warning })
+    b.add_center_node(cs.to_custom_node(tokens))
+
+    // Bottom Row: ColorPicker (live WCAG 2.1 contrast) + ContextMenu (@ferro/keymap@1) + TimelineFeed
+    let cp: ColorPicker = ColorPicker.new("pr_cpk", "Surface Contrast Check", "#3b82f6", Rgb { r: 59u8, g: 130u8, b: 246u8 })
+    cp.swatches.push("#f8fafc"); cp.swatches.push("#3b82f6"); cp.swatches.push("#dc2626"); cp.swatches.push("#10b981"); cp.swatches.push("#f59e0b"); cp.swatches.push("#1e293b")
+
+    let km: MacOsKeymap = MacOsKeymap.new()
+    let cm: DropdownMenu = DropdownMenu.new("pr_ctx", "Node Actions")
+    cm.items.push(DropdownMenuItem { id: "cm1", label: "Search Symbols", icon: "search", shortcut: km.shortcut_for("search"), danger: false, disabled: false, separator_before: false })
+    cm.items.push(DropdownMenuItem { id: "cm2", label: "Save Snapshot", icon: "check", shortcut: km.shortcut_for("save"), danger: false, disabled: false, separator_before: false })
+    cm.items.push(DropdownMenuItem { id: "cm3", label: "Delete Worktree", icon: "trash", shortcut: km.shortcut_for("close"), danger: true, disabled: false, separator_before: true })
+
+    let tf: TimelineFeed = TimelineFeed.new("pr_tlf", "Audit Timeline")
+    tf.events.push(TimelineEvent { id: "te1", actor_initials: "QA", actor_name: "QA Verifier", timestamp: "2m ago", icon: "check", title: "Approved PR #28", detail: "65/65 tests green · zero <script> tags", badge: "PASS", tone: ControlTone.Success })
+    tf.events.push(TimelineEvent { id: "te2", actor_initials: "UI", actor_name: "UI Builder", timestamp: "8m ago", icon: "sparkle", title: "Added Enterprise Pro", detail: "6 zero-vtable controls · +0 B workbench", badge: "PRO", tone: ControlTone.Info })
+
+    let bot_row: Vec<UiNode> = Vec.new()
+    bot_row.push(cp.to_custom_node(tokens))
+    bot_row.push(cm.to_custom_node(tokens))
+    bot_row.push(tf.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: bot_row })
+
+    // MetricTrendCard KPI Row
+    let m1: MetricTrendCard = MetricTrendCard.new("pr_m1", "DataGrid 100k p50", "7.4 us", "-18%", TrendDir.Down, true)
+    m1.spark_points.push(28u32); m1.spark_points.push(22u32); m1.spark_points.push(16u32); m1.spark_points.push(11u32); m1.spark_points.push(7u32)
+    let m2: MetricTrendCard = MetricTrendCard.new("pr_m2", "Workbench Binary", "139 KB", "+0 B", TrendDir.Flat, true)
+    m2.spark_points.push(139u32); m2.spark_points.push(139u32); m2.spark_points.push(139u32); m2.spark_points.push(139u32)
+    let m3: MetricTrendCard = MetricTrendCard.new("pr_m3", "Test Suite Pass", "100%", "+16", TrendDir.Up, true)
+    m3.spark_points.push(44u32); m3.spark_points.push(50u32); m3.spark_points.push(55u32); m3.spark_points.push(69u32); m3.spark_points.push(72u32)
+    let kpi_row: Vec<UiNode> = Vec.new()
+    kpi_row.push(m1.to_custom_node(tokens)); kpi_row.push(m2.to_custom_node(tokens)); kpi_row.push(m3.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 12u32, horizontal: true, children: kpi_row })
+
+    // KanbanBoard
+    let kb: KanbanBoard = KanbanBoard.new("pr_kanban")
+    let k_todo: Vec<KanbanCard> = Vec.new()
+    k_todo.push(KanbanCard { id: "kb1", title: "Release v0.4.0 Tag", subtitle: "GitFlow release cut", priority: ControlTone.Info, tag: "Release", assignee: "RL", points: 2u32 })
+    let k_ip: Vec<KanbanCard> = Vec.new()
+    k_ip.push(KanbanCard { id: "kb2", title: "Live Signed Micro-Bridge", subtitle: "120fps split & theme switch", priority: ControlTone.Accent, tag: "Bridge", assignee: "PB", points: 5u32 })
+    let k_done: Vec<KanbanCard> = Vec.new()
+    k_done.push(KanbanCard { id: "kb3", title: "Enterprise Pro Suite", subtitle: "69/69 tests green", priority: ControlTone.Success, tag: "UI", assignee: "UI", points: 8u32 })
+    kb.columns.push(KanbanColumn { id: "c_todo", title: "Queued", wip_limit: 3u32, tone: ControlTone.Neutral, cards: k_todo })
+    kb.columns.push(KanbanColumn { id: "c_ip", title: "In Progress", wip_limit: 3u32, tone: ControlTone.Info, cards: k_ip })
+    kb.columns.push(KanbanColumn { id: "c_done", title: "Verified", wip_limit: 5u32, tone: ControlTone.Success, cards: k_done })
+    b.add_center_node(kb.to_custom_node(tokens))
+
+    // ResizableSplitPane
+    let rs: ResizableSplitPane = ResizableSplitPane.new("pr_rsplit", 240u32, 160u32, 420u32, "<strong>Drag Divider Preview</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Left inspector pane (240px)</p>", "<strong>Primary Stage</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Drag the vertical handle to resize smoothly at 120 fps via the signed host bridge.</p>")
+    b.add_center_node(rs.to_custom_node(tokens))
+
+    // SplitButton + DualListTransfer
+    let sbtn: SplitButton = SplitButton.new("pr_sbtn", "Deploy Release", "deploy_rel", ButtonTone.Secondary)
+    sbtn.menu_items.push("Dry Run"); sbtn.menu_items.push("Export Lockfile")
+    b.add_center_node(sbtn.to_custom_node(tokens))
+
+    let dl: DualListTransfer = DualListTransfer.new("pr_dl", "Available Capabilities", "Enabled in Sandbox")
+    dl.available.push(TransferItem { id: "d1", label: "net.http", meta: "TLS 1.3", selected: false })
+    dl.available.push(TransferItem { id: "d2", label: "fs.watch", meta: "Scoped", selected: true })
+    dl.chosen.push(TransferItem { id: "d3", label: "ui.bridge", meta: "SHA-256", selected: false })
+    dl.chosen.push(TransferItem { id: "d4", label: "js.expr_vm", meta: "Pure Ferro", selected: false })
+    b.add_center_node(dl.to_custom_node(tokens))
+
+    // DevTools Row: JsonTreeInspector + LogViewer
+    let jt: JsonTreeInspector = JsonTreeInspector.new("pr_jt", "@ferro/ui-bridge@1 Envelope")
+    jt.entries.push(JsonTreeEntry { depth: 0u16, key: "schema_version", val_preview: "1", kind_cls: "jt-num", expandable: false, open: false })
+    jt.entries.push(JsonTreeEntry { depth: 0u16, key: "kind", val_preview: "\"action\"", kind_cls: "jt-str", expandable: false, open: false })
+    jt.entries.push(JsonTreeEntry { depth: 0u16, key: "verified", val_preview: "true", kind_cls: "jt-bool", expandable: false, open: false })
+    jt.entries.push(JsonTreeEntry { depth: 0u16, key: "target_id", val_preview: "\"st_dg_main\"", kind_cls: "jt-str", expandable: true, open: true })
+
+    let lv: LogViewer = LogViewer.new("pr_lv", "Guard & Bridge Log")
+    lv.entries.push(LogEntry { ts: "18:46:01.041", level: LogLevel.Info, source: "bridge", message: "SHA-256 host micro-bridge verified" })
+    lv.entries.push(LogEntry { ts: "18:46:01.118", level: LogLevel.Warn, source: "guard", message: "Strict CSP active (script-src 'none')" })
+    lv.entries.push(LogEntry { ts: "18:46:01.204", level: LogLevel.Debug, source: "audit", message: "11/11 studio views: 0 violations" })
+    let dt_row: Vec<UiNode> = Vec.new()
+    dt_row.push(jt.to_custom_node(tokens)); dt_row.push(lv.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: dt_row })
+
+    // Pure-SVG ProgressRing row
+    let pr1: ProgressRing = ProgressRing.new("pr_ring_tests", "Suite Pass Rate", "87 / 87 deterministic", 100u32, 72u32, ControlTone.Success)
+    let pr2: ProgressRing = ProgressRing.new("pr_ring_wcag", "WCAG Contrast", "6 / 6 themes AA+", 96u32, 72u32, ControlTone.Info)
+    let pr3: ProgressRing = ProgressRing.new("pr_ring_budget", "Binary Headroom", "139 KB / 158 KB", 88u32, 72u32, ControlTone.Accent)
+    let pr_row: Vec<UiNode> = Vec.new()
+    pr_row.push(pr1.to_custom_node(tokens)); pr_row.push(pr2.to_custom_node(tokens)); pr_row.push(pr3.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 12u32, horizontal: true, children: pr_row })
+
+    // Feature ComparisonMatrix
+    let cmx: ComparisonMatrix = ComparisonMatrix.new("pr_cmatrix", "JS Engine Provider Comparison", "Hot-swappable @ferro/js-runtime@1 implementations", 0u32)
+    cmx.columns.push("FerroExprVm"); cmx.columns.push("JavaScriptCore-FTL"); cmx.columns.push("QuickJS-NG"); cmx.columns.push("V8")
+    let cr1: Vec<str> = Vec.new(); cr1.push("yes"); cr1.push("no"); cr1.push("no"); cr1.push("no")
+    cmx.rows.push(ComparisonRow { feature: "100% Pure Ferro Core", cells: cr1 })
+    let cr2: Vec<str> = Vec.new(); cr2.push("209 ns"); cr2.push("375 ns"); cr2.push("1.8 us"); cr2.push("1.2 us")
+    cmx.rows.push(ComparisonRow { feature: "Action Dispatch p50", cells: cr2 })
+    let cr3: Vec<str> = Vec.new(); cr3.push("yes"); cr3.push("yes"); cr3.push("yes"); cr3.push("no")
+    cmx.rows.push(ComparisonRow { feature: "Zero-Bloat Binary (< 250 KB)", cells: cr3 })
+    let cr4: Vec<str> = Vec.new(); cr4.push("yes"); cr4.push("yes"); cr4.push("yes"); cr4.push("yes")
+    cmx.rows.push(ComparisonRow { feature: "Fail-Closed GuardChain", cells: cr4 })
+    b.add_center_node(cmx.to_custom_node(tokens))
+
+    // 12-Week Release Cadence ActivityMatrix
+    let amx: ActivityMatrix = ActivityMatrix.new("pr_actmat", "Release Cadence Heatmap (12 Weeks)", "148 verified commits", 12u32, "012234210234432112343210234421012343211234432012343210234432112343210234432112344321")
+    b.add_center_node(amx.to_custom_node(tokens))
+
+    // Live @container BreakpointDeck (Desktop | Tablet | Compact 3 -> 2 -> 1)
+    let bpd: BreakpointDeck = BreakpointDeck.new("pr_bpdeck", "BreakpointDeck — Live @container Reflow", "100%")
+    bpd.cards.push(BreakpointCard { title: "Desktop Stage", tag: "> 840px", body: "3-column balanced card grid powered by inline-size container queries." })
+    bpd.cards.push(BreakpointCard { title: "Tablet Stage", tag: "<= 840px", body: "Reflows cleanly to 2 columns with zero horizontal clipping." })
+    bpd.cards.push(BreakpointCard { title: "Compact Stage", tag: "<= 560px", body: "Collapses to a single vertical stack for narrow split panes or mobile." })
+    b.add_center_node(bpd.to_custom_node(tokens))
+
+    // Declarative Column-Density ResizableCardDeck (3 Col | 2 Col | List)
+    let rcd: ResizableCardDeck = ResizableCardDeck.new("pr_carddeck", "ResizableCardDeck — Column-Density Switcher", 3u32)
+    rcd.cards.push(DeckCardItem { title: "Core Primitives", tag: "7 layouts", body: "FlexStack, ResponsiveGrid, BentoGrid, SplitLayout, ClusterFlow, CenterContainer, ScrollArea." })
+    rcd.cards.push(DeckCardItem { title: "Framing Shells", tag: "24 shells", body: "AppFrame, DockSplitTree, SplitterStack3, TabWindowFrame, RibbonBar, SplitNavigationShell." })
+    rcd.cards.push(DeckCardItem { title: "Zero-Bloat Budget", tag: "139 KB", body: "56 B ControlBase, zero vtables, zero inline scripts, and @container auto-collapse below 640px." })
+    b.add_center_node(rcd.to_custom_node(tokens))
+
+    // Resource-Timeline / Gantt Framing Container (Week | Sprint | Quarter)
+    let tlg: TimelineGridFrame = TimelineGridFrame.new("pr_timeline", "TimelineGridFrame — Release Roadmap", "week")
+    tlg.rows.push(TimelineRow { label: "Framing Primitives", meta: "33 total", start_pct: 4u32, width_pct: 46u32, tone: "accent" })
+    tlg.rows.push(TimelineRow { label: "Signed Micro-Bridge", meta: "34.4 KB", start_pct: 26u32, width_pct: 52u32, tone: "success" })
+    tlg.rows.push(TimelineRow { label: "QA Visual Audits", meta: "0 err", start_pct: 54u32, width_pct: 40u32, tone: "muted" })
+    b.add_center_node(tlg.to_custom_node(tokens))
+
+    // Dual Collapsible Left + Right Sidebar App Shell (SplitSidebarDrawerFrame)
+    let sly: SplitSidebarDrawerFrame = SplitSidebarDrawerFrame.new("pr_dualside", "SplitSidebarDrawerFrame — Dual Collapsible Rails", "<div>· Overview<br/>· Modules (15)<br/>· Budgets</div>", "<strong>Protected Center Canvas</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Independently collapse Left Rail or Right Rail while claiming true layout flow and auto-hiding the right rail below 760px.</p>", "<div>45 primitives<br/>156/156 tests<br/>139 KB binary</div>")
+    b.add_center_node(sly.to_custom_node(tokens))
+    b.build()
+}
+
+@noinline
+priv fn st_build_composites_suite(tokens: ThemeTokens) -> AppShellTemplate {
+    let b: AppShellBuilder = AppShellBuilder.new("Reactive Composites")
+    b.with_theme(tokens.id)
+    b.with_sidebar_width(216u32)
+    b.with_min_center_width(500u32)
+
+    let nav: Vec<SidebarNavItem> = Vec.new()
+    nav.push(SidebarNavItem { id: "cp_all", label: "All Composites (4)", active: true })
+    nav.push(SidebarNavItem { id: "cp_exp", label: "Data Explorer", active: false })
+    nav.push(SidebarNavItem { id: "cp_tw", label: "Token Workshop", active: false })
+    nav.push(SidebarNavItem { id: "cp_si", label: "Split Inspector", active: false })
+    nav.push(SidebarNavItem { id: "cp_fw", label: "Form Wizard", active: false })
+    b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Composites", items: nav, footer: Vec.new() }))
+
+    b.add_center_node(UiNode.Text(UiText { content: "Reactive Nested Composite Controls", variant: TextVariant.Heading }))
+
+    let ex: FilterableDataExplorer = FilterableDataExplorer.new("st_comp_exp", "", "all")
+    ex.add_row("ferro.ui.DataGrid", "Data Mgmt", "56 B", "7.4 us", "Active")
+    ex.add_row("ferro.ui.TreeView", "Hierarchy", "56 B", "3.2 us", "Active")
+    ex.add_row("ferro.charts.Treemap", "Charts", "48 B", "4.1 us", "Active")
+    ex.add_row("ferro.ui.PivotTable", "Data Mgmt", "56 B", "3.1 us", "Active")
+    b.add_center_node(ex.to_custom_node(tokens))
+
+    let tw: ThemeTokenWorkshop = ThemeTokenWorkshop.new("st_comp_tw", "#3b82f6", Rgb { r: 59u8, g: 130u8, b: 246u8 }, 8u32, "comfortable")
+    b.add_center_node(tw.to_custom_node(tokens))
+
+    let si: SplitCatalogInspector = SplitCatalogInspector.new("st_comp_si", "controls/composites.ferro")
+    b.add_center_node(si.to_custom_node(tokens))
+
+    let fw: CompositeFormWizard = CompositeFormWizard.new("st_comp_fw", "ferro-studio", 25u32, true)
+    b.add_center_node(fw.to_custom_node(tokens))
+
+    // Nested FileTreeDiff composite
+    let ftd: FileTreeDiff = FileTreeDiff.new("st_comp_ftd", "src/ui/composite.ferro")
+    ftd.files.push(DiffFileItem { path: "src/ui/composite.ferro", git_status: "A", added: 142u32, removed: 0u32, selected: true })
+    ftd.files.push(DiffFileItem { path: "src/ui/controls/composites.ferro", git_status: "M", added: 42u32, removed: 8u32, selected: false })
+    ftd.diff_lines.push(DiffLine { old_no: 1u32, new_no: 1u32, kind: DiffLineKind.Context, text: "namespace ui;" })
+    ftd.diff_lines.push(DiffLine { old_no: 0u32, new_no: 2u32, kind: DiffLineKind.Added, text: "pub struct ControlFeedBus { pub entries: Vec<FeedChannelEntry> }" })
+    b.add_center_node(ftd.to_custom_node(tokens))
+
+    // Synchronized Side-by-Side / Unified CompareSplitFrame
+    let cmp: CompareSplitFrame = CompareSplitFrame.new("cp_cmpframe", "CompareSplitFrame — Performance Baseline vs Candidate", false, "Baseline", "v0.3", "<div class=\"dg-num\">Shell render p50: 2.40 us<br/>Bridge size: 38,556 B</div>", "Candidate", "v0.4 (-64%)", "<div class=\"dg-num\">Shell render p50: 0.85 us<br/>Bridge size: 36,723 B</div>")
+    b.add_center_node(cmp.to_custom_node(tokens))
+
+    // Live Edit | Split | Preview SplitPreviewEditorFrame
+    let mdf_ed: SplitPreviewEditorFrame = SplitPreviewEditorFrame.new("cp_mdframe", "SplitPreviewEditorFrame — Document & Spec Shell", "split", "# Ferro UI Architecture\n- 36 pure-Ferro framing primitives\n- 56 B ControlBase, 0 vtables\n- CSP script-src 'none'", "<strong>Ferro UI Architecture</strong><ul style=\"margin:6px 0 0;padding-left:18px;color:var(--ui-text-secondary)\"><li>36 pure-Ferro framing primitives</li><li>56 B ControlBase, 0 vtables</li><li>CSP script-src 'none'</li></ul>")
+    b.add_center_node(mdf_ed.to_custom_node(tokens))
+
+    // Single-Data Multi-Geometry View Switcher (Cards | Table | Compact)
+    let mvd: MultiViewDeckFrame = MultiViewDeckFrame.new("cp_mvdeck", "MultiViewDeckFrame — Cards | Table | Compact", "cards")
+    mvd.items.push(MultiViewItem { title: "AppFrame", kind: "Shell", meta: "6 zones", body: "Full IDE workspace shell with @container inspector collapse." })
+    mvd.items.push(MultiViewItem { title: "BentoGrid", kind: "Grid", meta: "4 cols", body: "Asymmetric hero dashboard tile layout." })
+    mvd.items.push(MultiViewItem { title: "SplitMetricStripFrame", kind: "KPI", meta: "4 -> 2 -> 1", body: "Responsive telemetry strip with expandable flow breakdown." })
+    mvd.items.push(MultiViewItem { title: "TabbedInspectorFrame", kind: "Rail", meta: "144px", body: "Vertical property rail auto-converting to top strip below 560px." })
+    b.add_center_node(mvd.to_custom_node(tokens))
+
+    // Multi-Section Collapsible Property-Group Drawer (StackedAccordionDrawerFrame)
+    let acd: StackedAccordionDrawerFrame = StackedAccordionDrawerFrame.new("cp_accdrw", "StackedAccordionDrawerFrame — Property Drawer")
+    acd.sections.push(AccDrawerSection { id: "layout", label: "Layout", open: true, body_html: "Container-query responsive framing across 63 zero-vtable primitives with zero CSS collisions." })
+    acd.sections.push(AccDrawerSection { id: "tokens", label: "Tokens", open: false, body_html: "6 WCAG 2.1 AA themes sharing 56 B ControlBase and strict token inheritance." })
+    acd.sections.push(AccDrawerSection { id: "motion", label: "Motion", open: false, body_html: "Crisp 150ms transitions honoring prefers-reduced-motion 0ms fallback." })
+    b.add_center_node(acd.to_custom_node(tokens))
+
+    // Canvas + Collapsible Docked Right Palette Rail (DockedDrawerPaletteFrame)
+    let ddp: DockedDrawerPaletteFrame = DockedDrawerPaletteFrame.new("cp_drwpal", "DockedDrawerPaletteFrame — Palette Inspector", "<strong>Interactive Composition Canvas</strong><p style=\"margin:6px 0 0\">Toggle Dock to collapse the right palette rail or switch between Tools and Props tabs cleanly in layout flow.</p>", "<div><strong>Active Tools</strong><p style=\"margin:4px 0 0\">Grid Snap · Alignment Guides · Container Breakpoint Ruler</p></div>", "<div><strong>Node Properties</strong><p style=\"margin:4px 0 0\">container-type: inline-size · min-width: 0 · 0 inline scripts</p></div>")
+    b.add_center_node(ddp.to_custom_node(tokens))
+
+    // Cross-Platform Breakpoint Preview Stage (SplitCanvasInspectorGrid)
+    let cvi: SplitCanvasInspectorGrid = SplitCanvasInspectorGrid.new("cp_cvinsp", "SplitCanvasInspectorGrid — Breakpoint Preview", "desk", "<strong>Responsive Viewport Frame</strong><p style=\"margin:6px 0 0\">Switch live between Desktop (100%), Tablet (480px), and Mobile (320px) centered frames with zero horizontal overflow.</p>")
+    b.add_center_node(cvi.to_custom_node(tokens))
+
+    // Structured Log Framing Shell + Level Filter & Wrap (ResizableSplitLogViewer)
+    let lgv: ResizableSplitLogViewer = ResizableSplitLogViewer.new("cp_logvwr", "ResizableSplitLogViewer — Runtime Trace")
+    lgv.lines.push(LogViewerLine { lvl: "info", stamp: "10:14:01", text: "Verified 93 framing primitives across 31 modules" })
+    lgv.lines.push(LogViewerLine { lvl: "err", stamp: "10:14:02", text: "Rejected inline script injection under strict CSP" })
+    lgv.lines.push(LogViewerLine { lvl: "info", stamp: "10:14:03", text: "220 pure-Ferro tests green · 139 KB workbench" })
+    b.add_center_node(lgv.to_custom_node(tokens))
+
+    // Enterprise Media & Canvas Controls (ImageEditorStage, MediaPlayerControl)
+    let ime: ImageEditorStage = ImageEditorStage.new("cp_imgedit", "ImageEditorStage — Poster & Crop Stage")
+    b.add_center_node(ime.to_custom_node(tokens))
+    let mpl: MediaPlayerControl = MediaPlayerControl.new("cp_mediaplay", "MediaPlayerControl — Walkthrough Player")
+    b.add_center_node(mpl.to_custom_node(tokens))
+    let svc: ScrollViewCarousel = ScrollViewCarousel.new("cp_scrollcar", "ScrollViewCarousel — Architecture Showcase")
+    b.add_center_node(svc.to_custom_node(tokens))
+    b.build()
+}
+
+@noinline
+priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> AppShellTemplate {
+    if tab == "dashboard" {
+        let db_sh: AppShellTemplate = match DashboardTemplate.new("System Dashboard").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Dashboard").build() }
+        let sdeck: StatDeck = StatDeck.new("db_statdeck")
+        sdeck.items.push(StatDeckItem { label: "Framing Render p50", value: "934 ns", delta: "-18%", delta_tone: ControlTone.Success, footer: "Zero-vtable pure Ferro" })
+        sdeck.items.push(StatDeckItem { label: "Workbench Binary", value: "139 KB", delta: "+0 B", delta_tone: ControlTone.Info, footer: "Mach-O arm64 ceiling" })
+        sdeck.items.push(StatDeckItem { label: "SVG Charts Suite", value: "30", delta: "64 us", delta_tone: ControlTone.Success, footer: "Zero libm · Zero JS" })
+        sdeck.items.push(StatDeckItem { label: "Verified Tests", value: "108", delta: "100%", delta_tone: ControlTone.Success, footer: "0 audit violations" })
+        let dtree: DockSplitTree = DockSplitTree.new("db_docktree", "DockSplitTree — 4-Region Nested Workspace", true, true, true)
+        dtree.left_title = "Explorer"; dtree.left_html = "<div style=\"font:12px var(--ui-font-mono)\">src/ui/containers/<br/>· layouts.ferro<br/>· app_framing.ferro</div>"
+        dtree.center_title = "Primary Stage"; dtree.center_html = "<div><strong>Zero-Overlap Multi-Zone Frame</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Auto-collapses cleanly to 1 column below 780px via @container.</p></div>"
+        dtree.right_title = "Live Preview"; dtree.right_html = "<div class=\"dg-num\" style=\"color:var(--ui-success)\">12 / 12 templates OK<br/>0 &lt;script&gt; tags</div>"
+        dtree.bottom_html = "<span>Region Status: Left + Center + Right + Bottom · @container responsive</span>"
+        let sd_n: UiNode = sdeck.to_custom_node(tokens)
+        let dt_n: UiNode = dtree.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut sd_n)
+        ui_push_node(mut db_sh.split.center, mut dt_n)
+        let tg: TileGrid = TileGrid.new("db_tilegrid", "Customizable Dashboard Tiles")
+        tg.tiles.push(TileGridCard { id: "tg_lat", title: "Framing Suite Latency", subtitle: "2× Span", span: 2u32, body_html: "<div class=\"dg-num\">workspace_framing: 833 ns · spatial_framing: 1.56 us</div>" })
+        tg.tiles.push(TileGridCard { id: "tg_bin", title: "Mach-O Workbench", subtitle: "1× Span", span: 1u32, body_html: "<div class=\"dg-num\">139,264 B (+0 B bloat)</div>" })
+        tg.tiles.push(TileGridCard { id: "tg_tst", title: "Regression Suite", subtitle: "1× Span", span: 1u32, body_html: "<div class=\"dg-num\" style=\"color:var(--ui-success)\">116 / 116 PASS</div>" })
+        let tg_n: UiNode = tg.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut tg_n)
+        let nsh: SplitNavigationShell = SplitNavigationShell.new("db_navshell", "SplitNavigationShell — 2-Tier Subsystem Navigator", "all")
+        nsh.items.push(NavShellItem { id: "ns_base", group: "core", label: "ControlBase", meta: "56 B", active: true, detail_html: "<strong>ControlBase (56 B)</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Unified sizing, tone, elevation, flags, tooltips, and ARIA metadata shared across every zero-vtable control.</p>" })
+        nsh.items.push(NavShellItem { id: "ns_audit", group: "core", label: "UiAuditVisitor", meta: "A001–A009", active: false, detail_html: "<strong>UiAuditVisitor</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Compile-time and runtime structural verification across all 12 Studio templates with 0 violations.</p>" })
+        nsh.items.push(NavShellItem { id: "ns_appf", group: "framing", label: "AppFrame", meta: "6 zones", active: false, detail_html: "<strong>AppFrame (6-Zone IDE)</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">TitleBar, ActivityRail, SidePanel, WorkspaceStage, InspectorDock, and StatusBar with @container collapse.</p>" })
+        nsh.items.push(NavShellItem { id: "ns_pinf", group: "framing", label: "PinnedActionFrame", meta: "190px scroll", active: false, detail_html: "<strong>PinnedActionFrame</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Bounded scroll viewport paired with a non-occluding pinned footer bar.</p>" })
+        let nsh_n: UiNode = nsh.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut nsh_n)
+        let grd: ResponsiveGridMatrix = ResponsiveGridMatrix.new("db_gridmatrix", "ResponsiveGridMatrix — Fluid Auto-Fit Tiles", "std")
+        grd.tiles.push(GridMatrixTile { title: "42 Primitives", meta: "14 modules", body: "Zero-vtable pure-Ferro framing suite with strict CSS prefix isolation." })
+        grd.tiles.push(GridMatrixTile { title: "152 / 152 Tests", meta: "100% PASS", body: "Deterministic TDD suite verified across macOS, Linux, and CI." })
+        grd.tiles.push(GridMatrixTile { title: "139,264 B", meta: "+0 B bloat", body: "Standalone workbench executable remains locked at zero growth." })
+        grd.tiles.push(GridMatrixTile { title: "Strict CSP", meta: "0 scripts", body: "All 12 Studio views emit pure HTML/CSS with signed host bridge." })
+        let grd_n: UiNode = grd.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut grd_n)
+        let sgs: SplitMetricStripFrame = SplitMetricStripFrame.new("db_metricstrip", "SplitMetricStripFrame — Architecture Budgets", false, "<div style=\"display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px\"><span>Core Bridge: <strong>24,039 B</strong></span><span>Framing Ext: <strong>14,783 B</strong></span><span>Lab Ext: <strong>4,354 B</strong></span><span>Studio Audit: <strong>0 violations</strong></span></div>")
+        sgs.metrics.push(MetricStripItem { label: "Primitives", value: "48", delta: "+3" })
+        sgs.metrics.push(MetricStripItem { label: "Tests", value: "160", delta: "100%" })
+        sgs.metrics.push(MetricStripItem { label: "Workbench", value: "139 KB", delta: "+0 B" })
+        sgs.metrics.push(MetricStripItem { label: "Bridge Core", value: "24 KB", delta: "-37%" })
+        let sgs_n: UiNode = sgs.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut sgs_n)
+        let dsh: SplitFilterFeedFrame = SplitFilterFeedFrame.new("db_filterfeed", "SplitFilterFeedFrame — Live Workspace Stream", "all")
+        dsh.items.push(FilterFeedItem { title: "ferro-ui · 57 Framing Primitives", cat: "ui", meta: "2m ago", summary: "172/172 deterministic tests · 139,264 B workbench (+0 B)." })
+        dsh.items.push(FilterFeedItem { title: "ferro-plugger · 3-Tier Bridge", cat: "bridge", meta: "5m ago", summary: "Tier-2 table compaction reclaimed 2.8 KB raw headroom." })
+        dsh.items.push(FilterFeedItem { title: "ferro-charts · 30 Pure SVGs", cat: "charts", meta: "9m ago", summary: "Zero libm, zero JS, 64 us full suite render." })
+        let dsh_n: UiNode = dsh.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut dsh_n)
+        let smr: PinnedSummaryRailFrame = PinnedSummaryRailFrame.new("db_sumrail", "PinnedSummaryRailFrame — Overview & Summary Rail", "<strong>Multi-Metric Overview</strong><p style=\"margin:6px 0 0\">Toggle Summary to hide the docked right summary rail and smoothly expand the overview canvas to full width.</p>", "<div>66 framing primitives<br/>184/184 tests PASS<br/>139 KB workbench</div>")
+        let smr_n: UiNode = smr.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut smr_n)
+        let tld: SplitTimelineDetailFrame = SplitTimelineDetailFrame.new("db_tldet", "SplitTimelineDetailFrame — Framing Milestones")
+        tld.steps.push(TimelineDetailStep { id: "0", stamp: "Wave 30", title: "30 Primitives", detail_html: "<strong>30 Framing Primitives</strong><p style=\"margin:6px 0 0\">Established zero-vtable container-query foundation with strict CSP baseline.</p>" })
+        tld.steps.push(TimelineDetailStep { id: "1", stamp: "Wave 60", title: "60 Primitives", detail_html: "<strong>60 Framing Primitives</strong><p style=\"margin:6px 0 0\">Expanded enterprise workspaces while keeping workbench locked at 139,264 B (+0 B).</p>" })
+        tld.steps.push(TimelineDetailStep { id: "2", stamp: "Wave 72", title: "72 Primitives", detail_html: "<strong>72 Framing Primitives (Milestone!)</strong><p style=\"margin:6px 0 0\">192/192 pure-Ferro tests paired with modular 4-tier signed host bridge.</p>" })
+        let tld_n: UiNode = tld.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut tld_n)
+        let dhd: SplitDocumentHeaderFrame = SplitDocumentHeaderFrame.new("db_dochdr", "Workspace / Architecture / Framing", "SplitDocumentHeaderFrame — Architecture Spec", "<span>84 Framing Primitives</span><span>208 / 208 Tests</span><span>CSP: script-src 'none'</span>", "<strong>Overview</strong><p style=\"margin:6px 0 0\">Sticky document-style framing header pairing breadcrumb navigation, section tabs, and a collapsible metadata bar.</p>", "<strong>Live Metrics</strong><p style=\"margin:6px 0 0\">Render p50 under 1 us across all framing suites; workbench Mach-O locked at 139,264 B (+0 B).</p>", "<strong>Hard Constraints</strong><p style=\"margin:6px 0 0\">100% pure Ferro, zero vtables, zero inline scripts, and strictly collision-free CSS prefixes.</p>")
+        let dhd_n: UiNode = dhd.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut dhd_n)
+        let mta: SplitMetricAlertFrame = SplitMetricAlertFrame.new("db_mtalrt", "SplitMetricAlertFrame — KPI Thresholds")
+        mta.cards.push(MetricAlertCard { label: "Framing Render p50", value: "854 ns", thresh: "<= 25 us", breached: false })
+        mta.cards.push(MetricAlertCard { label: "Tier 2b Ext Size", value: "10.5 KB", thresh: "<= 12 KB", breached: true })
+        mta.cards.push(MetricAlertCard { label: "Workbench Binary", value: "139 KB", thresh: "<= 155 KB", breached: false })
+        let mta_n: UiNode = mta.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut mta_n)
+        let fls: DockedFilterPopoverShell = DockedFilterPopoverShell.new("db_fltsht", "DockedFilterPopoverShell — Regional Telemetry")
+        fls.rows.push(FilterRegionRow { reg: "us", name: "us-west-2", latency: "12 ms", status: "Healthy" })
+        fls.rows.push(FilterRegionRow { reg: "eu", name: "eu-central-1", latency: "19 ms", status: "Healthy" })
+        fls.rows.push(FilterRegionRow { reg: "us", name: "us-east-1", latency: "14 ms", status: "Healthy" })
+        let fls_n: UiNode = fls.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut fls_n)
+        let gnt: GanttChartPanel = GanttChartPanel.new("db_gantt", "GanttChartPanel — Enterprise Release Schedule", "week")
+        gnt.tasks.push(GanttTask { name: "Core Tokens", owner: "UI", pct: 100u32, start_pct: 4u32, width_pct: 32u32, milestone: false })
+        gnt.tasks.push(GanttTask { name: "Framing Suite", owner: "UI", pct: 85u32, start_pct: 36u32, width_pct: 38u32, milestone: false })
+        gnt.tasks.push(GanttTask { name: "5-Tier Bridge", owner: "PL", pct: 60u32, start_pct: 52u32, width_pct: 32u32, milestone: false })
+        gnt.tasks.push(GanttTask { name: "v0.5.0 Ship", owner: "QA", pct: 100u32, start_pct: 86u32, width_pct: 0u32, milestone: true })
+        let gnt_n: UiNode = gnt.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut gnt_n)
+        let dfw: DiagramFlowCanvas = DiagramFlowCanvas.new("db_diagram", "DiagramFlowCanvas — Compiler Pipeline")
+        let dfw_n: UiNode = dfw.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut dfw_n)
+        let org: OrgChartView = OrgChartView.new("db_orgchart", "OrgChartView — Engineering Topology")
+        let org_n: UiNode = org.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut org_n)
+        let tly: TileLayoutGrid = TileLayoutGrid.new("db_tilelay", "TileLayoutGrid — Live Telemetry Deck")
+        let tly_n: UiNode = tly.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut tly_n)
+        let cpb: ChunkProgressBar = ChunkProgressBar.new("db_chunkprog", "ChunkProgressBar — Staged Rollout")
+        let cpb_n: UiNode = cpb.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut cpb_n)
+        return db_sh
+    }
+    if tab == "settings" {
+        let st_sh: AppShellTemplate = match SettingsTemplate.new("Workspace Settings").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Settings").build() }
+        let fsec: FormSection = FormSection.new("st_fsec_sec", "Security & Framing Policy", "Two-column settings frame that collapses cleanly to 1 column below 720px via @container.", "<div style=\"display:flex;flex-direction:column;gap:8px;font-size:12.5px\"><div><strong>CSP Policy:</strong> <span class=\"dg-num\" style=\"color:var(--ui-success)\">script-src 'none' (Protected)</span></div><div><strong>Container Isolation:</strong> <span class=\"dg-num\" style=\"color:var(--ui-info)\">@container inline-size active</span></div></div>")
+        let fsec_node: UiNode = fsec.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut fsec_node)
+        let ag: AccordionGroup = AccordionGroup.new("st_accgrp", true)
+        ag.items.push(AccordionGroupItem { id: "ag1", title: "Exclusive Native Accordion", subtitle: "Zero-JS <details name=\"...\">", meta: "HTML5", open: true, body_html: "<div>Opening any sibling section automatically closes the previous section with zero JavaScript.</div>" })
+        ag.items.push(AccordionGroupItem { id: "ag2", title: "Container Query Breakpoints", subtitle: "@container inline-size", meta: "Active", open: false, body_html: "<div>All framing containers adapt to their parent pane width cleanly.</div>" })
+        let afb: ActionFooterBar = ActionFooterBar.new("st_actfooter", "All changes synced", false, "Saved just now", "Reset Defaults", "reset_defaults", "Apply Policy", "apply_policy", false)
+        let ag_n: UiNode = ag.to_custom_node(tokens)
+        let afb_n: UiNode = afb.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut ag_n)
+        let rdh: ResponsiveDrawerHost = ResponsiveDrawerHost.new("st_rdrawer", "ResponsiveDrawerHost (Docked >= 720px ↔ Overlay)", false)
+        rdh.items.push(DrawerNavItem { id: "rd_gen", label: "General", active: true, view_html: "<strong>General Workspace</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">True-docking 210px rail on wide containers; transforms into a slide-in overlay drawer + scrim below 720px.</p>" })
+        rdh.items.push(DrawerNavItem { id: "rd_sec", label: "Security & CSP", active: false, view_html: "<strong>Strict CSP</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Zero inline script tags across all 12 Studio templates.</p>" })
+        rdh.items.push(DrawerNavItem { id: "rd_perf", label: "Performance", active: false, view_html: "<strong>Sub-2us Rendering</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Workbench pinned at 139,264 B (+0 B bloat).</p>" })
+        let rdh_n: UiNode = rdh.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut rdh_n)
+        let cdk: CollapsibleDeckFrame = CollapsibleDeckFrame.new("st_cdeck", "CollapsibleDeckFrame — Policy Sections")
+        cdk.sections.push(CollapsibleDeckSection { id: "dk_csp", title: "Strict CSP Enforcement", meta: "script-src none", open: true, body_html: "Zero inline script tags across all 12 Studio templates; host actions flow over signed bridges." })
+        cdk.sections.push(CollapsibleDeckSection { id: "dk_bin", title: "Zero-Bloat Binary Gate", meta: "139,264 B", open: true, body_html: "Workbench Mach-O executable remains pinned at +0 B growth across 33 framing primitives." })
+        cdk.sections.push(CollapsibleDeckSection { id: "dk_a11y", title: "WCAG 2.1 AA Contrast", meta: "6 / 6 themes", open: false, body_html: "Verified across Ferro, Ferro Light, Obsidian, Paper, Helms, and High Contrast themes." })
+        let cdk_n: UiNode = cdk.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut cdk_n)
+        let bgl: HeaderBannerStageFrame = HeaderBannerStageFrame.new("st_bannerstage", "HeaderBannerStageFrame — Contextual Flow Banner", "All 12 Studio views verified under strict CSP (script-src 'none') with 0 audit violations.", "<strong>Settings Stage</strong><p style=\"margin:6px 0 0\">Dismissing the inline banner smoothly reclaims vertical flow and reveals the quiet Restore Banner control in the header.</p>")
+        let bgl_n: UiNode = bgl.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut bgl_n)
+        let din: DockableInspectorSplit = DockableInspectorSplit.new("st_dockinsp", "DockableInspectorSplit — Resizable-Preset Inspector", "md", "<strong>Configuration Canvas</strong><p style=\"margin:6px 0 0\">Switch the docked Spec Inspector between Narrow (176px), Medium (240px), and Wide (320px) presets cleanly in layout flow.</p>")
+        din.specs.push(InspectorSpecRow { key: "Primitives", val: "60 total" })
+        din.specs.push(InspectorSpecRow { key: "ControlBase", val: "56 B" })
+        din.specs.push(InspectorSpecRow { key: "Workbench", val: "139 KB" })
+        let din_n: UiNode = din.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut din_n)
+        let abn: SplitActionBannerLayout = SplitActionBannerLayout.new("st_actban", "SplitActionBannerLayout — Workspace Policy Strip", "All 69 framing primitives verified with 0 inline scripts and 0 audit violations.", "<strong>Runtime Isolation</strong><p style=\"margin:6px 0 0\">Zero-vtable static CustomControl dispatch keeps workbench Mach-O pinned at 139,264 B.</p>", "<strong>Theme &amp; A11y Policy</strong><p style=\"margin:6px 0 0\">6 WCAG 2.1 AA themes with @container responsive collapse below 640px.</p>")
+        let abn_n: UiNode = abn.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut abn_n)
+        let adl: DockedAuditLogFrame = DockedAuditLogFrame.new("st_audlog", "DockedAuditLogFrame — Configuration Audit", "<div><strong>Active Policy</strong><p style=\"margin:6px 0 0\">CSP script-src 'none' · 81 framing primitives · 204/204 tests PASS.</p></div>")
+        adl.rows.push(AuditLogEntry { sev: "ok", stamp: "07:10", title: "Static zero-vtable check passed", detail: "0 violations" })
+        adl.rows.push(AuditLogEntry { sev: "warn", stamp: "07:14", title: "Monitor Tier 2b budget headroom", detail: "4-tier signed" })
+        adl.rows.push(AuditLogEntry { sev: "ok", stamp: "07:18", title: "Studio 12-template CSP audit green", detail: "0 scripts" })
+        let adl_n: UiNode = adl.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut adl_n)
+        let pps: SplitPropertySheetFrame = SplitPropertySheetFrame.new("st_prpsht", "SplitPropertySheetFrame — Inspector Properties")
+        pps.groups.push(PropSheetGroup { id: "0", label: "Appearance" })
+        pps.groups.push(PropSheetGroup { id: "1", label: "Security" })
+        pps.groups.push(PropSheetGroup { id: "2", label: "Runtime" })
+        pps.rows.push(PropSheetRow { group_id: "0", key: "Active Theme", val: "Ferro Dark" })
+        pps.rows.push(PropSheetRow { group_id: "0", key: "Contrast Standard", val: "WCAG 2.1 AA" })
+        pps.rows.push(PropSheetRow { group_id: "1", key: "CSP Policy", val: "script-src 'none'" })
+        pps.rows.push(PropSheetRow { group_id: "1", key: "Bridge Signatures", val: "FIPS 180-4 SHA-256" })
+        pps.rows.push(PropSheetRow { group_id: "2", key: "Workbench Binary", val: "139,264 B (+0 B)" })
+        pps.rows.push(PropSheetRow { group_id: "2", key: "Framing Primitives", val: "93 across 31 modules" })
+        let pps_n: UiNode = pps.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut pps_n)
+        let tdp: TimeDurationPicker = TimeDurationPicker.new("st_duration", "TimeDurationPicker — Session Retention TTL", 1u32, 2u32, 3u32, 0u32)
+        let tdp_n: UiNode = tdp.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut tdp_n)
+        let cgp: ColorGradientPicker = ColorGradientPicker.new("st_colorgrad", "ColorGradientPicker — Theme Accent")
+        let stg: SwitchToggleGroup = SwitchToggleGroup.new("st_tristate", "SwitchToggleGroup — Capability Matrix")
+        let st_r: Vec<UiNode> = Vec.new()
+        st_r.push(cgp.to_custom_node(tokens)); st_r.push(stg.to_custom_node(tokens))
+        let st_row_n: UiNode = UiNode.Stack { gap: 14u32, horizontal: true, children: st_r }
+        ui_push_node(mut st_sh.split.center, mut st_row_n)
+        ui_push_node(mut st_sh.split.center, mut afb_n)
+        return st_sh
+    }
+    if tab == "assistant" { return st_build_assistant_studio(genui_proto, tokens) }
+    if tab == "wizard" {
+        let wz: AppShellTemplate = match WizardTemplate.new("Project Setup", 1u32, 3u32).build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Wizard").build() }
+        let wst: Stepper = Stepper.new("wz_stepper", false)
+        wst.steps.push(StepItem { number: 1u32, title: "Workspace", description: "Repo & target", state: StepState.Active })
+        wst.steps.push(StepItem { number: 2u32, title: "Contracts", description: "Zero-vtable seams", state: StepState.Pending })
+        wst.steps.push(StepItem { number: 3u32, title: "Verify", description: "Audit & build", state: StepState.Pending })
+        // Place Stepper ABOVE form & Continue -> button for natural top-to-bottom reading order
+        let ordered: Vec<UiNode> = Vec.new()
+        let st_node: UiNode = wst.to_custom_node(tokens)
+        ui_push_node(mut ordered, mut st_node)
+        let idxs: Vec<u64> = Vec.new()
+        let wi: u64 = 0u64
+        while wi < wz.split.center.len() { idxs.push(wi); wi = wi + 1u64 }
+        ui_copy_nodes(mut ordered, mut wz.split.center, idxs, true)
+        wz.split.center = ordered
+        let wsh: WizardShell = WizardShell.new("wz_shell", "Multi-Step Framed Setup (WizardShell)", "Left vertical rail auto-collapses into top progress rail below 720px", 0u32, false)
+        wsh.steps.push(WizardShellStep { id: "ws0", title: "Target", description: "OS & Architecture", body_html: "<strong>Step 1 — Target Selection</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Choose native macOS arm64, Linux ELF64, Windows COFF, or freestanding wasm32.</p>" })
+        wsh.steps.push(WizardShellStep { id: "ws1", title: "Contracts", description: "Zero-Vtable Seams", body_html: "<strong>Step 2 — Contract Binding</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Bind @ferro/ui-control@1, @ferro/js-runtime@1, and @ferro/charts@1 via plugger.lock.</p>" })
+        wsh.steps.push(WizardShellStep { id: "ws2", title: "Verify", description: "Audit & Ship", body_html: "<strong>Step 3 — Final Verification</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Confirm 0 audit violations, 0 script tags, and 139 KB workbench budget.</p>" })
+        let wsh_n: UiNode = wsh.to_custom_node(tokens)
+        ui_push_node(mut wz.split.center, mut wsh_n)
+        let paf: PinnedActionFrame = PinnedActionFrame.new("wz_pinframe", "PinnedActionFrame — Pre-Flight Checklist", "Bounded scroll region (190px) with non-occluding pinned footer", "Draft saved · 4 checks", "<div style=\"display:flex;flex-direction:column;gap:8px\"><div><strong>1. Zero-Vtable Contracts</strong> — All 27 framing &amp; layout primitives implement CustomControl statically.</div><div><strong>2. Strict CSP Baseline</strong> — 0 inline &lt;script&gt; tags emitted across all 12 Studio tabs.</div><div><strong>3. Container Queries</strong> — Every embedded shell adapts to its parent container width cleanly.</div><div><strong>4. Binary Budget</strong> — Workbench Mach-O stays pinned at 139,264 B (+0 B bloat).</div><div><strong>5. Accessibility</strong> — WCAG 2.1 AA contrast and keyboard focus rings verified on all 6 themes.</div></div>")
+        let paf_n: UiNode = paf.to_custom_node(tokens)
+        ui_push_node(mut wz.split.center, mut paf_n)
+        let stk: StickyStackFrame = StickyStackFrame.new("wz_stickystack", "StickyStackFrame — Release Spec Stack", "s0")
+        stk.sections.push(StickySection { id: "s0", label: "Core", title: "1. Core Foundation", body_html: "56 B ControlBase, zero vtables, strict static typing, and memory-safe code across all 42 framing primitives." })
+        stk.sections.push(StickySection { id: "s1", label: "Bridge", title: "2. Signed Host Bridge", body_html: "Core signed_ui_bridge_script stays compact with independently signed optional Studio Lab extension." })
+        stk.sections.push(StickySection { id: "s2", label: "Runtime", title: "3. Zero-Bloat Runtime", body_html: "Native macOS arm64 workbench stays pinned at 139,264 B (+0 B) alongside 33 KB freestanding wasm32." })
+        let stk_n: UiNode = stk.to_custom_node(tokens)
+        ui_push_node(mut wz.split.center, mut stk_n)
+        let srl: StepRailLayout = StepRailLayout.new("wz_steprail", "StepRailLayout — Release Pipeline Milestones", 1u32)
+        srl.stages.push(StepRailStage { idx: 0u32, label: "Parse", done: true, detail_html: "<strong>Stage 1 — Parse</strong><p style=\"margin:6px 0 0\">All 54 framing modules parsed with 0 warnings and 0 syntax drift.</p>" })
+        srl.stages.push(StepRailStage { idx: 1u32, label: "Check", done: false, detail_html: "<strong>Stage 2 — Type &amp; Contract Check</strong><p style=\"margin:6px 0 0\">Static CustomControl monomorphization verified with 0 vtables.</p>" })
+        srl.stages.push(StepRailStage { idx: 2u32, label: "Emit", done: false, detail_html: "<strong>Stage 3 — Emit HTML &amp; CSS</strong><p style=\"margin:6px 0 0\">12 Studio views emit strict CSP HTML with 0 inline script tags.</p>" })
+        srl.stages.push(StepRailStage { idx: 3u32, label: "Verify", done: false, detail_html: "<strong>Stage 4 — Full Verification</strong><p style=\"margin:6px 0 0\">168/168 deterministic tests and 139 KB workbench cap enforced.</p>" })
+        let srl_n: UiNode = srl.to_custom_node(tokens)
+        ui_push_node(mut wz.split.center, mut srl_n)
+        let ckw: SplitChecklistWizardFrame = SplitChecklistWizardFrame.new("wz_chkwiz", "SplitChecklistWizardFrame — Release Readiness")
+        ckw.items.push(ChecklistWizItem { id: "0", label: "Zero-vtable static audit (66 primitives)", done: true })
+        ckw.items.push(ChecklistWizItem { id: "1", label: "Strict CSP verified (0 inline scripts)", done: true })
+        ckw.items.push(ChecklistWizItem { id: "2", label: "Publish signed release artifacts", done: false })
+        let ckw_n: UiNode = ckw.to_custom_node(tokens)
+        ui_push_node(mut wz.split.center, mut ckw_n)
+        let isp: SplitInspectorStepperFrame = SplitInspectorStepperFrame.new("wz_instep", "SplitInspectorStepperFrame — Guided Release Config")
+        isp.steps.push(InspectorStepItem { id: "0", label: "Target", body_html: "<strong>Step 1 — Target Architecture</strong><p style=\"margin:6px 0 0\">Configure macOS arm64, Linux ELF64, Windows COFF, or freestanding wasm32 with Previous disabled on Step 1.</p>" })
+        isp.steps.push(InspectorStepItem { id: "1", label: "Bridge", body_html: "<strong>Step 2 — 4-Tier Signed Bridge</strong><p style=\"margin:6px 0 0\">Verify FIPS 180-4 SHA-256 signatures across Core, Tier 2a, Tier 2b, and Studio Lab tiers.</p>" })
+        isp.steps.push(InspectorStepItem { id: "2", label: "Verify", body_html: "<strong>Step 3 — 200-Test Milestone Gate</strong><p style=\"margin:6px 0 0\">Confirm 200/200 pure-Ferro tests PASS, 0 CSP violations, and 139 KB workbench cap.</p>" })
+        let isp_n: UiNode = isp.to_custom_node(tokens)
+        ui_push_node(mut wz.split.center, mut isp_n)
+        let atb: SplitActionToolbarStage = SplitActionToolbarStage.new("wz_atbstg", "SplitActionToolbarStage — Pre-Flight Deploy")
+        atb.checks.push(PreflightCheckItem { label: "Zero-vtable static audit passed (93 primitives)", ok: true })
+        atb.checks.push(PreflightCheckItem { label: "Strict CSP verified (0 inline scripts across 12 views)", ok: true })
+        atb.checks.push(PreflightCheckItem { label: "Standalone workbench pinned at 139,264 B (+0 B)", ok: true })
+        let atb_n: UiNode = atb.to_custom_node(tokens)
+        ui_push_node(mut wz.split.center, mut atb_n)
+        return wz
+    }
+    if tab == "master-detail" {
+        let md_sh: AppShellTemplate = match MasterDetailTemplate.new("Plugin Catalog").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Master-Detail").build() }
+        let phdr: PageHeader = PageHeader.new("md_pagehdr", "Studio / Catalog", "Signed Contract Registry", "Versioned pure-Ferro SPI contracts verified at compile time.", "", "", "Verify All", "verify_contracts")
+        let mdf: MasterDetailFrame = MasterDetailFrame.new("md_frame", "Contracts (3)", 224u32)
+        mdf.items.push(MasterItem { id: "c_ui", title: "@ferro/ui-control@1", subtitle: "56B ControlBase", meta: "v1.0", selected: true, detail_html: "<strong>@ferro/ui-control@1</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Zero-vtable custom control contract powering all Studio atoms, composites, and framing primitives.</p>" })
+        mdf.items.push(MasterItem { id: "c_js", title: "@ferro/js-runtime@1", subtitle: "FerroExprVm & JSC", meta: "v1.0", selected: false, detail_html: "<strong>@ferro/js-runtime@1</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Fail-closed sandboxed expression &amp; pipeline contract with 100% Apple JSC FTL JIT parity.</p>" })
+        mdf.items.push(MasterItem { id: "c_ch", title: "@ferro/charts@1", subtitle: "30 SVG Charts", meta: "v1.0", selected: false, detail_html: "<strong>@ferro/charts@1</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">30 pure-Ferro zero-libm SVG data visualizations rendered in 64 us.</p>" })
+        let asp: AspectFrame = AspectFrame.new("md_aspect", AspectRatio.Wide16x9, "WASM32 Live Preview Stage", "16:9 aspect-locked container · Ready for stream connection", "")
+        let ph_n: UiNode = phdr.to_custom_node(tokens)
+        let mdf_n: UiNode = mdf.to_custom_node(tokens)
+        let asp_n: UiNode = asp.to_custom_node(tokens)
+        ui_push_node(mut md_sh.split.center, mut ph_n)
+        ui_push_node(mut md_sh.split.center, mut mdf_n)
+        ui_push_node(mut md_sh.split.center, mut asp_n)
+        let sspy: ScrollSpyLayout = ScrollSpyLayout.new("md_scrollspy", "Contract Spec")
+        sspy.sections.push(SpySection { id: "ss_arch", title: "1. Zero-Vtable SPI", summary: "Compile-time", active: true, body_html: "Every container embeds 56B ControlBase and implements CustomControl without dynamic dispatch." })
+        sspy.sections.push(SpySection { id: "ss_csp", title: "2. Strict CSP", summary: "script-src none", active: false, body_html: "All 12 Studio templates emit zero inline script tags; host interactions flow through signed bridges." })
+        sspy.sections.push(SpySection { id: "ss_resp", title: "3. @container Queries", summary: "Pane-aware", active: false, body_html: "Layouts adapt to their enclosing container width—transforming rails to top/bottom bars automatically." })
+        let sspy_n: UiNode = sspy.to_custom_node(tokens)
+        ui_push_node(mut md_sh.split.center, mut sspy_n)
+        let ksl: KanbanSwimlaneFrame = KanbanSwimlaneFrame.new("md_swimlane", "KanbanSwimlaneFrame — Contract Tracks", "comf")
+        let sl_c1: Vec<SwimlaneCard> = Vec.new()
+        sl_c1.push(SwimlaneCard { title: "@ferro/ui-control@1", meta: "56 B", body: "Zero-vtable trait seam shared across 36 layout & framing primitives." })
+        sl_c1.push(SwimlaneCard { title: "@ferro/ui-bridge@1", meta: "35.4 KB", body: "Signed host bridge with strict CSP script-src 'none' isolation." })
+        ksl.lanes.push(SwimlaneRow { id: "sl_core", title: "Core Pipeline", meta: "2 contracts", open: true, cards: sl_c1 })
+        let sl_c2: Vec<SwimlaneCard> = Vec.new()
+        sl_c2.push(SwimlaneCard { title: "SplitDrawerShelf", meta: "3 edges", body: "Multi-edge dockable shelf claiming true layout flow." })
+        sl_c2.push(SwimlaneCard { title: "SplitPreviewEditorFrame", meta: "3 modes", body: "Edit, Split, and Preview document shell with @container stack." })
+        ksl.lanes.push(SwimlaneRow { id: "sl_frame", title: "Framing Shells", meta: "2 shells", open: true, cards: sl_c2 })
+        let ksl_n: UiNode = ksl.to_custom_node(tokens)
+        ui_push_node(mut md_sh.split.center, mut ksl_n)
+        let tlt: TabbedInspectorFrame = TabbedInspectorFrame.new("md_tabinsp", "TabbedInspectorFrame — Contract Properties", "layout")
+        tlt.panes.push(InspectorTabPane { id: "layout", label: "Layout", body_html: "<strong>Container Queries</strong><p style=\"margin:6px 0 0\">144px vertical inspector rail auto-converts to a horizontal top strip below 560px.</p>" })
+        tlt.panes.push(InspectorTabPane { id: "tokens", label: "Tokens", body_html: "<strong>Design Tokens</strong><p style=\"margin:6px 0 0\">6 WCAG 2.1 AA themes sharing 56 B ControlBase with zero inline scripts.</p>" })
+        tlt.panes.push(InspectorTabPane { id: "a11y", label: "A11y", body_html: "<strong>Accessibility</strong><p style=\"margin:6px 0 0\">Strict ARIA tablist/selected semantics, keyboard focus rings, and 0 audit violations.</p>" })
+        let tlt_n: UiNode = tlt.to_custom_node(tokens)
+        ui_push_node(mut md_sh.split.center, mut tlt_n)
+        let msp: ResizableMasterSplitFrame = ResizableMasterSplitFrame.new("md_msplit", "ResizableMasterSplitFrame — Contract Inspector", "md")
+        msp.entries.push(MasterSplitEntry { id: "0", title: "@ferro/ui-control@1", meta: "56 B", detail_html: "<strong>@ferro/ui-control@1</strong><p style=\"margin:6px 0 0\">Zero-vtable static control contract shared across 69 framing &amp; layout primitives.</p>" })
+        msp.entries.push(MasterSplitEntry { id: "1", title: "@ferro/ui-bridge@1", meta: "Tier 2", detail_html: "<strong>@ferro/ui-bridge@1</strong><p style=\"margin:6px 0 0\">Independently signed host bridge keeping Core at +0 B growth under strict CSP.</p>" })
+        msp.entries.push(MasterSplitEntry { id: "2", title: "@ferro/charts@1", meta: "30 SVG", detail_html: "<strong>@ferro/charts@1</strong><p style=\"margin:6px 0 0\">30 pure-Ferro zero-libm SVG data visualizations rendered in 64 us.</p>" })
+        let msp_n: UiNode = msp.to_custom_node(tokens)
+        ui_push_node(mut md_sh.split.center, mut msp_n)
+        let cmm: DualPaneComparisonMatrix = DualPaneComparisonMatrix.new("md_cmpmat", "DualPaneComparisonMatrix — Environment Drift")
+        cmm.rows.push(CmpMatrixRow { metric: "CSP Policy", staging: "script-src none", prod: "script-src none", edge: "script-src none", same: true })
+        cmm.rows.push(CmpMatrixRow { metric: "Render p50", staging: "895 ns", prod: "760 ns", edge: "920 ns", same: false })
+        cmm.rows.push(CmpMatrixRow { metric: "Bridge Tier 2b", staging: "8.1 KB", prod: "8.1 KB", edge: "7.7 KB", same: false })
+        let cmm_n: UiNode = cmm.to_custom_node(tokens)
+        ui_push_node(mut md_sh.split.center, mut cmm_n)
+        let rln: SplitReleaseNotesFrame = SplitReleaseNotesFrame.new("md_relnot", "SplitReleaseNotesFrame — Changelog")
+        rln.versions.push(ReleaseNoteVersion { id: "0", tag: "v0.4.0", date: "Dec 30" })
+        rln.versions.push(ReleaseNoteVersion { id: "1", tag: "v0.3.0", date: "Dec 24" })
+        rln.versions.push(ReleaseNoteVersion { id: "2", tag: "v0.2.0", date: "Dec 18" })
+        rln.items.push(ReleaseNoteItem { version_id: "0", breaking: false, text: "Reached 90 framing primitives across 30 pure-Ferro modules (216/216 tests)." })
+        rln.items.push(ReleaseNoteItem { version_id: "0", breaking: true, text: "Split framing bridge into independently signed Tier 2a + Tier 2b tiers." })
+        rln.items.push(ReleaseNoteItem { version_id: "1", breaking: false, text: "Shipped 6 WCAG 2.1 AA themes sharing 56 B ControlBase." })
+        rln.items.push(ReleaseNoteItem { version_id: "2", breaking: true, text: "Enforced strict CSP script-src 'none' across all 12 Studio views." })
+        let rln_n: UiNode = rln.to_custom_node(tokens)
+        ui_push_node(mut md_sh.split.center, mut rln_n)
+        return md_sh
+    }
+    if tab == "controls" { return st_build_controls_gallery(tokens) }
+    if tab == "data" { return st_build_data_suite(tokens) }
+    if tab == "overlays" { return st_build_overlays_suite(tokens) }
+    if tab == "forms" { return st_build_forms_suite(tokens) }
+    if tab == "pro" { return st_build_pro_suite(tokens) }
+    if tab == "composites" { return st_build_composites_suite(tokens) }
+    let wb: AppShellTemplate = match WorkbenchTemplate.new("Ferro Workbench").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Workbench").build() }
+    // Embed interactive 6-zone AppFrame Mini-IDE (ActivityRail + SidePanel + DockTabGroup + VSplit Editor/Terminal + InspectorDock + StatusBar)
+    let dtg: DockTabGroup = DockTabGroup.new("wb_docktabs")
+    dtg.tabs.push(DockTab { id: "tab_main", title: "main.ferro", dirty: true, active: true, body_html: "<pre style=\"margin:0;font:12px/1.6 var(--ui-font-mono)\">namespace app;\n\npub fn main() -&gt; u8 {\n    let frame: AppFrame = build_ide_frame();\n    0u8\n}</pre>" })
+    dtg.tabs.push(DockTab { id: "tab_lay", title: "layouts.ferro", dirty: false, active: false, body_html: "<pre style=\"margin:0;font:12px/1.6 var(--ui-font-mono)\">// Zero-vtable HSplit / VSplit &amp; BentoGrid</pre>" })
+    let term_pf: PanelFrame = PanelFrame.new("wb_term_pf", "Terminal", "zsh · ferro-ui", "Clear", "clear_term", 96u32, "<pre style=\"margin:0;font:11.5px/1.5 var(--ui-font-mono);color:var(--ui-text-secondary)\">$ ferro test .\ntest result: ok. 104 passed (self-hosted pure-Ferro)</pre>", "Exit 0 · 139 KB workbench")
+    let vsp: SplitLayout = SplitLayout.vsplit("wb_vsplit", 168u32, 96u32, 280u32, dtg.render_html(tokens), term_pf.render_html(tokens))
+    let tb: TitleBar = TitleBar { title: "Ferro Studio IDE", subtitle: "develop · macos-arm64", search_placeholder: "Search workspace… (Cmd+K)", actions: Vec.new() }
+    tb.actions.push("Build")
+    let rail: ActivityRail = ActivityRail { items: Vec.new() }
+    rail.items.push(RailItem { id: "explorer", icon: "folder", label: "Explorer", active: true, badge_dot: false })
+    rail.items.push(RailItem { id: "search", icon: "search", label: "Search", active: false, badge_dot: false })
+    rail.items.push(RailItem { id: "git", icon: "git-branch", label: "Source Control", active: false, badge_dot: true })
+    rail.items.push(RailItem { id: "term", icon: "terminal", label: "Terminal", active: false, badge_dot: false })
+    let side_p: SidePanel = SidePanel { title: "Explorer", width_px: 168u32, collapsed: false, body_html: "<div style=\"display:flex;flex-direction:column;gap:4px;font:12px var(--ui-font-mono)\"><div>▾ src/ui/containers/</div><div style=\"padding-left:12px;color:var(--ui-accent)\">layouts.ferro</div><div style=\"padding-left:12px\">app_framing.ferro</div><div>▸ tests/</div></div>" }
+    let stage_p: WorkspaceStage = WorkspaceStage { min_width_px: 480u32, body_html: vsp.render_html(tokens) }
+    let insp_p: InspectorDock = InspectorDock { title: "Inspector", width_px: 204u32, collapsed: false, body_html: "<div style=\"display:flex;flex-direction:column;gap:6px;font-size:12px\"><div><strong>ControlBase</strong> <span class=\"dg-num\" style=\"color:var(--ui-text-muted)\">56 B</span></div><div><strong>Vtables</strong> <span class=\"dg-num\" style=\"color:var(--ui-success)\">0</span></div><div><strong>CSP</strong> <span class=\"dg-num\" style=\"color:var(--ui-info)\">script-src 'none'</span></div></div>" }
+    let sbar_p: StatusBar = StatusBar { left_items: Vec.new(), right_items: Vec.new() }
+    sbar_p.left_items.push("⎇ develop"); sbar_p.left_items.push("✓ 0 violations")
+    sbar_p.right_items.push("UTF-8"); sbar_p.right_items.push("Ferro v0.2.0")
+    let af: AppFrame = AppFrame.new("wb_appframe", tb, rail, side_p, stage_p, insp_p, sbar_p)
+    let pb: LayoutPresetBar = LayoutPresetBar.new("wb_presetbar", "wb_appframe", "ide")
+    let pb_node: UiNode = pb.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut pb_node)
+    let af_node: UiNode = af.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut af_node)
+    let cdock: ConsoleDock = ConsoleDock.new("wb_cdock", false)
+    cdock.tabs.push(ConsoleTab { id: "problems", label: "Problems", count: 0u32, active: true, body_text: "0 errors · 0 warnings across 12 Studio templates (CSP script-src 'none' verified)" })
+    cdock.tabs.push(ConsoleTab { id: "output", label: "Output", count: 2u32, active: false, body_text: "[ferro] built examples/studio in 11.1s\n[audit] templates=12 violations=0" })
+    cdock.tabs.push(ConsoleTab { id: "terminal", label: "Terminal", count: 0u32, active: false, body_text: "$ CI=true ferro test .\ntest result: ok. 104 passed (self-hosted pure-Ferro)" })
+    cdock.tabs.push(ConsoleTab { id: "debug", label: "Debug", count: 0u32, active: false, body_text: "ControlBase=56B · workbench=139,264 B (+0 B)" })
+    let cd_node: UiNode = cdock.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut cd_node)
+    let twf: TabWindowFrame = TabWindowFrame.new("wb_tabwin", "TabWindowFrame — Split Document Wells", true)
+    twf.primary_tabs.push(TabWellItem { id: "tw_p1", title: "pro_shells.ferro", pinned: true, dirty: false, active: true, body_html: "<pre style=\"margin:0;font:11.5px/1.5 var(--ui-font-mono)\">pub struct TabWindowFrame { pub base: ControlBase, ... }</pre>" })
+    twf.primary_tabs.push(TabWellItem { id: "tw_p2", title: "layouts.ferro", pinned: false, dirty: true, active: false, body_html: "<pre style=\"margin:0;font:11.5px/1.5 var(--ui-font-mono)\">// FlexStack, BentoGrid, SplitLayout</pre>" })
+    twf.secondary_tabs.push(TabWellItem { id: "tw_s1", title: "pro_shells_tests.ferro", pinned: false, dirty: false, active: true, body_html: "<pre style=\"margin:0;font:11.5px/1.5 var(--ui-font-mono)\">test \"ui_116\" { // 120/120 PASS }</pre>" })
+    let twf_n: UiNode = twf.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut twf_n)
+    let sas: SafeAreaShellFrame = SafeAreaShellFrame.new("wb_safeshell", "SafeAreaShellFrame — Cross-OS Chrome & Insets", "macos", "<strong>Authentic OS Framing</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Switch between macOS traffic lights, Linux/Windows right caption controls, and Mobile notch + home indicator safe areas in pure CSS.</p>")
+    let sas_n: UiNode = sas.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut sas_n)
+    let wsp: WorkspaceSwitcherFrame = WorkspaceSwitcherFrame.new("wb_wsswitch", "WorkspaceSwitcherFrame — Multi-Env & Split Ratio", "design", "30")
+    wsp.panes.push(WorkspaceEnvPane { id: "design", label: "Design", side_html: "<strong>Design Tokens</strong><div style=\"margin-top:4px\">6 themes · WCAG AA</div>", stage_html: "<strong>Design Canvas</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Switch environment panes and rebalance sidebar/stage split ratio between 30/70 and 50/50 live.</p>" })
+    wsp.panes.push(WorkspaceEnvPane { id: "build", label: "Build", side_html: "<strong>Build Targets</strong><div style=\"margin-top:4px\">arm64 · x86_64 · wasm32</div>", stage_html: "<strong>Compiler Output</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Self-hosted pure-Ferro 0-byte fixed-point LLVM IR pipeline.</p>" })
+    wsp.panes.push(WorkspaceEnvPane { id: "telemetry", label: "Telemetry", side_html: "<strong>Budgets</strong><div style=\"margin-top:4px\">139 KB · &lt; 2 us p50</div>", stage_html: "<strong>Live Telemetry</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">All 39 framing primitives stay strictly under 25 us local / 45 us CI gates.</p>" })
+    let wsp_n: UiNode = wsp.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut wsp_n)
+    let qdr: QuadrantGridFrame = QuadrantGridFrame.new("wb_quadgrid", "QuadrantGridFrame — 2×2 Synchronized Analysis Matrix")
+    qdr.panes.push(QuadrantPane { id: "q0", title: "Compiler IR", meta: "0 B diff", body_html: "3-stage pure-Ferro self-hosting fixed point verified." })
+    qdr.panes.push(QuadrantPane { id: "q1", title: "UI Primitives", meta: "51 total", body_html: "Zero-vtable framing suite across 17 segregated modules." })
+    qdr.panes.push(QuadrantPane { id: "q2", title: "Signed Bridge", meta: "3 tiers", body_html: "Core 24 KB + Framing 15 KB + Lab 4 KB independently signed." })
+    qdr.panes.push(QuadrantPane { id: "q3", title: "Workbench", meta: "139 KB", body_html: "Standalone native macOS arm64 binary locked at +0 B growth." })
+    let qdr_n: UiNode = qdr.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut qdr_n)
+    let olc: SplitOutlineCanvasFrame = SplitOutlineCanvasFrame.new("wb_outcanvas", "SplitOutlineCanvasFrame — Architecture Spec", "arch")
+    olc.sections.push(OutlineSection { id: "arch", label: "Architecture", body_html: "<strong>60 Framing &amp; Layout Primitives</strong><p style=\"margin:6px 0 0\">100% pure Ferro, zero vtables, zero inline scripts, and strictly collision-free CSS prefixes across 20 modules.</p>" })
+    olc.sections.push(OutlineSection { id: "tokens", label: "Tokens", body_html: "<strong>Design Token Cascade</strong><p style=\"margin:6px 0 0\">6 WCAG 2.1 AA themes powered by 56 B ControlBase and container queries.</p>" })
+    olc.sections.push(OutlineSection { id: "gates", label: "Gates", body_html: "<strong>Hard Verification Gates</strong><p style=\"margin:6px 0 0\">176/176 deterministic tests, 0 audit violations, and 139,264 B standalone workbench.</p>" })
+    let olc_n: UiNode = olc.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut olc_n)
+    let dif: SplitDiffInspectorFrame = SplitDiffInspectorFrame.new("wb_diffinsp", "SplitDiffInspectorFrame — Patch Diff", false)
+    dif.before.push(DiffInspLine { no: 18u32, sig: "-", text: "let primitives: u32 = 63u32", kind: "del" })
+    dif.before.push(DiffInspLine { no: 19u32, sig: " ", text: "assert workbench_kb <= 155u32", kind: "ctx" })
+    dif.after.push(DiffInspLine { no: 18u32, sig: "+", text: "let primitives: u32 = 66u32", kind: "add" })
+    dif.after.push(DiffInspLine { no: 19u32, sig: " ", text: "assert workbench_kb <= 155u32", kind: "ctx" })
+    let dif_n: UiNode = dif.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut dif_n)
+    let kbi: SplitKanbanInspectorFrame = SplitKanbanInspectorFrame.new("wb_kbninsp", "SplitKanbanInspectorFrame — Release Board")
+    kbi.cards.push(KanbanInspCard { id: "0", lane: "queued", title: "Wave 75 Spec", meta: "Queued", detail_html: "<strong>Wave 75 Spec</strong><p style=\"margin:6px 0 0\">3 signature framing containers bringing ferro-ui to 75 primitives and 196 tests.</p>" })
+    kbi.cards.push(KanbanInspCard { id: "1", lane: "active", title: "Tier 2b Bridge", meta: "Active", detail_html: "<strong>Tier 2b Bridge</strong><p style=\"margin:6px 0 0\">Independently signed framing extension with 2+ KB headroom under 10 KB cap.</p>" })
+    kbi.cards.push(KanbanInspCard { id: "2", lane: "verified", title: "CSP Audit", meta: "Verified", detail_html: "<strong>CSP Audit</strong><p style=\"margin:6px 0 0\">12/12 Studio views verified with 0 inline scripts and 139 KB workbench.</p>" })
+    let kbi_n: UiNode = kbi.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut kbi_n)
+    let tms: ResizableSplitTerminalFrame = ResizableSplitTerminalFrame.new("wb_trmspl", "ResizableSplitTerminalFrame — Docked Terminal", "sm", "<strong>Active Workspace Editor</strong><p style=\"margin:6px 0 0\">Switch the bottom docked terminal between Compact (96px), Tall (152px), and Hidden cleanly in layout flow.</p>")
+    tms.term_lines.push("$ ferro check --json .  -> {\"ok\":true,\"diagnostics\":[]}")
+    tms.term_lines.push("$ CI=true ferro test .  -> 208 passed (self-hosted pure-Ferro)")
+    tms.term_lines.push("$ studio --mode audit   -> templates: 12, violations: 0")
+    let tms_n: UiNode = tms.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut tms_n)
+    let fex: DockedFileExplorerFrame = DockedFileExplorerFrame.new("wb_fexp", "DockedFileExplorerFrame — Source Explorer")
+    fex.files.push(FileExplorerEntry { id: "0", path: "src/ui/control.ferro", lang: "ferro", code_html: "<pre class=\"fex-code\">pub trait CustomControl {\n    fn control_kind(self) -&gt; str;\n    fn slot_name(self) -&gt; str;\n}</pre>" })
+    fex.files.push(FileExplorerEntry { id: "1", path: "src/plugger/ui_bridge.ferro", lang: "ferro", code_html: "<pre class=\"fex-code\">pub fn signed_framing_ext_bridge_script() -&gt; str {\n    // Tier 2b independently signed framing extension\n}</pre>" })
+    fex.files.push(FileExplorerEntry { id: "2", path: "examples/studio/main.ferro", lang: "ferro", code_html: "<pre class=\"fex-code\">// 12 Studio templates · 87 framing primitives\n// Strict CSP: script-src 'none' (0 inline scripts)</pre>" })
+    let fex_n: UiNode = fex.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut fex_n)
+    let dtr: SplitDiffTreeHost = SplitDiffTreeHost.new("wb_diftre", "SplitDiffTreeHost — Changed Files")
+    dtr.files.push(DiffTreeFile { id: "0", path: "src/ui/layout_96.ferro", add_stat: "+42", del_stat: "-0", hunk_html: "<div class=\"dtr-hl is-add\">+ pub struct SplitDiffTreeHost {</div><div class=\"dtr-hl\">  pub base: ControlBase,</div><div class=\"dtr-hl is-add\">+ pub files: Vec&lt;DiffTreeFile&gt;,</div>" })
+    dtr.files.push(DiffTreeFile { id: "1", path: "src/plugger/ui_bridge.ferro", add_stat: "+28", del_stat: "-1", hunk_html: "<div class=\"dtr-hl is-del\">- // tier 2c placeholder</div><div class=\"dtr-hl is-add\">+ pub fn signed_framing_pro_bridge_script() -&gt; str</div>" })
+    dtr.files.push(DiffTreeFile { id: "2", path: "tests/layout_96_tests.ferro", add_stat: "+140", del_stat: "-0", hunk_html: "<div class=\"dtr-hl is-add\">+ test \"ui_220_diff_tree_host_and_filter_popover_shell\" {</div><div class=\"dtr-hl is-add\">+   // 224 / 224 pure-Ferro tests PASS</div>" })
+    let dtr_n: UiNode = dtr.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut dtr_n)
+    let tkb: TaskBoardView = TaskBoardView.new("wb_taskboard", "TaskBoardView — Sprint Execution Board")
+    let tkb_n: UiNode = tkb.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut tkb_n)
+    wb
+}
+
+@noinline
+priv fn st_extract_body(html: str) -> str {
+    let p0: str = "</header>"
+    let p1: str = "</div><script>"
+    let i0: u64 = html.find(p0)
+    let i1: u64 = html.find(p1)
+    if i0 < html.len() && i1 > i0 + p0.len() {
+        return genui_slice(html, i0 + p0.len(), i1)
+    }
+    html
+}
+
+@noinline
+priv fn st_render_panel(cls: str, shell: AppShellTemplate, tokens: ThemeTokens) -> str {
+    let hr: HtmlCssRenderer = HtmlCssRenderer.new()
+    let raw: str = hr.render_shell(shell, tokens)
+    let out: str = "<section class=\"st-panel "
+    out.push(cls); out.push("\">")
+    out.push(st_extract_body(raw))
+    out.push("</section>\n")
+    out
+}
+
+@noinline
+priv fn st_safe_area_for_os(os_name: str) -> SafeAreaTokens {
+    if os_name == "windows" { return SafeAreaTokens.windows() }
+    if os_name == "linux" { return SafeAreaTokens.linux() }
+    if os_name == "web" { return SafeAreaTokens.web() }
+    SafeAreaTokens.macos()
+}
+
+@noinline
+priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_mode: str, active_tab: str, genui_proto: str) -> str {
+    let tokens: ThemeTokens = resolve_theme_by_id(theme_id)
+    let raw_sa: SafeAreaTokens = st_safe_area_for_os(os_name)
+    let sa: SafeAreaTokens = if titlebar_mode == "unified" { raw_sa } else { SafeAreaTokens.web() }
+    let tf: TokenSheetFlyweight = TokenSheetFlyweight.new()
+    let sheet: str = if density_name == "compact" {
+        token_sheet_emit_once(mut tf, tokens, CompactDensity.new(), sa)
+    } else if density_name == "touch" {
+        token_sheet_emit_once(mut tf, tokens, TouchDensity.new(), sa)
+    } else {
+        token_sheet_emit_once(mut tf, tokens, ComfortableDensity.new(), sa)
+    }
+
+    let icf: IconFlyweight = IconFlyweight.new()
+    let ic_layers: str = icf.register_icon("layers")
+    let ic_spark: str = icf.register_icon("sparkle")
+    let ic_grid: str = icf.register_icon("grid")
+    let ic_db: str = icf.register_icon("database")
+    let ic_check: str = icf.register_icon("check")
+
+    let sh_wb: AppShellTemplate = st_build_tab_shell("workbench", genui_proto, tokens)
+    let sh_db: AppShellTemplate = st_build_tab_shell("dashboard", genui_proto, tokens)
+    let sh_st: AppShellTemplate = st_build_tab_shell("settings", genui_proto, tokens)
+    let sh_as: AppShellTemplate = st_build_tab_shell("assistant", genui_proto, tokens)
+    let sh_wz: AppShellTemplate = st_build_tab_shell("wizard", genui_proto, tokens)
+    let sh_md: AppShellTemplate = st_build_tab_shell("master-detail", genui_proto, tokens)
+    let sh_cg: AppShellTemplate = st_build_tab_shell("controls", genui_proto, tokens)
+    let sh_dt: AppShellTemplate = st_build_tab_shell("data", genui_proto, tokens)
+    let sh_ov: AppShellTemplate = st_build_tab_shell("overlays", genui_proto, tokens)
+    let sh_fm: AppShellTemplate = st_build_tab_shell("forms", genui_proto, tokens)
+    let sh_pr: AppShellTemplate = st_build_tab_shell("pro", genui_proto, tokens)
+    let sh_cp: AppShellTemplate = st_build_tab_shell("composites", genui_proto, tokens)
+
+    let out: str = "<!doctype html>\n<html lang=\"en\" dir=\"ltr\" data-ferro-theme=\""
+    push_html_esc(mut out, tokens.id)
+    out.push("\" data-ferro-density=\"")
+    push_html_esc(mut out, density_name)
+    out.push("\">\n<head><meta charset=\"utf-8\" /><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\" /><title>Ferro UI Studio</title>\n<style>\n")
+    out.push("body{margin:0;background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:14px/1.5 var(--ui-font-sans)}.ui-shell{min-height:100vh;display:flex;flex-direction:column}.ui-hdr,.ui-toolbar{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle)}.ui-hdr{justify-content:space-between}.st-brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px}.st-radio{position:absolute;opacity:0;pointer-events:none}.st-tabs{display:flex;align-items:center;gap:3px;padding:6px 12px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle);overflow-x:auto;overflow-y:hidden}.st-tab{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex-shrink:0;height:var(--ui-ctrl-h,34px);padding:0 8px;border-radius:var(--ui-radius-sm);border:1px solid transparent;color:var(--ui-text-secondary);cursor:pointer;font-weight:500;font-size:12.5px;user-select:none}.st-tab:hover{color:var(--ui-text-primary);background:var(--ui-bg-elevated)}.st-panel{display:none;flex:1;flex-direction:column}@media (max-width:860px){.st-tab{padding:0 7px;font-size:12px}.ui-center>.ui-stack{flex-direction:column!important}}")
+    out.push("#t-workbench:checked~.st-tabs label[for=t-workbench],#t-dashboard:checked~.st-tabs label[for=t-dashboard],#t-settings:checked~.st-tabs label[for=t-settings],#t-assistant:checked~.st-tabs label[for=t-assistant],#t-wizard:checked~.st-tabs label[for=t-wizard],#t-master-detail:checked~.st-tabs label[for=t-master-detail],#t-controls:checked~.st-tabs label[for=t-controls],#t-data:checked~.st-tabs label[for=t-data],#t-overlays:checked~.st-tabs label[for=t-overlays],#t-forms:checked~.st-tabs label[for=t-forms],#t-pro:checked~.st-tabs label[for=t-pro],#t-composites:checked~.st-tabs label[for=t-composites]{background:var(--ui-bg-elevated);color:var(--ui-text-primary);border-color:var(--ui-border-subtle)}")
+    out.push("#t-workbench:checked~.p-workbench,#t-dashboard:checked~.p-dashboard,#t-settings:checked~.p-settings,#t-assistant:checked~.p-assistant,#t-wizard:checked~.p-wizard,#t-master-detail:checked~.p-master-detail,#t-controls:checked~.p-controls,#t-data:checked~.p-data,#t-overlays:checked~.p-overlays,#t-forms:checked~.p-forms,#t-pro:checked~.p-pro,#t-composites:checked~.p-composites{display:flex}")
+    out.push(".ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);font-weight:500;cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);box-shadow:var(--ui-shadow-xs)}.ui-stack>.ui-metric,.ui-stack>.ui-progress,.ui-stack>.ui-cmdpal,.ui-stack>.ui-toast-stack,.ui-stack>.ui-card,.ui-stack>.ui-empty,.ui-stack>.ui-skel,.ui-stack>.ui-field,.ui-stack>.ui-dropzone,.ui-stack>.ui-codeview,.ui-stack>.ui-md,.ui-stack>.ui-toolcard,.ui-stack>.ui-diff,.ui-stack>.ui-colorpick,.ui-stack>.ui-ctxmenu,.ui-stack>.ui-tlfeed,.ui-stack>.ui-mtrend,.ui-stack>.ui-jsontree,.ui-stack>.ui-logview,.ui-stack>.ui-vlist,.ui-stack>.ui-smatrix,.ui-stack>.ui-pring,.ui-stack>.ui-callout,.ui-stack>.ui-stack{flex:1;min-width:0}.ui-stack[style*=\"flex-direction:row\"]>.ui-custom{flex:1 1 0;min-width:0}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-select{border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-segmented{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);align-self:flex-start}.ui-seg{border:0;border-radius:var(--ui-radius-sm);padding:4px 10px;background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer}.ui-seg.active{background:var(--ui-accent);color:var(--ui-accent-fg)}.ui-progress{display:flex;flex-direction:column;gap:4px;padding:12px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-progress-hdr{display:flex;justify-content:space-between;align-items:center}.ui-progress-bar{width:100%;height:6px;accent-color:var(--ui-accent)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
+    out.push(sheet)
+    out.push(emit_data_mgmt_css())
+    out.push(emit_nav_overlays_css())
+    out.push(emit_inputs_editors_css())
+    out.push(emit_genui_studio_css())
+    out.push(emit_enterprise_pro_css())
+    out.push(emit_workspace_pro_css())
+    out.push(emit_enterprise_editors_css())
+    out.push(emit_composites_css())
+    out.push(emit_dev_productivity_css())
+    out.push(emit_overlays_pro_css())
+    out.push(emit_enterprise_workflow_css())
+    out.push(emit_layouts_css())
+    out.push(emit_app_framing_css())
+    out.push(emit_advanced_framing_css())
+    out.push(emit_page_framing_css())
+    out.push(emit_workspace_framing_css())
+    out.push(emit_spatial_framing_css())
+    out.push(emit_layout_shells_css())
+    out.push(emit_pro_shells_css())
+    out.push(emit_enterprise_shells_css())
+    out.push(emit_stage_framing_css())
+    out.push(emit_workspace_layouts_css())
+    out.push(emit_layout_polish_css())
+    out.push(emit_pro_layouts_css())
+    out.push(emit_layout_composer_css())
+    out.push(emit_app_shells_pro_css())
+    out.push(emit_layout_frames_pro_css())
+    out.push(emit_master_frames_css())
+    out.push(emit_adaptive_containers_css())
+    out.push(emit_layout_milestone_css())
+    out.push(emit_workspace_grids_css())
+    out.push(emit_pro_workspace_css())
+    out.push(emit_enterprise_frames_css())
+    out.push(emit_workspace_shells_css())
+    out.push(emit_desktop_frames_css())
+    out.push(emit_pro_containers_css())
+    out.push(emit_layout_milestone_72_css())
+    out.push(emit_layout_milestone_75_css())
+    out.push(emit_layout_milestone_78_css())
+    out.push(emit_layout_milestone_81_css())
+    out.push(emit_layout_milestone_84_css())
+    out.push(emit_layout_milestone_87_css())
+    out.push(emit_layout_milestone_90_css())
+    out.push(emit_layout_milestone_93_css())
+    out.push(emit_layout_milestone_96_css())
+    out.push(emit_enterprise_grid_suite_css())
+    out.push(emit_enterprise_inputs_pro_css())
+    out.push(emit_enterprise_selectors_css())
+    out.push(emit_enterprise_documents_media_css())
+    out.push(emit_enterprise_diagrams_boards_css())
+    out.push(emit_enterprise_nav_chrome_css())
+    out.push(emit_enterprise_overlays_feedback_css())
+    let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
+    let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
+    let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
+    let t_pa: ThemeTokens = resolve_theme_by_id("paper"); push_theme_css_vars(mut out, "[data-ferro-theme=\"paper\"]", mut t_pa)
+    let t_he: ThemeTokens = resolve_theme_by_id("helms"); push_theme_css_vars(mut out, "[data-ferro-theme=\"helms\"]", mut t_he)
+    let t_hc: ThemeTokens = resolve_theme_by_id("high-contrast"); push_theme_css_vars(mut out, "[data-ferro-theme=\"high-contrast\"]", mut t_hc)
+    out.push("</style>\n</head>\n<body>\n")
+    out.push(icf.emit_symbol_defs())
+    out.push("<div class=\"ui-shell\">\n")
+
+    // Zero-JS Pure CSS Radio Tabs (CSP script-src 'none' clean!)
+    out.push("<input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-workbench\"")
+    if active_tab == "workbench" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-dashboard\"")
+    if active_tab == "dashboard" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-settings\"")
+    if active_tab == "settings" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-assistant\"")
+    if active_tab == "assistant" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-wizard\"")
+    if active_tab == "wizard" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-master-detail\"")
+    if active_tab == "master-detail" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-controls\"")
+    if active_tab == "controls" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-data\"")
+    if active_tab == "data" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-overlays\"")
+    if active_tab == "overlays" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-forms\"")
+    if active_tab == "forms" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-pro\"")
+    if active_tab == "pro" { out.push(" checked") }
+    out.push(" /><input class=\"st-radio\" type=\"radio\" name=\"st-tab\" id=\"t-composites\"")
+    if active_tab == "composites" { out.push(" checked") }
+    out.push(" />\n")
+
+    out.push("<header class=\"ui-hdr\"><div class=\"st-brand\">")
+    out.push(ic_layers); out.push("<span>Ferro UI Studio</span></div><div class=\"st-hdr-ctrls\">")
+    out.push("<select class=\"st-theme-sel\" data-theme-switch aria-label=\"Theme\">")
+    out.push("<option value=\"ferro\""); out.push(if tokens.id == "ferro" { " selected" } else { "" }); out.push(">Ferro</option>")
+    out.push("<option value=\"ferro-light\""); out.push(if tokens.id == "ferro-light" { " selected" } else { "" }); out.push(">Ferro Light</option>")
+    out.push("<option value=\"obsidian\""); out.push(if tokens.id == "obsidian" { " selected" } else { "" }); out.push(">Obsidian</option>")
+    out.push("<option value=\"paper\""); out.push(if tokens.id == "paper" { " selected" } else { "" }); out.push(">Paper</option>")
+    out.push("<option value=\"helms\""); out.push(if tokens.id == "helms" { " selected" } else { "" }); out.push(">Helms</option>")
+    out.push("<option value=\"high-contrast\""); out.push(if tokens.id == "high-contrast" { " selected" } else { "" }); out.push(">High Contrast</option>")
+    out.push("</select><div class=\"st-dens-grp\" role=\"group\" aria-label=\"Density\">")
+    out.push("<button type=\"button\" class=\"st-dens-btn"); out.push(if density_name == "compact" { " is-active" } else { "" }); out.push("\" data-density-switch=\"compact\">Compact</button>")
+    out.push("<button type=\"button\" class=\"st-dens-btn"); out.push(if density_name == "comfortable" { " is-active" } else { "" }); out.push("\" data-density-switch=\"comfortable\">Comfy</button>")
+    out.push("<button type=\"button\" class=\"st-dens-btn"); out.push(if density_name == "touch" { " is-active" } else { "" }); out.push("\" data-density-switch=\"touch\">Touch</button>")
+    out.push("</div></div></header>\n")
+
+    out.push("<nav class=\"st-tabs\" role=\"tablist\" aria-label=\"Studio Views\">")
+    out.push("<label class=\"st-tab\" for=\"t-workbench\">Workbench</label>")
+    out.push("<label class=\"st-tab\" for=\"t-dashboard\">Dashboard</label>")
+    out.push("<label class=\"st-tab\" for=\"t-settings\">Settings</label>")
+    out.push("<label class=\"st-tab\" for=\"t-assistant\">"); out.push(ic_spark); out.push("Assistant</label>")
+    out.push("<label class=\"st-tab\" for=\"t-wizard\">Wizard</label>")
+    out.push("<label class=\"st-tab\" for=\"t-master-detail\">Catalog</label>")
+    out.push("<label class=\"st-tab\" for=\"t-controls\">"); out.push(ic_grid); out.push("Controls</label>")
+    out.push("<label class=\"st-tab\" for=\"t-data\">"); out.push(ic_db); out.push("Data</label>")
+    out.push("<label class=\"st-tab\" for=\"t-overlays\">"); out.push(ic_layers); out.push("Overlays</label>")
+    out.push("<label class=\"st-tab\" for=\"t-forms\">Forms</label>")
+    out.push("<label class=\"st-tab\" for=\"t-pro\">Pro</label>")
+    out.push("<label class=\"st-tab\" for=\"t-composites\">Composites</label>")
+    out.push("</nav>\n")
+
+    out.push(st_render_panel("p-workbench", sh_wb, tokens))
+    out.push(st_render_panel("p-dashboard", sh_db, tokens))
+    out.push(st_render_panel("p-settings", sh_st, tokens))
+    out.push(st_render_panel("p-assistant", sh_as, tokens))
+    out.push(st_render_panel("p-wizard", sh_wz, tokens))
+    out.push(st_render_panel("p-master-detail", sh_md, tokens))
+    out.push(st_render_panel("p-controls", sh_cg, tokens))
+    out.push(st_render_panel("p-data", sh_dt, tokens))
+    out.push(st_render_panel("p-overlays", sh_ov, tokens))
+    out.push(st_render_panel("p-forms", sh_fm, tokens))
+    out.push(st_render_panel("p-pro", sh_pr, tokens))
+    out.push(st_render_panel("p-composites", sh_cp, tokens))
+    out.push("</div>\n</body>\n</html>\n")
+    out
+}
+
+@noinline
+priv fn st_run_audit_all(genui_proto: str) -> u8 {
+    let tokens: ThemeTokens = resolve_theme_by_id("ferro")
+    let r1: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s1", "Ferro Workbench", st_build_tab_shell("workbench", genui_proto, tokens)))
+    let r2: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s2", "System Dashboard", st_build_tab_shell("dashboard", genui_proto, tokens)))
+    let r3: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s3", "Workspace Settings", st_build_tab_shell("settings", genui_proto, tokens)))
+    let r4: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s4", "Ferro Assistant", st_build_tab_shell("assistant", genui_proto, tokens)))
+    let r5: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s5", "Project Setup", st_build_tab_shell("wizard", genui_proto, tokens)))
+    let r6: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s6", "Plugin Catalog", st_build_tab_shell("master-detail", genui_proto, tokens)))
+    let r7: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s7", "Controls Gallery", st_build_tab_shell("controls", genui_proto, tokens)))
+    let r8: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s8", "Enterprise Data Suite", st_build_tab_shell("data", genui_proto, tokens)))
+    let r9: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s9", "Nav & Overlays", st_build_tab_shell("overlays", genui_proto, tokens)))
+    let r10: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s10", "Forms & Editors", st_build_tab_shell("forms", genui_proto, tokens)))
+    let r11: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s11", "Enterprise Pro", st_build_tab_shell("pro", genui_proto, tokens)))
+    let r12: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "s12", "Reactive Composites", st_build_tab_shell("composites", genui_proto, tokens)))
+    let viols: u64 = r1.violations.len() + r2.violations.len() + r3.violations.len() + r4.violations.len() + r5.violations.len() + r6.violations.len() + r7.violations.len() + r8.violations.len() + r9.violations.len() + r10.violations.len() + r11.violations.len() + r12.violations.len()
+    let ok: bool = r1.ok && r2.ok && r3.ok && r4.ok && r5.ok && r6.ok && r7.ok && r8.ok && r9.ok && r10.ok && r11.ok && r12.ok && viols == 0u64
+    let out: str = "{\"schema_version\":1,\"ok\":"
+    out.push(if ok { "true" } else { "false" })
+    out.push(",\"templates\":12,\"violations\":"); out.push_u64(viols); out.push("}\n")
+    std.sys.Stdio.write_out(out)
+    if ok { 0u8 } else { 1u8 }
+}
+
+@noinline
+pub fn main() -> u8 {
+    let mode: str = "html"
+    let theme_id: str = "ferro"
+    let density_name: str = "comfortable"
+    let os_name: str = "macos"
+    let titlebar_mode: str = "standard"
+    let tab: str = "workbench"
+    let genui_proto: str = "a2ui"
+    let out_path: str = ""
+
+    let argc: u64 = std.sys.Env.raw_argc()
+    let i: u64 = 1u64
+    while i < argc {
+        let a: str = st_arg(i)
+        if a == "--mode" && i + 1u64 < argc { mode = st_arg(i + 1u64); i = i + 2u64 }
+        else if a == "--theme" && i + 1u64 < argc { theme_id = st_arg(i + 1u64); i = i + 2u64 }
+        else if a == "--density" && i + 1u64 < argc { density_name = st_arg(i + 1u64); i = i + 2u64 }
+        else if a == "--os" && i + 1u64 < argc { os_name = st_arg(i + 1u64); i = i + 2u64 }
+        else if a == "--titlebar" && i + 1u64 < argc { titlebar_mode = st_arg(i + 1u64); i = i + 2u64 }
+        else if a == "--tab" && i + 1u64 < argc { tab = st_arg(i + 1u64); i = i + 2u64 }
+        else if a == "--genui" && i + 1u64 < argc { genui_proto = st_arg(i + 1u64); i = i + 2u64 }
+        else if a == "--out" && i + 1u64 < argc { out_path = st_arg(i + 1u64); i = i + 2u64 }
+        else { i = i + 1u64 }
+    }
+
+    if mode == "audit" { return st_run_audit_all(genui_proto) }
+
+    let tokens: ThemeTokens = resolve_theme_by_id(theme_id)
+    let output: str = if mode == "tui" {
+        TuiAnsiRenderer.new().render_shell(st_build_tab_shell(tab, genui_proto, tokens), tokens)
+    } else if mode == "swiftui" {
+        SwiftUiIrRenderer.new().render_shell(st_build_tab_shell(tab, genui_proto, tokens), tokens)
+    } else if mode == "sys-controls" {
+        let sh: AppShellTemplate = st_build_tab_shell(tab, genui_proto, tokens)
+        let doc: UiDocument = if os_name == "windows" {
+            create_document_with_factory(WindowsSystemControlFactory.new(), "studio", sh.title, sh)
+        } else if os_name == "linux" {
+            create_document_with_factory(LinuxSystemControlFactory.new(), "studio", sh.title, sh)
+        } else if os_name == "web" {
+            create_document_with_factory(WebSystemControlFactory.new(), "studio", sh.title, sh)
+        } else {
+            create_document_with_factory(MacOsSystemControlFactory.new(), "studio", sh.title, sh)
+        }
+        let dv: SysControlDiffVisitor = SysControlDiffVisitor.new()
+        dv.diff_document(doc, "ferro-studio", "studio-init")
+    } else {
+        st_build_html(theme_id, density_name, os_name, titlebar_mode, tab, genui_proto)
+    }
+
+    if out_path.len() > 0u64 {
+        if !std.sys.Fs.write_str(out_path, output) { return 1u8 }
+    } else {
+        std.sys.Stdio.write_out(output)
+    }
+    0u8
+}

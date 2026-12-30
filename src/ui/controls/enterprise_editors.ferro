@@ -1,0 +1,443 @@
+// Ferro UI — Iteration #10a Enterprise Pivot/Analytics & DevTools Controls (100% Pure Ferro, Zero JS).
+// Segregated module: PivotTable, DualListTransfer, SplitButton, SelectionActionBar,
+// JsonTreeInspector, LogViewer. All embed 56B ControlBase & implement CustomControl.
+namespace ui;
+
+// ============================================================================
+// 1. PivotTable (CrossTab with 5-Step Heat Tints, Row/Col/Grand Totals)
+// ============================================================================
+
+pub struct PivotRow {
+    pub label: str,
+    pub values: Vec<u64>,
+    pub row_total: u64,
+}
+
+pub struct PivotTable {
+    pub base: ControlBase,
+    pub title: str,
+    pub col_headers: Vec<str>,
+    pub rows: Vec<PivotRow>,
+    pub col_totals: Vec<u64>,
+    pub grand_total: u64,
+    pub unit: str,
+    pub max_cell: u64,
+}
+
+@noinline
+pub fn PivotTable.new(id: str, title: str, unit: str, max_cell: u64) -> PivotTable {
+    PivotTable { base: ControlBase.default(id), title: title, col_headers: Vec.new(), rows: Vec.new(), col_totals: Vec.new(), grand_total: 0u64, unit: unit, max_cell: max_cell }
+}
+
+@noinline
+priv fn ee_heat_cls(v: u64, mx: u64) -> str {
+    if mx == 0u64 || v == 0u64 { return "pv-h0" }
+    let pct: u64 = (v * 100u64) / mx
+    if pct >= 80u64 { return "pv-h4" }
+    if pct >= 55u64 { return "pv-h3" }
+    if pct >= 30u64 { return "pv-h2" }
+    "pv-h1"
+}
+
+@noinline
+priv fn ee_render_pivot_html(mut pv: PivotTable) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-pivot", mut pv.base)
+    out.push("><div class=\"pv-hdr\"><span>"); push_html_esc(mut out, pv.title)
+    out.push("</span><span class=\"ui-badge ui-badge-cat\">Pivot Matrix</span></div><table class=\"pv-tbl\"><thead><tr><th>Segment</th>")
+    let ci: u64 = 0u64
+    while ci < pv.col_headers.len() {
+        out.push("<th class=\"dg-align-r\">"); push_html_esc(mut out, pv.col_headers[ci]); out.push("</th>")
+        ci = ci + 1u64
+    }
+    out.push("<th class=\"dg-align-r pv-tot-h\">Total</th></tr></thead><tbody>")
+    let ri: u64 = 0u64
+    while ri < pv.rows.len() {
+        out.push("<tr><td class=\"pv-rlbl\">"); push_html_esc(mut out, pv.rows[ri].label); out.push("</td>")
+        let vj: u64 = 0u64
+        while vj < pv.col_headers.len() {
+            let val: u64 = if vj < pv.rows[ri].values.len() { pv.rows[ri].values[vj] } else { 0u64 }
+            out.push("<td class=\"pv-cell dg-num "); out.push(ee_heat_cls(val, pv.max_cell)); out.push("\">")
+            out.push_u64(val)
+            if pv.unit.len() > 0u64 { out.push(" "); push_html_esc(mut out, pv.unit) }
+            out.push("</td>")
+            vj = vj + 1u64
+        }
+        out.push("<td class=\"pv-rtot dg-num\">"); out.push_u64(pv.rows[ri].row_total)
+        if pv.unit.len() > 0u64 { out.push(" "); push_html_esc(mut out, pv.unit) }
+        out.push("</td></tr>")
+        ri = ri + 1u64
+    }
+    out.push("</tbody><tfoot><tr class=\"pv-ftr\"><td>Total</td>")
+    let ti: u64 = 0u64
+    while ti < pv.col_headers.len() {
+        let ct: u64 = if ti < pv.col_totals.len() { pv.col_totals[ti] } else { 0u64 }
+        out.push("<td class=\"dg-num\">"); out.push_u64(ct)
+        if pv.unit.len() > 0u64 { out.push(" "); push_html_esc(mut out, pv.unit) }
+        out.push("</td>")
+        ti = ti + 1u64
+    }
+    out.push("<td class=\"pv-gtot dg-num\">"); out.push_u64(pv.grand_total)
+    if pv.unit.len() > 0u64 { out.push(" "); push_html_esc(mut out, pv.unit) }
+    out.push("</td></tr></tfoot></table></div>")
+    out
+}
+
+@noinline
+priv fn ee_render_pivot_tui(mut pv: PivotTable) -> str {
+    let out: str = pv.title; out.push("\n")
+    let ri: u64 = 0u64
+    while ri < pv.rows.len() {
+        out.push("  "); out.push(pv.rows[ri].label); out.push(": "); out.push_u64(pv.rows[ri].row_total); out.push("\n")
+        ri = ri + 1u64
+    }
+    out.push("  Grand Total: "); out.push_u64(pv.grand_total); out.push("\n")
+    out
+}
+
+impl PivotTable {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: PivotTable = self; ee_render_pivot_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let x: PivotTable = self; ee_render_pivot_tui(mut x) }
+    @noinline fn render_ir_json(self) -> str { let x: PivotTable = self; let o: str = "{\"kind\":\"pivot_table\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "grand_total", x.grand_total); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for PivotTable {
+    fn control_kind(self) -> str { "pivot_table" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: PivotTable = self; UiNode.Custom { kind: "pivot_table", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ee_render_pivot_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. DualListTransfer (Side-by-Side Searchable Lists + Transfer Controls)
+// ============================================================================
+
+pub struct TransferItem {
+    pub id: str,
+    pub label: str,
+    pub meta: str,
+    pub selected: bool,
+}
+
+pub struct DualListTransfer {
+    pub base: ControlBase,
+    pub left_title: str,
+    pub right_title: str,
+    pub available: Vec<TransferItem>,
+    pub chosen: Vec<TransferItem>,
+}
+
+@noinline
+pub fn DualListTransfer.new(id: str, left_title: str, right_title: str) -> DualListTransfer {
+    DualListTransfer { base: ControlBase.default(id), left_title: left_title, right_title: right_title, available: Vec.new(), chosen: Vec.new() }
+}
+
+@noinline
+priv fn ee_push_tr_pane(mut out: str, title: str, mut items: Vec<TransferItem>) {
+    out.push("<div class=\"ui-tr-pane\"><div class=\"ui-tr-hdr\"><span>"); push_html_esc(mut out, title)
+    out.push("</span><span class=\"dg-num\">"); out.push_u64(items.len()); out.push("</span></div><div class=\"ui-tr-list\">")
+    let i: u64 = 0u64
+    while i < items.len() {
+        out.push("<div class=\"ui-tr-item"); if items[i].selected { out.push(" is-selected") }
+        out.push("\"><span class=\"pg-mono\">"); push_html_esc(mut out, items[i].label)
+        out.push("</span><span class=\"ui-tr-meta\">"); push_html_esc(mut out, items[i].meta); out.push("</span></div>")
+        i = i + 1u64
+    }
+    out.push("</div></div>")
+}
+
+@noinline
+priv fn ee_render_transfer_html(mut dl: DualListTransfer) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-transfer", mut dl.base)
+    out.push(">")
+    ee_push_tr_pane(mut out, dl.left_title, mut dl.available)
+    out.push("<div class=\"ui-tr-btns\"><button type=\"button\" class=\"ui-btn sz-xs\" aria-label=\"Move right\">&rsaquo;</button><button type=\"button\" class=\"ui-btn sz-xs\" aria-label=\"Move all right\">&raquo;</button><button type=\"button\" class=\"ui-btn sz-xs\" aria-label=\"Move left\">&lsaquo;</button><button type=\"button\" class=\"ui-btn sz-xs\" aria-label=\"Move all left\">&laquo;</button></div>")
+    ee_push_tr_pane(mut out, dl.right_title, mut dl.chosen)
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn ee_render_transfer_tui(mut dl: DualListTransfer) -> str {
+    let out: str = dl.left_title; out.push(" <-> "); out.push(dl.right_title); out.push(": ")
+    let i: u64 = 0u64
+    while i < dl.chosen.len() { out.push(dl.chosen[i].label); out.push(" "); i = i + 1u64 }
+    out
+}
+
+impl DualListTransfer {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DualListTransfer = self; ee_render_transfer_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let x: DualListTransfer = self; ee_render_transfer_tui(mut x) }
+    @noinline fn render_ir_json(self) -> str { let x: DualListTransfer = self; let o: str = "{\"kind\":\"dual_list_transfer\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "chosen", x.chosen.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DualListTransfer {
+    fn control_kind(self) -> str { "dual_list_transfer" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DualListTransfer = self; UiNode.Custom { kind: "dual_list_transfer", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ee_render_transfer_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. SplitButton & SelectionActionBar
+// ============================================================================
+
+pub struct SplitButton {
+    pub base: ControlBase,
+    pub label: str,
+    pub action_id: str,
+    pub tone: ButtonTone,
+    pub menu_items: Vec<str>,
+}
+
+@noinline
+pub fn SplitButton.new(id: str, label: str, action_id: str, tone: ButtonTone) -> SplitButton {
+    SplitButton { base: ControlBase.default(id), label: label, action_id: action_id, tone: tone, menu_items: Vec.new() }
+}
+
+@noinline
+priv fn ee_render_splitbtn_html(mut sb: SplitButton) -> str {
+    let bcls: str = match sb.tone { .Primary => "ui-btn ui-btn-primary", .Ghost => "ui-btn ui-btn-ghost", _ => "ui-btn" }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-splitbtn", mut sb.base)
+    out.push("><button type=\"button\" class=\""); out.push(bcls); out.push(" sb-main\" data-action=\"")
+    push_html_esc(mut out, sb.action_id); out.push("\">"); push_html_esc(mut out, sb.label)
+    out.push("</button><button type=\"button\" class=\""); out.push(bcls)
+    out.push(" sb-caret\" aria-haspopup=\"menu\" aria-label=\"More options\">")
+    push_inline_icon_svg(mut out, "chevron-down"); out.push("</button></div>")
+    out
+}
+
+impl SplitButton {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitButton = self; ee_render_splitbtn_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "["; o.push(self.label); o.push(" | v]"); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitButton = self; let o: str = "{\"kind\":\"split_button\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "label", x.label); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitButton {
+    fn control_kind(self) -> str { "split_button" }
+    fn slot_name(self) -> str { "inline" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitButton = self; UiNode.Custom { kind: "split_button", id: x.base.id, slot: "inline", props_json: x.render_ir_json(), fallback_html: ee_render_splitbtn_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+pub struct SelectionActionBar {
+    pub base: ControlBase,
+    pub selected_count: u64,
+    pub summary: str,
+    pub actions: Vec<UiButton>,
+}
+
+@noinline
+pub fn SelectionActionBar.new(id: str, selected_count: u64, summary: str) -> SelectionActionBar {
+    SelectionActionBar { base: ControlBase.default(id), selected_count: selected_count, summary: summary, actions: Vec.new() }
+}
+
+@noinline
+priv fn ee_render_selbar_html(mut bar: SelectionActionBar) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-selbar", mut bar.base)
+    out.push(" role=\"toolbar\" aria-label=\"Selection actions\"><span class=\"sb-cnt dg-num\">")
+    out.push_u64(bar.selected_count); out.push(" "); push_html_esc(mut out, bar.summary); out.push("</span><div class=\"sb-acts\">")
+    let i: u64 = 0u64
+    while i < bar.actions.len() {
+        let cls: str = match bar.actions[i].tone { .Ghost => "ui-btn ui-btn-ghost sz-xs", _ => "ui-btn sz-xs" }
+        out.push("<button type=\"button\" class=\""); out.push(cls); out.push("\" data-action=\"")
+        push_html_esc(mut out, bar.actions[i].action_id); out.push("\">"); push_html_esc(mut out, bar.actions[i].label); out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</div></div>")
+    out
+}
+
+impl SelectionActionBar {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SelectionActionBar = self; ee_render_selbar_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = ""; o.push_u64(self.selected_count); o.push(" "); o.push(self.summary); o }
+    @noinline fn render_ir_json(self) -> str { let x: SelectionActionBar = self; let o: str = "{\"kind\":\"selection_action_bar\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "selected_count", x.selected_count); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SelectionActionBar {
+    fn control_kind(self) -> str { "selection_action_bar" }
+    fn slot_name(self) -> str { "center.top" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SelectionActionBar = self; UiNode.Custom { kind: "selection_action_bar", id: x.base.id, slot: "center.top", props_json: x.render_ir_json(), fallback_html: ee_render_selbar_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. JsonTreeInspector (Flat-Arena Zero-JS <details> Syntax-Colored Viewer)
+// ============================================================================
+
+pub struct JsonTreeEntry {
+    pub depth: u16,
+    pub key: str,
+    pub val_preview: str,
+    pub kind_cls: str,
+    pub expandable: bool,
+    pub open: bool,
+}
+
+pub struct JsonTreeInspector {
+    pub base: ControlBase,
+    pub title: str,
+    pub entries: Vec<JsonTreeEntry>,
+}
+
+@noinline
+pub fn JsonTreeInspector.new(id: str, title: str) -> JsonTreeInspector {
+    JsonTreeInspector { base: ControlBase.default(id), title: title, entries: Vec.new() }
+}
+
+@noinline
+priv fn ee_render_jsontree_html(mut jt: JsonTreeInspector) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-jsontree", mut jt.base)
+    out.push("><div class=\"jt-hdr\"><span>"); push_html_esc(mut out, jt.title)
+    out.push("</span><span class=\"ui-badge ui-badge-cat\">JSON</span></div><div class=\"jt-body\">")
+    let i: u64 = 0u64
+    while i < jt.entries.len() {
+        let pad: u64 = jt.entries[i].depth.to_u64() * 14u64
+        if jt.entries[i].expandable {
+            out.push("<details class=\"jt-det\" style=\"padding-left:"); out.push_u64(pad); out.push("px\"")
+            if jt.entries[i].open { out.push(" open") }
+            out.push("><summary class=\"jt-sum\"><span class=\"jt-k\">\""); push_html_esc(mut out, jt.entries[i].key)
+            out.push("\"</span>: <span class=\""); push_html_esc(mut out, jt.entries[i].kind_cls); out.push("\">")
+            push_html_esc(mut out, jt.entries[i].val_preview); out.push("</span></summary></details>")
+        } else {
+            out.push("<div class=\"jt-row\" style=\"padding-left:"); out.push_u64(pad); out.push("px\"><span class=\"jt-k\">\"")
+            push_html_esc(mut out, jt.entries[i].key); out.push("\"</span>: <span class=\"")
+            push_html_esc(mut out, jt.entries[i].kind_cls); out.push("\">")
+            push_html_esc(mut out, jt.entries[i].val_preview); out.push("</span></div>")
+        }
+        i = i + 1u64
+    }
+    out.push("</div></div>")
+    out
+}
+
+@noinline
+priv fn ee_render_jsontree_tui(mut jt: JsonTreeInspector) -> str {
+    let out: str = jt.title; out.push("\n")
+    let i: u64 = 0u64
+    while i < jt.entries.len() {
+        out.push("  "); out.push(jt.entries[i].key); out.push(": "); out.push(jt.entries[i].val_preview); out.push("\n")
+        i = i + 1u64
+    }
+    out
+}
+
+impl JsonTreeInspector {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: JsonTreeInspector = self; ee_render_jsontree_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let x: JsonTreeInspector = self; ee_render_jsontree_tui(mut x) }
+    @noinline fn render_ir_json(self) -> str { let x: JsonTreeInspector = self; let o: str = "{\"kind\":\"json_tree_inspector\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "entries", x.entries.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for JsonTreeInspector {
+    fn control_kind(self) -> str { "json_tree_inspector" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: JsonTreeInspector = self; UiNode.Custom { kind: "json_tree_inspector", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ee_render_jsontree_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 5. LogViewer (Structured Severity-Badged Monospaced Log Stream)
+// ============================================================================
+
+@derive(Copy)
+pub enum LogLevel { Debug, Info, Warn, Error }
+
+pub struct LogEntry {
+    pub ts: str,
+    pub level: LogLevel,
+    pub source: str,
+    pub message: str,
+}
+
+pub struct LogViewer {
+    pub base: ControlBase,
+    pub title: str,
+    pub entries: Vec<LogEntry>,
+}
+
+@noinline
+pub fn LogViewer.new(id: str, title: str) -> LogViewer {
+    LogViewer { base: ControlBase.default(id), title: title, entries: Vec.new() }
+}
+
+@noinline
+priv fn ee_log_lvl_cls(lv: LogLevel) -> str {
+    match lv { .Debug => "lv-dbg", .Info => "lv-info", .Warn => "lv-warn", .Error => "lv-err" }
+}
+
+@noinline
+priv fn ee_log_lvl_lbl(lv: LogLevel) -> str {
+    match lv { .Debug => "DEBUG", .Info => "INFO", .Warn => "WARN", .Error => "ERROR" }
+}
+
+@noinline
+priv fn ee_render_logview_html(mut lv: LogViewer) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-logview", mut lv.base)
+    out.push(" role=\"log\" aria-label=\""); push_html_esc(mut out, lv.title)
+    out.push("\"><div class=\"lv-hdr\"><span>"); push_html_esc(mut out, lv.title)
+    out.push("</span><span class=\"dg-num\">"); out.push_u64(lv.entries.len()); out.push(" events</span></div><div class=\"lv-body\">")
+    let i: u64 = 0u64
+    while i < lv.entries.len() {
+        out.push("<div class=\"lv-row\"><span class=\"lv-ts\">"); push_html_esc(mut out, lv.entries[i].ts)
+        out.push("</span><span class=\"lv-lvl "); out.push(ee_log_lvl_cls(lv.entries[i].level)); out.push("\">")
+        out.push(ee_log_lvl_lbl(lv.entries[i].level)); out.push("</span><span class=\"lv-src\">")
+        push_html_esc(mut out, lv.entries[i].source); out.push("</span><span class=\"lv-msg\">")
+        push_html_esc(mut out, lv.entries[i].message); out.push("</span></div>")
+        i = i + 1u64
+    }
+    out.push("</div></div>")
+    out
+}
+
+@noinline
+priv fn ee_render_logview_tui(mut lv: LogViewer) -> str {
+    let out: str = ""
+    let i: u64 = 0u64
+    while i < lv.entries.len() {
+        out.push(lv.entries[i].ts); out.push(" ["); out.push(ee_log_lvl_lbl(lv.entries[i].level)); out.push("] ")
+        out.push(lv.entries[i].message); out.push("\n")
+        i = i + 1u64
+    }
+    out
+}
+
+impl LogViewer {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: LogViewer = self; ee_render_logview_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let x: LogViewer = self; ee_render_logview_tui(mut x) }
+    @noinline fn render_ir_json(self) -> str { let x: LogViewer = self; let o: str = "{\"kind\":\"log_viewer\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "entries", x.entries.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for LogViewer {
+    fn control_kind(self) -> str { "log_viewer" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: LogViewer = self; UiNode.Custom { kind: "log_viewer", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ee_render_logview_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 6. Scoped Precision Workstation Stylesheet (Pivot & DevTools)
+// ============================================================================
+
+@noinline
+pub fn emit_enterprise_editors_css() -> str {
+    let s: str = ""
+    s.push(".ui-pivot{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.pv-hdr{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle);font-weight:600;font-size:13px}")
+    s.push(".pv-tbl{width:100%;border-collapse:collapse;font-size:12px}.pv-tbl th,.pv-tbl td{padding:7px 10px;border-bottom:1px solid var(--ui-border-subtle);text-align:right}.pv-tbl th:first-child,.pv-tbl td:first-child{text-align:left}.pv-tbl thead th{background:var(--ui-bg-elevated);font-size:11px;font-weight:600;color:var(--ui-text-secondary);text-transform:uppercase}.pv-rlbl{font-family:var(--ui-font-mono);font-weight:500}.pv-h1{background:color-mix(in srgb,var(--ui-accent) 6%,transparent)}.pv-h2{background:color-mix(in srgb,var(--ui-accent) 13%,transparent)}.pv-h3{background:color-mix(in srgb,var(--ui-accent) 22%,transparent)}.pv-h4{background:color-mix(in srgb,var(--ui-accent) 32%,transparent);font-weight:600}.pv-rtot,.pv-ftr td{font-weight:600;background:color-mix(in srgb,var(--ui-bg-elevated) 65%,var(--ui-bg-surface))}.pv-gtot{color:var(--ui-accent);font-weight:700}")
+    s.push(".ui-transfer{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}.ui-tr-pane{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-tr-hdr{display:flex;justify-content:space-between;padding:7px 10px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle);font-size:12px;font-weight:600}.ui-tr-list{padding:4px;display:flex;flex-direction:column;gap:2px}.ui-tr-item{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-radius:var(--ui-radius-sm);font-size:12px}.ui-tr-item.is-selected{background:color-mix(in srgb,var(--ui-accent) 10%,var(--ui-bg-elevated))}.ui-tr-meta{font-size:11px;color:var(--ui-text-muted)}.ui-tr-btns{display:flex;flex-direction:column;gap:4px}")
+    s.push(".ui-splitbtn{display:inline-flex;align-items:center}.ui-splitbtn .sb-main{border-top-right-radius:0;border-bottom-right-radius:0}.ui-splitbtn .sb-caret{border-top-left-radius:0;border-bottom-left-radius:0;border-left:0;padding:0 7px}")
+    s.push(".ui-selbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;background:color-mix(in srgb,var(--ui-accent) 10%,var(--ui-bg-surface));border:1px solid color-mix(in srgb,var(--ui-accent) 32%,var(--ui-border-subtle));border-radius:var(--ui-radius-md);font-size:12px}.sb-cnt{font-weight:600}.sb-acts{display:flex;align-items:center;gap:6px}")
+    s.push(".ui-jsontree,.ui-logview{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.jt-hdr,.lv-hdr{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle);font-size:12px;font-weight:600}.jt-body,.lv-body{padding:8px 10px;font:12px/1.55 var(--ui-font-mono);display:flex;flex-direction:column;gap:2px}.jt-sum{cursor:pointer}.jt-k{color:var(--ui-text-secondary)}.jt-str{color:var(--ui-success)}.jt-num{color:var(--ui-info,var(--ui-accent))}.jt-bool{color:var(--ui-warning)}.jt-obj{color:var(--ui-text-muted)}")
+    s.push(".lv-row{display:grid;grid-template-columns:86px 50px 64px 1fr;gap:8px;align-items:center;padding:3px 6px;border-radius:3px}.lv-row:hover{background:var(--ui-bg-elevated)}.lv-ts,.lv-src{color:var(--ui-text-muted);font-size:11px}.lv-lvl{font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px;text-align:center}.lv-info{color:var(--ui-info,var(--ui-accent));background:var(--ui-info-subtle,var(--ui-bg-elevated))}.lv-warn{color:var(--ui-warning);background:var(--ui-warning-subtle,var(--ui-bg-elevated))}.lv-err{color:var(--ui-danger);background:var(--ui-danger-subtle,var(--ui-bg-elevated))}.lv-dbg{color:var(--ui-text-muted);background:var(--ui-bg-elevated)}")
+    s
+}

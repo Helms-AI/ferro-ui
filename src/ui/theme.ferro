@@ -86,6 +86,16 @@ pub struct ThemeTokens {
     pub success: Rgb,
     pub warning: Rgb,
     pub danger: Rgb,
+    pub info: Rgb,
+    pub signal: Rgb,
+    pub signal_node: Rgb,
+    pub focus_ring: Rgb,
+    pub accent_soft: Rgb,
+    pub signal_soft: Rgb,
+    pub success_soft: Rgb,
+    pub warning_soft: Rgb,
+    pub danger_soft: Rgb,
+    pub info_soft: Rgb,
     pub radius_sm: u32,
     pub radius_md: u32,
     pub radius_lg: u32,
@@ -97,6 +107,10 @@ pub struct ThemeTokens {
     pub font_display: str,
     pub font_sans: str,
     pub font_mono: str,
+    pub dur_fast_ms: u32,
+    pub dur_med_ms: u32,
+    pub dur_slow_ms: u32,
+    pub ease_curve: str,
 }
 
 // Zero-vtable @ferro/theme@1 contract trait.
@@ -132,6 +146,16 @@ pub fn push_theme_css_vars(mut out: str, selector: str, mut t: ThemeTokens) {
     out.push("  --ui-success: "); push_rgb_css(mut out, t.success)
     out.push("  --ui-warning: "); push_rgb_css(mut out, t.warning)
     out.push("  --ui-danger: "); push_rgb_css(mut out, t.danger)
+    out.push("  --ui-info: "); push_rgb_css(mut out, t.info)
+    out.push("  --ui-signal: "); push_rgb_css(mut out, t.signal)
+    out.push("  --ui-signal-node: "); push_rgb_css(mut out, t.signal_node)
+    out.push("  --ui-focus-ring: "); push_rgb_css(mut out, t.focus_ring)
+    out.push("  --ui-accent-soft: "); push_rgb_css(mut out, t.accent_soft)
+    out.push("  --ui-signal-soft: "); push_rgb_css(mut out, t.signal_soft)
+    out.push("  --ui-success-soft: "); push_rgb_css(mut out, t.success_soft)
+    out.push("  --ui-warning-soft: "); push_rgb_css(mut out, t.warning_soft)
+    out.push("  --ui-danger-soft: "); push_rgb_css(mut out, t.danger_soft)
+    out.push("  --ui-info-soft: "); push_rgb_css(mut out, t.info_soft)
     out.push("  --ui-radius-sm: "); push_px_css(mut out, t.radius_sm)
     out.push("  --ui-radius-md: "); push_px_css(mut out, t.radius_md)
     out.push("  --ui-radius-lg: "); push_px_css(mut out, t.radius_lg)
@@ -143,6 +167,17 @@ pub fn push_theme_css_vars(mut out: str, selector: str, mut t: ThemeTokens) {
     out.push("  --ui-font-display: "); out.push(t.font_display)
     out.push(";\n  --ui-font-sans: "); out.push(t.font_sans)
     out.push(";\n  --ui-font-mono: "); out.push(t.font_mono)
+    out.push(";\n  --ui-accent-subtle: var(--ui-accent-soft);\n  --ui-success-subtle: var(--ui-success-soft);\n  --ui-warning-subtle: var(--ui-warning-soft);\n  --ui-danger-subtle: var(--ui-danger-soft);\n  --ui-info-subtle: var(--ui-info-soft);\n  --ui-ring: var(--ui-focus-ring);\n")
+    if t.is_dark {
+        out.push("  --ui-shadow-xs: 0 1px 2px rgba(0,0,0,0.35);\n  --ui-shadow-sm: 0 2px 6px rgba(0,0,0,0.42);\n  --ui-shadow-md: 0 8px 24px rgba(0,0,0,0.52);\n  --ui-shadow-lg: 0 18px 48px rgba(0,0,0,0.66);\n")
+    } else {
+        out.push("  --ui-shadow-xs: 0 1px 2px rgba(15,23,42,0.06);\n  --ui-shadow-sm: 0 2px 6px rgba(15,23,42,0.08);\n  --ui-shadow-md: 0 8px 24px rgba(15,23,42,0.12);\n  --ui-shadow-lg: 0 18px 48px rgba(15,23,42,0.18);\n")
+    }
+    out.push("  --ui-text-xs: 11px;\n  --ui-text-sm: 12px;\n  --ui-text-md: 14px;\n  --ui-text-lg: 16px;\n  --ui-text-xl: 20px;\n  --ui-text-2xl: 24px;\n  --ui-z-sticky: 10;\n  --ui-z-dropdown: 20;\n  --ui-z-drawer: 30;\n  --ui-z-modal: 40;\n  --ui-z-toast: 50;\n  --ui-dur-fast: ")
+    out.push_u64(t.dur_fast_ms.to_u64()); out.push("ms;\n  --ui-dur-med: ")
+    out.push_u64(t.dur_med_ms.to_u64()); out.push("ms;\n  --ui-dur-slow: ")
+    out.push_u64(t.dur_slow_ms.to_u64()); out.push("ms;\n  --ui-ease: ")
+    out.push(if t.ease_curve.len() > 0u64 { t.ease_curve } else { "cubic-bezier(0.2,0,0,1)" })
     out.push(";\n}\n")
 }
 

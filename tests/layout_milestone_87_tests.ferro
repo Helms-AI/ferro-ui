@@ -1,0 +1,142 @@
+// Ferro UI — Milestone Iteration #44a (212/212 Tests, 87 Primitives!) TDD Suite:
+// SplitMetricAlertFrame, DockedFileExplorerFrame, SplitActionDrawerWizard.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero libm, Abstraction-Driven Naming.
+namespace ui.tests;
+
+priv fn m87_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_208_metric_alert_and_file_explorer" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. SplitMetricAlertFrame (KPI cards + All | Breached filter, XSS safe)
+    let mta: SplitMetricAlertFrame = SplitMetricAlertFrame.new("mta_1", "KPI <script>1</script> Thresholds")
+    mta.cards.push(MetricAlertCard { label: "Render p50", value: "854 ns", thresh: "<= 25 us", breached: false })
+    mta.cards.push(MetricAlertCard { label: "Tier 2b Cap", value: "10.5 KB", thresh: "<= 12 KB", breached: true })
+    mta.cards.push(MetricAlertCard { label: "Workbench", value: "139 KB", thresh: "<= 155 KB", breached: false })
+    let mtah: str = mta.render_html(tok)
+    assert mtah.contains("ui-mtalrt") && mtah.contains("data-mta-flt=\"all\"") && mtah.contains("data-mta-flt=\"warn\"")
+    assert mtah.contains("mta-card is-ok") && mtah.contains("mta-card is-warn") && mtah.contains("data-mta-cnt") && mtah.contains("3 KPIs")
+    assert !mtah.contains("ui-btn-primary") && mtah.contains("&lt;script&gt;1&lt;/script&gt;") && !mtah.contains("<script>1")
+    assert mta.control_kind() == "split_metric_alert_frame" && mta.audit().ok
+
+    // 2. DockedFileExplorerFrame (File-tree rail + monospaced source preview, XSS safe)
+    let fex: DockedFileExplorerFrame = DockedFileExplorerFrame.new("fex_1", "Source <script>2</script> Explorer")
+    fex.files.push(FileExplorerEntry { id: "0", path: "src/ui/control.ferro", lang: "ferro", code_html: "<pre class=\"fex-code\">pub trait CustomControl</pre>" })
+    fex.files.push(FileExplorerEntry { id: "1", path: "src/plugger/ui_bridge.ferro", lang: "ferro", code_html: "<pre class=\"fex-code\">pub fn signed_framing_ext()</pre>" })
+    fex.files.push(FileExplorerEntry { id: "2", path: "examples/studio/main.ferro", lang: "ferro", code_html: "<pre class=\"fex-code\">pub fn main() -&gt; u8 { 0u8 }</pre>" })
+    let fexh: str = fex.render_html(tok)
+    assert fexh.contains("ui-fexp") && fexh.contains("data-fex-tog=\"1\"") && fexh.contains("aria-pressed=\"true\"")
+    assert fexh.contains("data-fex-id=\"0\"") && fexh.contains("src/ui/control.ferro") && fexh.contains("src/plugger/ui_bridge.ferro")
+    assert fexh.contains("data-fex-pane=\"0\"") && fexh.contains("data-fex-pane=\"1\" hidden")
+    assert !fexh.contains("ui-btn-primary") && fexh.contains("&lt;script&gt;2&lt;/script&gt;") && !fexh.contains("<script>2")
+    assert fex.control_kind() == "docked_file_explorer_frame" && fex.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui208_ir.json"
+    let ir: str = "["
+    ir.push(mta.render_ir_json()); ir.push(","); ir.push(fex.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='split_metric_alert_frame' && a[1].kind==='docked_file_explorer_frame')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_209_action_drawer_wizard_and_css_rules" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    let adw: SplitActionDrawerWizard = SplitActionDrawerWizard.new(
+        "adw_1",
+        "Confirm <script>3</script> Action",
+        "<div>Promote 87 framing primitives to develop.</div>",
+        "<div>Affects 12 Studio views · 0 breaking contracts · +0 B workbench</div>"
+    )
+    let adwh: str = adw.render_html(tok)
+    assert adwh.contains("ui-adwiz") && adwh.contains("data-adw-tog=\"1\"") && adwh.contains("aria-expanded=\"false\"")
+    assert adwh.contains("adw-drawer\" hidden") && adwh.contains("data-adw-run=\"dry\"") && adwh.contains("data-adw-run=\"exec\"")
+    assert adwh.contains("data-adw-msg") && !adwh.contains("ui-btn-primary")
+    assert adwh.contains("&lt;script&gt;3&lt;/script&gt;") && !adwh.contains("<script>3")
+    assert adw.control_kind() == "split_action_drawer_wizard" && adw.audit().ok
+
+    let css: str = emit_layout_milestone_87_css()
+    assert css.contains("container-type:inline-size") && css.contains("@container (max-width:640px)")
+    assert css.contains(".ui-mtalrt.only-warn .mta-card.is-ok{display:none}")
+    assert css.contains(".fex-rail[hidden]{display:none}") && css.contains(".fex-pane[hidden]{display:none}")
+    assert css.contains(".adw-drawer[hidden]{display:none}")
+
+    let ir_path: str = "/tmp/fu_ui209_ir.json"
+    assert std.sys.Fs.write_str(ir_path, adw.render_ir_json())
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(j.kind==='split_action_drawer_wizard' && j.id==='adw_1')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_210_milestone_87_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let mta: SplitMetricAlertFrame = SplitMetricAlertFrame.new("p_mta", "KPI")
+    mta.cards.push(MetricAlertCard { label: "P50", value: "854 ns", thresh: "<= 25 us", breached: false })
+    let fex: DockedFileExplorerFrame = DockedFileExplorerFrame.new("p_fex", "Exp")
+    fex.files.push(FileExplorerEntry { id: "0", path: "src/ui/base.ferro", lang: "ferro", code_html: "<pre>ok</pre>" })
+    let adw: SplitActionDrawerWizard = SplitActionDrawerWizard.new("p_adw", "Act", "<div>S</div>", "<div>I</div>")
+
+    let w: u64 = 0u64
+    while w < 6u64 {
+        let _ = mta.render_html(tok); let _ = fex.render_html(tok); let _ = adw.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 12u64 {
+            let s1: str = mta.render_html(tok)
+            let s2: str = fex.render_html(tok)
+            let s3: str = adw.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() > 300u64
+            k = k + 1u64
+        }
+        let dt_ns: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt_ns / 12u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 45000u64 } else { 25000u64 }
+    std.sys.Stdio.write_out("ui_210 milestone_87_3_suite median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}
+
+test "ui_211_studio_milestone_87_integration_and_csp" {
+    let fbin: str = m87_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui211_studio"
+    let out_html: str = "/tmp/fu_ui211_studio.html"
+    let out_aud: str = "/tmp/fu_ui211_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab workbench --out '${out_html}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("ui-mtalrt") && html.contains("ui-fexp") && html.contains("ui-adwiz")
+
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===12 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+}
