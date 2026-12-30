@@ -845,6 +845,14 @@ priv fn st_build_composites_suite(tokens: ThemeTokens) -> AppShellTemplate {
     // Live Edit | Split | Preview SplitPreviewEditorFrame
     let mdf_ed: SplitPreviewEditorFrame = SplitPreviewEditorFrame.new("cp_mdframe", "SplitPreviewEditorFrame — Document & Spec Shell", "split", "# Ferro UI Architecture\n- 36 pure-Ferro framing primitives\n- 56 B ControlBase, 0 vtables\n- CSP script-src 'none'", "<strong>Ferro UI Architecture</strong><ul style=\"margin:6px 0 0;padding-left:18px;color:var(--ui-text-secondary)\"><li>36 pure-Ferro framing primitives</li><li>56 B ControlBase, 0 vtables</li><li>CSP script-src 'none'</li></ul>")
     b.add_center_node(mdf_ed.to_custom_node(tokens))
+
+    // Single-Data Multi-Geometry View Switcher (Cards | Table | Compact)
+    let mvd: MultiViewDeckFrame = MultiViewDeckFrame.new("cp_mvdeck", "MultiViewDeckFrame — Cards | Table | Compact", "cards")
+    mvd.items.push(MultiViewItem { title: "AppFrame", kind: "Shell", meta: "6 zones", body: "Full IDE workspace shell with @container inspector collapse." })
+    mvd.items.push(MultiViewItem { title: "BentoGrid", kind: "Grid", meta: "4 cols", body: "Asymmetric hero dashboard tile layout." })
+    mvd.items.push(MultiViewItem { title: "SplitMetricStripFrame", kind: "KPI", meta: "4 -> 2 -> 1", body: "Responsive telemetry strip with expandable flow breakdown." })
+    mvd.items.push(MultiViewItem { title: "TabbedInspectorFrame", kind: "Rail", meta: "144px", body: "Vertical property rail auto-converting to top strip below 560px." })
+    b.add_center_node(mvd.to_custom_node(tokens))
     b.build()
 }
 
@@ -886,6 +894,13 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         grd.tiles.push(GridMatrixTile { title: "Strict CSP", meta: "0 scripts", body: "All 12 Studio views emit pure HTML/CSS with signed host bridge." })
         let grd_n: UiNode = grd.to_custom_node(tokens)
         ui_push_node(mut db_sh.split.center, mut grd_n)
+        let sgs: SplitMetricStripFrame = SplitMetricStripFrame.new("db_metricstrip", "SplitMetricStripFrame — Architecture Budgets", false, "<div style=\"display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px\"><span>Core Bridge: <strong>24,039 B</strong></span><span>Framing Ext: <strong>14,783 B</strong></span><span>Lab Ext: <strong>4,354 B</strong></span><span>Studio Audit: <strong>0 violations</strong></span></div>")
+        sgs.metrics.push(MetricStripItem { label: "Primitives", value: "48", delta: "+3" })
+        sgs.metrics.push(MetricStripItem { label: "Tests", value: "160", delta: "100%" })
+        sgs.metrics.push(MetricStripItem { label: "Workbench", value: "139 KB", delta: "+0 B" })
+        sgs.metrics.push(MetricStripItem { label: "Bridge Core", value: "24 KB", delta: "-37%" })
+        let sgs_n: UiNode = sgs.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut sgs_n)
         return db_sh
     }
     if tab == "settings" {
@@ -982,6 +997,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         ksl.lanes.push(SwimlaneRow { id: "sl_frame", title: "Framing Shells", meta: "2 shells", open: true, cards: sl_c2 })
         let ksl_n: UiNode = ksl.to_custom_node(tokens)
         ui_push_node(mut md_sh.split.center, mut ksl_n)
+        let tlt: TabbedInspectorFrame = TabbedInspectorFrame.new("md_tabinsp", "TabbedInspectorFrame — Contract Properties", "layout")
+        tlt.panes.push(InspectorTabPane { id: "layout", label: "Layout", body_html: "<strong>Container Queries</strong><p style=\"margin:6px 0 0\">144px vertical inspector rail auto-converts to a horizontal top strip below 560px.</p>" })
+        tlt.panes.push(InspectorTabPane { id: "tokens", label: "Tokens", body_html: "<strong>Design Tokens</strong><p style=\"margin:6px 0 0\">6 WCAG 2.1 AA themes sharing 56 B ControlBase with zero inline scripts.</p>" })
+        tlt.panes.push(InspectorTabPane { id: "a11y", label: "A11y", body_html: "<strong>Accessibility</strong><p style=\"margin:6px 0 0\">Strict ARIA tablist/selected semantics, keyboard focus rings, and 0 audit violations.</p>" })
+        let tlt_n: UiNode = tlt.to_custom_node(tokens)
+        ui_push_node(mut md_sh.split.center, mut tlt_n)
         return md_sh
     }
     if tab == "controls" { return st_build_controls_gallery(tokens) }
@@ -1144,6 +1165,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_app_shells_pro_css())
     out.push(emit_layout_frames_pro_css())
     out.push(emit_master_frames_css())
+    out.push(emit_adaptive_containers_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
