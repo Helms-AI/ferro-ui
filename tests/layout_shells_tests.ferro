@@ -34,6 +34,7 @@ test "ui_112_tile_grid_and_split_toolbar" {
     let sth: str = st.render_html(tok)
     assert sth.contains("ui-splitbar") && sth.contains("data-splitbar-target=\"cg_split3\"")
     assert sth.contains("data-split-vis=\"left\"") && sth.contains("data-split-vis=\"center\"") && sth.contains("data-split-vis=\"right\"")
+    assert sth.contains("sb-tog active") && !sth.contains("ui-seg active")
     assert sth.contains("data-split-reset") && st.control_kind() == "split_toolbar" && st.audit().ok
 
     let ir_path: str = "/tmp/fu_ui112_ir.json"
