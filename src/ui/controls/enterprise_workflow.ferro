@@ -1,0 +1,266 @@
+// Ferro UI — Iteration #14a Enterprise Workflow & Audit Suite (100% Pure Ferro, Zero JS, Zero libm).
+// Segregated module: CommandBar, TagPicker, ActivityMatrix, AuditLogTable.
+// All embed 56B ControlBase & implement CustomControl (@ferro/ui-control@1) without bloating UiNode.
+namespace ui;
+
+// ============================================================================
+// 1. CommandBar (Search + Primary/Quiet Actions + List|Grid|Board View Switch)
+// ============================================================================
+
+pub struct CommandBar {
+    pub base: ControlBase,
+    pub search_placeholder: str,
+    pub primary_label: str,
+    pub primary_action: str,
+    pub secondary_label: str,
+    pub secondary_action: str,
+    pub active_view: str,
+}
+
+@noinline
+pub fn CommandBar.new(id: str, search_placeholder: str, primary_label: str, primary_action: str, secondary_label: str, secondary_action: str, active_view: str) -> CommandBar {
+    CommandBar { base: ControlBase.default(id), search_placeholder: search_placeholder, primary_label: primary_label, primary_action: primary_action, secondary_label: secondary_label, secondary_action: secondary_action, active_view: active_view }
+}
+
+@noinline
+priv fn ew_render_cmdbar_html(mut cb: CommandBar) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-cmdbar", mut cb.base)
+    out.push(" role=\"toolbar\" aria-label=\"Command bar\"><div class=\"cb-left\"><input type=\"search\" class=\"ui-input cb-search\" aria-label=\"Search items\" placeholder=\"")
+    push_html_esc(mut out, cb.search_placeholder); out.push("\"")
+    push_feed_out_attr(mut out, "cmdbar.query")
+    out.push(" /></div><div class=\"cb-mid\">")
+    if cb.primary_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn ui-btn-primary sz-sm\" data-action=\""); push_html_esc(mut out, cb.primary_action)
+        out.push("\">"); push_html_esc(mut out, cb.primary_label); out.push("</button>")
+    }
+    if cb.secondary_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn sz-sm\" data-action=\""); push_html_esc(mut out, cb.secondary_action)
+        out.push("\">"); push_html_esc(mut out, cb.secondary_label); out.push("</button>")
+    }
+    out.push("</div><div class=\"ui-segmented cb-view\" role=\"group\" aria-label=\"View mode\">")
+    out.push("<button type=\"button\" class=\"ui-seg"); if cb.active_view == "list" { out.push(" active") }
+    out.push("\" data-feed-out=\"view.mode\" data-feed-value=\"list\">List</button>")
+    out.push("<button type=\"button\" class=\"ui-seg"); if cb.active_view == "grid" { out.push(" active") }
+    out.push("\" data-feed-out=\"view.mode\" data-feed-value=\"grid\">Grid</button>")
+    out.push("<button type=\"button\" class=\"ui-seg"); if cb.active_view == "board" { out.push(" active") }
+    out.push("\" data-feed-out=\"view.mode\" data-feed-value=\"board\">Board</button>")
+    out.push("</div></div>")
+    out
+}
+
+impl CommandBar {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: CommandBar = self; ew_render_cmdbar_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "CommandBar: "; o.push(self.primary_label); o }
+    @noinline fn render_ir_json(self) -> str { let x: CommandBar = self; let o: str = "{\"kind\":\"command_bar\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "active_view", x.active_view); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for CommandBar {
+    fn control_kind(self) -> str { "command_bar" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: CommandBar = self; UiNode.Custom { kind: "command_bar", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ew_render_cmdbar_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. TagPicker (Color-Coded Multi-Label Selector Chips + Add-Tag Input)
+// ============================================================================
+
+pub struct TagOption {
+    pub id: str,
+    pub label: str,
+    pub tone: ControlTone,
+    pub selected: bool,
+}
+
+pub struct TagPicker {
+    pub base: ControlBase,
+    pub label: str,
+    pub placeholder: str,
+    pub tags: Vec<TagOption>,
+}
+
+@noinline
+pub fn TagPicker.new(id: str, label: str, placeholder: str) -> TagPicker {
+    TagPicker { base: ControlBase.default(id), label: label, placeholder: placeholder, tags: Vec.new() }
+}
+
+@noinline
+priv fn ew_render_tagpick_html(mut tp: TagPicker) -> str {
+    let sel_cnt: u64 = 0u64
+    let ci: u64 = 0u64
+    while ci < tp.tags.len() {
+        if tp.tags[ci].selected { sel_cnt = sel_cnt + 1u64 }
+        ci = ci + 1u64
+    }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-tagpick", mut tp.base)
+    out.push("><div class=\"tp-hdr\"><label class=\"tp-lbl\">"); push_html_esc(mut out, tp.label)
+    out.push("</label><span class=\"tp-cnt dg-num\">"); out.push_u64(sel_cnt); out.push(" selected</span></div><div class=\"tp-body\">")
+    let i: u64 = 0u64
+    while i < tp.tags.len() {
+        out.push("<button type=\"button\" class=\"tp-chip"); if tp.tags[i].selected { out.push(" is-selected") }
+        out.push("\" aria-pressed=\""); out.push(if tp.tags[i].selected { "true" } else { "false" })
+        out.push("\" data-feed-out=\"tags.sel\" data-feed-value=\""); push_html_esc(mut out, tp.tags[i].id)
+        out.push("\"><span class=\"tp-dot tone-"); out.push(control_tone_str(tp.tags[i].tone))
+        out.push("\"></span><span>"); push_html_esc(mut out, tp.tags[i].label); out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("<input type=\"text\" class=\"ui-input tp-add\" aria-label=\"Add label\" placeholder=\"")
+    push_html_esc(mut out, tp.placeholder); out.push("\" /></div></section>")
+    out
+}
+
+impl TagPicker {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TagPicker = self; ew_render_tagpick_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.label; o.push(" ("); o.push_u64(self.tags.len()); o.push(" tags)"); o }
+    @noinline fn render_ir_json(self) -> str { let x: TagPicker = self; let o: str = "{\"kind\":\"tag_picker\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "tags", x.tags.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TagPicker {
+    fn control_kind(self) -> str { "tag_picker" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TagPicker = self; UiNode.Custom { kind: "tag_picker", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ew_render_tagpick_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. ActivityMatrix (12-Week Contribution / Release Cadence Heatmap)
+// ============================================================================
+
+pub struct ActivityMatrix {
+    pub base: ControlBase,
+    pub title: str,
+    pub summary: str,
+    pub weeks: u32,
+    pub levels: str,
+}
+
+@noinline
+pub fn ActivityMatrix.new(id: str, title: str, summary: str, weeks: u32, levels: str) -> ActivityMatrix {
+    ActivityMatrix { base: ControlBase.default(id), title: title, summary: summary, weeks: weeks, levels: levels }
+}
+
+@noinline
+priv fn ew_render_actmat_html(mut am: ActivityMatrix) -> str {
+    let wks: u64 = if am.weeks == 0u32 { 12u64 } else { am.weeks.to_u64() }
+    let total: u64 = wks * 7u64
+    let ln: u64 = am.levels.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-actmat", mut am.base)
+    out.push("><div class=\"am-hdr\"><span class=\"am-title\">"); push_html_esc(mut out, am.title)
+    out.push("</span><span class=\"am-sum dg-num\">"); push_html_esc(mut out, am.summary)
+    out.push("</span></div><div class=\"am-grid\" style=\"grid-template-columns:repeat("); out.push_u64(wks); out.push(",1fr)\">")
+    let i: u64 = 0u64
+    while i < total {
+        let b: u8 = if i < ln { am.levels.byte(i) } else { 48u8 }
+        let lvl: u64 = if b >= 48u8 && b <= 52u8 { (b - 48u8).to_u64() } else { 0u64 }
+        let wk_n: u64 = (i / 7u64) + 1u64
+        let dy_n: u64 = (i % 7u64) + 1u64
+        let evs: u64 = lvl * 3u64
+        out.push("<span class=\"am-cell am-l"); out.push_u64(lvl)
+        out.push("\" data-tip=\"Week "); out.push_u64(wk_n); out.push(" · Day "); out.push_u64(dy_n)
+        out.push(" · "); out.push_u64(evs); out.push(" events\"></span>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"am-ftr\"><span class=\"am-leg-t\">Last "); out.push_u64(wks); out.push(" weeks</span><div class=\"am-leg\"><span>Less</span><span class=\"am-cell am-l0\"></span><span class=\"am-cell am-l1\"></span><span class=\"am-cell am-l2\"></span><span class=\"am-cell am-l3\"></span><span class=\"am-cell am-l4\"></span><span>More</span></div></div></section>")
+    out
+}
+
+impl ActivityMatrix {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ActivityMatrix = self; ew_render_actmat_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.title; o.push(": "); o.push(self.summary); o }
+    @noinline fn render_ir_json(self) -> str { let x: ActivityMatrix = self; let o: str = "{\"kind\":\"activity_matrix\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "weeks", x.weeks.to_u64()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ActivityMatrix {
+    fn control_kind(self) -> str { "activity_matrix" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ActivityMatrix = self; UiNode.Custom { kind: "activity_matrix", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ew_render_actmat_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. AuditLogTable (Zero-JS Expandable Security & Compliance Audit Rows)
+// ============================================================================
+
+pub struct AuditLogRow {
+    pub id: str,
+    pub timestamp: str,
+    pub actor: str,
+    pub action: str,
+    pub resource: str,
+    pub status: str,
+    pub tone: ControlTone,
+    pub correlation_id: str,
+    pub source_ip: str,
+    pub payload_summary: str,
+}
+
+pub struct AuditLogTable {
+    pub base: ControlBase,
+    pub title: str,
+    pub rows: Vec<AuditLogRow>,
+}
+
+@noinline
+pub fn AuditLogTable.new(id: str, title: str) -> AuditLogTable {
+    AuditLogTable { base: ControlBase.default(id), title: title, rows: Vec.new() }
+}
+
+@noinline
+priv fn ew_render_auditlog_html(mut al: AuditLogTable) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-auditlog", mut al.base)
+    out.push("><div class=\"aud-hdr\"><span class=\"aud-title\">"); push_html_esc(mut out, al.title)
+    out.push("</span><span class=\"aud-cnt dg-num\">"); out.push_u64(al.rows.len()); out.push(" events</span></div><div class=\"aud-body\">")
+    let i: u64 = 0u64
+    while i < al.rows.len() {
+        out.push("<details class=\"aud-row\""); if i == 0u64 { out.push(" open") }
+        out.push("><summary class=\"aud-sum\"><span class=\"aud-ts dg-num\">"); push_html_esc(mut out, al.rows[i].timestamp)
+        out.push("</span><span class=\"aud-act\">"); push_html_esc(mut out, al.rows[i].actor)
+        out.push("</span><span class=\"aud-op\">"); push_html_esc(mut out, al.rows[i].action)
+        out.push("</span><span class=\"aud-res\">"); push_html_esc(mut out, al.rows[i].resource)
+        out.push("</span><span class=\"dg-badge tone-"); out.push(control_tone_str(al.rows[i].tone))
+        out.push("\">"); push_html_esc(mut out, al.rows[i].status); out.push("</span></summary><div class=\"aud-det\">")
+        out.push("<div class=\"aud-kv\"><span class=\"aud-k\">Correlation ID</span><span class=\"aud-v\">"); push_html_esc(mut out, al.rows[i].correlation_id); out.push("</span></div>")
+        out.push("<div class=\"aud-kv\"><span class=\"aud-k\">Actor</span><span class=\"aud-v\">"); push_html_esc(mut out, al.rows[i].actor); out.push("</span></div>")
+        out.push("<div class=\"aud-kv\"><span class=\"aud-k\">Source IP</span><span class=\"aud-v\">"); push_html_esc(mut out, al.rows[i].source_ip); out.push("</span></div>")
+        out.push("<div class=\"aud-kv aud-kv-wide\"><span class=\"aud-k\">Verified Payload</span><span class=\"aud-v\">"); push_html_esc(mut out, al.rows[i].payload_summary); out.push("</span></div>")
+        out.push("</div></details>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl AuditLogTable {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: AuditLogTable = self; ew_render_auditlog_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.title; o.push(" ("); o.push_u64(self.rows.len()); o.push(" rows)"); o }
+    @noinline fn render_ir_json(self) -> str { let x: AuditLogTable = self; let o: str = "{\"kind\":\"audit_log_table\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for AuditLogTable {
+    fn control_kind(self) -> str { "audit_log_table" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: AuditLogTable = self; UiNode.Custom { kind: "audit_log_table", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ew_render_auditlog_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 5. Scoped Precision Workstation Stylesheet (Enterprise Workflow & Audit)
+// ============================================================================
+
+@noinline
+pub fn emit_enterprise_workflow_css() -> str {
+    let s: str = ""
+    s.push(".ui-cmdbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.cb-left{flex:1;min-width:180px}.cb-search{width:100%;height:30px;padding:0 10px;font-size:12.5px}.cb-mid{display:inline-flex;align-items:center;gap:6px}.cb-view{align-self:center}")
+    s.push(".ui-tagpick{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);padding:10px 12px;display:flex;flex-direction:column;gap:8px}.tp-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px}.tp-lbl{font-weight:600;font-size:12.5px}.tp-cnt{font-size:11.5px;color:var(--ui-text-muted)}.tp-body{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.tp-chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-secondary);font:500 12px var(--ui-font-mono);cursor:pointer}.tp-chip.is-selected{border-color:var(--ui-accent);color:var(--ui-text-primary);background:color-mix(in srgb,var(--ui-accent) 10%,var(--ui-bg-elevated))}.tp-dot{width:7px;height:7px;border-radius:50%;background:var(--ui-accent)}.tp-dot.tone-success{background:var(--ui-success)}.tp-dot.tone-info{background:var(--ui-info)}.tp-dot.tone-warning{background:var(--ui-warning)}.tp-dot.tone-danger{background:var(--ui-danger)}.tp-add{height:26px;width:130px;padding:0 8px;font-size:12px}")
+    s.push(".ui-actmat{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.am-hdr{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.am-title{font-weight:600;font-size:12.5px}.am-sum{font-size:11.5px;color:var(--ui-text-secondary)}.am-grid{display:grid;gap:4px;padding:12px}.am-cell{display:block;height:13px;border-radius:3px;border:1px solid color-mix(in srgb,var(--ui-border-subtle) 55%,transparent)}.am-l0{background:var(--ui-bg-elevated)}.am-l1{background:color-mix(in srgb,var(--ui-success) 25%,var(--ui-bg-elevated))}.am-l2{background:color-mix(in srgb,var(--ui-success) 50%,var(--ui-bg-elevated))}.am-l3{background:color-mix(in srgb,var(--ui-success) 75%,var(--ui-bg-elevated))}.am-l4{background:var(--ui-success)}.am-ftr{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-top:1px solid var(--ui-border-subtle);font-size:11px;color:var(--ui-text-muted)}.am-leg{display:inline-flex;align-items:center;gap:4px}.am-leg .am-cell{width:10px;height:10px}")
+    s.push(".ui-auditlog{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.aud-hdr{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.aud-title{font-weight:600;font-size:12.5px}.aud-cnt{font-size:11.5px;color:var(--ui-text-muted)}.aud-row{border-bottom:1px solid var(--ui-border-subtle)}.aud-row:last-child{border-bottom:0}.aud-sum{display:grid;grid-template-columns:76px 110px 120px 1fr auto;align-items:center;gap:10px;padding:8px 12px;cursor:pointer;list-style:none;font-size:12px}@media (max-width:760px){.aud-sum{grid-template-columns:1fr auto}}.aud-sum::-webkit-details-marker{display:none}.aud-ts{color:var(--ui-text-muted);font:11.5px var(--ui-font-mono)}.aud-act{font-weight:600;color:var(--ui-text-primary)}.aud-op{font:500 11.5px var(--ui-font-mono);color:var(--ui-text-secondary)}.aud-res{font:12px var(--ui-font-mono);color:var(--ui-text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.aud-det{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;padding:9px 12px 11px;background:var(--ui-bg-elevated);border-top:1px solid var(--ui-border-subtle);font-size:11.5px}@media (max-width:760px){.aud-det{grid-template-columns:1fr}}.aud-kv{display:flex;flex-direction:column;gap:2px}.aud-kv-wide{grid-column:1/-1}.aud-k{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--ui-text-muted)}.aud-v{font:12px var(--ui-font-mono);color:var(--ui-text-primary)}")
+    s
+}
