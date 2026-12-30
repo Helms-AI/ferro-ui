@@ -542,6 +542,10 @@ priv fn st_build_overlays_suite(tokens: ThemeTokens) -> AppShellTemplate {
     // Action Confirmation + Expandable Impact Preview Drawer (SplitActionDrawerWizard)
     let adw: SplitActionDrawerWizard = SplitActionDrawerWizard.new("ov_adwiz", "SplitActionDrawerWizard — Promote Framing Wave", "<strong>Promote 87 Framing Primitives</strong><p style=\"margin:6px 0 0\">Inspect the impact drawer before running a dry run or executing the promotion.</p>", "<div>12 Studio views verified · 0 inline scripts · 139,264 B workbench (+0 B)</div>")
     b.add_center_node(adw.to_custom_node(tokens))
+
+    // 6-Slot Segmented Verification Code Input (OtpCodeInput)
+    let otp: OtpCodeInput = OtpCodeInput.new("ov_otp", "OtpCodeInput — 2FA Verification PIN", "482916")
+    b.add_center_node(otp.to_custom_node(tokens))
     b.build()
 }
 
@@ -694,6 +698,16 @@ priv fn st_build_forms_suite(tokens: ThemeTokens) -> AppShellTemplate {
     flb.rules.push(FilterRuleItem { id: "1", field: "latency_ms", op: "<", val: "20", expr: "latency_ms < 20" })
     flb.rules.push(FilterRuleItem { id: "2", field: "region", op: "==", val: "\"us-west-2\"", expr: "region == \"us-west-2\"" })
     b.add_center_node(flb.to_custom_node(tokens))
+
+    // Specialized Enterprise Inputs & Pickers (DateRangePicker, DateTimePicker, MaskedTextField)
+    let drp: DateRangePicker = DateRangePicker.new("fm_daterange", "DateRangePicker — Reporting Window", "2026-12-24", "2026-12-30", "7 days")
+    b.add_center_node(drp.to_custom_node(tokens))
+
+    let dtp: DateTimePicker = DateTimePicker.new("fm_datetime", "DateTimePicker — Release Timestamp")
+    let msk: MaskedTextField = MaskedTextField.new("fm_masked", "MaskedTextField — Formatted Pattern Input")
+    let inp_row: Vec<UiNode> = Vec.new()
+    inp_row.push(dtp.to_custom_node(tokens)); inp_row.push(msk.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: inp_row })
     b.build()
 }
 
@@ -1166,6 +1180,9 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         pps.rows.push(PropSheetRow { group_id: "2", key: "Framing Primitives", val: "93 across 31 modules" })
         let pps_n: UiNode = pps.to_custom_node(tokens)
         ui_push_node(mut st_sh.split.center, mut pps_n)
+        let tdp: TimeDurationPicker = TimeDurationPicker.new("st_duration", "TimeDurationPicker — Session Retention TTL", 1u32, 2u32, 3u32, 0u32)
+        let tdp_n: UiNode = tdp.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut tdp_n)
         ui_push_node(mut st_sh.split.center, mut afb_n)
         return st_sh
     }
@@ -1510,6 +1527,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_layout_milestone_93_css())
     out.push(emit_layout_milestone_96_css())
     out.push(emit_enterprise_grid_suite_css())
+    out.push(emit_enterprise_inputs_pro_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)

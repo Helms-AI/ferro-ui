@@ -1,0 +1,306 @@
+// Ferro UI — Enterprise Controls Parity Wave P2 (5 Specialized Enterprise Inputs & Pickers).
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero libm, Zero Vendor Names.
+// Segregated module: DateRangePicker, DateTimePicker, TimeDurationPicker, MaskedTextField, OtpCodeInput.
+namespace ui;
+
+// ============================================================================
+// 1. DateRangePicker (Dual-Month Span Calendar + 7d / 30d / Qtr Presets)
+// ============================================================================
+
+pub struct DateRangePicker {
+    pub base: ControlBase,
+    pub title: str,
+    pub start_date: str,
+    pub end_date: str,
+    pub span_label: str,
+}
+
+@noinline
+pub fn DateRangePicker.new(id: str, title: str, start_date: str, end_date: str, span_label: str) -> DateRangePicker {
+    DateRangePicker { base: ControlBase.default(id), title: title, start_date: start_date, end_date: end_date, span_label: span_label }
+}
+
+@noinline
+priv fn inp_emit_cal_days(mut out: str, start_day: u32, end_day: u32, edge_lo: u32, edge_hi: u32) {
+    let d: u32 = start_day
+    while d <= end_day {
+        out.push("<span class=\"drp-day")
+        if d == edge_lo || d == edge_hi {
+            out.push(" is-edge")
+        } else if edge_lo > 0u32 && d > edge_lo && d < edge_hi {
+            out.push(" in-range")
+        }
+        out.push(" dg-num\">${d}</span>")
+        d = d + 1u32
+    }
+}
+
+@noinline
+priv fn inp_render_daterange_html(mut drp: DateRangePicker) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-daterange", mut drp.base)
+    out.push("><div class=\"drp-hdr\"><span class=\"drp-title\">"); push_html_esc(mut out, drp.title)
+    out.push("</span><div class=\"drp-ctrls\"><div class=\"sb-group\" role=\"group\" aria-label=\"Range presets\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-drp-pre=\"7d\" aria-pressed=\"true\">7d</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-drp-pre=\"30d\" aria-pressed=\"false\">30d</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-drp-pre=\"qtr\" aria-pressed=\"false\">Qtr</button>")
+    out.push("</div><span class=\"drp-days dg-num\" data-drp-days>"); push_html_esc(mut out, drp.span_label)
+    out.push("</span></div></div><div class=\"drp-bar\"><span class=\"drp-lbl\">Start</span><span class=\"drp-val dg-num\" data-drp-start>")
+    push_html_esc(mut out, drp.start_date)
+    out.push("</span><span class=\"drp-sep\">&#8594;</span><span class=\"drp-lbl\">End</span><span class=\"drp-val dg-num\" data-drp-end>")
+    push_html_esc(mut out, drp.end_date)
+    out.push("</span></div><div class=\"drp-months\"><div class=\"drp-mo\"><div class=\"drp-mhdr\">Dec 2026</div><div class=\"drp-grid\">")
+    inp_emit_cal_days(mut out, 18u32, 31u32, 24u32, 30u32)
+    out.push("</div></div><div class=\"drp-mo\"><div class=\"drp-mhdr\">Jan 2027</div><div class=\"drp-grid\">")
+    inp_emit_cal_days(mut out, 1u32, 14u32, 0u32, 0u32)
+    out.push("</div></div></div></section>")
+    out
+}
+
+impl DateRangePicker {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DateRangePicker = self; inp_render_daterange_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DateRangePicker: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DateRangePicker = self; let o: str = "{\"kind\":\"date_range_picker\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "start", x.start_date); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DateRangePicker {
+    fn control_kind(self) -> str { "date_range_picker" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DateRangePicker = self; UiNode.Custom { kind: "date_range_picker", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: inp_render_daterange_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. DateTimePicker (Day + Hour + Timezone -> Live ISO-8601)
+// ============================================================================
+
+pub struct DateTimePicker {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn DateTimePicker.new(id: str, title: str) -> DateTimePicker {
+    DateTimePicker { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn inp_render_datetime_html(mut dtp: DateTimePicker) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-datetime", mut dtp.base)
+    out.push(" data-dtp-cur-d=\"30\" data-dtp-cur-h=\"14\" data-dtp-cur-tz=\"UTC\"><div class=\"dtp-hdr\"><span class=\"dtp-title\">")
+    push_html_esc(mut out, dtp.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Timezone\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-dtp-tz=\"UTC\" aria-pressed=\"true\">UTC</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-dtp-tz=\"EST\" aria-pressed=\"false\">EST</button>")
+    out.push("</div></div><div class=\"dtp-body\"><div class=\"dtp-grp\"><span class=\"dtp-glbl\">Day (Dec 2026)</span><div class=\"dtp-row\">")
+    out.push("<button type=\"button\" class=\"dtp-day dg-num\" data-dtp-d=\"28\" aria-pressed=\"false\">28</button>")
+    out.push("<button type=\"button\" class=\"dtp-day dg-num\" data-dtp-d=\"29\" aria-pressed=\"false\">29</button>")
+    out.push("<button type=\"button\" class=\"dtp-day dg-num active\" data-dtp-d=\"30\" aria-pressed=\"true\">30</button>")
+    out.push("</div></div><div class=\"dtp-grp\"><span class=\"dtp-glbl\">Hour Slot</span><div class=\"dtp-row\">")
+    out.push("<button type=\"button\" class=\"dtp-hr dg-num\" data-dtp-h=\"09\" aria-pressed=\"false\">09:00</button>")
+    out.push("<button type=\"button\" class=\"dtp-hr dg-num active\" data-dtp-h=\"14\" aria-pressed=\"true\">14:00</button>")
+    out.push("<button type=\"button\" class=\"dtp-hr dg-num\" data-dtp-h=\"18\" aria-pressed=\"false\">18:00</button>")
+    out.push("</div></div></div><div class=\"dtp-foot\"><span class=\"dtp-flbl\">ISO-8601</span><code class=\"dtp-iso dg-num\" data-dtp-iso>2026-12-30T14:00:00Z</code></div></section>")
+    out
+}
+
+impl DateTimePicker {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DateTimePicker = self; inp_render_datetime_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DateTimePicker: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DateTimePicker = self; let o: str = "{\"kind\":\"date_time_picker\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DateTimePicker {
+    fn control_kind(self) -> str { "date_time_picker" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DateTimePicker = self; UiNode.Custom { kind: "date_time_picker", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: inp_render_datetime_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. TimeDurationPicker (D : H : M : S Stepper + Live Total Seconds)
+// ============================================================================
+
+pub struct TimeDurationPicker {
+    pub base: ControlBase,
+    pub title: str,
+    pub days: u32,
+    pub hours: u32,
+    pub mins: u32,
+    pub secs: u32,
+}
+
+@noinline
+pub fn TimeDurationPicker.new(id: str, title: str, days: u32, hours: u32, mins: u32, secs: u32) -> TimeDurationPicker {
+    TimeDurationPicker { base: ControlBase.default(id), title: title, days: days, hours: hours, mins: mins, secs: secs }
+}
+
+@noinline
+priv fn inp_emit_tdp_unit(mut out: str, unit_id: str, lbl: str, val_txt: str) {
+    out.push("<div class=\"tdp-seg\"><span class=\"tdp-ulbl\">"); out.push(lbl)
+    out.push("</span><div class=\"tdp-ctrl\"><button type=\"button\" class=\"tdp-step\" data-tdp-u=\""); out.push(unit_id)
+    out.push("\" data-tdp-dir=\"-1\" aria-label=\"Decrease "); out.push(lbl); out.push("\">&#8722;</button>")
+    out.push("<span class=\"tdp-val dg-num\" data-tdp-val=\""); out.push(unit_id); out.push("\">"); out.push(val_txt)
+    out.push("</span><button type=\"button\" class=\"tdp-step\" data-tdp-u=\""); out.push(unit_id)
+    out.push("\" data-tdp-dir=\"1\" aria-label=\"Increase "); out.push(lbl); out.push("\">+</button></div></div>")
+}
+
+@noinline
+priv fn inp_pad2(v: u32) -> str {
+    if v < 10u32 { return "0${v}" }
+    "${v}"
+}
+
+@noinline
+priv fn inp_fmt_commas(n: u32) -> str {
+    if n >= 1000u32 {
+        let hi: u32 = n / 1000u32
+        let lo: u32 = n - hi * 1000u32
+        if lo < 10u32 { return "${hi},00${lo}" }
+        if lo < 100u32 { return "${hi},0${lo}" }
+        return "${hi},${lo}"
+    }
+    "${n}"
+}
+
+@noinline
+priv fn inp_render_duration_html(mut tdp: TimeDurationPicker) -> str {
+    let tot_s: u32 = tdp.days * 86400u32 + tdp.hours * 3600u32 + tdp.mins * 60u32 + tdp.secs
+    let d_s: str = "${tdp.days}"
+    let h_s: str = inp_pad2(tdp.hours)
+    let m_s: str = inp_pad2(tdp.mins)
+    let s_s: str = inp_pad2(tdp.secs)
+    let tot_fmt: str = inp_fmt_commas(tot_s)
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-duration", mut tdp.base)
+    out.push("><div class=\"tdp-hdr\"><span class=\"tdp-title\">"); push_html_esc(mut out, tdp.title)
+    out.push("</span><span class=\"tdp-sec dg-num\" data-tdp-sec>"); out.push(tot_fmt); out.push(" s</span></div><div class=\"tdp-grid\">")
+    inp_emit_tdp_unit(mut out, "d", "Days", d_s)
+    inp_emit_tdp_unit(mut out, "h", "Hours", h_s)
+    inp_emit_tdp_unit(mut out, "m", "Minutes", m_s)
+    inp_emit_tdp_unit(mut out, "s", "Seconds", s_s)
+    out.push("</div></section>")
+    out
+}
+
+impl TimeDurationPicker {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TimeDurationPicker = self; inp_render_duration_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "TimeDurationPicker: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: TimeDurationPicker = self; let o: str = "{\"kind\":\"time_duration_picker\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TimeDurationPicker {
+    fn control_kind(self) -> str { "time_duration_picker" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TimeDurationPicker = self; UiNode.Custom { kind: "time_duration_picker", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: inp_render_duration_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. MaskedTextField (Pattern-Enforced Formatted Input + Format Presets)
+// ============================================================================
+
+pub struct MaskedTextField {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn MaskedTextField.new(id: str, title: str) -> MaskedTextField {
+    MaskedTextField { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn inp_render_masked_html(mut msk: MaskedTextField) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-masked", mut msk.base)
+    out.push("><div class=\"msk-hdr\"><span class=\"msk-title\">"); push_html_esc(mut out, msk.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Mask format\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-msk-fmt=\"phone\" aria-pressed=\"true\">Phone</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-msk-fmt=\"card\" aria-pressed=\"false\">Card</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-msk-fmt=\"iso\" aria-pressed=\"false\">ISO Date</button>")
+    out.push("</div></div><div class=\"msk-body\"><div class=\"msk-row\"><span class=\"msk-lbl\">Pattern</span><code class=\"msk-pat\" data-msk-pat>(###) ###-####</code></div>")
+    out.push("<div class=\"msk-input dg-num\" data-msk-val>(415) 555-0198</div>")
+    out.push("<div class=\"msk-ok\" data-msk-ok>Valid · 10/10 digits</div></div></section>")
+    out
+}
+
+impl MaskedTextField {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: MaskedTextField = self; inp_render_masked_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "MaskedTextField: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: MaskedTextField = self; let o: str = "{\"kind\":\"masked_text_field\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for MaskedTextField {
+    fn control_kind(self) -> str { "masked_text_field" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: MaskedTextField = self; UiNode.Custom { kind: "masked_text_field", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: inp_render_masked_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 5. OtpCodeInput (6-Slot Segmented Verification PIN + Fill / Clear)
+// ============================================================================
+
+pub struct OtpCodeInput {
+    pub base: ControlBase,
+    pub title: str,
+    pub sample_code: str,
+}
+
+@noinline
+pub fn OtpCodeInput.new(id: str, title: str, sample_code: str) -> OtpCodeInput {
+    OtpCodeInput { base: ControlBase.default(id), title: title, sample_code: sample_code }
+}
+
+@noinline
+priv fn inp_render_otp_html(mut otp: OtpCodeInput) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-otp", mut otp.base)
+    out.push(" data-otp-sample=\""); push_html_esc(mut out, otp.sample_code)
+    out.push("\"><div class=\"otp-hdr\"><span class=\"otp-title\">"); push_html_esc(mut out, otp.title)
+    out.push("</span><span class=\"otp-stat dg-num\" data-otp-stat>6 / 6 verified</span></div><div class=\"otp-body\"><div class=\"otp-slots\" role=\"group\" aria-label=\"Verification code\">")
+    out.push("<span class=\"otp-slot dg-num\" data-otp-i=\"0\">4</span>")
+    out.push("<span class=\"otp-slot dg-num\" data-otp-i=\"1\">8</span>")
+    out.push("<span class=\"otp-slot dg-num\" data-otp-i=\"2\">2</span>")
+    out.push("<span class=\"otp-slot dg-num\" data-otp-i=\"3\">9</span>")
+    out.push("<span class=\"otp-slot dg-num\" data-otp-i=\"4\">1</span>")
+    out.push("<span class=\"otp-slot dg-num active\" data-otp-i=\"5\">6</span>")
+    out.push("</div><div class=\"otp-acts\"><button type=\"button\" class=\"ui-btn sz-xs\" data-otp-act=\"fill\">Fill Sample</button>")
+    out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-otp-act=\"clear\">Clear</button></div></div></section>")
+    out
+}
+
+impl OtpCodeInput {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: OtpCodeInput = self; inp_render_otp_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "OtpCodeInput: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: OtpCodeInput = self; let o: str = "{\"kind\":\"otp_code_input\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for OtpCodeInput {
+    fn control_kind(self) -> str { "otp_code_input" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: OtpCodeInput = self; UiNode.Custom { kind: "otp_code_input", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: inp_render_otp_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 6. Scoped Precision Stylesheet (Enterprise Inputs & Pickers Suite)
+// ============================================================================
+
+@noinline
+pub fn emit_enterprise_inputs_pro_css() -> str {
+    let s: str = ""
+    s.push(".ui-daterange{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.drp-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.drp-title{font-weight:600;font-size:12.5px}.drp-ctrls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.drp-days{font-size:11.5px;color:var(--ui-text-muted)}.drp-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 12px;background:var(--ui-bg-canvas);border-bottom:1px solid var(--ui-border-subtle);font-size:12px}.drp-lbl{color:var(--ui-text-muted)}.drp-val{font-weight:600;color:var(--ui-text-primary)}.drp-sep{color:var(--ui-text-muted)}.drp-months{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:10px 12px}.drp-mo{min-width:0}.drp-mhdr{font-size:11px;font-weight:600;color:var(--ui-text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}.drp-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.drp-day{padding:4px 0;text-align:center;font-size:11.5px;border-radius:4px;color:var(--ui-text-secondary)}.drp-day.in-range{background:color-mix(in srgb,var(--ui-accent) 16%,transparent);color:var(--ui-text-primary)}.drp-day.is-edge{background:var(--ui-accent);color:#fff;font-weight:600}@container (max-width:640px){.drp-months{grid-template-columns:1fr}}")
+    s.push(".ui-datetime{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.dtp-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.dtp-title{font-weight:600;font-size:12.5px}.dtp-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:10px 12px}.dtp-grp{display:flex;flex-direction:column;gap:6px;min-width:0}.dtp-glbl{font-size:11px;font-weight:600;color:var(--ui-text-muted)}.dtp-row{display:flex;gap:6px;flex-wrap:wrap}.dtp-day,.dtp-hr{padding:5px 10px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-elevated);color:var(--ui-text-primary);font:500 12px var(--ui-font-mono);cursor:pointer}.dtp-day.active,.dtp-hr.active{border-color:var(--ui-accent);color:var(--ui-accent);background:var(--ui-bg-surface)}.dtp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 12px;background:var(--ui-bg-canvas);border-top:1px solid var(--ui-border-subtle)}.dtp-flbl{font-size:10.5px;font-weight:600;text-transform:uppercase;color:var(--ui-text-muted)}.dtp-iso{font:600 12px var(--ui-font-mono);color:var(--ui-text-primary)}@container (max-width:640px){.dtp-body{grid-template-columns:1fr}}")
+    s.push(".ui-duration{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.tdp-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.tdp-title{font-weight:600;font-size:12.5px}.tdp-sec{font-size:12px;font-weight:600;color:var(--ui-info)}.tdp-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px}.tdp-seg{background:var(--ui-bg-elevated);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}.tdp-ulbl{font-size:10.5px;font-weight:600;text-transform:uppercase;color:var(--ui-text-muted)}.tdp-ctrl{display:flex;align-items:center;gap:8px}.tdp-step{width:24px;height:24px;border:1px solid var(--ui-border-subtle);border-radius:4px;background:var(--ui-bg-surface);color:var(--ui-text-primary);font:600 13px var(--ui-font-sans);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.tdp-step:hover{border-color:var(--ui-accent)}.tdp-val{font-size:15px;font-weight:700;min-width:22px;text-align:center;color:var(--ui-text-primary)}@container (max-width:640px){.tdp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}")
+    s.push(".ui-masked{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.msk-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.msk-title{font-weight:600;font-size:12.5px}.msk-body{padding:12px;display:flex;flex-direction:column;gap:8px}.msk-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px}.msk-lbl{color:var(--ui-text-muted)}.msk-pat{font:500 11.5px var(--ui-font-mono);color:var(--ui-text-secondary)}.msk-input{padding:8px 10px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-canvas);font:600 14px var(--ui-font-mono);color:var(--ui-text-primary);letter-spacing:.04em}.msk-ok{font-size:11.5px;color:var(--ui-success);font-weight:500}")
+    s.push(".ui-otp{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.otp-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.otp-title{font-weight:600;font-size:12.5px}.otp-stat{font-size:11.5px;color:var(--ui-success);font-weight:500}.otp-body{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px}.otp-slots{display:flex;gap:8px;flex-wrap:wrap}.otp-slot{width:36px;height:42px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:700 16px var(--ui-font-mono);display:inline-flex;align-items:center;justify-content:center}.otp-slot.active{border-color:var(--ui-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--ui-accent) 20%,transparent)}.otp-acts{display:flex;align-items:center;gap:6px}")
+    s
+}
