@@ -107,6 +107,12 @@ test "ui_92_app_frame_6zone_and_dock_tab_group" {
     let insp_empty: InspectorDock = InspectorDock { title: "Empty", width_px: 220u32, collapsed: false, body_html: "" }
     let af2: AppFrame = AppFrame.new("af_no_insp", TitleBar { title: "Minimal", subtitle: "", search_placeholder: "", actions: Vec.new() }, ActivityRail { items: Vec.new() }, SidePanel { title: "Files", width_px: 200u32, collapsed: false, body_html: "" }, WorkspaceStage { min_width_px: 480u32, body_html: "<div>Stage</div>" }, insp_empty, StatusBar { left_items: Vec.new(), right_items: Vec.new() })
     assert !af2.render_html(tok).contains("data-pane=\"inspector\"")
+
+    // Container-query collapse & titlebar/tab overflow safety
+    let af_css: str = emit_app_framing_css()
+    assert af_css.contains("container-type:inline-size") && af_css.contains("@container (max-width:860px){.af-insp{display:none}}")
+    assert af_css.contains(".af-tb-s{font:11.5px var(--ui-font-mono);color:var(--ui-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}")
+    assert af_css.contains(".dt-tabs{display:flex;align-items:stretch;overflow-x:auto;flex:1;min-width:0}")
 }
 
 test "ui_93_panel_frame_window_surface_collapsible_frame" {
