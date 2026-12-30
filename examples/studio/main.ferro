@@ -69,6 +69,24 @@ priv fn st_build_controls_gallery(tokens: ThemeTokens) -> AppShellTemplate {
     let cols: Vec<str> = Vec.new()
     cols.push("Component"); cols.push("State")
     b.add_center_node(UiNode.DataTable(DataTable.new("cg_tbl", cols, rows)))
+
+    // Composable Layouts & Framing Showcase
+    b.add_center_node(UiNode.Divider(UiDivider.new("Containers, Framing & Composable Layouts")))
+    let bg: BentoGrid = BentoGrid.new("cg_bento", 4u32, GapScale.Md)
+    bg.tiles.push(BentoTile { title: "BentoGrid 2×1 Hero", subtitle: "Asymmetric dashboard tile", col_span: 2u32, row_span: 1u32, body_html: "<div style=\"font:12px var(--ui-font-mono);color:var(--ui-text-secondary)\">Pure CSS Grid · Responsive 1-col collapse &lt;= 760px</div>", accent: true })
+    bg.tiles.push(BentoTile { title: "FlexStack + Spacer", subtitle: "1×1 HStack", col_span: 1u32, row_span: 1u32, body_html: "<div class=\"ui-flex fl-row\" style=\"gap:var(--ui-space-sm);align-items:center\"><span>Left</span><div class=\"ui-flex-spacer\"></div><span class=\"dg-num\">Right</span></div>", accent: false })
+    bg.tiles.push(BentoTile { title: "Zero-Bloat Framing", subtitle: "1×1 Metric", col_span: 1u32, row_span: 1u32, body_html: "<div class=\"dg-num\" style=\"font-size:18px;font-weight:700\">56 B Base</div>", accent: false })
+    b.add_center_node(bg.to_custom_node(tokens))
+
+    let ws_surf: WindowSurface = WindowSurface.new("cg_winsurf", "WindowSurface (Floating)", ElevationLevel.Floating, true, "1280×800", "<div style=\"font-size:12.5px;color:var(--ui-text-secondary)\">Framed inner surface with macOS titlebar dots &amp; elevation token.</div>")
+    let sa_box: ScrollArea = ScrollArea.new("cg_scroll", 110u32, ScrollAxis.Vertical, "ScrollArea (Sticky Header)", "<div style=\"font:12px/1.7 var(--ui-font-mono);color:var(--ui-text-secondary)\">01 · layouts.ferro<br/>02 · app_framing.ferro<br/>03 · base.ferro<br/>04 · theme.ferro<br/>05 · audit.ferro</div>")
+    let rg_pair: ResponsiveGrid = ResponsiveGrid.new("cg_rgrid", 0u32, 260u32, GapScale.Md)
+    rg_pair.items.push(LayoutGridItem { col_span: 1u32, row_span: 1u32, body_html: ws_surf.render_html(tokens) })
+    rg_pair.items.push(LayoutGridItem { col_span: 1u32, row_span: 1u32, body_html: sa_box.render_html(tokens) })
+    b.add_center_node(rg_pair.to_custom_node(tokens))
+
+    let cf_adv: CollapsibleFrame = CollapsibleFrame.new("cg_cframe", "CollapsibleFrame (Zero-JS <details>)", "4 layout primitives", true, "<div style=\"font-size:12.5px;color:var(--ui-text-secondary)\">Nested disclosure section with animated chevron and token spacing.</div>")
+    b.add_center_node(cf_adv.to_custom_node(tokens))
     b.build()
 }
 
@@ -684,7 +702,30 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
     if tab == "forms" { return st_build_forms_suite(tokens) }
     if tab == "pro" { return st_build_pro_suite(tokens) }
     if tab == "composites" { return st_build_composites_suite(tokens) }
-    match WorkbenchTemplate.new("Ferro Workbench").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Workbench").build() }
+    let wb: AppShellTemplate = match WorkbenchTemplate.new("Ferro Workbench").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Workbench").build() }
+    // Embed interactive 6-zone AppFrame Mini-IDE (ActivityRail + SidePanel + DockTabGroup + VSplit Editor/Terminal + InspectorDock + StatusBar)
+    let dtg: DockTabGroup = DockTabGroup.new("wb_docktabs")
+    dtg.tabs.push(DockTab { id: "tab_main", title: "main.ferro", dirty: true, active: true, body_html: "<pre style=\"margin:0;font:12px/1.6 var(--ui-font-mono)\">namespace app;\n\npub fn main() -&gt; u8 {\n    let frame: AppFrame = build_ide_frame();\n    0u8\n}</pre>" })
+    dtg.tabs.push(DockTab { id: "tab_lay", title: "layouts.ferro", dirty: false, active: false, body_html: "<pre style=\"margin:0;font:12px/1.6 var(--ui-font-mono)\">// Zero-vtable HSplit / VSplit &amp; BentoGrid</pre>" })
+    let term_pf: PanelFrame = PanelFrame.new("wb_term_pf", "Terminal", "zsh · ferro-ui", "Clear", "clear_term", 96u32, "<pre style=\"margin:0;font:11.5px/1.5 var(--ui-font-mono);color:var(--ui-text-secondary)\">$ ferro test .\ntest result: ok. 96 passed (self-hosted pure-Ferro)</pre>", "Exit 0 · 139 KB workbench")
+    let vsp: SplitLayout = SplitLayout.vsplit("wb_vsplit", 168u32, 96u32, 280u32, dtg.render_html(tokens), term_pf.render_html(tokens))
+    let tb: TitleBar = TitleBar { title: "Ferro Studio IDE", subtitle: "develop · macos-arm64", search_placeholder: "Search workspace… (Cmd+K)", actions: Vec.new() }
+    tb.actions.push("Build")
+    let rail: ActivityRail = ActivityRail { items: Vec.new() }
+    rail.items.push(RailItem { id: "explorer", icon: "folder", label: "Explorer", active: true, badge_dot: false })
+    rail.items.push(RailItem { id: "search", icon: "search", label: "Search", active: false, badge_dot: false })
+    rail.items.push(RailItem { id: "git", icon: "git-branch", label: "Source Control", active: false, badge_dot: true })
+    rail.items.push(RailItem { id: "term", icon: "terminal", label: "Terminal", active: false, badge_dot: false })
+    let side_p: SidePanel = SidePanel { title: "Explorer", width_px: 196u32, collapsed: false, body_html: "<div style=\"display:flex;flex-direction:column;gap:4px;font:12px var(--ui-font-mono)\"><div>▾ src/ui/containers/</div><div style=\"padding-left:12px;color:var(--ui-accent)\">layouts.ferro</div><div style=\"padding-left:12px\">app_framing.ferro</div><div>▸ tests/</div></div>" }
+    let stage_p: WorkspaceStage = WorkspaceStage { min_width_px: 480u32, body_html: vsp.render_html(tokens) }
+    let insp_p: InspectorDock = InspectorDock { title: "Inspector", width_px: 204u32, collapsed: false, body_html: "<div style=\"display:flex;flex-direction:column;gap:6px;font-size:12px\"><div><strong>ControlBase</strong> <span class=\"dg-num\" style=\"color:var(--ui-text-muted)\">56 B</span></div><div><strong>Vtables</strong> <span class=\"dg-num\" style=\"color:var(--ui-success)\">0</span></div><div><strong>CSP</strong> <span class=\"dg-num\" style=\"color:var(--ui-info)\">script-src 'none'</span></div></div>" }
+    let sbar_p: StatusBar = StatusBar { left_items: Vec.new(), right_items: Vec.new() }
+    sbar_p.left_items.push("⎇ develop"); sbar_p.left_items.push("✓ 0 violations")
+    sbar_p.right_items.push("UTF-8"); sbar_p.right_items.push("Ferro v0.2.0")
+    let af: AppFrame = AppFrame.new("wb_appframe", tb, rail, side_p, stage_p, insp_p, sbar_p)
+    let af_node: UiNode = af.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut af_node)
+    wb
 }
 
 @noinline
@@ -773,6 +814,8 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_dev_productivity_css())
     out.push(emit_overlays_pro_css())
     out.push(emit_enterprise_workflow_css())
+    out.push(emit_layouts_css())
+    out.push(emit_app_framing_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
