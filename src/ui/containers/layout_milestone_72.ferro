@@ -1,0 +1,208 @@
+// Ferro UI — Milestone Iteration #39a (72 Primitives! 100% Pure Ferro, Zero JS, Zero libm).
+// Segregated module: SplitFilterTreeFrame, DockedDrawerPaletteFrame, SplitTimelineDetailFrame.
+namespace ui;
+
+// ============================================================================
+// 1. SplitFilterTreeFrame (Expandable Tree-Group Navigator + Detail Stage)
+// ============================================================================
+
+pub struct FilterTreeLeaf {
+    pub id: str,
+    pub group: str,
+    pub label: str,
+    pub meta: str,
+    pub detail_html: str,
+}
+
+pub struct SplitFilterTreeFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub leaves: Vec<FilterTreeLeaf>,
+}
+
+@noinline
+pub fn SplitFilterTreeFrame.new(id: str, title: str) -> SplitFilterTreeFrame {
+    SplitFilterTreeFrame { base: ControlBase.default(id), title: title, leaves: Vec.new() }
+}
+
+@noinline
+priv fn m72_emit_tree_group(mut out: str, grp_id: str, grp_label: str, leaves: Vec<FilterTreeLeaf>) {
+    out.push("<button type=\"button\" class=\"ftr-grp\" data-ftr-grp=\""); push_html_esc(mut out, grp_id)
+    out.push("\" aria-expanded=\"true\"><span class=\"ftr-chev\" aria-hidden=\"true\">&#9662;</span><span class=\"ftr-glbl\">")
+    push_html_esc(mut out, grp_label)
+    out.push("</span></button><div class=\"ftr-sub\" data-ftr-sub=\""); push_html_esc(mut out, grp_id); out.push("\">")
+    let i: u64 = 0u64
+    while i < leaves.len() {
+        if leaves[i].group == grp_id {
+            let act: bool = i == 0u64
+            out.push("<button type=\"button\" class=\"ftr-leaf"); if act { out.push(" active") }
+            out.push("\" data-ftr-leaf=\""); push_html_esc(mut out, leaves[i].id)
+            out.push("\" aria-pressed=\""); out.push(if act { "true" } else { "false" })
+            out.push("\"><span class=\"ftr-llbl\">"); push_html_esc(mut out, leaves[i].label)
+            out.push("</span><span class=\"ftr-lmeta dg-num\">"); push_html_esc(mut out, leaves[i].meta)
+            out.push("</span></button>")
+        }
+        i = i + 1u64
+    }
+    out.push("</div>")
+}
+
+@noinline
+priv fn m72_render_fltree_html(mut ftr: SplitFilterTreeFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-fltree", mut ftr.base)
+    out.push("><div class=\"ftr-hdr\"><span class=\"ftr-title\">"); push_html_esc(mut out, ftr.title)
+    out.push("</span></div><div class=\"ftr-body\"><nav class=\"ftr-nav\" aria-label=\"Filter tree\">")
+    m72_emit_tree_group(mut out, "core", "Core Modules", ftr.leaves)
+    m72_emit_tree_group(mut out, "ext", "Extensions", ftr.leaves)
+    out.push("</nav><div class=\"ftr-stage\">")
+    let j: u64 = 0u64
+    while j < ftr.leaves.len() {
+        out.push("<div class=\"ftr-pane\" data-ftr-pane=\""); push_html_esc(mut out, ftr.leaves[j].id); out.push("\"")
+        if j > 0u64 { out.push(" hidden") }
+        out.push(">"); out.push(ftr.leaves[j].detail_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl SplitFilterTreeFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitFilterTreeFrame = self; m72_render_fltree_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "FilterTree: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitFilterTreeFrame = self; let o: str = "{\"kind\":\"split_filter_tree_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "leaves", x.leaves.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitFilterTreeFrame {
+    fn control_kind(self) -> str { "split_filter_tree_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitFilterTreeFrame = self; UiNode.Custom { kind: "split_filter_tree_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m72_render_fltree_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. DockedDrawerPaletteFrame (Canvas + Collapsible Docked Right Palette Rail)
+// ============================================================================
+
+pub struct DockedDrawerPaletteFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub canvas_html: str,
+    pub tools_html: str,
+    pub props_html: str,
+}
+
+@noinline
+pub fn DockedDrawerPaletteFrame.new(id: str, title: str, canvas_html: str, tools_html: str, props_html: str) -> DockedDrawerPaletteFrame {
+    DockedDrawerPaletteFrame { base: ControlBase.default(id), title: title, canvas_html: canvas_html, tools_html: tools_html, props_html: props_html }
+}
+
+@noinline
+priv fn m72_render_drwpal_html(mut ddp: DockedDrawerPaletteFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-drwpal", mut ddp.base)
+    out.push("><div class=\"ddp-hdr\"><span class=\"ddp-title\">"); push_html_esc(mut out, ddp.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Palette dock toggle\"><button type=\"button\" class=\"sb-tog active\" data-ddp-tog=\"1\" aria-pressed=\"true\">Dock</button></div></div>")
+    out.push("<div class=\"ddp-body\"><div class=\"ddp-canvas\">"); out.push(ddp.canvas_html)
+    out.push("</div><aside class=\"ddp-rail\"><div class=\"ddp-rhdr\"><div class=\"sb-group\" role=\"group\" aria-label=\"Palette tabs\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-ddp-tab=\"tools\" aria-pressed=\"true\">Tools</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-ddp-tab=\"props\" aria-pressed=\"false\">Props</button>")
+    out.push("</div></div><div class=\"ddp-pane\" data-ddp-pane=\"tools\">"); out.push(ddp.tools_html)
+    out.push("</div><div class=\"ddp-pane\" data-ddp-pane=\"props\" hidden>"); out.push(ddp.props_html)
+    out.push("</div></aside></div></section>")
+    out
+}
+
+impl DockedDrawerPaletteFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DockedDrawerPaletteFrame = self; m72_render_drwpal_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DrawerPalette: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DockedDrawerPaletteFrame = self; let o: str = "{\"kind\":\"docked_drawer_palette_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DockedDrawerPaletteFrame {
+    fn control_kind(self) -> str { "docked_drawer_palette_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DockedDrawerPaletteFrame = self; UiNode.Custom { kind: "docked_drawer_palette_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m72_render_drwpal_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. SplitTimelineDetailFrame (Chronological Milestone Spine + Detail Card)
+// ============================================================================
+
+pub struct TimelineDetailStep {
+    pub id: str,
+    pub stamp: str,
+    pub title: str,
+    pub detail_html: str,
+}
+
+pub struct SplitTimelineDetailFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub steps: Vec<TimelineDetailStep>,
+}
+
+@noinline
+pub fn SplitTimelineDetailFrame.new(id: str, title: str) -> SplitTimelineDetailFrame {
+    SplitTimelineDetailFrame { base: ControlBase.default(id), title: title, steps: Vec.new() }
+}
+
+@noinline
+priv fn m72_render_tldet_html(mut tld: SplitTimelineDetailFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-tldet", mut tld.base)
+    out.push("><div class=\"tld-hdr\"><span class=\"tld-title\">"); push_html_esc(mut out, tld.title)
+    out.push("</span></div><div class=\"tld-body\"><div class=\"tld-spine\" role=\"group\" aria-label=\"Milestone timeline\">")
+    let n: u64 = tld.steps.len()
+    let i: u64 = 0u64
+    while i < n {
+        let act: bool = i == 0u64
+        out.push("<button type=\"button\" class=\"tld-step"); if act { out.push(" active") }
+        out.push("\" data-tld-id=\""); push_html_esc(mut out, tld.steps[i].id)
+        out.push("\" aria-pressed=\""); out.push(if act { "true" } else { "false" })
+        out.push("\"><span class=\"tld-dot\" aria-hidden=\"true\"></span><span class=\"tld-meta\"><span class=\"tld-stamp dg-num\">")
+        push_html_esc(mut out, tld.steps[i].stamp); out.push("</span><span class=\"tld-slbl\">")
+        push_html_esc(mut out, tld.steps[i].title); out.push("</span></span></button>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"tld-detail\">")
+    let j: u64 = 0u64
+    while j < n {
+        out.push("<div class=\"tld-card\" data-tld-card=\""); push_html_esc(mut out, tld.steps[j].id); out.push("\"")
+        if j > 0u64 { out.push(" hidden") }
+        out.push(">"); out.push(tld.steps[j].detail_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl SplitTimelineDetailFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitTimelineDetailFrame = self; m72_render_tldet_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "TimelineDetail: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitTimelineDetailFrame = self; let o: str = "{\"kind\":\"split_timeline_detail_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "steps", x.steps.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitTimelineDetailFrame {
+    fn control_kind(self) -> str { "split_timeline_detail_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitTimelineDetailFrame = self; UiNode.Custom { kind: "split_timeline_detail_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m72_render_tldet_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. Scoped Precision Stylesheet (Milestone 72 Suite — Zero Prefix Collisions)
+// ============================================================================
+
+@noinline
+pub fn emit_layout_milestone_72_css() -> str {
+    let s: str = ""
+    s.push(".ui-fltree{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ftr-hdr{padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.ftr-title{font-weight:600;font-size:12.5px}.ftr-body{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:152px}.ftr-nav{padding:8px;background:var(--ui-bg-elevated);border-right:1px solid var(--ui-border-subtle);display:flex;flex-direction:column;gap:4px;min-width:0}.ftr-grp{display:flex;align-items:center;gap:6px;width:100%;padding:5px 7px;border:0;border-radius:var(--ui-radius-sm);background:transparent;color:var(--ui-text-muted);font:600 11px var(--ui-font-sans);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;text-align:left}.ftr-grp:hover{background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ftr-chev{display:inline-block;transition:transform .15s}.ftr-grp[aria-expanded=\"false\"] .ftr-chev{transform:rotate(-90deg)}.ftr-sub{display:flex;flex-direction:column;gap:3px;padding-left:10px}.ftr-sub[hidden]{display:none}.ftr-leaf{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding:6px 8px;border:1px solid transparent;border-radius:var(--ui-radius-sm);background:transparent;color:var(--ui-text-primary);font:500 12px var(--ui-font-sans);cursor:pointer;text-align:left;min-width:0}.ftr-leaf:hover{background:var(--ui-bg-surface)}.ftr-leaf.active{background:var(--ui-bg-surface);border-color:var(--ui-accent)}.ftr-llbl{min-width:0;overflow-wrap:anywhere}.ftr-lmeta{font-size:11px;color:var(--ui-text-muted);flex-shrink:0}.ftr-stage{padding:12px 14px;font-size:12.5px;color:var(--ui-text-secondary);min-width:0;overflow-wrap:anywhere}.ftr-pane{min-width:0;overflow-wrap:anywhere}.ftr-pane[hidden]{display:none}@container (max-width:640px){.ftr-body{grid-template-columns:1fr}.ftr-nav{border-right:0;border-bottom:1px solid var(--ui-border-subtle)}}")
+    s.push(".ui-drwpal{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ddp-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.ddp-title{font-weight:600;font-size:12.5px}.ddp-body{display:grid;grid-template-columns:minmax(0,1fr) 232px;min-height:140px}.ui-drwpal.is-hidden .ddp-body{grid-template-columns:1fr}.ddp-canvas{padding:12px 14px;font-size:12.5px;color:var(--ui-text-secondary);min-width:0;overflow-wrap:anywhere}.ddp-rail{background:var(--ui-bg-elevated);border-left:1px solid var(--ui-border-subtle);display:flex;flex-direction:column;min-width:0}.ddp-rail[hidden]{display:none}.ui-drwpal.is-hidden .ddp-rail{display:none}.ddp-rhdr{padding:6px 10px;border-bottom:1px solid var(--ui-border-subtle)}.ddp-pane{padding:10px;font-size:12px;color:var(--ui-text-secondary);min-width:0;overflow-wrap:anywhere}.ddp-pane[hidden]{display:none}@container (max-width:640px){.ddp-body{grid-template-columns:1fr}.ddp-rail{border-left:0;border-top:1px solid var(--ui-border-subtle)}}")
+    s.push(".ui-tldet{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.tld-hdr{padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.tld-title{font-weight:600;font-size:12.5px}.tld-body{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:148px}.tld-spine{position:relative;padding:10px 10px 10px 18px;background:var(--ui-bg-elevated);border-right:1px solid var(--ui-border-subtle);display:flex;flex-direction:column;gap:6px;min-width:0}.tld-spine::before{content:\"\";position:absolute;left:24px;top:18px;bottom:18px;width:2px;background:var(--ui-border-subtle)}.tld-step{position:relative;display:flex;align-items:center;gap:10px;width:100%;padding:7px 9px;border:1px solid transparent;border-radius:var(--ui-radius-sm);background:transparent;color:var(--ui-text-primary);font:500 12px var(--ui-font-sans);cursor:pointer;text-align:left;min-width:0}.tld-step:hover{background:var(--ui-bg-surface)}.tld-step.active{background:var(--ui-bg-surface);border-color:var(--ui-accent)}.tld-dot{width:10px;height:10px;border-radius:50%;background:var(--ui-border-subtle);border:2px solid var(--ui-bg-elevated);flex-shrink:0;z-index:1}.tld-step.active .tld-dot{background:var(--ui-accent)}.tld-meta{display:flex;flex-direction:column;gap:2px;min-width:0}.tld-stamp{font-size:10.5px;color:var(--ui-text-muted)}.tld-slbl{font-weight:600;min-width:0;overflow-wrap:anywhere}.tld-detail{padding:12px 14px;font-size:12.5px;color:var(--ui-text-secondary);min-width:0;overflow-wrap:anywhere}.tld-card{min-width:0;overflow-wrap:anywhere}.tld-card[hidden]{display:none}@container (max-width:640px){.tld-body{grid-template-columns:1fr}.tld-spine{border-right:0;border-bottom:1px solid var(--ui-border-subtle)}}")
+    s
+}

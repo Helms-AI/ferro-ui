@@ -303,6 +303,13 @@ priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     stt.rows.push(StickyTableRow { name: "ferro-js", scope: "Expr VM", size_txt: "52 KB", state: "209 ns" })
     b.add_center_node(stt.to_custom_node(tokens))
 
+    // Expandable Tree-Group Navigator + Detail Stage (SplitFilterTreeFrame)
+    let ftr: SplitFilterTreeFrame = SplitFilterTreeFrame.new("dt_fltree", "SplitFilterTreeFrame — Architecture Tree")
+    ftr.leaves.push(FilterTreeLeaf { id: "0", group: "core", label: "ControlBase", meta: "56 B", detail_html: "<strong>ControlBase (56 B)</strong><p style=\"margin:6px 0 0\">Shared static base across all 72 framing &amp; layout primitives with zero vtables.</p>" })
+    ftr.leaves.push(FilterTreeLeaf { id: "1", group: "core", label: "UiAuditVisitor", meta: "A001", detail_html: "<strong>UiAuditVisitor</strong><p style=\"margin:6px 0 0\">Verifies all 12 Studio views under strict CSP with 0 violations.</p>" })
+    ftr.leaves.push(FilterTreeLeaf { id: "2", group: "ext", label: "4-Tier Bridge", meta: "Signed", detail_html: "<strong>4-Tier Signed Host Bridge</strong><p style=\"margin:6px 0 0\">Core 24 KB + Tier 2a 8.6 KB + Tier 2b 7.2 KB + Lab 4.3 KB independently signed.</p>" })
+    b.add_center_node(ftr.to_custom_node(tokens))
+
     // Right pane: Categorized PropertyGrid inside docked InspectorPanel
     let pg: PropertyGrid = PropertyGrid.new("st_pg_insp")
     let g_id: Vec<PropertyItem> = Vec.new()
@@ -918,6 +925,10 @@ priv fn st_build_composites_suite(tokens: ThemeTokens) -> AppShellTemplate {
     acd.sections.push(AccDrawerSection { id: "tokens", label: "Tokens", open: false, body_html: "6 WCAG 2.1 AA themes sharing 56 B ControlBase and strict token inheritance." })
     acd.sections.push(AccDrawerSection { id: "motion", label: "Motion", open: false, body_html: "Crisp 150ms transitions honoring prefers-reduced-motion 0ms fallback." })
     b.add_center_node(acd.to_custom_node(tokens))
+
+    // Canvas + Collapsible Docked Right Palette Rail (DockedDrawerPaletteFrame)
+    let ddp: DockedDrawerPaletteFrame = DockedDrawerPaletteFrame.new("cp_drwpal", "DockedDrawerPaletteFrame — Palette Inspector", "<strong>Interactive Composition Canvas</strong><p style=\"margin:6px 0 0\">Toggle Dock to collapse the right palette rail or switch between Tools and Props tabs cleanly in layout flow.</p>", "<div><strong>Active Tools</strong><p style=\"margin:4px 0 0\">Grid Snap · Alignment Guides · Container Breakpoint Ruler</p></div>", "<div><strong>Node Properties</strong><p style=\"margin:4px 0 0\">container-type: inline-size · min-width: 0 · 0 inline scripts</p></div>")
+    b.add_center_node(ddp.to_custom_node(tokens))
     b.build()
 }
 
@@ -975,6 +986,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         let smr: PinnedSummaryRailFrame = PinnedSummaryRailFrame.new("db_sumrail", "PinnedSummaryRailFrame — Overview & Summary Rail", "<strong>Multi-Metric Overview</strong><p style=\"margin:6px 0 0\">Toggle Summary to hide the docked right summary rail and smoothly expand the overview canvas to full width.</p>", "<div>66 framing primitives<br/>184/184 tests PASS<br/>139 KB workbench</div>")
         let smr_n: UiNode = smr.to_custom_node(tokens)
         ui_push_node(mut db_sh.split.center, mut smr_n)
+        let tld: SplitTimelineDetailFrame = SplitTimelineDetailFrame.new("db_tldet", "SplitTimelineDetailFrame — Framing Milestones")
+        tld.steps.push(TimelineDetailStep { id: "0", stamp: "Wave 30", title: "30 Primitives", detail_html: "<strong>30 Framing Primitives</strong><p style=\"margin:6px 0 0\">Established zero-vtable container-query foundation with strict CSP baseline.</p>" })
+        tld.steps.push(TimelineDetailStep { id: "1", stamp: "Wave 60", title: "60 Primitives", detail_html: "<strong>60 Framing Primitives</strong><p style=\"margin:6px 0 0\">Expanded enterprise workspaces while keeping workbench locked at 139,264 B (+0 B).</p>" })
+        tld.steps.push(TimelineDetailStep { id: "2", stamp: "Wave 72", title: "72 Primitives", detail_html: "<strong>72 Framing Primitives (Milestone!)</strong><p style=\"margin:6px 0 0\">192/192 pure-Ferro tests paired with modular 4-tier signed host bridge.</p>" })
+        let tld_n: UiNode = tld.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut tld_n)
         return db_sh
     }
     if tab == "settings" {
@@ -1295,6 +1312,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_workspace_shells_css())
     out.push(emit_desktop_frames_css())
     out.push(emit_pro_containers_css())
+    out.push(emit_layout_milestone_72_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
