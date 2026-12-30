@@ -119,6 +119,14 @@ impl ThemeProvider for PatchedThemeProvider {
     fn tokens(self) -> ThemeTokens { self.inner }
 }
 
+pub struct FullThemePatch {
+    pub replacement: ThemeTokens,
+}
+
+impl ThemePatch for FullThemePatch {
+    fn patch_tokens(self, _base: ThemeTokens) -> ThemeTokens { self.replacement }
+}
+
 pub fn apply_theme_patch<T: ThemeProvider, P: ThemePatch>(base_prov: T, patch: P) -> Result<ThemeTokens, ThemeTckReport> {
     let patched: ThemeTokens = patch.patch_tokens(base_prov.tokens())
     let rep: ThemeTckReport = run_theme_tck(PatchedThemeProvider { inner: patched })

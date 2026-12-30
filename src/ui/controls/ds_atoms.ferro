@@ -1,0 +1,477 @@
+// Ferro UI — Generic Theme-Agnostic Design-System Atom Controls (Pure Ferro, Zero Vtables).
+// Controls: SegmentedControl, StatusLight, KindChip, SectionLabel, SignalNode, RouteMarker, StatCounter.
+// Emits HtmlCssRenderer (@ferro/ui-bridge@1 data-action hooks), TUI fallback & SwiftUiIrRenderer JSON.
+namespace ui;
+
+@noinline
+priv fn dsa_kb(mut out: str, k: str, v: bool) {
+    out.push(",\""); out.push(k); out.push("\":"); out.push(if v { "true" } else { "false" })
+}
+
+// ============================================================================
+// 1. SegmentedControl (distinct from UiPicker(segmented: bool); uses aria-pressed + optional counts)
+// ============================================================================
+
+pub struct SegmentedOption {
+    pub value: str,
+    pub label: str,
+    pub count: u32,
+    pub show_count: bool,
+}
+
+pub struct SegmentedControl {
+    pub base: ControlBase,
+    pub aria_label: str,
+    pub selected: str,
+    pub options: Vec<SegmentedOption>,
+    pub action_id: str,
+}
+
+@noinline
+pub fn SegmentedControl.new(id: str, aria_label: str, selected: str, action_id: str) -> SegmentedControl {
+    SegmentedControl { base: ControlBase.default(id), aria_label: aria_label, selected: selected, options: Vec.new(), action_id: action_id }
+}
+
+@noinline
+priv fn dsa_render_seg_html(mut s: SegmentedControl) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-seg-ctl", mut s.base)
+    out.push(" role=\"group\" aria-label=\""); push_html_esc(mut out, s.aria_label)
+    if s.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, s.action_id) }
+    out.push("\">")
+    let i: u64 = 0u64
+    while i < s.options.len() {
+        let opt: SegmentedOption = s.options[i]
+        let active: bool = opt.value == s.selected
+        out.push("<button type=\"button\" class=\"ui-seg-btn"); if active { out.push(" is-active") }
+        out.push("\" aria-pressed=\""); out.push(if active { "true" } else { "false" })
+        out.push("\" data-value=\""); push_html_esc(mut out, opt.value)
+        if s.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, s.action_id) }
+        out.push("\">"); push_html_esc(mut out, opt.label)
+        if opt.show_count { out.push(" <b class=\"ui-seg-cnt\">"); out.push_u64(opt.count.to_u64()); out.push("</b>") }
+        out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn dsa_render_seg_ir(mut s: SegmentedControl) -> str {
+    let out: str = "{\"kind\":\"segmented_control\""
+    ir_kv(mut out, "id", s.base.id)
+    ir_kv(mut out, "aria_label", s.aria_label)
+    ir_kv(mut out, "selected", s.selected)
+    ir_kv(mut out, "action_id", s.action_id)
+    out.push(",\"options\":[")
+    let i: u64 = 0u64
+    while i < s.options.len() {
+        if i > 0u64 { out.push(",") }
+        let opt: SegmentedOption = s.options[i]
+        out.push("{\"value\":\""); push_ui_json_esc(mut out, opt.value); out.push("\"")
+        ir_kv(mut out, "label", opt.label)
+        ir_ku(mut out, "count", opt.count.to_u64())
+        dsa_kb(mut out, "show_count", opt.show_count)
+        out.push("}")
+        i = i + 1u64
+    }
+    out.push("]}")
+    out
+}
+
+impl SegmentedControl {
+    @noinline fn add_option(mut self, value: str, label: str, count: u32, show_count: bool) {
+        self.options.push(SegmentedOption { value: value, label: label, count: count, show_count: show_count })
+    }
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SegmentedControl = self; dsa_render_seg_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SegmentedControl: "; o.push(self.aria_label); o.push(" ["); o.push(self.selected); o.push("]"); o }
+    @noinline fn render_ir_json(self) -> str { let x: SegmentedControl = self; dsa_render_seg_ir(mut x) }
+    @noinline fn audit(self) -> UiAuditReport {
+        let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64
+        if self.aria_label.trim().len() == 0u64 { v.push_violation("A003", self.base.id, "SegmentedControl missing aria_label") }
+        v.finish()
+    }
+}
+
+impl CustomControl for SegmentedControl {
+    fn control_kind(self) -> str { "segmented_control" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SegmentedControl = self; UiNode.Custom { kind: "segmented_control", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsa_render_seg_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. StatusLight (idle|live|busy|ok|warn|err — ALWAYS paired with visible word)
+// ============================================================================
+
+@derive(Copy)
+pub enum StatusLightState { Idle, Live, Busy, Ok, Warn, Err }
+
+pub fn status_light_state_str(s: StatusLightState) -> str {
+    match s { .Idle => "idle", .Live => "live", .Busy => "busy", .Ok => "ok", .Warn => "warn", .Err => "err" }
+}
+
+pub fn parse_status_light_state(s: str) -> StatusLightState {
+    if s == "live" { return StatusLightState.Live }
+    if s == "busy" { return StatusLightState.Busy }
+    if s == "ok" { return StatusLightState.Ok }
+    if s == "warn" { return StatusLightState.Warn }
+    if s == "err" { return StatusLightState.Err }
+    StatusLightState.Idle
+}
+
+pub struct StatusLight {
+    pub base: ControlBase,
+    pub subject: str,
+    pub state: StatusLightState,
+    pub state_label: str,
+    pub action_id: str,
+}
+
+@noinline
+pub fn StatusLight.new(id: str, subject: str, state: StatusLightState, state_label: str, action_id: str) -> StatusLight {
+    StatusLight { base: ControlBase.default(id), subject: subject, state: state, state_label: state_label, action_id: action_id }
+}
+
+@noinline
+priv fn dsa_sl_word(sl: StatusLight) -> str {
+    if sl.state_label.trim().len() > 0u64 { sl.state_label } else { status_light_state_str(sl.state) }
+}
+
+@noinline
+priv fn dsa_render_sl_html(mut sl: StatusLight) -> str {
+    let st: str = status_light_state_str(sl.state)
+    let word: str = dsa_sl_word(sl)
+    let out: str = ""
+    emit_control_base_open(mut out, "span", "ui-status-light", mut sl.base)
+    out.push(" data-state=\""); out.push(st)
+    if sl.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, sl.action_id) }
+    out.push("\">")
+    if sl.subject.len() > 0u64 { out.push("<span class=\"sl-subj\">"); push_html_esc(mut out, sl.subject); out.push("</span> ") }
+    out.push("<i class=\"sl-led\" aria-hidden=\"true\"></i><b class=\"sl-word\">"); push_html_esc(mut out, word); out.push("</b></span>")
+    out
+}
+
+impl StatusLight {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: StatusLight = self; dsa_render_sl_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.subject; if o.len() > 0u64 { o.push(" ") } o.push("["); o.push(dsa_sl_word(self)); o.push("]"); o }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"status_light\""
+        ir_kv(mut out, "id", self.base.id)
+        ir_kv(mut out, "subject", self.subject)
+        ir_kv(mut out, "state", status_light_state_str(self.state))
+        ir_kv(mut out, "state_label", dsa_sl_word(self))
+        ir_kv(mut out, "action_id", self.action_id)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for StatusLight {
+    fn control_kind(self) -> str { "status_light" }
+    fn slot_name(self) -> str { "status.bar" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: StatusLight = self; UiNode.Custom { kind: "status_light", id: x.base.id, slot: "status.bar", props_json: x.render_ir_json(), fallback_html: dsa_render_sl_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. KindChip (passive semantic category chip, never disguised as a button)
+// ============================================================================
+
+@derive(Copy)
+pub enum KindChipTone { Neutral, Accent, Info, Success, Warning, Danger, Signal }
+
+pub fn kind_chip_tone_str(t: KindChipTone) -> str {
+    match t { .Neutral => "neutral", .Accent => "accent", .Info => "info", .Success => "success", .Warning => "warning", .Danger => "danger", .Signal => "signal" }
+}
+
+pub struct KindChip {
+    pub base: ControlBase,
+    pub label: str,
+    pub tone: KindChipTone,
+    pub action_id: str,
+}
+
+@noinline
+pub fn KindChip.new(id: str, label: str, tone: KindChipTone, action_id: str) -> KindChip {
+    KindChip { base: ControlBase.default(id), label: label, tone: tone, action_id: action_id }
+}
+
+@noinline
+priv fn dsa_render_kind_html(mut kc: KindChip) -> str {
+    let ts: str = kind_chip_tone_str(kc.tone)
+    let cls: str = "ui-kind-chip tone-"; cls.push(ts)
+    let out: str = ""
+    emit_control_base_open(mut out, "span", cls, mut kc.base)
+    out.push(" data-kind=\""); push_html_esc(mut out, kc.label)
+    if kc.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, kc.action_id) }
+    out.push("\">"); push_html_esc(mut out, kc.label); out.push("</span>")
+    out
+}
+
+impl KindChip {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: KindChip = self; dsa_render_kind_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "("; o.push(self.label); o.push(")"); o }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"kind_chip\""
+        ir_kv(mut out, "id", self.base.id)
+        ir_kv(mut out, "label", self.label)
+        ir_kv(mut out, "tone", kind_chip_tone_str(self.tone))
+        ir_kv(mut out, "action_id", self.action_id)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport {
+        let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64
+        if self.label.trim().len() == 0u64 { v.push_violation("A009", self.base.id, "KindChip missing label") }
+        v.finish()
+    }
+}
+
+impl CustomControl for KindChip {
+    fn control_kind(self) -> str { "kind_chip" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: KindChip = self; UiNode.Custom { kind: "kind_chip", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsa_render_kind_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. SectionLabel (numbered mono section heading with configurable prefix)
+// ============================================================================
+
+pub struct SectionLabel {
+    pub base: ControlBase,
+    pub index: str,
+    pub label: str,
+    pub heading_id: str,
+    pub prefix: str,
+}
+
+@noinline
+pub fn SectionLabel.new(id: str, index: str, label: str, heading_id: str, prefix: str) -> SectionLabel {
+    SectionLabel { base: ControlBase.default(id), index: index, label: label, heading_id: heading_id, prefix: prefix }
+}
+
+@noinline
+priv fn dsa_render_sec_html(mut sl: SectionLabel) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "h2", "ui-sec-lbl", mut sl.base)
+    if sl.heading_id.len() > 0u64 { out.push(" data-heading-id=\""); push_html_esc(mut out, sl.heading_id); out.push("\"") }
+    out.push(">")
+    if sl.index.len() > 0u64 { out.push("<span class=\"sec-idx\">"); push_html_esc(mut out, sl.index); out.push("</span> ") }
+    if sl.prefix.len() > 0u64 { out.push("<span class=\"sec-pfx\">"); push_html_esc(mut out, sl.prefix); out.push("</span> ") }
+    out.push("<span class=\"sec-txt\">"); push_html_esc(mut out, sl.label); out.push("</span></h2>")
+    out
+}
+
+impl SectionLabel {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SectionLabel = self; dsa_render_sec_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.index; if o.len() > 0u64 { o.push(" ") } o.push(self.prefix); o.push(" "); o.push(self.label); o }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"section_label\""
+        ir_kv(mut out, "id", self.base.id)
+        ir_kv(mut out, "index", self.index)
+        ir_kv(mut out, "label", self.label)
+        ir_kv(mut out, "heading_id", self.heading_id)
+        ir_kv(mut out, "prefix", self.prefix)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SectionLabel {
+    fn control_kind(self) -> str { "section_label" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SectionLabel = self; UiNode.Custom { kind: "section_label", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsa_render_sec_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 5. SignalNode (round rail node with accessible label & optional ping ring when live)
+// ============================================================================
+
+pub struct SignalNode {
+    pub base: ControlBase,
+    pub live: bool,
+    pub label: str,
+    pub size_px: u32,
+    pub action_id: str,
+}
+
+@noinline
+pub fn SignalNode.new(id: str, live: bool, label: str, size_px: u32, action_id: str) -> SignalNode {
+    SignalNode { base: ControlBase.default(id), live: live, label: label, size_px: size_px, action_id: action_id }
+}
+
+@noinline
+priv fn dsa_render_node_html(mut sn: SignalNode) -> str {
+    let cls: str = if sn.live { "ui-sig-node is-live" } else { "ui-sig-node" }
+    let sz: u32 = if sn.size_px == 0u32 { 10u32 } else { sn.size_px }
+    let out: str = ""
+    emit_control_base_open(mut out, "span", cls, mut sn.base)
+    out.push(" data-live=\""); out.push(if sn.live { "true" } else { "false" })
+    out.push("\" style=\"--sn-sz:"); out.push_u64(sz.to_u64()); out.push("px\"")
+    if sn.action_id.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, sn.action_id); out.push("\"") }
+    out.push("><i class=\"sn-dot\" aria-hidden=\"true\"></i><span class=\"ui-sr\">")
+    push_html_esc(mut out, if sn.label.len() > 0u64 { sn.label } else if sn.live { "Live" } else { "Idle" })
+    out.push("</span></span>")
+    out
+}
+
+impl SignalNode {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SignalNode = self; dsa_render_node_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { if self.live { "(*) " } else { "( ) " } }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"signal_node\""
+        ir_kv(mut out, "id", self.base.id)
+        dsa_kb(mut out, "live", self.live)
+        ir_kv(mut out, "label", self.label)
+        ir_ku(mut out, "size_px", self.size_px.to_u64())
+        ir_kv(mut out, "action_id", self.action_id)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SignalNode {
+    fn control_kind(self) -> str { "signal_node" }
+    fn slot_name(self) -> str { "toolbar.trailing" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SignalNode = self; UiNode.Custom { kind: "signal_node", id: x.base.id, slot: "toolbar.trailing", props_json: x.render_ir_json(), fallback_html: dsa_render_node_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 6. RouteMarker (priority routing marker chip with paired text)
+// ============================================================================
+
+pub struct RouteMarker {
+    pub base: ControlBase,
+    pub label: str,
+    pub priority: str,
+    pub tone: ControlTone,
+    pub needs_reply: bool,
+    pub action_id: str,
+}
+
+@noinline
+pub fn RouteMarker.new(id: str, label: str, priority: str, tone: ControlTone, needs_reply: bool, action_id: str) -> RouteMarker {
+    RouteMarker { base: ControlBase.default(id), label: label, priority: priority, tone: tone, needs_reply: needs_reply, action_id: action_id }
+}
+
+@noinline
+priv fn dsa_render_marker_html(mut rm: RouteMarker) -> str {
+    let cls: str = "ui-route-marker tone-"; cls.push(control_tone_str(rm.tone))
+    if rm.needs_reply { cls.push(" is-needs-reply") }
+    let out: str = ""
+    emit_control_base_open(mut out, "span", cls, mut rm.base)
+    out.push(" data-priority=\""); push_html_esc(mut out, rm.priority)
+    out.push("\" data-needs-reply=\""); out.push(if rm.needs_reply { "true" } else { "false" })
+    if rm.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, rm.action_id) }
+    out.push("\">"); push_html_esc(mut out, rm.label); out.push("</span>")
+    out
+}
+
+impl RouteMarker {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: RouteMarker = self; dsa_render_marker_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "["; o.push(self.label); o.push("]"); o }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"route_marker\""
+        ir_kv(mut out, "id", self.base.id)
+        ir_kv(mut out, "label", self.label)
+        ir_kv(mut out, "priority", self.priority)
+        ir_kv(mut out, "tone", control_tone_str(self.tone))
+        dsa_kb(mut out, "needs_reply", self.needs_reply)
+        ir_kv(mut out, "action_id", self.action_id)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for RouteMarker {
+    fn control_kind(self) -> str { "route_marker" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: RouteMarker = self; UiNode.Custom { kind: "route_marker", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsa_render_marker_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 7. StatCounter (tabular-numeral stat readout with count target metadata)
+// ============================================================================
+
+pub struct StatCounter {
+    pub base: ControlBase,
+    pub value: str,
+    pub target_num: u64,
+    pub label: str,
+    pub unit: str,
+    pub action_id: str,
+}
+
+@noinline
+pub fn StatCounter.new(id: str, value: str, target_num: u64, label: str, unit: str, action_id: str) -> StatCounter {
+    StatCounter { base: ControlBase.default(id), value: value, target_num: target_num, label: label, unit: unit, action_id: action_id }
+}
+
+@noinline
+priv fn dsa_render_stat_html(mut sc: StatCounter) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-stat-counter", mut sc.base)
+    out.push(" data-target=\""); out.push_u64(sc.target_num)
+    if sc.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, sc.action_id) }
+    out.push("\"><b class=\"sc-val\">"); push_html_esc(mut out, sc.value); out.push("</b>")
+    if sc.unit.len() > 0u64 { out.push(" <span class=\"sc-unit\">"); push_html_esc(mut out, sc.unit); out.push("</span>") }
+    out.push("<span class=\"sc-lbl\">"); push_html_esc(mut out, sc.label); out.push("</span></div>")
+    out
+}
+
+impl StatCounter {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: StatCounter = self; dsa_render_stat_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.value; o.push(" "); o.push(self.label); o }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"stat_counter\""
+        ir_kv(mut out, "id", self.base.id)
+        ir_kv(mut out, "value", self.value)
+        ir_ku(mut out, "target_num", self.target_num)
+        ir_kv(mut out, "label", self.label)
+        ir_kv(mut out, "unit", self.unit)
+        ir_kv(mut out, "action_id", self.action_id)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for StatCounter {
+    fn control_kind(self) -> str { "stat_counter" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: StatCounter = self; UiNode.Custom { kind: "stat_counter", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsa_render_stat_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// Token-Driven CSS for Atom Controls (0px or rounded, Dark or Light, reduced-motion safe)
+// ============================================================================
+
+@noinline
+pub fn emit_ds_atoms_css() -> str {
+    let s: str = ""
+    s.push(".ui-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}")
+    s.push(".ui-seg-ctl{display:inline-flex;align-items:stretch;border:1px solid var(--ui-border-strong);border-radius:var(--ui-radius-sm);background:var(--ui-bg-canvas);overflow:hidden}")
+    s.push(".ui-seg-btn{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border:0;border-right:1px solid var(--ui-border-subtle);background:transparent;color:var(--ui-text-secondary);font:500 11px/1 var(--ui-font-mono);cursor:pointer;transition:background var(--ui-dur-fast) var(--ui-ease),color var(--ui-dur-fast) var(--ui-ease)}")
+    s.push(".ui-seg-btn:last-child{border-right:0}.ui-seg-btn:hover{background:var(--ui-bg-elevated);color:var(--ui-text-primary)}")
+    s.push(".ui-seg-btn[aria-pressed=\"true\"]{background:var(--ui-accent-soft);color:var(--ui-text-primary);box-shadow:inset 0 -2px 0 var(--ui-accent)}")
+    s.push(".ui-seg-btn:focus-visible{outline:2px solid var(--ui-focus-ring);outline-offset:-2px}.ui-seg-cnt{color:var(--ui-signal);font-weight:600}")
+    s.push(".ui-status-light{display:inline-flex;align-items:center;gap:6px;font:500 11px/1 var(--ui-font-mono);color:var(--ui-text-secondary)}")
+    s.push(".sl-led{display:inline-block;width:6px;height:6px;background:var(--ui-text-muted);transition:transform var(--ui-dur-slow) var(--ui-ease),background var(--ui-dur-fast) var(--ui-ease)}")
+    s.push(".ui-status-light[data-state=\"ok\"] .sl-led{background:var(--ui-success)}.ui-status-light[data-state=\"warn\"] .sl-led{background:var(--ui-warning)}.ui-status-light[data-state=\"err\"] .sl-led{background:var(--ui-danger)}")
+    s.push(".ui-status-light[data-state=\"busy\"] .sl-led{background:var(--ui-info);animation:ui-sl-pulse 1600ms ease-in-out infinite}")
+    s.push(".ui-status-light[data-state=\"live\"] .sl-led{background:var(--ui-signal-node);transform:rotate(45deg);box-shadow:0 0 0 2px var(--ui-signal-soft)}")
+    s.push(".ui-status-light[data-state=\"live\"] .sl-word{color:var(--ui-signal)}")
+    s.push(".ui-kind-chip{display:inline-flex;align-items:center;min-height:18px;padding:0 6px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-secondary);font:500 11px/1 var(--ui-font-mono);letter-spacing:.06em;text-transform:uppercase}")
+    s.push(".ui-kind-chip.tone-accent{background:var(--ui-accent-soft);color:var(--ui-accent);border-color:var(--ui-accent)}.ui-kind-chip.tone-info{background:var(--ui-info-soft);color:var(--ui-info)}.ui-kind-chip.tone-success{background:var(--ui-success-soft);color:var(--ui-success)}.ui-kind-chip.tone-warning{background:var(--ui-warning-soft);color:var(--ui-warning)}.ui-kind-chip.tone-danger{background:var(--ui-danger-soft);color:var(--ui-danger)}.ui-kind-chip.tone-signal{background:var(--ui-signal-soft);color:var(--ui-signal)}")
+    s.push(".ui-sec-lbl{display:flex;align-items:center;gap:6px;margin:0;font:500 11px/14px var(--ui-font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ui-text-muted)}.sec-idx{color:var(--ui-accent)}.sec-pfx{color:var(--ui-border-strong)}")
+    s.push(".ui-sig-node{position:relative;display:inline-flex;align-items:center;justify-content:center;width:var(--sn-sz,10px);height:var(--sn-sz,10px)}.sn-dot{display:block;width:100%;height:100%;border-radius:50%;background:var(--ui-text-muted);border:2px solid var(--ui-bg-surface)}.ui-sig-node.is-live .sn-dot{background:var(--ui-signal-node);border-color:var(--ui-focus-ring);box-shadow:0 0 0 3px var(--ui-signal-soft)}")
+    s.push(".ui-route-marker{display:inline-flex;align-items:center;min-height:20px;padding:0 7px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-secondary);font:500 11px/1 var(--ui-font-mono)}.ui-route-marker.is-needs-reply{background:var(--ui-signal-soft);color:var(--ui-signal);border-color:var(--ui-signal)}")
+    s.push(".ui-stat-counter{display:flex;flex-direction:column;gap:4px;padding-top:var(--ui-space-sm);border-top:1px solid var(--ui-border-subtle)}.sc-val{font:500 24px/1 var(--ui-font-display);font-variant-numeric:tabular-nums;color:var(--ui-text-primary)}.sc-unit,.sc-lbl{font:500 12px/1.4 var(--ui-font-sans);color:var(--ui-text-secondary)}")
+    s.push("@keyframes ui-sl-pulse{0%,100%{opacity:1}50%{opacity:.35}}")
+    s.push("@media (prefers-reduced-motion:reduce){.sl-led,.ui-seg-btn{animation:none!important;transition:none!important}}\n")
+    s
+}
