@@ -32,6 +32,7 @@
         "../../src/ui/controls/enterprise_editors.ferro",
         "../../src/ui/composite.ferro",
         "../../src/ui/controls/composites.ferro",
+        "../../src/ui/controls/dev_productivity.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -69,6 +70,7 @@
         "../../src/ui/controls/enterprise_editors.ferro",
         "../../src/ui/composite.ferro",
         "../../src/ui/controls/composites.ferro",
+        "../../src/ui/controls/dev_productivity.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -106,6 +108,7 @@
         "../../src/ui/controls/enterprise_editors.ferro",
         "../../src/ui/composite.ferro",
         "../../src/ui/controls/composites.ferro",
+        "../../src/ui/controls/dev_productivity.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -143,6 +146,7 @@
         "../../src/ui/controls/enterprise_editors.ferro",
         "../../src/ui/composite.ferro",
         "../../src/ui/controls/composites.ferro",
+        "../../src/ui/controls/dev_productivity.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
