@@ -1,0 +1,202 @@
+// Ferro UI — Iteration #27a Layout Composer (100% Pure Ferro, Zero JS, Zero libm).
+// Segregated module: SplitDrawerShelf, KanbanSwimlaneFrame, SplitPreviewEditorFrame.
+namespace ui;
+
+// ============================================================================
+// 1. SplitDrawerShelf (Multi-Edge Dockable Utility Shelf)
+// ============================================================================
+
+pub struct SplitDrawerShelf {
+    pub base: ControlBase,
+    pub title: str,
+    pub dock: str,
+    pub open: bool,
+    pub stage_html: str,
+    pub shelf_html: str,
+}
+
+@noinline
+pub fn SplitDrawerShelf.new(id: str, title: str, dock: str, open: bool, stage_html: str, shelf_html: str) -> SplitDrawerShelf {
+    SplitDrawerShelf { base: ControlBase.default(id), title: title, dock: dock, open: open, stage_html: stage_html, shelf_html: shelf_html }
+}
+
+@noinline
+priv fn lc_render_shelf_html(mut sh: SplitDrawerShelf) -> str {
+    let dk: str = if sh.dock == "right" || sh.dock == "left" { sh.dock } else { "bottom" }
+    let cls: str = if sh.open { "ui-shelf is-shelf-open" } else { "ui-shelf" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut sh.base)
+    out.push(" data-dock=\""); out.push(dk)
+    out.push("\"><div class=\"sh-hdr\"><span class=\"sh-title\">"); push_html_esc(mut out, sh.title)
+    out.push("</span><div class=\"sh-ctrls\"><div class=\"sb-group\" role=\"group\" aria-label=\"Shelf dock edge\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if dk == "bottom" { out.push(" active") }
+    out.push("\" data-sh-dock=\"bottom\" aria-pressed=\""); out.push(if dk == "bottom" { "true" } else { "false" }); out.push("\">Bottom</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if dk == "right" { out.push(" active") }
+    out.push("\" data-sh-dock=\"right\" aria-pressed=\""); out.push(if dk == "right" { "true" } else { "false" }); out.push("\">Right</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if dk == "left" { out.push(" active") }
+    out.push("\" data-sh-dock=\"left\" aria-pressed=\""); out.push(if dk == "left" { "true" } else { "false" }); out.push("\">Left</button>")
+    out.push("</div><button type=\"button\" class=\"ui-btn sz-xs"); if sh.open { out.push(" active") }
+    out.push("\" data-sh-toggle aria-expanded=\""); out.push(if sh.open { "true" } else { "false" })
+    out.push("\">Shelf</button></div></div><div class=\"sh-body\"><div class=\"sh-stage\">"); out.push(sh.stage_html)
+    out.push("</div><aside class=\"sh-pane\"><div class=\"sh-phdr\">Utility Shelf</div><div class=\"sh-pbody\">")
+    out.push(sh.shelf_html); out.push("</div></aside></div></section>")
+    out
+}
+
+impl SplitDrawerShelf {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitDrawerShelf = self; lc_render_shelf_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SplitDrawerShelf: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitDrawerShelf = self; let o: str = "{\"kind\":\"split_drawer_shelf\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "dock", x.dock); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitDrawerShelf {
+    fn control_kind(self) -> str { "split_drawer_shelf" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitDrawerShelf = self; UiNode.Custom { kind: "split_drawer_shelf", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lc_render_shelf_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. KanbanSwimlaneFrame (Collapsible Horizontal Swimlanes + Density Switcher)
+// ============================================================================
+
+pub struct SwimlaneCard {
+    pub title: str,
+    pub meta: str,
+    pub body: str,
+}
+
+pub struct SwimlaneRow {
+    pub id: str,
+    pub title: str,
+    pub meta: str,
+    pub open: bool,
+    pub cards: Vec<SwimlaneCard>,
+}
+
+pub struct KanbanSwimlaneFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub density: str,
+    pub lanes: Vec<SwimlaneRow>,
+}
+
+@noinline
+pub fn KanbanSwimlaneFrame.new(id: str, title: str, density: str) -> KanbanSwimlaneFrame {
+    KanbanSwimlaneFrame { base: ControlBase.default(id), title: title, density: density, lanes: Vec.new() }
+}
+
+@noinline
+priv fn lc_render_swimlane_html(mut sl: KanbanSwimlaneFrame) -> str {
+    let dn: str = if sl.density == "compact" { "compact" } else { "comf" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-swimlane", mut sl.base)
+    out.push(" data-density=\""); out.push(dn)
+    out.push("\"><div class=\"sl-hdr\"><span class=\"sl-title\">"); push_html_esc(mut out, sl.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Swimlane density\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if dn == "comf" { out.push(" active") }
+    out.push("\" data-sl-density=\"comf\" aria-pressed=\""); out.push(if dn == "comf" { "true" } else { "false" }); out.push("\">Comfortable</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if dn == "compact" { out.push(" active") }
+    out.push("\" data-sl-density=\"compact\" aria-pressed=\""); out.push(if dn == "compact" { "true" } else { "false" }); out.push("\">Compact</button>")
+    out.push("</div></div><div class=\"sl-body\">")
+    let i: u64 = 0u64
+    while i < sl.lanes.len() {
+        out.push("<details class=\"sl-lane\" data-sl-lane=\""); push_html_esc(mut out, sl.lanes[i].id); out.push("\"")
+        if sl.lanes[i].open { out.push(" open") }
+        out.push("><summary class=\"sl-lsum\"><span class=\"sl-chev\" aria-hidden=\"true\">▸</span><span class=\"sl-ltitle\">")
+        push_html_esc(mut out, sl.lanes[i].title); out.push("</span><span class=\"sl-lmeta dg-num\">")
+        push_html_esc(mut out, sl.lanes[i].meta); out.push("</span></summary><div class=\"sl-cards\">")
+        let j: u64 = 0u64
+        while j < sl.lanes[i].cards.len() {
+            out.push("<article class=\"sl-card\"><div class=\"sl-chdr\"><span class=\"sl-ctitle\">")
+            push_html_esc(mut out, sl.lanes[i].cards[j].title); out.push("</span><span class=\"sl-cmeta dg-num\">")
+            push_html_esc(mut out, sl.lanes[i].cards[j].meta); out.push("</span></div><p class=\"sl-cbody\">")
+            push_html_esc(mut out, sl.lanes[i].cards[j].body); out.push("</p></article>")
+            j = j + 1u64
+        }
+        out.push("</div></details>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl KanbanSwimlaneFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: KanbanSwimlaneFrame = self; lc_render_swimlane_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "KanbanSwimlane: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: KanbanSwimlaneFrame = self; let o: str = "{\"kind\":\"kanban_swimlane_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "lanes", x.lanes.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for KanbanSwimlaneFrame {
+    fn control_kind(self) -> str { "kanban_swimlane_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: KanbanSwimlaneFrame = self; UiNode.Custom { kind: "kanban_swimlane_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lc_render_swimlane_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. SplitPreviewEditorFrame (Live Edit | Split | Preview Document Shell)
+// ============================================================================
+
+pub struct SplitPreviewEditorFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub mode: str,
+    pub source_text: str,
+    pub preview_html: str,
+}
+
+@noinline
+pub fn SplitPreviewEditorFrame.new(id: str, title: str, mode: str, source_text: str, preview_html: str) -> SplitPreviewEditorFrame {
+    SplitPreviewEditorFrame { base: ControlBase.default(id), title: title, mode: mode, source_text: source_text, preview_html: preview_html }
+}
+
+@noinline
+priv fn lc_render_mdframe_html(mut md: SplitPreviewEditorFrame) -> str {
+    let m: str = if md.mode == "edit" || md.mode == "preview" { md.mode } else { "split" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-mdframe", mut md.base)
+    out.push(" data-mode=\""); out.push(m)
+    out.push("\"><div class=\"md-hdr\"><span class=\"md-title\">"); push_html_esc(mut out, md.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Editor mode\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if m == "edit" { out.push(" active") }
+    out.push("\" data-md-mode=\"edit\" aria-pressed=\""); out.push(if m == "edit" { "true" } else { "false" }); out.push("\">Edit</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if m == "split" { out.push(" active") }
+    out.push("\" data-md-mode=\"split\" aria-pressed=\""); out.push(if m == "split" { "true" } else { "false" }); out.push("\">Split</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if m == "preview" { out.push(" active") }
+    out.push("\" data-md-mode=\"preview\" aria-pressed=\""); out.push(if m == "preview" { "true" } else { "false" }); out.push("\">Preview</button>")
+    out.push("</div></div><div class=\"md-body\"><div class=\"md-src\"><div class=\"md-plbl\">Source</div><pre class=\"md-code\">")
+    push_html_esc(mut out, md.source_text)
+    out.push("</pre></div><div class=\"md-out\"><div class=\"md-plbl\">Preview</div><div class=\"md-prev\">")
+    out.push(md.preview_html); out.push("</div></div></div></section>")
+    out
+}
+
+impl SplitPreviewEditorFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitPreviewEditorFrame = self; lc_render_mdframe_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SplitPreviewEditor: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitPreviewEditorFrame = self; let o: str = "{\"kind\":\"split_preview_editor_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "mode", x.mode); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitPreviewEditorFrame {
+    fn control_kind(self) -> str { "split_preview_editor_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitPreviewEditorFrame = self; UiNode.Custom { kind: "split_preview_editor_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lc_render_mdframe_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. Scoped Precision Stylesheet (Layout Composer Suite)
+// ============================================================================
+
+@noinline
+pub fn emit_layout_composer_css() -> str {
+    let s: str = ""
+    s.push(".ui-shelf{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.sh-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.sh-title{font-weight:600;font-size:12.5px}.sh-ctrls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sh-body{display:flex;min-height:150px}.sh-stage{flex:1 1 auto;min-width:0;padding:12px 14px;font-size:12.5px}.sh-pane{display:none;flex-direction:column;background:var(--ui-bg-elevated)}.ui-shelf.is-shelf-open .sh-pane{display:flex}.sh-phdr{padding:6px 10px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ui-text-muted);border-bottom:1px solid var(--ui-border-subtle)}.sh-pbody{padding:10px;font-size:12px;color:var(--ui-text-secondary)}.ui-shelf[data-dock=\"bottom\"] .sh-body{flex-direction:column}.ui-shelf[data-dock=\"bottom\"] .sh-pane{border-top:1px solid var(--ui-border-subtle)}.ui-shelf[data-dock=\"right\"] .sh-body{flex-direction:row}.ui-shelf[data-dock=\"right\"] .sh-pane{width:240px;flex-shrink:0;border-left:1px solid var(--ui-border-subtle)}.ui-shelf[data-dock=\"left\"] .sh-body{flex-direction:row-reverse}.ui-shelf[data-dock=\"left\"] .sh-pane{width:240px;flex-shrink:0;border-right:1px solid var(--ui-border-subtle)}@container (max-width:680px){.ui-shelf .sh-body{flex-direction:column!important}.ui-shelf .sh-pane{width:100%!important;border-left:0!important;border-right:0!important;border-top:1px solid var(--ui-border-subtle)}}")
+    s.push(".ui-swimlane{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.sl-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.sl-title{font-weight:600;font-size:12.5px}.sl-body{display:flex;flex-direction:column}.sl-lane{border-top:1px solid var(--ui-border-subtle)}.sl-lane:first-child{border-top:0}.sl-lsum{display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--ui-bg-elevated);cursor:pointer;list-style:none;font-size:12px;font-weight:600}.sl-lsum::-webkit-details-marker{display:none}.sl-chev{display:inline-block;color:var(--ui-text-muted);transition:transform .15s}.sl-lane[open] .sl-chev{transform:rotate(90deg)}.sl-ltitle{flex:1;min-width:0}.sl-lmeta{font-size:11px;color:var(--ui-text-muted);white-space:nowrap}.sl-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px 12px;background:var(--ui-bg-canvas)}.sl-card{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);padding:10px 12px;min-width:0}.sl-chdr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}.sl-ctitle{font-weight:600;font-size:12.5px}.sl-cmeta{font-size:11px;color:var(--ui-text-muted);white-space:nowrap}.sl-cbody{margin:0;font-size:12px;color:var(--ui-text-secondary);line-height:1.45}.ui-swimlane[data-density=\"compact\"] .sl-cards{gap:6px;padding:7px 10px}.ui-swimlane[data-density=\"compact\"] .sl-card{padding:6px 9px}.ui-swimlane[data-density=\"compact\"] .sl-cbody{font-size:11.5px}@container (max-width:660px){.sl-cards{grid-template-columns:1fr}}")
+    s.push(".ui-mdframe{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.md-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.md-title{font-weight:600;font-size:12.5px}.md-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--ui-bg-canvas)}.md-src{border-right:1px solid var(--ui-border-subtle);min-width:0}.md-out{min-width:0;background:var(--ui-bg-surface)}.md-plbl{padding:5px 12px;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ui-text-muted);background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.md-code{margin:0;padding:10px 12px;font:12px/1.55 var(--ui-font-mono);color:var(--ui-text-secondary);white-space:pre-wrap;word-break:break-word}.md-prev{padding:10px 12px;font-size:12.5px;line-height:1.5}.ui-mdframe[data-mode=\"edit\"] .md-body{grid-template-columns:1fr}.ui-mdframe[data-mode=\"edit\"] .md-src{border-right:0}.ui-mdframe[data-mode=\"edit\"] .md-out{display:none}.ui-mdframe[data-mode=\"preview\"] .md-body{grid-template-columns:1fr}.ui-mdframe[data-mode=\"preview\"] .md-src{display:none}@container (max-width:640px){.md-body{grid-template-columns:1fr}.md-src{border-right:0;border-bottom:1px solid var(--ui-border-subtle)}}")
+    s
+}
