@@ -1,0 +1,183 @@
+// Ferro UI — Iteration #32a Layout Milestone (100% Pure Ferro, Zero JS, Zero libm).
+// Segregated module: QuadrantGridFrame, FooterDrawerFrame, SplitActionHeaderFrame.
+namespace ui;
+
+// ============================================================================
+// 1. QuadrantGridFrame (2x2 Synchronized Analysis Matrix + Maximize Quadrant)
+// ============================================================================
+
+pub struct QuadrantPane {
+    pub id: str,
+    pub title: str,
+    pub meta: str,
+    pub body_html: str,
+}
+
+pub struct QuadrantGridFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub panes: Vec<QuadrantPane>,
+}
+
+@noinline
+pub fn QuadrantGridFrame.new(id: str, title: str) -> QuadrantGridFrame {
+    QuadrantGridFrame { base: ControlBase.default(id), title: title, panes: Vec.new() }
+}
+
+@noinline
+priv fn lm_render_quadgrid_html(mut qdr: QuadrantGridFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-quadgrid", mut qdr.base)
+    out.push("><div class=\"qdr-hdr\"><span class=\"qdr-title\">"); push_html_esc(mut out, qdr.title)
+    out.push("</span></div><div class=\"qdr-grid\">")
+    let i: u64 = 0u64
+    while i < qdr.panes.len() {
+        out.push("<article class=\"qdr-pane\" data-qdr-id=\""); push_html_esc(mut out, qdr.panes[i].id)
+        out.push("\"><div class=\"qdr-phdr\"><span class=\"qdr-ptitle\">"); push_html_esc(mut out, qdr.panes[i].title)
+        out.push("</span><div class=\"qdr-pright\"><span class=\"qdr-pmeta dg-num\">"); push_html_esc(mut out, qdr.panes[i].meta)
+        out.push("</span><button type=\"button\" class=\"sb-tog\" data-qdr-max=\""); push_html_esc(mut out, qdr.panes[i].id)
+        out.push("\" aria-pressed=\"false\">Expand</button></div></div><div class=\"qdr-pbody\">")
+        out.push(qdr.panes[i].body_html); out.push("</div></article>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl QuadrantGridFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: QuadrantGridFrame = self; lm_render_quadgrid_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "QuadrantGrid: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: QuadrantGridFrame = self; let o: str = "{\"kind\":\"quadrant_grid_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "panes", x.panes.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for QuadrantGridFrame {
+    fn control_kind(self) -> str { "quadrant_grid_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: QuadrantGridFrame = self; UiNode.Custom { kind: "quadrant_grid_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lm_render_quadgrid_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. FooterDrawerFrame (IDE Status Strip + True-Flow Pull-Up Diagnostics Tray)
+// ============================================================================
+
+pub struct FooterDrawerFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub status_text: str,
+    pub open: bool,
+    pub stage_html: str,
+    pub tray_html: str,
+}
+
+@noinline
+pub fn FooterDrawerFrame.new(id: str, title: str, status_text: str, open: bool, stage_html: str, tray_html: str) -> FooterDrawerFrame {
+    FooterDrawerFrame { base: ControlBase.default(id), title: title, status_text: status_text, open: open, stage_html: stage_html, tray_html: tray_html }
+}
+
+@noinline
+priv fn lm_render_footdrawer_html(mut fdr: FooterDrawerFrame) -> str {
+    let cls: str = if fdr.open { "ui-footdrawer is-open" } else { "ui-footdrawer" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut fdr.base)
+    out.push("><div class=\"fdr-hdr\"><span class=\"fdr-title\">"); push_html_esc(mut out, fdr.title)
+    out.push("</span></div><div class=\"fdr-stage\">"); out.push(fdr.stage_html)
+    out.push("</div><div class=\"fdr-bar\"><span class=\"fdr-stat dg-num\">"); push_html_esc(mut out, fdr.status_text)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Diagnostics tray\"><button type=\"button\" class=\"sb-tog")
+    if fdr.open { out.push(" active") }
+    out.push("\" data-fdr-toggle aria-expanded=\""); out.push(if fdr.open { "true" } else { "false" })
+    out.push("\">Diagnostics</button></div></div><div class=\"fdr-tray\">"); out.push(fdr.tray_html)
+    out.push("</div></section>")
+    out
+}
+
+impl FooterDrawerFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: FooterDrawerFrame = self; lm_render_footdrawer_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "FooterDrawer: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: FooterDrawerFrame = self; let o: str = "{\"kind\":\"footer_drawer_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for FooterDrawerFrame {
+    fn control_kind(self) -> str { "footer_drawer_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: FooterDrawerFrame = self; UiNode.Custom { kind: "footer_drawer_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lm_render_footdrawer_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. SplitActionHeaderFrame (Density-Aware Dual-Zone Container + Compression)
+// ============================================================================
+
+pub struct ActionHeaderRow {
+    pub label: str,
+    pub detail: str,
+    pub meta: str,
+}
+
+pub struct SplitActionHeaderFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub subtitle: str,
+    pub density: str,
+    pub rows: Vec<ActionHeaderRow>,
+}
+
+@noinline
+pub fn SplitActionHeaderFrame.new(id: str, title: str, subtitle: str, density: str) -> SplitActionHeaderFrame {
+    SplitActionHeaderFrame { base: ControlBase.default(id), title: title, subtitle: subtitle, density: density, rows: Vec.new() }
+}
+
+@noinline
+priv fn lm_render_acthdr_html(mut spt: SplitActionHeaderFrame) -> str {
+    let dn: str = if spt.density == "dense" { "dense" } else { "std" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-acthdr", mut spt.base)
+    out.push(" data-dense=\""); out.push(dn)
+    out.push("\"><div class=\"spt-hdr\"><div class=\"spt-left\"><span class=\"spt-title\">"); push_html_esc(mut out, spt.title)
+    out.push("</span><span class=\"spt-sub dg-num\">"); push_html_esc(mut out, spt.subtitle)
+    out.push("</span></div><div class=\"sb-group\" role=\"group\" aria-label=\"Row density\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if dn == "std" { out.push(" active") }
+    out.push("\" data-spt-dense=\"std\" aria-pressed=\""); out.push(if dn == "std" { "true" } else { "false" }); out.push("\">Standard</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if dn == "dense" { out.push(" active") }
+    out.push("\" data-spt-dense=\"dense\" aria-pressed=\""); out.push(if dn == "dense" { "true" } else { "false" }); out.push("\">Dense</button>")
+    out.push("</div></div><div class=\"spt-rows\">")
+    let i: u64 = 0u64
+    while i < spt.rows.len() {
+        out.push("<div class=\"spt-row\"><span class=\"spt-rlbl\">"); push_html_esc(mut out, spt.rows[i].label)
+        out.push("</span><span class=\"spt-rdet\">"); push_html_esc(mut out, spt.rows[i].detail)
+        out.push("</span><span class=\"spt-rmeta dg-num\">"); push_html_esc(mut out, spt.rows[i].meta)
+        out.push("</span></div>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl SplitActionHeaderFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitActionHeaderFrame = self; lm_render_acthdr_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SplitActionHeader: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitActionHeaderFrame = self; let o: str = "{\"kind\":\"split_action_header_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitActionHeaderFrame {
+    fn control_kind(self) -> str { "split_action_header_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitActionHeaderFrame = self; UiNode.Custom { kind: "split_action_header_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lm_render_acthdr_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. Scoped Precision Stylesheet (Layout Milestone Suite)
+// ============================================================================
+
+@noinline
+pub fn emit_layout_milestone_css() -> str {
+    let s: str = ""
+    s.push(".ui-quadgrid{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.qdr-hdr{padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.qdr-title{font-weight:600;font-size:12.5px}.qdr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px;background:var(--ui-bg-canvas)}.qdr-pane{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);overflow:hidden;min-width:0}.qdr-phdr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.qdr-ptitle{font-weight:600;font-size:12px}.qdr-pright{display:flex;align-items:center;gap:8px}.qdr-pmeta{font-size:11px;color:var(--ui-text-muted);white-space:nowrap}.qdr-pbody{padding:10px 12px;font-size:12px;color:var(--ui-text-secondary)}.ui-quadgrid[data-max] .qdr-grid{grid-template-columns:1fr}.ui-quadgrid[data-max=\"q0\"] .qdr-pane:not([data-qdr-id=\"q0\"]),.ui-quadgrid[data-max=\"q1\"] .qdr-pane:not([data-qdr-id=\"q1\"]),.ui-quadgrid[data-max=\"q2\"] .qdr-pane:not([data-qdr-id=\"q2\"]),.ui-quadgrid[data-max=\"q3\"] .qdr-pane:not([data-qdr-id=\"q3\"]){display:none}@container (max-width:640px){.qdr-grid{grid-template-columns:1fr}}")
+    s.push(".ui-footdrawer{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.fdr-hdr{padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.fdr-title{font-weight:600;font-size:12.5px}.fdr-stage{padding:12px 14px;font-size:12.5px;color:var(--ui-text-secondary)}.fdr-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 12px;background:var(--ui-bg-elevated);border-top:1px solid var(--ui-border-subtle)}.fdr-stat{font-size:11.5px;color:var(--ui-text-muted)}.fdr-tray{display:none;padding:10px 12px;border-top:1px solid var(--ui-border-subtle);background:var(--ui-bg-canvas);font:12px/1.55 var(--ui-font-mono);color:var(--ui-text-secondary)}.ui-footdrawer.is-open .fdr-tray{display:block}")
+    s.push(".ui-acthdr{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.spt-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.spt-left{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.spt-title{font-weight:600;font-size:12.5px}.spt-sub{font-size:11px;color:var(--ui-text-muted)}.spt-rows{display:flex;flex-direction:column}.spt-row{display:grid;grid-template-columns:180px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid color-mix(in srgb,var(--ui-border-subtle) 65%,transparent);font-size:12.5px}.spt-row:first-child{border-top:0}.spt-rlbl{font-weight:600;min-width:0;overflow-wrap:anywhere}.spt-rdet{color:var(--ui-text-secondary);min-width:0}.spt-rmeta{font-size:11.5px;color:var(--ui-text-muted);white-space:nowrap}.ui-acthdr[data-dense=\"dense\"] .spt-row{padding:5px 12px;font-size:11.5px}@container (max-width:600px){.spt-hdr{flex-direction:column;align-items:flex-start}.spt-row{grid-template-columns:1fr;gap:2px}}")
+    s
+}
