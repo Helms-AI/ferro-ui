@@ -21,7 +21,7 @@ test "ui_152_dual_sidebar_and_header_banner_stage" {
     // 1. SplitSidebarDrawerFrame (Dual collapsible Left + Right sidebar app shell, XSS safe)
     let sly: SplitSidebarDrawerFrame = SplitSidebarDrawerFrame.new("sly_1", "Dual <script>1</script> Rails", "<div>Left Nav</div>", "<div>Protected Center</div>", "<div>Right Inspector</div>")
     let slyh: str = sly.render_html(tok)
-    assert slyh.contains("ui-dualside") && slyh.contains("data-sly-left") && slyh.contains("data-sly-right") && slyh.contains("aria-pressed=\"true\"")
+    assert slyh.contains("ui-dualside") && slyh.contains("sb-tog active") && slyh.contains("data-sly-left") && slyh.contains("data-sly-right") && slyh.contains("aria-pressed=\"true\"")
     assert slyh.contains("sly-left") && slyh.contains("sly-center") && slyh.contains("sly-right")
     assert !slyh.contains("ui-btn-primary") && slyh.contains("&lt;script&gt;1&lt;/script&gt;") && !slyh.contains("<script>1")
     assert sly.control_kind() == "split_sidebar_drawer_frame" && sly.audit().ok
@@ -58,7 +58,7 @@ test "ui_153_card_group_columns_and_css_rules" {
 
     let css: str = emit_master_frames_css()
     assert css.contains("container-type:inline-size") && css.contains("@container (max-width:760px)") && css.contains("@container (max-width:640px)")
-    assert css.contains(".is-left-collapsed") && css.contains(".is-right-collapsed")
+    assert css.contains(".is-left-collapsed") && css.contains(".is-right-collapsed") && css.contains(".bgl-hdr [hidden]{display:none}")
     assert css.contains("data-align=\"start\"") && css.contains("align-items:start") && css.contains("align-items:stretch")
 
     let ir_path: str = "/tmp/fu_ui153_ir.json"
