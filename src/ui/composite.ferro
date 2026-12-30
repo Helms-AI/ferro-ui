@@ -1,0 +1,148 @@
+// Ferro UI — Iteration #11a Reactive Nested Composite Controls & Feed Bus (Zero Vtables, Zero JS).
+// Enables atomized controls to exchange state at Ferro render time (ControlFeedBus) AND emit
+// declarative data-feed-* DOM hooks for 120fps live propagation via ferro-plugger's signed bridge.
+namespace ui;
+
+@derive(Copy)
+pub enum FeedOp {
+    FilterRows,
+    BindText,
+    BindAccent,
+    BindRadius,
+    BindBadge,
+    BindProgress,
+    InspectJson,
+    StepProgress,
+}
+
+pub fn feed_op_str(op: FeedOp) -> str {
+    match op {
+        .FilterRows => "filter",
+        .BindText => "text",
+        .BindAccent => "accent",
+        .BindRadius => "radius",
+        .BindBadge => "badge",
+        .BindProgress => "progress",
+        .InspectJson => "json",
+        .StepProgress => "step",
+    }
+}
+
+pub struct FeedBinding {
+    pub channel: str,
+    pub op: FeedOp,
+    pub target_id: str,
+    pub fallback: str,
+}
+
+pub struct FeedChannelEntry {
+    pub channel: str,
+    pub value: str,
+    pub revision: u32,
+}
+
+pub struct ControlFeedBus {
+    pub entries: Vec<FeedChannelEntry>,
+}
+
+@noinline
+pub fn ControlFeedBus.new() -> ControlFeedBus {
+    ControlFeedBus { entries: Vec.new() }
+}
+
+impl ControlFeedBus {
+    @noinline
+    fn publish(mut self, channel: str, value: str) {
+        let i: u64 = 0u64
+        while i < self.entries.len() {
+            if self.entries[i].channel == channel {
+                self.entries[i].value = value
+                self.entries[i].revision = self.entries[i].revision + 1u32
+                return ()
+            }
+            i = i + 1u64
+        }
+        self.entries.push(FeedChannelEntry { channel: channel, value: value, revision: 1u32 })
+    }
+
+    @noinline
+    fn read(self, channel: str, fallback: str) -> str {
+        let i: u64 = 0u64
+        while i < self.entries.len() {
+            if self.entries[i].channel == channel { return self.entries[i].value }
+            i = i + 1u64
+        }
+        fallback
+    }
+
+    @noinline
+    fn revision_of(self, channel: str) -> u32 {
+        let i: u64 = 0u64
+        while i < self.entries.len() {
+            if self.entries[i].channel == channel { return self.entries[i].revision }
+            i = i + 1u64
+        }
+        0u32
+    }
+}
+
+// ---- Declarative DOM Hook Emitters (Strictly XSS-Escaped) ----
+
+@noinline
+pub fn push_feed_out_attr(mut out: str, channel: str) {
+    out.push(" data-feed-out=\""); push_html_esc(mut out, channel); out.push("\"")
+}
+
+@noinline
+pub fn push_feed_in_attrs(mut out: str, channel: str, op: FeedOp) {
+    out.push(" data-feed-in=\""); push_html_esc(mut out, channel)
+    out.push("\" data-feed-op=\""); out.push(feed_op_str(op)); out.push("\"")
+}
+
+@noinline
+pub fn push_feed_value_attr(mut out: str, val: str) {
+    out.push(" data-feed-value=\""); push_html_esc(mut out, val); out.push("\"")
+}
+
+// ---- CompositeScope (56B ControlBase + CustomControl Enclosing Container) ----
+
+pub struct CompositeScope {
+    pub base: ControlBase,
+    pub title: str,
+    pub bindings: Vec<FeedBinding>,
+    pub html_fragment: str,
+    pub tui_lines: str,
+}
+
+@noinline
+pub fn CompositeScope.new(id: str, title: str) -> CompositeScope {
+    CompositeScope { base: ControlBase.default(id), title: title, bindings: Vec.new(), html_fragment: "", tui_lines: "" }
+}
+
+@noinline
+priv fn cs_render_scope_html(mut sc: CompositeScope) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-comp-scope", mut sc.base)
+    out.push(" data-feed-scope=\""); push_html_esc(mut out, sc.base.id)
+    out.push("\" aria-label=\""); push_html_esc(mut out, sc.title); out.push("\">")
+    out.push(sc.html_fragment)
+    out.push("</section>")
+    out
+}
+
+impl CompositeScope {
+    @noinline fn add_binding(mut self, b: FeedBinding) { self.bindings.push(b) }
+    @noinline fn append_html(mut self, frag: str) { self.html_fragment.push(frag) }
+    @noinline fn append_tui(mut self, line: str) { self.tui_lines.push(line); self.tui_lines.push("\n") }
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: CompositeScope = self; cs_render_scope_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { if self.tui_lines.len() > 0u64 { self.tui_lines } else { self.title } }
+    @noinline fn render_ir_json(self) -> str { let x: CompositeScope = self; let o: str = "{\"kind\":\"composite_scope\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "bindings", x.bindings.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for CompositeScope {
+    fn control_kind(self) -> str { "composite_scope" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: CompositeScope = self; UiNode.Custom { kind: "composite_scope", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: cs_render_scope_html(mut x), fallback_text: x.render_tui(t) } }
+}
