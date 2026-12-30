@@ -665,6 +665,13 @@ priv fn st_build_forms_suite(tokens: ThemeTokens) -> AppShellTemplate {
     rlm.rows.push(RoleMatrixRow { scope: "bridge", cap: "Edit Tier 2b Framing Ext", viewer: false, editor: true, admin: true })
     rlm.rows.push(RoleMatrixRow { scope: "bridge", cap: "Rotate Signing Keys", viewer: false, editor: false, admin: true })
     b.add_center_node(rlm.to_custom_node(tokens))
+
+    // Multi-Section Enterprise Form Framing Shell (SplitFormSectionNav)
+    let fnv: SplitFormSectionNav = SplitFormSectionNav.new("fm_frmnav", "SplitFormSectionNav — Workspace Configuration")
+    fnv.sections.push(FormNavSection { id: "0", num: "1", label: "General", body_html: "<strong>General Settings</strong><p style=\"margin:6px 0 0\">Configure workspace identity, default Ferro Dark theme, and strict CSP policy.</p>" })
+    fnv.sections.push(FormNavSection { id: "1", num: "2", label: "Limits", body_html: "<strong>Resource Limits</strong><p style=\"margin:6px 0 0\">Enforce 139 KB standalone workbench cap and sub-25 us container render latency.</p>" })
+    fnv.sections.push(FormNavSection { id: "2", num: "3", label: "Webhooks", body_html: "<strong>Signed Webhooks</strong><p style=\"margin:6px 0 0\">Verify FIPS 180-4 SHA-256 digests across all 5 modular host bridge tiers.</p>" })
+    b.add_center_node(fnv.to_custom_node(tokens))
     b.build()
 }
 
@@ -1068,6 +1075,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         mta.cards.push(MetricAlertCard { label: "Workbench Binary", value: "139 KB", thresh: "<= 155 KB", breached: false })
         let mta_n: UiNode = mta.to_custom_node(tokens)
         ui_push_node(mut db_sh.split.center, mut mta_n)
+        let fls: DockedFilterPopoverShell = DockedFilterPopoverShell.new("db_fltsht", "DockedFilterPopoverShell — Regional Telemetry")
+        fls.rows.push(FilterRegionRow { reg: "us", name: "us-west-2", latency: "12 ms", status: "Healthy" })
+        fls.rows.push(FilterRegionRow { reg: "eu", name: "eu-central-1", latency: "19 ms", status: "Healthy" })
+        fls.rows.push(FilterRegionRow { reg: "us", name: "us-east-1", latency: "14 ms", status: "Healthy" })
+        let fls_n: UiNode = fls.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut fls_n)
         return db_sh
     }
     if tab == "settings" {
@@ -1338,6 +1351,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
     fex.files.push(FileExplorerEntry { id: "2", path: "examples/studio/main.ferro", lang: "ferro", code_html: "<pre class=\"fex-code\">// 12 Studio templates · 87 framing primitives\n// Strict CSP: script-src 'none' (0 inline scripts)</pre>" })
     let fex_n: UiNode = fex.to_custom_node(tokens)
     ui_push_node(mut wb.split.center, mut fex_n)
+    let dtr: SplitDiffTreeHost = SplitDiffTreeHost.new("wb_diftre", "SplitDiffTreeHost — Changed Files")
+    dtr.files.push(DiffTreeFile { id: "0", path: "src/ui/layout_96.ferro", add_stat: "+42", del_stat: "-0", hunk_html: "<div class=\"dtr-hl is-add\">+ pub struct SplitDiffTreeHost {</div><div class=\"dtr-hl\">  pub base: ControlBase,</div><div class=\"dtr-hl is-add\">+ pub files: Vec&lt;DiffTreeFile&gt;,</div>" })
+    dtr.files.push(DiffTreeFile { id: "1", path: "src/plugger/ui_bridge.ferro", add_stat: "+28", del_stat: "-1", hunk_html: "<div class=\"dtr-hl is-del\">- // tier 2c placeholder</div><div class=\"dtr-hl is-add\">+ pub fn signed_framing_pro_bridge_script() -&gt; str</div>" })
+    dtr.files.push(DiffTreeFile { id: "2", path: "tests/layout_96_tests.ferro", add_stat: "+140", del_stat: "-0", hunk_html: "<div class=\"dtr-hl is-add\">+ test \"ui_220_diff_tree_host_and_filter_popover_shell\" {</div><div class=\"dtr-hl is-add\">+   // 224 / 224 pure-Ferro tests PASS</div>" })
+    let dtr_n: UiNode = dtr.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut dtr_n)
     wb
 }
 
@@ -1460,6 +1479,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_layout_milestone_87_css())
     out.push(emit_layout_milestone_90_css())
     out.push(emit_layout_milestone_93_css())
+    out.push(emit_layout_milestone_96_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
