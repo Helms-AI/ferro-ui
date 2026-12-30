@@ -310,6 +310,14 @@ priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     ftr.leaves.push(FilterTreeLeaf { id: "2", group: "ext", label: "4-Tier Bridge", meta: "Signed", detail_html: "<strong>4-Tier Signed Host Bridge</strong><p style=\"margin:6px 0 0\">Core 24 KB + Tier 2a 8.6 KB + Tier 2b 7.2 KB + Lab 4.3 KB independently signed.</p>" })
     b.add_center_node(ftr.to_custom_node(tokens))
 
+    // Tag-Filtered Module Matrix + 2-Col | 3-Col Density (SplitFilterMatrixFrame)
+    let flm: SplitFilterMatrixFrame = SplitFilterMatrixFrame.new("dt_fltmat", "SplitFilterMatrixFrame — Architecture Modules")
+    flm.cards.push(FilterMatrixCard { tag: "layout", title: "81 Framing Primitives", meta: "layout", summary: "Zero-vtable pure-Ferro container suite across 27 segregated modules." })
+    flm.cards.push(FilterMatrixCard { tag: "bridge", title: "4-Tier Signed Bridge", meta: "bridge", summary: "Core 24 KB + Tier 2a 8.6 KB + Tier 2b + Lab independently signed." })
+    flm.cards.push(FilterMatrixCard { tag: "perf", title: "Zero-Bloat Workbench", meta: "perf", summary: "Standalone macOS arm64 binary locked at 139,264 B (+0 B)." })
+    flm.cards.push(FilterMatrixCard { tag: "layout", title: "Container Queries", meta: "layout", summary: "Pane-aware @container responsive collapse across all 12 Studio views." })
+    b.add_center_node(flm.to_custom_node(tokens))
+
     // Right pane: Categorized PropertyGrid inside docked InspectorPanel
     let pg: PropertyGrid = PropertyGrid.new("st_pg_insp")
     let g_id: Vec<PropertyItem> = Vec.new()
@@ -948,6 +956,10 @@ priv fn st_build_composites_suite(tokens: ThemeTokens) -> AppShellTemplate {
     // Canvas + Collapsible Docked Right Palette Rail (DockedDrawerPaletteFrame)
     let ddp: DockedDrawerPaletteFrame = DockedDrawerPaletteFrame.new("cp_drwpal", "DockedDrawerPaletteFrame — Palette Inspector", "<strong>Interactive Composition Canvas</strong><p style=\"margin:6px 0 0\">Toggle Dock to collapse the right palette rail or switch between Tools and Props tabs cleanly in layout flow.</p>", "<div><strong>Active Tools</strong><p style=\"margin:4px 0 0\">Grid Snap · Alignment Guides · Container Breakpoint Ruler</p></div>", "<div><strong>Node Properties</strong><p style=\"margin:4px 0 0\">container-type: inline-size · min-width: 0 · 0 inline scripts</p></div>")
     b.add_center_node(ddp.to_custom_node(tokens))
+
+    // Cross-Platform Breakpoint Preview Stage (SplitCanvasInspectorGrid)
+    let cvi: SplitCanvasInspectorGrid = SplitCanvasInspectorGrid.new("cp_cvinsp", "SplitCanvasInspectorGrid — Breakpoint Preview", "desk", "<strong>Responsive Viewport Frame</strong><p style=\"margin:6px 0 0\">Switch live between Desktop (100%), Tablet (480px), and Mobile (320px) centered frames with zero horizontal overflow.</p>")
+    b.add_center_node(cvi.to_custom_node(tokens))
     b.build()
 }
 
@@ -1049,6 +1061,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         let abn: SplitActionBannerLayout = SplitActionBannerLayout.new("st_actban", "SplitActionBannerLayout — Workspace Policy Strip", "All 69 framing primitives verified with 0 inline scripts and 0 audit violations.", "<strong>Runtime Isolation</strong><p style=\"margin:6px 0 0\">Zero-vtable static CustomControl dispatch keeps workbench Mach-O pinned at 139,264 B.</p>", "<strong>Theme &amp; A11y Policy</strong><p style=\"margin:6px 0 0\">6 WCAG 2.1 AA themes with @container responsive collapse below 640px.</p>")
         let abn_n: UiNode = abn.to_custom_node(tokens)
         ui_push_node(mut st_sh.split.center, mut abn_n)
+        let adl: DockedAuditLogFrame = DockedAuditLogFrame.new("st_audlog", "DockedAuditLogFrame — Configuration Audit", "<div><strong>Active Policy</strong><p style=\"margin:6px 0 0\">CSP script-src 'none' · 81 framing primitives · 204/204 tests PASS.</p></div>")
+        adl.rows.push(AuditLogEntry { sev: "ok", stamp: "07:10", title: "Static zero-vtable check passed", detail: "0 violations" })
+        adl.rows.push(AuditLogEntry { sev: "warn", stamp: "07:14", title: "Monitor Tier 2b budget headroom", detail: "4-tier signed" })
+        adl.rows.push(AuditLogEntry { sev: "ok", stamp: "07:18", title: "Studio 12-template CSP audit green", detail: "0 scripts" })
+        let adl_n: UiNode = adl.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut adl_n)
         ui_push_node(mut st_sh.split.center, mut afb_n)
         return st_sh
     }
@@ -1352,6 +1370,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_layout_milestone_72_css())
     out.push(emit_layout_milestone_75_css())
     out.push(emit_layout_milestone_78_css())
+    out.push(emit_layout_milestone_81_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
