@@ -501,6 +501,13 @@ priv fn st_build_overlays_suite(tokens: ThemeTokens) -> AppShellTemplate {
     cnv.tabs.push(CollNavTab { id: "builds", glyph: "BD", label: "Builds", body_html: "<strong>Build Pipeline</strong><p style=\"margin:6px 0 0\">180/180 deterministic tests PASS across 63 framing &amp; layout primitives.</p>" })
     cnv.tabs.push(CollNavTab { id: "deploy", glyph: "DP", label: "Deploy", body_html: "<strong>Deployment Targets</strong><p style=\"margin:6px 0 0\">macOS arm64 (139 KB), Linux ELF64, Windows COFF, and freestanding wasm32 (33 KB).</p>" })
     b.add_center_node(cnv.to_custom_node(tokens))
+
+    // Severity-Filtered Notification & Alert Stack (SplitAlertStackFrame)
+    let als: SplitAlertStackFrame = SplitAlertStackFrame.new("ov_alstack", "SplitAlertStackFrame — Workspace Notices")
+    als.rows.push(AlertStackRow { sev: "info", title: "75 framing primitives verified with 0 audit violations", meta: "1m ago" })
+    als.rows.push(AlertStackRow { sev: "warn", title: "Monitor Tier 2b raw headroom on future waves", meta: "4m ago" })
+    als.rows.push(AlertStackRow { sev: "info", title: "Workbench Mach-O locked at 139,264 B (+0 B)", meta: "8m ago" })
+    b.add_center_node(als.to_custom_node(tokens))
     b.build()
 }
 
@@ -625,6 +632,10 @@ priv fn st_build_forms_suite(tokens: ThemeTokens) -> AppShellTemplate {
     // Two-Column Form Framing Layout + Split Footer (DualFooterSplitDialog)
     let dfd: DualFooterSplitDialog = DualFooterSplitDialog.new("fm_dualdlg", "DualFooterSplitDialog — Target Release Form", "Ready to validate", "<strong>Release Guidance</strong><p style=\"margin:6px 0 0\">210px helper rail pairs contextual guidance beside structured form fields with quiet split-footer actions.</p>", "<div style=\"display:flex;flex-direction:column;gap:6px\"><div><strong>Package:</strong> <span class=\"dg-num\">Helms-AI/ferro-ui</span></div><div><strong>Primitives:</strong> <span class=\"dg-num\">63 framing &amp; layout shells</span></div><div><strong>Policy:</strong> <span class=\"dg-num\">CSP script-src 'none'</span></div></div>")
     b.add_center_node(dfd.to_custom_node(tokens))
+
+    // Side-by-Side Spec Editor + Live Preview with 30/50/70 Presets (ResizableSplitPreviewFrame)
+    let rpv: ResizableSplitPreviewFrame = ResizableSplitPreviewFrame.new("fm_rprev", "ResizableSplitPreviewFrame — Spec & Live Preview", "50", "<pre style=\"margin:0;font:11.5px/1.55 var(--ui-font-mono);white-space:pre-wrap\">pub struct ResizableSplitPreviewFrame {\n  ratio: \"30\" | \"50\" | \"70\",\n  csp: \"script-src 'none'\"\n}</pre>", "<strong>Live Split Preview</strong><p style=\"margin:6px 0 0\">Switch between 30/70, 50/50, and 70/30 split ratios cleanly with zero horizontal overflow across all presets.</p>")
+    b.add_center_node(rpv.to_custom_node(tokens))
     b.build()
 }
 
@@ -1198,6 +1209,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
     dif.after.push(DiffInspLine { no: 19u32, sig: " ", text: "assert workbench_kb <= 155u32", kind: "ctx" })
     let dif_n: UiNode = dif.to_custom_node(tokens)
     ui_push_node(mut wb.split.center, mut dif_n)
+    let kbi: SplitKanbanInspectorFrame = SplitKanbanInspectorFrame.new("wb_kbninsp", "SplitKanbanInspectorFrame — Release Board")
+    kbi.cards.push(KanbanInspCard { id: "0", lane: "queued", title: "Wave 75 Spec", meta: "Queued", detail_html: "<strong>Wave 75 Spec</strong><p style=\"margin:6px 0 0\">3 signature framing containers bringing ferro-ui to 75 primitives and 196 tests.</p>" })
+    kbi.cards.push(KanbanInspCard { id: "1", lane: "active", title: "Tier 2b Bridge", meta: "Active", detail_html: "<strong>Tier 2b Bridge</strong><p style=\"margin:6px 0 0\">Independently signed framing extension with 2+ KB headroom under 10 KB cap.</p>" })
+    kbi.cards.push(KanbanInspCard { id: "2", lane: "verified", title: "CSP Audit", meta: "Verified", detail_html: "<strong>CSP Audit</strong><p style=\"margin:6px 0 0\">12/12 Studio views verified with 0 inline scripts and 139 KB workbench.</p>" })
+    let kbi_n: UiNode = kbi.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut kbi_n)
     wb
 }
 
@@ -1313,6 +1330,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_desktop_frames_css())
     out.push(emit_pro_containers_css())
     out.push(emit_layout_milestone_72_css())
+    out.push(emit_layout_milestone_75_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
