@@ -105,6 +105,16 @@ impl ThemePatch for EmeraldAccentPatch {
             success: base.success,
             warning: base.warning,
             danger: base.danger,
+            info: base.info,
+            signal: base.signal,
+            signal_node: base.signal_node,
+            focus_ring: base.focus_ring,
+            accent_soft: base.accent_soft,
+            signal_soft: base.signal_soft,
+            success_soft: base.success_soft,
+            warning_soft: base.warning_soft,
+            danger_soft: base.danger_soft,
+            info_soft: base.info_soft,
             radius_sm: base.radius_sm,
             radius_md: base.radius_md,
             radius_lg: base.radius_lg,
@@ -116,6 +126,10 @@ impl ThemePatch for EmeraldAccentPatch {
             font_display: base.font_display,
             font_sans: base.font_sans,
             font_mono: base.font_mono,
+            dur_fast_ms: base.dur_fast_ms,
+            dur_med_ms: base.dur_med_ms,
+            dur_slow_ms: base.dur_slow_ms,
+            ease_curve: base.ease_curve,
         }
     }
 }

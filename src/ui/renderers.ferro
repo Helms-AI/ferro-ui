@@ -16,9 +16,12 @@ pub fn audit_dummy_tokens() -> ThemeTokens {
         bg_canvas: z, bg_surface: z, bg_elevated: z, border_subtle: z, border_strong: z,
         text_primary: z, text_secondary: z, text_muted: z, accent: z, accent_fg: z,
         success: z, warning: z, danger: z,
+        info: z, signal: z, signal_node: z, focus_ring: z,
+        accent_soft: z, signal_soft: z, success_soft: z, warning_soft: z, danger_soft: z, info_soft: z,
         radius_sm: 0u32, radius_md: 0u32, radius_lg: 0u32,
         space_xs: 0u32, space_sm: 0u32, space_md: 0u32, space_lg: 0u32, space_xl: 0u32,
         font_display: "", font_sans: "", font_mono: "",
+        dur_fast_ms: 120u32, dur_med_ms: 200u32, dur_slow_ms: 400u32, ease_curve: "cubic-bezier(0.2,0,0,1)",
     }
 }
 
@@ -70,6 +73,11 @@ pub fn ir_kv(mut out: str, k: str, v: str) {
 @noinline
 pub fn ir_ku(mut out: str, k: str, v: u64) {
     out.push(",\""); out.push(k); out.push("\":"); out.push_u64(v)
+}
+
+@noinline
+priv fn ir_rgb(mut out: str, k: str, c: Rgb) {
+    out.push(",\""); out.push(k); out.push("\":\""); push_rgb_hex(mut out, c); out.push("\"")
 }
 
 @noinline
@@ -571,7 +579,7 @@ priv fn emit_node_at(mode: u8, mut out: str, mut nodes: Vec<UiNode>, idx: u64, m
 
 @noinline
 priv fn push_builtin_theme_sheets_and_css(mut out: str) {
-    out.push("[data-ferro-theme=\"ferro\"]{color-scheme:dark;--ui-bg-canvas:#0b0d12;--ui-bg-surface:#131720;--ui-bg-elevated:#1c212e;--ui-border-subtle:#272e3f;--ui-border-strong:#3e4860;--ui-text-primary:#f1f5f9;--ui-text-secondary:#a1adbf;--ui-text-muted:#7c879b;--ui-accent:#dc2626;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"ferro-light\"]{color-scheme:light;--ui-bg-canvas:#f8fafc;--ui-bg-surface:#ffffff;--ui-bg-elevated:#f1f5f9;--ui-border-subtle:#e2e8f0;--ui-border-strong:#94a3b8;--ui-text-primary:#0f172a;--ui-text-secondary:#475569;--ui-text-muted:#64748b;--ui-accent:#b91c1c;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"obsidian\"]{color-scheme:dark;--ui-bg-canvas:#0b0f17;--ui-bg-surface:#121826;--ui-bg-elevated:#1b2436;--ui-border-subtle:#243047;--ui-border-strong:#3b4c6e;--ui-text-primary:#e6edf3;--ui-text-secondary:#9fb0c8;--ui-text-muted:#7c8ea8;--ui-accent:#38bdf8;--ui-accent-fg:#08121f}\n[data-ferro-theme=\"paper\"]{color-scheme:light;--ui-bg-canvas:#f8fafc;--ui-bg-surface:#ffffff;--ui-bg-elevated:#f1f5f9;--ui-border-subtle:#e2e8f0;--ui-border-strong:#94a3b8;--ui-text-primary:#0f172a;--ui-text-secondary:#475569;--ui-text-muted:#64748b;--ui-accent:#1d4ed8;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"helms\"]{color-scheme:dark;--ui-bg-canvas:#090d16;--ui-bg-surface:#111827;--ui-bg-elevated:#1c2538;--ui-border-subtle:#263248;--ui-border-strong:#3f5273;--ui-text-primary:#f1f5f9;--ui-text-secondary:#a5b4cf;--ui-text-muted:#7b8ba6;--ui-accent:#60a5fa;--ui-accent-fg:#07101f}\n[data-ferro-theme=\"high-contrast\"]{color-scheme:dark;--ui-bg-canvas:#000000;--ui-bg-surface:#0a0a0a;--ui-bg-elevated:#161616;--ui-border-subtle:#767676;--ui-border-strong:#ffffff;--ui-text-primary:#ffffff;--ui-text-secondary:#e5e5e5;--ui-text-muted:#cccccc;--ui-accent:#ffd400;--ui-accent-fg:#000000}\n*{box-sizing:border-box}body{margin:0;background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:14px/1.5 var(--ui-font-sans)}.ui-shell{min-height:100vh;display:flex;flex-direction:column}.ui-hdr,.ui-toolbar{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle)}.ui-hdr{justify-content:space-between}.ui-title{font-weight:600;font-size:15px}.ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);padding:6px 12px;font:500 13px var(--ui-font-sans);cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-select,.ui-theme-sel{padding:6px 10px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-segmented{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface)}.ui-seg{border:0;border-radius:var(--ui-radius-sm);padding:4px 10px;background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer}.ui-seg.active{background:var(--ui-accent);color:var(--ui-accent-fg)}.ui-progress{display:flex;flex-direction:column;gap:4px}.ui-progress-hdr{display:flex;justify-content:space-between;align-items:center}.ui-progress-bar{width:100%;height:6px;accent-color:var(--ui-accent)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
+    out.push("[data-ferro-theme=\"ferro\"]{color-scheme:dark;--ui-bg-canvas:#0b0d12;--ui-bg-surface:#131720;--ui-bg-elevated:#1c212e;--ui-border-subtle:#272e3f;--ui-border-strong:#3e4860;--ui-text-primary:#f1f5f9;--ui-text-secondary:#a1adbf;--ui-text-muted:#7c879b;--ui-accent:#dc2626;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"ferro-light\"]{color-scheme:light;--ui-bg-canvas:#f8fafc;--ui-bg-surface:#ffffff;--ui-bg-elevated:#f1f5f9;--ui-border-subtle:#e2e8f0;--ui-border-strong:#94a3b8;--ui-text-primary:#0f172a;--ui-text-secondary:#475569;--ui-text-muted:#64748b;--ui-accent:#b91c1c;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"obsidian\"]{color-scheme:dark;--ui-bg-canvas:#0b0f17;--ui-bg-surface:#121826;--ui-bg-elevated:#1b2436;--ui-border-subtle:#243047;--ui-border-strong:#3b4c6e;--ui-text-primary:#e6edf3;--ui-text-secondary:#9fb0c8;--ui-text-muted:#7c8ea8;--ui-accent:#38bdf8;--ui-accent-fg:#08121f}\n[data-ferro-theme=\"paper\"]{color-scheme:light;--ui-bg-canvas:#f8fafc;--ui-bg-surface:#ffffff;--ui-bg-elevated:#f1f5f9;--ui-border-subtle:#e2e8f0;--ui-border-strong:#94a3b8;--ui-text-primary:#0f172a;--ui-text-secondary:#475569;--ui-text-muted:#64748b;--ui-accent:#1d4ed8;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"helms\"]{color-scheme:dark;--ui-bg-canvas:#090d16;--ui-bg-surface:#111827;--ui-bg-elevated:#1c2538;--ui-border-subtle:#263248;--ui-border-strong:#3f5273;--ui-text-primary:#f1f5f9;--ui-text-secondary:#a5b4cf;--ui-text-muted:#7b8ba6;--ui-accent:#60a5fa;--ui-accent-fg:#07101f}\n[data-ferro-theme=\"helms-light\"]{color-scheme:light;--ui-bg-canvas:#f3f8ff;--ui-bg-surface:#ffffff;--ui-bg-elevated:#e6effc;--ui-border-subtle:#c9d8ef;--ui-border-strong:#6e80a3;--ui-text-primary:#080f20;--ui-text-secondary:#33435f;--ui-text-muted:#4f6185;--ui-accent:#1647ac;--ui-accent-fg:#ffffff;--ui-info:#1f5fcc;--ui-signal:#b03e08;--ui-signal-node:#ff6b16;--ui-focus-ring:#b03e08}\n[data-ferro-theme=\"high-contrast\"]{color-scheme:dark;--ui-bg-canvas:#000000;--ui-bg-surface:#0a0a0a;--ui-bg-elevated:#161616;--ui-border-subtle:#767676;--ui-border-strong:#ffffff;--ui-text-primary:#ffffff;--ui-text-secondary:#e5e5e5;--ui-text-muted:#cccccc;--ui-accent:#ffd400;--ui-accent-fg:#000000}\n*{box-sizing:border-box}body{margin:0;background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:14px/1.5 var(--ui-font-sans)}.ui-shell{min-height:100vh;display:flex;flex-direction:column}.ui-hdr,.ui-toolbar{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle)}.ui-hdr{justify-content:space-between}.ui-title{font-weight:600;font-size:15px}.ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);padding:6px 12px;font:500 13px var(--ui-font-sans);cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-select,.ui-theme-sel{padding:6px 10px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-segmented{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface)}.ui-seg{border:0;border-radius:var(--ui-radius-sm);padding:4px 10px;background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer}.ui-seg.active{background:var(--ui-accent);color:var(--ui-accent-fg)}.ui-progress{display:flex;flex-direction:column;gap:4px}.ui-progress-hdr{display:flex;justify-content:space-between;align-items:center}.ui-progress-bar{width:100%;height:6px;accent-color:var(--ui-accent)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
 }
 
 @noinline
@@ -589,7 +597,7 @@ priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: The
         push_theme_css_vars(mut out, ":root", mut tokens)
         push_builtin_theme_sheets_and_css(mut out)
         out.push("</style></head>\n<body><div class=\"ui-shell\"><header class=\"ui-hdr\"><span class=\"ui-title\">"); push_html_esc(mut out, shell.title)
-        out.push("</span><select class=\"ui-theme-sel\" aria-label=\"Theme\" onchange=\"document.documentElement.setAttribute('data-ferro-theme',this.value)\"><option value=\"ferro\">Ferro</option><option value=\"ferro-light\">Ferro Light</option><option value=\"obsidian\">Obsidian</option><option value=\"paper\">Paper</option><option value=\"helms\">Helms</option><option value=\"high-contrast\">High Contrast</option></select></header>")
+        out.push("</span><select class=\"ui-theme-sel\" aria-label=\"Theme\" onchange=\"document.documentElement.setAttribute('data-ferro-theme',this.value)\"><option value=\"ferro\">Ferro</option><option value=\"ferro-light\">Ferro Light</option><option value=\"obsidian\">Obsidian</option><option value=\"paper\">Paper</option><option value=\"helms\">Helms</option><option value=\"helms-light\">Helms Light</option><option value=\"high-contrast\">High Contrast</option></select></header>")
     } else if mode == 1u8 {
         push_ansi_bg(mut out, tokens.bg_surface)
         push_ansi_fg(mut out, tokens.accent); out.push("+--- ")
@@ -602,22 +610,44 @@ priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: The
         out.push(",\"theme\":{\"id\":\""); ir_q(mut out, tokens.id)
         out.push(",\"name\":\""); ir_q(mut out, tokens.name)
         out.push(",\"is_dark\":"); ir_bool(mut out, tokens.is_dark)
-        out.push(",\"bg_canvas\":\""); push_rgb_hex(mut out, tokens.bg_canvas)
-        out.push("\",\"bg_surface\":\""); push_rgb_hex(mut out, tokens.bg_surface)
-        out.push("\",\"bg_elevated\":\""); push_rgb_hex(mut out, tokens.bg_elevated)
-        out.push("\",\"border_subtle\":\""); push_rgb_hex(mut out, tokens.border_subtle)
-        out.push("\",\"border_strong\":\""); push_rgb_hex(mut out, tokens.border_strong)
-        out.push("\",\"text_primary\":\""); push_rgb_hex(mut out, tokens.text_primary)
-        out.push("\",\"text_secondary\":\""); push_rgb_hex(mut out, tokens.text_secondary)
-        out.push("\",\"text_muted\":\""); push_rgb_hex(mut out, tokens.text_muted)
-        out.push("\",\"accent\":\""); push_rgb_hex(mut out, tokens.accent)
-        out.push("\",\"accent_fg\":\""); push_rgb_hex(mut out, tokens.accent_fg)
-        out.push("\",\"success\":\""); push_rgb_hex(mut out, tokens.success)
-        out.push("\",\"warning\":\""); push_rgb_hex(mut out, tokens.warning)
-        out.push("\",\"danger\":\""); push_rgb_hex(mut out, tokens.danger)
-        out.push("\",\"font_display\":\""); ir_q(mut out, tokens.font_display)
-        out.push(",\"font_sans\":\""); ir_q(mut out, tokens.font_sans)
-        out.push(",\"font_mono\":\""); ir_q(mut out, tokens.font_mono)
+        ir_rgb(mut out, "bg_canvas", tokens.bg_canvas)
+        ir_rgb(mut out, "bg_surface", tokens.bg_surface)
+        ir_rgb(mut out, "bg_elevated", tokens.bg_elevated)
+        ir_rgb(mut out, "border_subtle", tokens.border_subtle)
+        ir_rgb(mut out, "border_strong", tokens.border_strong)
+        ir_rgb(mut out, "text_primary", tokens.text_primary)
+        ir_rgb(mut out, "text_secondary", tokens.text_secondary)
+        ir_rgb(mut out, "text_muted", tokens.text_muted)
+        ir_rgb(mut out, "accent", tokens.accent)
+        ir_rgb(mut out, "accent_fg", tokens.accent_fg)
+        ir_rgb(mut out, "success", tokens.success)
+        ir_rgb(mut out, "warning", tokens.warning)
+        ir_rgb(mut out, "danger", tokens.danger)
+        ir_rgb(mut out, "info", tokens.info)
+        ir_rgb(mut out, "signal", tokens.signal)
+        ir_rgb(mut out, "signal_node", tokens.signal_node)
+        ir_rgb(mut out, "focus_ring", tokens.focus_ring)
+        ir_rgb(mut out, "accent_soft", tokens.accent_soft)
+        ir_rgb(mut out, "signal_soft", tokens.signal_soft)
+        ir_rgb(mut out, "success_soft", tokens.success_soft)
+        ir_rgb(mut out, "warning_soft", tokens.warning_soft)
+        ir_rgb(mut out, "danger_soft", tokens.danger_soft)
+        ir_rgb(mut out, "info_soft", tokens.info_soft)
+        ir_ku(mut out, "radius_sm", tokens.radius_sm.to_u64())
+        ir_ku(mut out, "radius_md", tokens.radius_md.to_u64())
+        ir_ku(mut out, "radius_lg", tokens.radius_lg.to_u64())
+        ir_ku(mut out, "space_xs", tokens.space_xs.to_u64())
+        ir_ku(mut out, "space_sm", tokens.space_sm.to_u64())
+        ir_ku(mut out, "space_md", tokens.space_md.to_u64())
+        ir_ku(mut out, "space_lg", tokens.space_lg.to_u64())
+        ir_ku(mut out, "space_xl", tokens.space_xl.to_u64())
+        ir_kv(mut out, "font_display", tokens.font_display)
+        ir_kv(mut out, "font_sans", tokens.font_sans)
+        ir_kv(mut out, "font_mono", tokens.font_mono)
+        ir_ku(mut out, "dur_fast_ms", tokens.dur_fast_ms.to_u64())
+        ir_ku(mut out, "dur_med_ms", tokens.dur_med_ms.to_u64())
+        ir_ku(mut out, "dur_slow_ms", tokens.dur_slow_ms.to_u64())
+        ir_kv(mut out, "ease_curve", if tokens.ease_curve.len() > 0u64 { tokens.ease_curve } else { "cubic-bezier(0.2,0,0,1)" })
         out.push("},\"nodes\":[")
     }
 
