@@ -120,8 +120,10 @@ priv fn st_build_controls_gallery(tokens: ThemeTokens) -> AppShellTemplate {
     let srl: StickyRailLayout = StickyRailLayout.new("cg_stickyrail", "On This Page", 200u32, "<strong>StickyRailLayout</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Two-column documentation &amp; inspector framing with a sticky right summary rail that collapses cleanly to 1 column below 720px.</p>", "<div style=\"display:flex;flex-direction:column;gap:4px\"><div>1. MdiWorkspace</div><div>2. AdaptiveShell</div><div>3. MasonryGrid</div><div>4. StickyRailLayout</div></div>")
     b.add_center_node(srl.to_custom_node(tokens))
 
-    // Spatial Framing: 3-Pane SplitterStack3 + Zoomable CanvasViewport
-    let sp3: SplitterStack3 = SplitterStack3.new("cg_split3", 170u32, 180u32, 110u32, 300u32, "Explorer", "<div style=\"font:12px var(--ui-font-mono)\">src/ui/containers/<br/>· spatial_framing.ferro</div>", "3-Pane Center Stage", "<div><strong>SplitterStack3</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Drag either left or right vertical divider independently at 120 fps.</p></div>", "Outline", "<div style=\"font:12px var(--ui-font-mono)\">SplitterStack3<br/>CanvasViewport</div>")
+    // Spatial Framing: SplitToolbar + 3-Pane SplitterStack3 (208px left width) + Zoomable CanvasViewport
+    let stb: SplitToolbar = SplitToolbar.new("cg_splitbar", "cg_split3", true, true, true, "Reset Panes")
+    b.add_center_node(stb.to_custom_node(tokens))
+    let sp3: SplitterStack3 = SplitterStack3.new("cg_split3", 208u32, 180u32, 110u32, 300u32, "Explorer", "<div style=\"font:12px var(--ui-font-mono)\">src/ui/containers/<br/>· spatial_framing.ferro</div>", "3-Pane Center Stage", "<div><strong>SplitterStack3</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Drag either left or right vertical divider independently at 120 fps.</p></div>", "Outline", "<div style=\"font:12px var(--ui-font-mono)\">SplitterStack3<br/>CanvasViewport</div>")
     b.add_center_node(sp3.to_custom_node(tokens))
 
     let cvp: CanvasViewport = CanvasViewport.new("cg_canvas", "CanvasViewport — Node Graph Stage", 210u32, 100u32)
@@ -744,6 +746,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         let dt_n: UiNode = dtree.to_custom_node(tokens)
         ui_push_node(mut db_sh.split.center, mut sd_n)
         ui_push_node(mut db_sh.split.center, mut dt_n)
+        let tg: TileGrid = TileGrid.new("db_tilegrid", "Customizable Dashboard Tiles")
+        tg.tiles.push(TileGridCard { id: "tg_lat", title: "Framing Suite Latency", subtitle: "2× Span", span: 2u32, body_html: "<div class=\"dg-num\">workspace_framing: 833 ns · spatial_framing: 1.56 us</div>" })
+        tg.tiles.push(TileGridCard { id: "tg_bin", title: "Mach-O Workbench", subtitle: "1× Span", span: 1u32, body_html: "<div class=\"dg-num\">139,264 B (+0 B bloat)</div>" })
+        tg.tiles.push(TileGridCard { id: "tg_tst", title: "Regression Suite", subtitle: "1× Span", span: 1u32, body_html: "<div class=\"dg-num\" style=\"color:var(--ui-success)\">116 / 116 PASS</div>" })
+        let tg_n: UiNode = tg.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut tg_n)
         return db_sh
     }
     if tab == "settings" {
@@ -777,6 +785,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         while wi < wz.split.center.len() { idxs.push(wi); wi = wi + 1u64 }
         ui_copy_nodes(mut ordered, mut wz.split.center, idxs, true)
         wz.split.center = ordered
+        let wsh: WizardShell = WizardShell.new("wz_shell", "Multi-Step Framed Setup (WizardShell)", "Left vertical rail auto-collapses into top progress rail below 720px", 0u32, false)
+        wsh.steps.push(WizardShellStep { id: "ws0", title: "Target", description: "OS & Architecture", body_html: "<strong>Step 1 — Target Selection</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Choose native macOS arm64, Linux ELF64, Windows COFF, or freestanding wasm32.</p>" })
+        wsh.steps.push(WizardShellStep { id: "ws1", title: "Contracts", description: "Zero-Vtable Seams", body_html: "<strong>Step 2 — Contract Binding</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Bind @ferro/ui-control@1, @ferro/js-runtime@1, and @ferro/charts@1 via plugger.lock.</p>" })
+        wsh.steps.push(WizardShellStep { id: "ws2", title: "Verify", description: "Audit & Ship", body_html: "<strong>Step 3 — Final Verification</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Confirm 0 audit violations, 0 script tags, and 139 KB workbench budget.</p>" })
+        let wsh_n: UiNode = wsh.to_custom_node(tokens)
+        ui_push_node(mut wz.split.center, mut wsh_n)
         return wz
     }
     if tab == "master-detail" {
@@ -929,6 +943,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_page_framing_css())
     out.push(emit_workspace_framing_css())
     out.push(emit_spatial_framing_css())
+    out.push(emit_layout_shells_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
