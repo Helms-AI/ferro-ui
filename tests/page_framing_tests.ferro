@@ -1,0 +1,155 @@
+// Ferro UI — Iteration #17a Complete Application Framing & Page Layout Kit TDD Suite:
+// ConsoleDock, PageHeader, FormSection, MasterDetailFrame, AspectFrame.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero libm, Abstraction-Driven Naming.
+namespace ui.tests;
+
+priv fn pf_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_100_console_dock_and_page_header" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. ConsoleDock (collapsible tabbed bottom console drawer, XSS safe)
+    let cd: ConsoleDock = ConsoleDock.new("cd_1", false)
+    cd.tabs.push(ConsoleTab { id: "problems", label: "Problems", count: 0u32, active: true, body_text: "0 errors · 0 warnings <script>1</script>" })
+    cd.tabs.push(ConsoleTab { id: "output", label: "Output", count: 2u32, active: false, body_text: "built studio in 11s" })
+    cd.tabs.push(ConsoleTab { id: "terminal", label: "Terminal", count: 0u32, active: false, body_text: "$ ferro test ." })
+    cd.tabs.push(ConsoleTab { id: "debug", label: "Debug", count: 0u32, active: false, body_text: "GuardChain.strict: OK" })
+    let cdh: str = cd.render_html(tok)
+    assert cdh.contains("ui-cdock") && cdh.contains("data-cdock-tab=\"problems\"") && cdh.contains("data-cdock-toggle=\"cd_1\"")
+    assert cdh.contains("data-cdock-pane=\"output\"") && cdh.contains("Output (2)")
+    assert cdh.contains("&lt;script&gt;1&lt;/script&gt;") && !cdh.contains("<script>1")
+    assert cd.render_tui(tok).contains("ConsoleDock") && cd.control_kind() == "console_dock" && cd.audit().ok
+
+    // 2. PageHeader (breadcrumb, title, subtitle, action cluster, XSS safe)
+    let ph: PageHeader = PageHeader.new("ph_1", "Workspace / Catalog", "Plugin Registry", "Signed <script>p</script> contracts", "Install Plugin", "install_pl", "Refresh", "refresh_pl")
+    let phh: str = ph.render_html(tok)
+    assert phh.contains("ui-pagehdr") && phh.contains("Workspace / Catalog") && phh.contains("Plugin Registry")
+    assert phh.contains("data-action=\"install_pl\"") && phh.contains("data-action=\"refresh_pl\"")
+    assert phh.contains("&lt;script&gt;p&lt;/script&gt;") && !phh.contains("<script>p")
+    assert ph.render_tui(tok).contains("Plugin Registry") && ph.control_kind() == "page_header" && ph.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui100_ir.json"
+    let ir: str = "["
+    ir.push(cd.render_ir_json()); ir.push(","); ir.push(ph.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='console_dock' && a[1].kind==='page_header')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_101_form_section_master_detail_and_aspect_frame" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. FormSection (2-col settings frame collapsing <= 720px via @container)
+    let fs: FormSection = FormSection.new("fs_1", "Security Policy", "Configure <script>s</script> guard rules", "<div>Strict CSP On</div>")
+    let fsh: str = fs.render_html(tok)
+    assert fsh.contains("ui-formsec") && fsh.contains("Security Policy") && fsh.contains("fs-card")
+    assert fsh.contains("&lt;script&gt;s&lt;/script&gt;") && !fsh.contains("<script>s")
+    assert fs.control_kind() == "form_section" && fs.audit().ok
+
+    // 2. MasterDetailFrame ([data-mdf-item] list -> [data-mdf-pane] detail)
+    let mdf: MasterDetailFrame = MasterDetailFrame.new("mdf_1", "Contracts", 230u32)
+    mdf.items.push(MasterItem { id: "c_ui", title: "@ferro/ui-control@1", subtitle: "56B ControlBase", meta: "v1.0", selected: true, detail_html: "<div>Zero-vtable UI contract</div>" })
+    mdf.items.push(MasterItem { id: "c_js", title: "@ferro/js-runtime@1", subtitle: "Sandboxed <script>m</script>", meta: "v1.0", selected: false, detail_html: "<div>FerroExprVm &amp; JSC</div>" })
+    let mdfh: str = mdf.render_html(tok)
+    assert mdfh.contains("ui-mdf") && mdfh.contains("data-mdf-item=\"c_ui\"") && mdfh.contains("data-mdf-pane=\"c_js\"")
+    assert mdfh.contains("&lt;script&gt;m&lt;/script&gt;") && !mdfh.contains("<script>m")
+    assert mdf.control_kind() == "master_detail_frame" && mdf.audit().ok
+
+    // 3. AspectFrame (16:9 / 4:3 / 1:1 with intentional poster fallback when media_html is empty)
+    let af: AspectFrame = AspectFrame.new("af_1", AspectRatio.Wide16x9, "WASM Preview Stage", "16:9 locked container · No stream connected", "")
+    let afh: str = af.render_html(tok)
+    assert afh.contains("ui-aspect") && afh.contains("ar-16x9") && afh.contains("af-fallback") && afh.contains("<svg")
+    assert af.control_kind() == "aspect_frame" && af.audit().ok
+
+    let css: str = emit_page_framing_css()
+    assert css.contains("container-type:inline-size") && css.contains("@container (max-width:720px)") && css.contains("@container (max-width:680px)")
+    assert css.contains("aspect-ratio:16/9") && css.contains("aspect-ratio:4/3") && css.contains("aspect-ratio:1/1")
+
+    let ir_path: str = "/tmp/fu_ui101_ir.json"
+    let ir: str = "["
+    ir.push(fs.render_ir_json()); ir.push(",")
+    ir.push(mdf.render_ir_json()); ir.push(",")
+    ir.push(af.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===3 && a[0].kind==='form_section' && a[1].kind==='master_detail_frame' && a[2].kind==='aspect_frame')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_102_page_framing_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let cd: ConsoleDock = ConsoleDock.new("p_cd", false)
+    cd.tabs.push(ConsoleTab { id: "p", label: "Problems", count: 0u32, active: true, body_text: "0 errors" })
+    let ph: PageHeader = PageHeader.new("p_ph", "App / Page", "Title", "Sub", "Save", "save", "", "")
+    let fs: FormSection = FormSection.new("p_fs", "Section", "Desc", "<div>Field</div>")
+    let mdf: MasterDetailFrame = MasterDetailFrame.new("p_mdf", "Items", 220u32)
+    mdf.items.push(MasterItem { id: "i1", title: "Item", subtitle: "Sub", meta: "OK", selected: true, detail_html: "<div>Detail</div>" })
+    let af: AspectFrame = AspectFrame.new("p_af", AspectRatio.Wide16x9, "Poster", "16:9", "")
+
+    let w: u64 = 0u64
+    while w < 6u64 {
+        let _ = cd.render_html(tok); let _ = ph.render_html(tok); let _ = fs.render_html(tok); let _ = mdf.render_html(tok); let _ = af.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 12u64 {
+            let s1: str = cd.render_html(tok)
+            let s2: str = ph.render_html(tok)
+            let s3: str = fs.render_html(tok)
+            let s4: str = mdf.render_html(tok)
+            let s5: str = af.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() + s4.len() + s5.len() > 400u64
+            k = k + 1u64
+        }
+        let dt_ns: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt_ns / 12u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 45000u64 } else { 25000u64 }
+    std.sys.Stdio.write_out("ui_102 page_framing_5_suite median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}
+
+test "ui_103_studio_page_framing_integration_and_csp" {
+    let fbin: str = pf_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui103_studio"
+    let out_html: str = "/tmp/fu_ui103_studio.html"
+    let out_aud: str = "/tmp/fu_ui103_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab master-detail --out '${out_html}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("ui-cdock") && html.contains("ui-pagehdr") && html.contains("ui-formsec")
+    assert html.contains("ui-mdf") && html.contains("ui-aspect")
+
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===12 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+}
