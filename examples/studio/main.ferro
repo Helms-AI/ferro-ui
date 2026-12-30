@@ -1153,6 +1153,15 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         gnt.tasks.push(GanttTask { name: "v0.5.0 Ship", owner: "QA", pct: 100u32, start_pct: 86u32, width_pct: 0u32, milestone: true })
         let gnt_n: UiNode = gnt.to_custom_node(tokens)
         ui_push_node(mut db_sh.split.center, mut gnt_n)
+        let dfw: DiagramFlowCanvas = DiagramFlowCanvas.new("db_diagram", "DiagramFlowCanvas — Compiler Pipeline")
+        let dfw_n: UiNode = dfw.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut dfw_n)
+        let org: OrgChartView = OrgChartView.new("db_orgchart", "OrgChartView — Engineering Topology")
+        let org_n: UiNode = org.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut org_n)
+        let tly: TileLayoutGrid = TileLayoutGrid.new("db_tilelay", "TileLayoutGrid — Live Telemetry Deck")
+        let tly_n: UiNode = tly.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut tly_n)
         return db_sh
     }
     if tab == "settings" {
@@ -1438,6 +1447,9 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
     dtr.files.push(DiffTreeFile { id: "2", path: "tests/layout_96_tests.ferro", add_stat: "+140", del_stat: "-0", hunk_html: "<div class=\"dtr-hl is-add\">+ test \"ui_220_diff_tree_host_and_filter_popover_shell\" {</div><div class=\"dtr-hl is-add\">+   // 224 / 224 pure-Ferro tests PASS</div>" })
     let dtr_n: UiNode = dtr.to_custom_node(tokens)
     ui_push_node(mut wb.split.center, mut dtr_n)
+    let tkb: TaskBoardView = TaskBoardView.new("wb_taskboard", "TaskBoardView — Sprint Execution Board")
+    let tkb_n: UiNode = tkb.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut tkb_n)
     wb
 }
 
@@ -1565,6 +1577,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_enterprise_inputs_pro_css())
     out.push(emit_enterprise_selectors_css())
     out.push(emit_enterprise_documents_media_css())
+    out.push(emit_enterprise_diagrams_boards_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
