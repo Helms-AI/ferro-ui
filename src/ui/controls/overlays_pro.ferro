@@ -1,0 +1,362 @@
+// Ferro UI — Iteration #13a Interactive Overlays, Scheduling & Enterprise Polish (100% Pure Ferro, Zero JS, Zero libm).
+// Segregated module: SlideOverDrawer, ShortcutOverlay, ProgressRing, ComparisonMatrix, AlertCallout.
+// All embed 56B ControlBase & implement CustomControl (@ferro/ui-control@1) without bloating UiNode.
+namespace ui;
+
+// ============================================================================
+// 1. SlideOverDrawer (Right-Docked Contextual Drawer Panel)
+// ============================================================================
+
+pub struct DrawerSection {
+    pub heading: str,
+    pub detail: str,
+    pub meta: str,
+}
+
+pub struct SlideOverDrawer {
+    pub base: ControlBase,
+    pub title: str,
+    pub subtitle: str,
+    pub trigger_label: str,
+    pub open: bool,
+    pub sections: Vec<DrawerSection>,
+    pub primary_action: str,
+    pub secondary_action: str,
+}
+
+@noinline
+pub fn SlideOverDrawer.new(id: str, title: str, subtitle: str, trigger_label: str, open: bool, primary_action: str, secondary_action: str) -> SlideOverDrawer {
+    SlideOverDrawer { base: ControlBase.default(id), title: title, subtitle: subtitle, trigger_label: trigger_label, open: open, sections: Vec.new(), primary_action: primary_action, secondary_action: secondary_action }
+}
+
+@noinline
+priv fn op_render_drawer_html(mut dr: SlideOverDrawer) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-drawer-wrap", mut dr.base)
+    out.push("><div class=\"drw-stage\"><div class=\"drw-stage-copy\"><div class=\"drw-stage-k\">Contextual Drawer</div><div class=\"drw-stage-t\">Right-docked detail inspector that claims layout flow without occluding sibling panes.</div><button type=\"button\" class=\"ui-btn sz-sm\" data-drawer-open=\"")
+    push_html_esc(mut out, dr.base.id); out.push("\" data-action=\"drawer_open\">"); push_html_esc(mut out, dr.trigger_label)
+    out.push("</button></div></div><aside class=\"ui-drawer"); if dr.open { out.push(" is-open") }
+    out.push("\" role=\"dialog\" aria-label=\""); push_html_esc(mut out, dr.title)
+    out.push("\"><div class=\"drw-hdr\"><div class=\"drw-hdr-t\"><div class=\"drw-title\">"); push_html_esc(mut out, dr.title)
+    out.push("</div><div class=\"drw-sub\">"); push_html_esc(mut out, dr.subtitle)
+    out.push("</div></div><button type=\"button\" class=\"ui-btn sz-xs drw-close\" data-drawer-close=\""); push_html_esc(mut out, dr.base.id)
+    out.push("\" aria-label=\"Close drawer\">×</button></div><div class=\"drw-body\">")
+    let i: u64 = 0u64
+    while i < dr.sections.len() {
+        out.push("<div class=\"drw-sec\"><div class=\"drw-sec-top\"><span class=\"drw-sec-h\">"); push_html_esc(mut out, dr.sections[i].heading)
+        out.push("</span><span class=\"drw-sec-m dg-num\">"); push_html_esc(mut out, dr.sections[i].meta)
+        out.push("</span></div><div class=\"drw-sec-d\">"); push_html_esc(mut out, dr.sections[i].detail); out.push("</div></div>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"drw-ftr\">")
+    if dr.secondary_action.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn sz-sm\" data-drawer-close=\""); push_html_esc(mut out, dr.base.id)
+        out.push("\">"); push_html_esc(mut out, dr.secondary_action); out.push("</button>")
+    }
+    if dr.primary_action.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn ui-btn-primary sz-sm\" data-action=\"drawer_confirm\">"); push_html_esc(mut out, dr.primary_action); out.push("</button>")
+    }
+    out.push("</div></aside></section>")
+    out
+}
+
+impl SlideOverDrawer {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SlideOverDrawer = self; op_render_drawer_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "Drawer: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SlideOverDrawer = self; let o: str = "{\"kind\":\"slide_over_drawer\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SlideOverDrawer {
+    fn control_kind(self) -> str { "slide_over_drawer" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SlideOverDrawer = self; UiNode.Custom { kind: "slide_over_drawer", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: op_render_drawer_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. ShortcutOverlay (Categorized Keyboard Shortcut Cheat Sheet)
+// ============================================================================
+
+pub struct ShortcutBinding {
+    pub label: str,
+    pub keys: str,
+}
+
+pub struct ShortcutCategory {
+    pub title: str,
+    pub items: Vec<ShortcutBinding>,
+}
+
+pub struct ShortcutOverlay {
+    pub base: ControlBase,
+    pub title: str,
+    pub categories: Vec<ShortcutCategory>,
+}
+
+@noinline
+pub fn ShortcutOverlay.new(id: str, title: str) -> ShortcutOverlay {
+    ShortcutOverlay { base: ControlBase.default(id), title: title, categories: Vec.new() }
+}
+
+@noinline
+priv fn op_push_kbd_combo(mut out: str, combo: str) {
+    let n: u64 = combo.len()
+    let part: str = ""
+    let first: bool = true
+    let i: u64 = 0u64
+    while i <= n {
+        let is_sep: bool = if i == n { true } else { combo.byte(i) == 43u8 }
+        if is_sep {
+            if part.len() > 0u64 {
+                if !first { out.push("<span class=\"sc-plus\">+</span>") }
+                out.push("<kbd class=\"ui-kbd\">"); push_html_esc(mut out, part); out.push("</kbd>")
+                first = false
+                part = ""
+            }
+        } else {
+            part.push_byte(combo.byte(i))
+        }
+        i = i + 1u64
+    }
+}
+
+@noinline
+priv fn op_render_shortcuts_html(mut sc: ShortcutOverlay) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-shortcuts", mut sc.base)
+    out.push("><div class=\"sc-hdr\"><span class=\"sc-title\">"); push_html_esc(mut out, sc.title)
+    out.push("</span><span class=\"sc-hint\">macOS Keymap</span></div><div class=\"sc-grid\">")
+    let i: u64 = 0u64
+    while i < sc.categories.len() {
+        out.push("<div class=\"sc-cat\"><div class=\"sc-cat-t\">"); push_html_esc(mut out, sc.categories[i].title); out.push("</div><div class=\"sc-list\">")
+        let j: u64 = 0u64
+        while j < sc.categories[i].items.len() {
+            out.push("<div class=\"sc-row\"><span class=\"sc-lbl\">"); push_html_esc(mut out, sc.categories[i].items[j].label)
+            out.push("</span><span class=\"sc-keys\">"); op_push_kbd_combo(mut out, sc.categories[i].items[j].keys); out.push("</span></div>")
+            j = j + 1u64
+        }
+        out.push("</div></div>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl ShortcutOverlay {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ShortcutOverlay = self; op_render_shortcuts_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.title; o.push(" ("); o.push_u64(self.categories.len()); o.push(" groups)"); o }
+    @noinline fn render_ir_json(self) -> str { let x: ShortcutOverlay = self; let o: str = "{\"kind\":\"shortcut_overlay\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "categories", x.categories.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ShortcutOverlay {
+    fn control_kind(self) -> str { "shortcut_overlay" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ShortcutOverlay = self; UiNode.Custom { kind: "shortcut_overlay", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: op_render_shortcuts_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. ProgressRing (Pure-SVG Integer Circular Ring Gauge, Zero libm)
+// ============================================================================
+
+pub struct ProgressRing {
+    pub base: ControlBase,
+    pub label: str,
+    pub caption: str,
+    pub percent: u32,
+    pub size_px: u32,
+    pub tone: ControlTone,
+}
+
+@noinline
+pub fn ProgressRing.new(id: str, label: str, caption: str, percent: u32, size_px: u32, tone: ControlTone) -> ProgressRing {
+    ProgressRing { base: ControlBase.default(id), label: label, caption: caption, percent: percent, size_px: size_px, tone: tone }
+}
+
+@noinline
+priv fn op_render_pring_html(mut pr: ProgressRing) -> str {
+    let pct: u32 = if pr.percent > 100u32 { 100u32 } else { pr.percent }
+    let sz: u32 = if pr.size_px < 48u32 { 64u32 } else { pr.size_px }
+    // r = 40 => circumference = 2 * pi * 40 ≈ 251 (pure integer math, zero libm)
+    let filled: u32 = (pct * 251u32) / 100u32
+    let rem: u32 = 251u32 - filled
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-pring", mut pr.base)
+    out.push(" role=\"progressbar\" aria-valuenow=\""); out.push_u64(pct.to_u64())
+    out.push("\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-label=\""); push_html_esc(mut out, pr.label)
+    out.push("\"><svg class=\"pr-svg\" width=\""); out.push_u64(sz.to_u64()); out.push("\" height=\""); out.push_u64(sz.to_u64())
+    out.push("\" viewBox=\"0 0 100 100\"><circle class=\"pr-track\" cx=\"50\" cy=\"50\" r=\"40\" fill=\"none\" stroke-width=\"9\"/>")
+    out.push("<circle class=\"pr-arc tone-"); out.push(control_tone_str(pr.tone))
+    out.push("\" cx=\"50\" cy=\"50\" r=\"40\" fill=\"none\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-dasharray=\"")
+    out.push_u64(filled.to_u64()); out.push(" "); out.push_u64(rem.to_u64())
+    out.push("\" transform=\"rotate(-90 50 50)\"/><text class=\"pr-val dg-num\" x=\"50\" y=\"54\" text-anchor=\"middle\">")
+    out.push_u64(pct.to_u64()); out.push("%</text></svg><div class=\"pr-meta\"><div class=\"pr-lbl\">"); push_html_esc(mut out, pr.label)
+    out.push("</div><div class=\"pr-cap\">"); push_html_esc(mut out, pr.caption); out.push("</div></div></div>")
+    out
+}
+
+impl ProgressRing {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ProgressRing = self; op_render_pring_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str {
+        let pct: u32 = if self.percent > 100u32 { 100u32 } else { self.percent }
+        let o: str = self.label; o.push(": "); o.push_u64(pct.to_u64()); o.push("%"); o
+    }
+    @noinline fn render_ir_json(self) -> str { let x: ProgressRing = self; let o: str = "{\"kind\":\"progress_ring\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "percent", x.percent.to_u64()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ProgressRing {
+    fn control_kind(self) -> str { "progress_ring" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ProgressRing = self; UiNode.Custom { kind: "progress_ring", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: op_render_pring_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. ComparisonMatrix (Feature/Engine Comparison Grid)
+// ============================================================================
+
+pub struct ComparisonRow {
+    pub feature: str,
+    pub cells: Vec<str>,
+}
+
+pub struct ComparisonMatrix {
+    pub base: ControlBase,
+    pub title: str,
+    pub subtitle: str,
+    pub columns: Vec<str>,
+    pub recommended_col: u32,
+    pub rows: Vec<ComparisonRow>,
+}
+
+@noinline
+pub fn ComparisonMatrix.new(id: str, title: str, subtitle: str, recommended_col: u32) -> ComparisonMatrix {
+    ComparisonMatrix { base: ControlBase.default(id), title: title, subtitle: subtitle, columns: Vec.new(), recommended_col: recommended_col, rows: Vec.new() }
+}
+
+@noinline
+priv fn op_render_cmatrix_html(mut cm: ComparisonMatrix) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-cmatrix", mut cm.base)
+    out.push("><div class=\"cm-hdr\"><div><div class=\"cm-title\">"); push_html_esc(mut out, cm.title)
+    out.push("</div><div class=\"cm-sub\">"); push_html_esc(mut out, cm.subtitle)
+    out.push("</div></div></div><div class=\"cm-wrap\"><table class=\"cm-tbl\"><thead><tr><th class=\"cm-feat-h\">Capability</th>")
+    let c: u64 = 0u64
+    while c < cm.columns.len() {
+        let is_rec: bool = c == cm.recommended_col.to_u64()
+        out.push("<th class=\"cm-col-h"); if is_rec { out.push(" cm-rec") }
+        out.push("\"><span>"); push_html_esc(mut out, cm.columns[c]); out.push("</span>")
+        if is_rec { out.push("<span class=\"cm-rec-tag\">Recommended</span>") }
+        out.push("</th>")
+        c = c + 1u64
+    }
+    out.push("</tr></thead><tbody>")
+    let r: u64 = 0u64
+    while r < cm.rows.len() {
+        out.push("<tr><td class=\"cm-feat\">"); push_html_esc(mut out, cm.rows[r].feature); out.push("</td>")
+        let j: u64 = 0u64
+        while j < cm.rows[r].cells.len() {
+            let is_rec: bool = j == cm.recommended_col.to_u64()
+            let v: str = cm.rows[r].cells[j]
+            out.push("<td class=\"cm-cell dg-num"); if is_rec { out.push(" cm-rec") }
+            out.push("\">")
+            if v == "yes" || v == "✓" {
+                out.push("<span class=\"cm-yes\" aria-label=\"Supported\">✓</span>")
+            } else if v == "no" || v == "-" || v == "—" {
+                out.push("<span class=\"cm-no\" aria-label=\"Not supported\">—</span>")
+            } else {
+                push_html_esc(mut out, v)
+            }
+            out.push("</td>")
+            j = j + 1u64
+        }
+        out.push("</tr>")
+        r = r + 1u64
+    }
+    out.push("</tbody></table></div></section>")
+    out
+}
+
+impl ComparisonMatrix {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ComparisonMatrix = self; op_render_cmatrix_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.title; o.push(" ("); o.push_u64(self.rows.len()); o.push(" rows)"); o }
+    @noinline fn render_ir_json(self) -> str { let x: ComparisonMatrix = self; let o: str = "{\"kind\":\"comparison_matrix\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "columns", x.columns.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ComparisonMatrix {
+    fn control_kind(self) -> str { "comparison_matrix" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ComparisonMatrix = self; UiNode.Custom { kind: "comparison_matrix", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: op_render_cmatrix_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 5. AlertCallout (Left-Accented Inline Alert Banner)
+// ============================================================================
+
+pub struct AlertCallout {
+    pub base: ControlBase,
+    pub tone: ControlTone,
+    pub title: str,
+    pub message: str,
+    pub action_label: str,
+    pub action_id: str,
+    pub dismissible: bool,
+}
+
+@noinline
+pub fn AlertCallout.new(id: str, tone: ControlTone, title: str, message: str, action_label: str, action_id: str, dismissible: bool) -> AlertCallout {
+    AlertCallout { base: ControlBase.default(id), tone: tone, title: title, message: message, action_label: action_label, action_id: action_id, dismissible: dismissible }
+}
+
+@noinline
+priv fn op_render_callout_html(mut al: AlertCallout) -> str {
+    let cls: str = "ui-callout tone-"
+    cls.push(control_tone_str(al.tone))
+    let out: str = ""
+    emit_control_base_open(mut out, "div", cls, mut al.base)
+    out.push(" role=\"status\"><div class=\"al-main\"><div class=\"al-title\">"); push_html_esc(mut out, al.title)
+    out.push("</div><div class=\"al-msg\">"); push_html_esc(mut out, al.message); out.push("</div></div><div class=\"al-acts\">")
+    if al.action_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-action=\""); push_html_esc(mut out, al.action_id)
+        out.push("\">"); push_html_esc(mut out, al.action_label); out.push("</button>")
+    }
+    if al.dismissible {
+        out.push("<button type=\"button\" class=\"ui-btn ui-btn-ghost sz-xs al-x\" aria-label=\"Dismiss alert\">×</button>")
+    }
+    out.push("</div></div>")
+    out
+}
+
+impl AlertCallout {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: AlertCallout = self; op_render_callout_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.title; o.push(": "); o.push(self.message); o }
+    @noinline fn render_ir_json(self) -> str { let x: AlertCallout = self; let o: str = "{\"kind\":\"alert_callout\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for AlertCallout {
+    fn control_kind(self) -> str { "alert_callout" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: AlertCallout = self; UiNode.Custom { kind: "alert_callout", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: op_render_callout_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 6. Scoped Precision Workstation Stylesheet (Overlays Pro Suite)
+// ============================================================================
+
+@noinline
+pub fn emit_overlays_pro_css() -> str {
+    let s: str = ""
+    s.push(".ui-drawer-wrap{display:grid;grid-template-columns:1fr 340px;gap:12px;align-items:stretch;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}@media (max-width:860px){.ui-drawer-wrap{grid-template-columns:1fr}}.drw-stage{padding:16px;display:flex;align-items:center}.drw-stage-copy{display:flex;flex-direction:column;gap:8px;align-items:flex-start}.drw-stage-k{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ui-text-muted)}.drw-stage-t{font-size:12.5px;color:var(--ui-text-secondary);max-width:380px}.ui-drawer{display:flex;flex-direction:column;background:var(--ui-bg-elevated);border-left:1px solid var(--ui-border-subtle)}.drw-hdr{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--ui-border-subtle)}.drw-title{font-weight:600;font-size:13.5px}.drw-sub{font-size:11.5px;color:var(--ui-text-secondary);margin-top:2px}.drw-body{padding:12px 14px;display:flex;flex-direction:column;gap:10px;flex:1}.drw-sec{padding:9px 10px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm)}.drw-sec-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:3px}.drw-sec-h{font-weight:600;font-size:12px}.drw-sec-m{font:600 11px var(--ui-font-mono);color:var(--ui-text-secondary)}.drw-sec-d{font-size:12px;color:var(--ui-text-secondary)}.drw-ftr{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;border-top:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface)}")
+    s.push(".ui-shortcuts{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.sc-hdr{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.sc-title{font-weight:600;font-size:13px}.sc-hint{font-size:11.5px;color:var(--ui-text-muted)}.sc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 14px}@media (max-width:760px){.sc-grid{grid-template-columns:1fr}}.sc-cat{display:flex;flex-direction:column;gap:6px}.sc-cat-t{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ui-text-muted)}.sc-list{display:flex;flex-direction:column;gap:4px}.sc-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid color-mix(in srgb,var(--ui-border-subtle) 60%,transparent)}.sc-row:last-child{border-bottom:0}.sc-lbl{font-size:12.5px;color:var(--ui-text-primary)}.sc-keys{display:inline-flex;align-items:center;gap:3px;flex-shrink:0}.sc-plus{font-size:10px;color:var(--ui-text-muted)}")
+    s.push(".ui-pring{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.pr-svg{flex-shrink:0}.pr-track{stroke:var(--ui-border-subtle)}.pr-arc{stroke:var(--ui-accent)}.pr-arc.tone-success{stroke:var(--ui-success)}.pr-arc.tone-info{stroke:var(--ui-info)}.pr-arc.tone-warning{stroke:var(--ui-warning)}.pr-arc.tone-danger{stroke:var(--ui-danger)}.pr-val{fill:var(--ui-text-primary);font:700 20px var(--ui-font-mono)}.pr-meta{display:flex;flex-direction:column;gap:2px;min-width:0}.pr-lbl{font-weight:600;font-size:13px}.pr-cap{font-size:12px;color:var(--ui-text-secondary)}")
+    s.push(".ui-cmatrix{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.cm-hdr{padding:10px 14px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.cm-title{font-weight:600;font-size:13.5px}.cm-sub{font-size:12px;color:var(--ui-text-secondary);margin-top:2px}.cm-wrap{overflow-x:auto}.cm-tbl{width:100%;border-collapse:collapse;font-size:12.5px}.cm-tbl th,.cm-tbl td{padding:9px 12px;border-bottom:1px solid var(--ui-border-subtle);text-align:center}.cm-tbl tr:last-child td{border-bottom:0}.cm-feat-h,.cm-feat{text-align:left!important;font-weight:500;color:var(--ui-text-primary)}.cm-col-h{font-weight:600;color:var(--ui-text-primary);vertical-align:top}.cm-col-h span{display:block}.cm-rec{background:color-mix(in srgb,var(--ui-accent) 6%,transparent)}.cm-col-h.cm-rec{border-top:2px solid var(--ui-accent)}.cm-rec-tag{font-size:10px;font-weight:600;color:var(--ui-accent);margin-top:2px;letter-spacing:.03em;text-transform:uppercase}.cm-yes{color:var(--ui-success);font-weight:700;font-size:14px}.cm-no{color:var(--ui-text-muted)}")
+    s.push(".ui-callout{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--ui-border-subtle);border-left:3px solid var(--ui-accent);border-radius:var(--ui-radius-md);background:color-mix(in srgb,var(--ui-accent) 6%,var(--ui-bg-surface))}.ui-callout.tone-info{border-left-color:var(--ui-info);background:color-mix(in srgb,var(--ui-info) 7%,var(--ui-bg-surface))}.ui-callout.tone-success{border-left-color:var(--ui-success);background:color-mix(in srgb,var(--ui-success) 7%,var(--ui-bg-surface))}.ui-callout.tone-warning{border-left-color:var(--ui-warning);background:color-mix(in srgb,var(--ui-warning) 8%,var(--ui-bg-surface))}.ui-callout.tone-danger{border-left-color:var(--ui-danger);background:color-mix(in srgb,var(--ui-danger) 8%,var(--ui-bg-surface))}.al-main{display:flex;flex-direction:column;gap:2px;min-width:0}.al-title{font-weight:600;font-size:12.5px}.al-msg{font-size:12px;color:var(--ui-text-secondary)}.al-acts{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}")
+    s
+}
