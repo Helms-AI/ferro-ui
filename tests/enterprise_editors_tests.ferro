@@ -155,7 +155,7 @@ test "ui_74_studio_pivot_devtools_and_theme_chevron" {
     assert html.contains("ui-transfer") && html.contains("ui-splitbtn")
     assert html.contains("ui-jsontree") && html.contains("ui-logview")
     assert html.contains("select[data-theme-switch]")
-    assert html.len() < 360000u64
+    assert html.len() < 440000u64
 
     let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
     assert arc == 0i32

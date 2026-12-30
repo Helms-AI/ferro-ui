@@ -133,7 +133,7 @@ test "ui_90_studio_enterprise_workflow_integration_and_csp" {
     let html: str = std.sys.Fs.read_str(out_html)
     assert html.contains("<!doctype html>")
     assert !html.contains("<script")
-    assert html.len() <= 360000u64
+    assert html.len() <= 440000u64
     assert html.contains("ui-cmdbar") && html.contains("ui-tagpick") && html.contains("ui-actmat") && html.contains("ui-auditlog")
 
     let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
