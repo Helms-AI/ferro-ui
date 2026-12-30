@@ -1,0 +1,212 @@
+// Ferro UI — Milestone Iteration #40a (75 Primitives! 100% Pure Ferro, Zero JS, Zero libm).
+// Segregated module: SplitKanbanInspectorFrame, ResizableSplitPreviewFrame, SplitAlertStackFrame.
+namespace ui;
+
+// ============================================================================
+// 1. SplitKanbanInspectorFrame (3-Lane Board + Collapsible Right Inspector Rail)
+// ============================================================================
+
+pub struct KanbanInspCard {
+    pub id: str,
+    pub lane: str,
+    pub title: str,
+    pub meta: str,
+    pub detail_html: str,
+}
+
+pub struct SplitKanbanInspectorFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub cards: Vec<KanbanInspCard>,
+}
+
+@noinline
+pub fn SplitKanbanInspectorFrame.new(id: str, title: str) -> SplitKanbanInspectorFrame {
+    SplitKanbanInspectorFrame { base: ControlBase.default(id), title: title, cards: Vec.new() }
+}
+
+@noinline
+priv fn m75_emit_kbi_lane(mut out: str, lane_id: str, lane_label: str, cards: Vec<KanbanInspCard>) {
+    out.push("<div class=\"kbi-lane\"><div class=\"kbi-lhdr\">"); push_html_esc(mut out, lane_label); out.push("</div><div class=\"kbi-lbody\">")
+    let i: u64 = 0u64
+    while i < cards.len() {
+        if cards[i].lane == lane_id {
+            let act: bool = i == 0u64
+            out.push("<button type=\"button\" class=\"kbi-card"); if act { out.push(" active") }
+            out.push("\" data-kbi-id=\""); push_html_esc(mut out, cards[i].id)
+            out.push("\" aria-pressed=\""); out.push(if act { "true" } else { "false" })
+            out.push("\"><span class=\"kbi-ctitle\">"); push_html_esc(mut out, cards[i].title)
+            out.push("</span><span class=\"kbi-cmeta dg-num\">"); push_html_esc(mut out, cards[i].meta)
+            out.push("</span></button>")
+        }
+        i = i + 1u64
+    }
+    out.push("</div></div>")
+}
+
+@noinline
+priv fn m75_render_kbninsp_html(mut kbi: SplitKanbanInspectorFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-kbninsp", mut kbi.base)
+    out.push("><div class=\"kbi-hdr\"><span class=\"kbi-title\">"); push_html_esc(mut out, kbi.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Inspector rail toggle\"><button type=\"button\" class=\"sb-tog active\" data-kbi-tog=\"1\" aria-pressed=\"true\">Inspector</button></div></div>")
+    out.push("<div class=\"kbi-body\"><div class=\"kbi-lanes\">")
+    m75_emit_kbi_lane(mut out, "queued", "Queued", kbi.cards)
+    m75_emit_kbi_lane(mut out, "active", "Active", kbi.cards)
+    m75_emit_kbi_lane(mut out, "verified", "Verified", kbi.cards)
+    out.push("</div><aside class=\"kbi-rail\"><div class=\"kbi-rhdr\">Card Inspector</div><div class=\"kbi-rbody\">")
+    let j: u64 = 0u64
+    while j < kbi.cards.len() {
+        out.push("<div class=\"kbi-det\" data-kbi-det=\""); push_html_esc(mut out, kbi.cards[j].id); out.push("\"")
+        if j > 0u64 { out.push(" hidden") }
+        out.push(">"); out.push(kbi.cards[j].detail_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></aside></div></section>")
+    out
+}
+
+impl SplitKanbanInspectorFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitKanbanInspectorFrame = self; m75_render_kbninsp_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "KanbanInspector: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitKanbanInspectorFrame = self; let o: str = "{\"kind\":\"split_kanban_inspector_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "cards", x.cards.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitKanbanInspectorFrame {
+    fn control_kind(self) -> str { "split_kanban_inspector_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitKanbanInspectorFrame = self; UiNode.Custom { kind: "split_kanban_inspector_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m75_render_kbninsp_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. ResizableSplitPreviewFrame (Spec Editor + Live Preview with 30/50/70 Ratios)
+// ============================================================================
+
+pub struct ResizableSplitPreviewFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub ratio: str,
+    pub editor_html: str,
+    pub preview_html: str,
+}
+
+@noinline
+pub fn ResizableSplitPreviewFrame.new(id: str, title: str, ratio: str, editor_html: str, preview_html: str) -> ResizableSplitPreviewFrame {
+    ResizableSplitPreviewFrame { base: ControlBase.default(id), title: title, ratio: ratio, editor_html: editor_html, preview_html: preview_html }
+}
+
+@noinline
+priv fn m75_render_rprev_html(mut rpv: ResizableSplitPreviewFrame) -> str {
+    let is_30: bool = rpv.ratio == "30"
+    let is_70: bool = rpv.ratio == "70"
+    let is_50: bool = !is_30 && !is_70
+    let rcls: str = if is_30 { "ui-rprev r-30" } else if is_70 { "ui-rprev r-70" } else { "ui-rprev r-50" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", rcls, mut rpv.base)
+    out.push("><div class=\"rpv-hdr\"><span class=\"rpv-title\">"); push_html_esc(mut out, rpv.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Split ratio presets\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_30 { out.push(" active") }
+    out.push("\" data-rpv-r=\"30\" aria-pressed=\""); out.push(if is_30 { "true" } else { "false" }); out.push("\">30/70</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_50 { out.push(" active") }
+    out.push("\" data-rpv-r=\"50\" aria-pressed=\""); out.push(if is_50 { "true" } else { "false" }); out.push("\">50/50</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_70 { out.push(" active") }
+    out.push("\" data-rpv-r=\"70\" aria-pressed=\""); out.push(if is_70 { "true" } else { "false" }); out.push("\">70/30</button>")
+    out.push("</div></div><div class=\"rpv-body\"><div class=\"rpv-pane rpv-ed\"><div class=\"rpv-phdr\">Spec Editor</div><div class=\"rpv-pbody\">")
+    out.push(rpv.editor_html)
+    out.push("</div></div><div class=\"rpv-pane rpv-pv\"><div class=\"rpv-phdr\">Live Preview</div><div class=\"rpv-pbody\">")
+    out.push(rpv.preview_html); out.push("</div></div></div></section>")
+    out
+}
+
+impl ResizableSplitPreviewFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ResizableSplitPreviewFrame = self; m75_render_rprev_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SplitPreview: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ResizableSplitPreviewFrame = self; let o: str = "{\"kind\":\"resizable_split_preview_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "ratio", x.ratio); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ResizableSplitPreviewFrame {
+    fn control_kind(self) -> str { "resizable_split_preview_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ResizableSplitPreviewFrame = self; UiNode.Custom { kind: "resizable_split_preview_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m75_render_rprev_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. SplitAlertStackFrame (Severity-Filtered Alert Feed + Clear / Restore)
+// ============================================================================
+
+pub struct AlertStackRow {
+    pub sev: str,
+    pub title: str,
+    pub meta: str,
+}
+
+pub struct SplitAlertStackFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub rows: Vec<AlertStackRow>,
+}
+
+@noinline
+pub fn SplitAlertStackFrame.new(id: str, title: str) -> SplitAlertStackFrame {
+    SplitAlertStackFrame { base: ControlBase.default(id), title: title, rows: Vec.new() }
+}
+
+@noinline
+priv fn m75_render_alstack_html(mut als: SplitAlertStackFrame) -> str {
+    let n: u64 = als.rows.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-alstack", mut als.base)
+    out.push("><div class=\"als-hdr\"><span class=\"als-title\">"); push_html_esc(mut out, als.title)
+    out.push("</span><div class=\"als-ctrls\"><div class=\"sb-group\" role=\"group\" aria-label=\"Severity filter\">")
+    out.push("<button type=\"button\" class=\"sb-tog als-flt active\" data-als-sev=\"all\" aria-pressed=\"true\">All</button>")
+    out.push("<button type=\"button\" class=\"sb-tog als-flt\" data-als-sev=\"info\" aria-pressed=\"false\">Info</button>")
+    out.push("<button type=\"button\" class=\"sb-tog als-flt\" data-als-sev=\"warn\" aria-pressed=\"false\">Warn</button>")
+    out.push("</div><span class=\"als-cnt dg-num\" data-als-cnt>"); out.push_u64(n); out.push(" notices</span>")
+    out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-als-clr=\"1\">Clear</button>")
+    out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-als-rst=\"1\" hidden>Restore</button></div></div>")
+    out.push("<div class=\"als-list\">")
+    let i: u64 = 0u64
+    while i < n {
+        let sev: str = if als.rows[i].sev == "warn" { "warn" } else { "info" }
+        out.push("<div class=\"als-row is-"); out.push(sev)
+        out.push("\" data-als-sev=\""); out.push(sev)
+        out.push("\"><span class=\"als-dot\" aria-hidden=\"true\"></span><span class=\"als-rtitle\">")
+        push_html_esc(mut out, als.rows[i].title)
+        out.push("</span><span class=\"als-rmeta dg-num\">"); push_html_esc(mut out, als.rows[i].meta)
+        out.push("</span></div>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl SplitAlertStackFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitAlertStackFrame = self; m75_render_alstack_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "AlertStack: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitAlertStackFrame = self; let o: str = "{\"kind\":\"split_alert_stack_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitAlertStackFrame {
+    fn control_kind(self) -> str { "split_alert_stack_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitAlertStackFrame = self; UiNode.Custom { kind: "split_alert_stack_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m75_render_alstack_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. Scoped Precision Stylesheet (Milestone 75 Suite — Zero Prefix Collisions)
+// ============================================================================
+
+@noinline
+pub fn emit_layout_milestone_75_css() -> str {
+    let s: str = ""
+    s.push(".ui-kbninsp{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.kbi-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.kbi-title{font-weight:600;font-size:12.5px}.kbi-body{display:grid;grid-template-columns:minmax(0,1fr) 232px;min-height:148px}.ui-kbninsp.is-hidden .kbi-body{grid-template-columns:1fr}.kbi-lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px;background:var(--ui-bg-canvas);min-width:0}.kbi-lane{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0}.kbi-lhdr{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ui-text-muted)}.kbi-lbody{display:flex;flex-direction:column;gap:6px;min-width:0}.kbi-card{display:flex;flex-direction:column;gap:3px;width:100%;padding:7px 8px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-elevated);color:var(--ui-text-primary);font:500 12px var(--ui-font-sans);cursor:pointer;text-align:left;min-width:0}.kbi-card:hover{background:var(--ui-bg-surface)}.kbi-card.active{border-color:var(--ui-accent);background:var(--ui-bg-surface)}.kbi-ctitle{min-width:0;overflow-wrap:anywhere}.kbi-cmeta{font-size:10.5px;color:var(--ui-text-muted)}.kbi-rail{background:var(--ui-bg-elevated);border-left:1px solid var(--ui-border-subtle);display:flex;flex-direction:column;min-width:0}.kbi-rail[hidden]{display:none}.ui-kbninsp.is-hidden .kbi-rail{display:none}.kbi-rhdr{padding:6px 10px;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ui-text-muted);border-bottom:1px solid var(--ui-border-subtle)}.kbi-rbody{padding:10px;font-size:12px;color:var(--ui-text-secondary);min-width:0;overflow-wrap:anywhere}.kbi-det{min-width:0;overflow-wrap:anywhere}.kbi-det[hidden]{display:none}@container (max-width:640px){.kbi-body,.kbi-lanes{grid-template-columns:1fr}.kbi-rail{border-left:0;border-top:1px solid var(--ui-border-subtle)}}")
+    s.push(".ui-rprev{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.rpv-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.rpv-title{font-weight:600;font-size:12.5px}.rpv-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:136px}.ui-rprev.r-30 .rpv-body{grid-template-columns:minmax(0,3fr) minmax(0,7fr)}.ui-rprev.r-50 .rpv-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ui-rprev.r-70 .rpv-body{grid-template-columns:minmax(0,7fr) minmax(0,3fr)}.rpv-pane{min-width:0;overflow-wrap:anywhere}.rpv-ed{border-right:1px solid var(--ui-border-subtle);background:var(--ui-bg-canvas)}.rpv-phdr{padding:5px 10px;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ui-text-muted);background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.rpv-pbody{padding:10px 12px;font-size:12px;color:var(--ui-text-secondary);min-width:0;overflow-wrap:anywhere}@container (max-width:640px){.rpv-body,.ui-rprev.r-30 .rpv-body,.ui-rprev.r-50 .rpv-body,.ui-rprev.r-70 .rpv-body{grid-template-columns:1fr}.rpv-ed{border-right:0;border-bottom:1px solid var(--ui-border-subtle)}}")
+    s.push(".ui-alstack{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.als-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.als-hdr [hidden]{display:none}.als-title{font-weight:600;font-size:12.5px}.als-ctrls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.als-cnt{font-size:11.5px;color:var(--ui-text-muted)}.als-list{display:flex;flex-direction:column;padding:8px 12px;gap:6px}.als-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-elevated);font-size:12px;color:var(--ui-text-primary);min-width:0}.als-row[hidden]{display:none}.als-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;background:var(--ui-info)}.als-row.is-warn .als-dot{background:var(--ui-warning)}.als-rtitle{flex:1;min-width:0;overflow-wrap:anywhere}.als-rmeta{font-size:11px;color:var(--ui-text-muted);flex-shrink:0}@container (max-width:640px){.als-hdr{gap:6px}}")
+    s
+}
