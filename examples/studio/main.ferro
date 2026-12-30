@@ -138,6 +138,13 @@ priv fn st_build_controls_gallery(tokens: ThemeTokens) -> AppShellTemplate {
     pcr.slides.push(CarouselSlide { title: "2. Strict CSP Baseline", meta: "0 inline scripts", body: "Every Studio template renders deterministically with script-src 'none' and signed host bridges." })
     pcr.slides.push(CarouselSlide { title: "3. Zero-Bloat Budget", meta: "139,264 B", body: "Static zero-vtable traits keep the standalone workbench pinned at +0 B growth." })
     b.add_center_node(pcr.to_custom_node(tokens))
+
+    // Filterable Lookup List + Live Structured Preview (DualPanelLookupFrame)
+    let dpl: DualPanelLookupFrame = DualPanelLookupFrame.new("cg_duallookup", "DualPanelLookupFrame — Target Matrix", "all")
+    dpl.entries.push(LookupEntry { id: "dl_mac", group: "native", label: "macos-arm64", meta: "139 KB", active: true, detail_html: "<strong>macOS Apple Silicon (Mach-O)</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Standalone zero-vtable native executable with +0 B workbench growth.</p>" })
+    dpl.entries.push(LookupEntry { id: "dl_lin", group: "native", label: "linux-x86_64", meta: "ELF64", active: false, detail_html: "<strong>Linux x86_64 (Static ELF64)</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Zero cross-OS symbol bleed verified across CI release builds.</p>" })
+    dpl.entries.push(LookupEntry { id: "dl_wasm", group: "edge", label: "wasm32-edge", meta: "33 KB", active: false, detail_html: "<strong>Cloudflare Worker (WASM32)</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Freestanding 33 KB bundle (22 KB gzipped) with strict CSP isolation.</p>" })
+    b.add_center_node(dpl.to_custom_node(tokens))
     b.build()
 }
 
@@ -607,6 +614,10 @@ priv fn st_build_assistant_studio(genui_proto: str, tokens: ThemeTokens) -> AppS
     let cmdf: CommandHeaderFrame = CommandHeaderFrame.new("as_cmdframe", "Workspace / ferro-ui / src / ui / containers", "AI Copilot", true, "<strong>CommandHeaderFrame</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Desktop menu bar + live breadcrumb in strictly 2 chrome bars, with a toggleable right Copilot rail that auto-collapses below 820px.</p>", "<div><strong>Context Ready</strong><p style=\"margin:4px 0 0\">120/120 pure-Ferro tests · 0 &lt;script&gt; tags</p></div>")
     cmdf.menus.push("File"); cmdf.menus.push("Edit"); cmdf.menus.push("View"); cmdf.menus.push("Window")
     b.add_center_node(cmdf.to_custom_node(tokens))
+
+    // Distraction-Free Zen Mode + Side Context Rail (FocusStageFrame)
+    let fsg: FocusStageFrame = FocusStageFrame.new("as_focusstage", "FocusStageFrame — Zen Writing & Review Stage", false, "<strong>Architectural Review Draft</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Toggle Focus Mode to collapse the side context rail and center the writing column at 680px with zero layout jitter.</p>", "<div><strong>Active Context</strong><p style=\"margin:4px 0 0\">39 framing primitives · 148/148 tests · CSP strict</p></div>")
+    b.add_center_node(fsg.to_custom_node(tokens))
     b.build()
 }
 
@@ -987,6 +998,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
     let sas: SafeAreaShellFrame = SafeAreaShellFrame.new("wb_safeshell", "SafeAreaShellFrame — Cross-OS Chrome & Insets", "macos", "<strong>Authentic OS Framing</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Switch between macOS traffic lights, Linux/Windows right caption controls, and Mobile notch + home indicator safe areas in pure CSS.</p>")
     let sas_n: UiNode = sas.to_custom_node(tokens)
     ui_push_node(mut wb.split.center, mut sas_n)
+    let wsp: WorkspaceSwitcherFrame = WorkspaceSwitcherFrame.new("wb_wsswitch", "WorkspaceSwitcherFrame — Multi-Env & Split Ratio", "design", "30")
+    wsp.panes.push(WorkspaceEnvPane { id: "design", label: "Design", side_html: "<strong>Design Tokens</strong><div style=\"margin-top:4px\">6 themes · WCAG AA</div>", stage_html: "<strong>Design Canvas</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Switch environment panes and rebalance sidebar/stage split ratio between 30/70 and 50/50 live.</p>" })
+    wsp.panes.push(WorkspaceEnvPane { id: "build", label: "Build", side_html: "<strong>Build Targets</strong><div style=\"margin-top:4px\">arm64 · x86_64 · wasm32</div>", stage_html: "<strong>Compiler Output</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Self-hosted pure-Ferro 0-byte fixed-point LLVM IR pipeline.</p>" })
+    wsp.panes.push(WorkspaceEnvPane { id: "telemetry", label: "Telemetry", side_html: "<strong>Budgets</strong><div style=\"margin-top:4px\">139 KB · &lt; 2 us p50</div>", stage_html: "<strong>Live Telemetry</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">All 39 framing primitives stay strictly under 25 us local / 45 us CI gates.</p>" })
+    let wsp_n: UiNode = wsp.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut wsp_n)
     wb
 }
 
@@ -1090,6 +1107,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_layout_polish_css())
     out.push(emit_pro_layouts_css())
     out.push(emit_layout_composer_css())
+    out.push(emit_app_shells_pro_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
