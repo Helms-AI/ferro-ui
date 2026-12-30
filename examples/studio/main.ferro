@@ -989,6 +989,13 @@ priv fn st_build_composites_suite(tokens: ThemeTokens) -> AppShellTemplate {
     // Cross-Platform Breakpoint Preview Stage (SplitCanvasInspectorGrid)
     let cvi: SplitCanvasInspectorGrid = SplitCanvasInspectorGrid.new("cp_cvinsp", "SplitCanvasInspectorGrid — Breakpoint Preview", "desk", "<strong>Responsive Viewport Frame</strong><p style=\"margin:6px 0 0\">Switch live between Desktop (100%), Tablet (480px), and Mobile (320px) centered frames with zero horizontal overflow.</p>")
     b.add_center_node(cvi.to_custom_node(tokens))
+
+    // Structured Log Framing Shell + Level Filter & Wrap (ResizableSplitLogViewer)
+    let lgv: ResizableSplitLogViewer = ResizableSplitLogViewer.new("cp_logvwr", "ResizableSplitLogViewer — Runtime Trace")
+    lgv.lines.push(LogViewerLine { lvl: "info", stamp: "10:14:01", text: "Verified 93 framing primitives across 31 modules" })
+    lgv.lines.push(LogViewerLine { lvl: "err", stamp: "10:14:02", text: "Rejected inline script injection under strict CSP" })
+    lgv.lines.push(LogViewerLine { lvl: "info", stamp: "10:14:03", text: "220 pure-Ferro tests green · 139 KB workbench" })
+    b.add_center_node(lgv.to_custom_node(tokens))
     b.build()
 }
 
@@ -1105,6 +1112,18 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         adl.rows.push(AuditLogEntry { sev: "ok", stamp: "07:18", title: "Studio 12-template CSP audit green", detail: "0 scripts" })
         let adl_n: UiNode = adl.to_custom_node(tokens)
         ui_push_node(mut st_sh.split.center, mut adl_n)
+        let pps: SplitPropertySheetFrame = SplitPropertySheetFrame.new("st_prpsht", "SplitPropertySheetFrame — Inspector Properties")
+        pps.groups.push(PropSheetGroup { id: "0", label: "Appearance" })
+        pps.groups.push(PropSheetGroup { id: "1", label: "Security" })
+        pps.groups.push(PropSheetGroup { id: "2", label: "Runtime" })
+        pps.rows.push(PropSheetRow { group_id: "0", key: "Active Theme", val: "Ferro Dark" })
+        pps.rows.push(PropSheetRow { group_id: "0", key: "Contrast Standard", val: "WCAG 2.1 AA" })
+        pps.rows.push(PropSheetRow { group_id: "1", key: "CSP Policy", val: "script-src 'none'" })
+        pps.rows.push(PropSheetRow { group_id: "1", key: "Bridge Signatures", val: "FIPS 180-4 SHA-256" })
+        pps.rows.push(PropSheetRow { group_id: "2", key: "Workbench Binary", val: "139,264 B (+0 B)" })
+        pps.rows.push(PropSheetRow { group_id: "2", key: "Framing Primitives", val: "93 across 31 modules" })
+        let pps_n: UiNode = pps.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut pps_n)
         ui_push_node(mut st_sh.split.center, mut afb_n)
         return st_sh
     }
@@ -1158,6 +1177,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         isp.steps.push(InspectorStepItem { id: "2", label: "Verify", body_html: "<strong>Step 3 — 200-Test Milestone Gate</strong><p style=\"margin:6px 0 0\">Confirm 200/200 pure-Ferro tests PASS, 0 CSP violations, and 139 KB workbench cap.</p>" })
         let isp_n: UiNode = isp.to_custom_node(tokens)
         ui_push_node(mut wz.split.center, mut isp_n)
+        let atb: SplitActionToolbarStage = SplitActionToolbarStage.new("wz_atbstg", "SplitActionToolbarStage — Pre-Flight Deploy")
+        atb.checks.push(PreflightCheckItem { label: "Zero-vtable static audit passed (93 primitives)", ok: true })
+        atb.checks.push(PreflightCheckItem { label: "Strict CSP verified (0 inline scripts across 12 views)", ok: true })
+        atb.checks.push(PreflightCheckItem { label: "Standalone workbench pinned at 139,264 B (+0 B)", ok: true })
+        let atb_n: UiNode = atb.to_custom_node(tokens)
+        ui_push_node(mut wz.split.center, mut atb_n)
         return wz
     }
     if tab == "master-detail" {
@@ -1434,6 +1459,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_layout_milestone_84_css())
     out.push(emit_layout_milestone_87_css())
     out.push(emit_layout_milestone_90_css())
+    out.push(emit_layout_milestone_93_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
