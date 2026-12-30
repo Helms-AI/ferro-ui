@@ -272,6 +272,13 @@ priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     sbm.views.push(CrumbView { path: "shells", label: "shells", count_label: "9 shells", body_html: "<div style=\"font:12px/1.6 var(--ui-font-mono)\">AppFrame · TabWindowFrame · SplitNavigationShell · WorkspaceSwitcherFrame · SplitBreadcrumbShell</div>" })
     b.add_center_node(sbm.to_custom_node(tokens))
 
+    // Density-Aware Dual-Zone Container + Live Row Compression (SplitActionHeaderFrame)
+    let spt: SplitActionHeaderFrame = SplitActionHeaderFrame.new("dt_acthdr", "SplitActionHeaderFrame — Row Compression", "51 primitives", "std")
+    spt.rows.push(ActionHeaderRow { label: "ferro-ui", detail: "51 framing & layout primitives · 164/164 tests", meta: "139 KB" })
+    spt.rows.push(ActionHeaderRow { label: "ferro-plugger", detail: "3-tier signed host bridge · zero core bloat", meta: "24 KB" })
+    spt.rows.push(ActionHeaderRow { label: "ferro-charts", detail: "30 pure-Ferro zero-libm SVG charts", meta: "64 us" })
+    b.add_center_node(spt.to_custom_node(tokens))
+
     // Right pane: Categorized PropertyGrid inside docked InspectorPanel
     let pg: PropertyGrid = PropertyGrid.new("st_pg_insp")
     let g_id: Vec<PropertyItem> = Vec.new()
@@ -448,6 +455,10 @@ priv fn st_build_overlays_suite(tokens: ThemeTokens) -> AppShellTemplate {
     // Multi-Edge Dockable Utility SplitDrawerShelf (Bottom | Right | Left + Toggle)
     let sds: SplitDrawerShelf = SplitDrawerShelf.new("ov_shelf", "SplitDrawerShelf — Multi-Edge Dockable Shelf", "bottom", true, "<strong>Workspace Stage</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Switch utility shelf dock edge live between Bottom, Right, and Left while always claiming true layout flow.</p>", "<div class=\"dg-num\">Events: 0 errors · CSP: script-src 'none' · 144/144 tests</div>")
     b.add_center_node(sds.to_custom_node(tokens))
+
+    // IDE Status Strip + True-Flow Pull-Up Diagnostics Tray (FooterDrawerFrame)
+    let fdr: FooterDrawerFrame = FooterDrawerFrame.new("ov_footdrawer", "FooterDrawerFrame — True-Flow Diagnostics Tray", "0 errors · 51 primitives · 139 KB", false, "<strong>Active Editor Stage</strong><p style=\"margin:6px 0 0\">Toggle Diagnostics in the status strip below to pull up a docked log tray in true layout flow with zero overlay occlusion.</p>", "[ferro-ui] 164/164 tests PASS\n[audit] 12/12 Studio views: 0 violations · 0 &lt;script&gt; tags")
+    b.add_center_node(fdr.to_custom_node(tokens))
     b.build()
 }
 
@@ -1059,6 +1070,13 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
     wsp.panes.push(WorkspaceEnvPane { id: "telemetry", label: "Telemetry", side_html: "<strong>Budgets</strong><div style=\"margin-top:4px\">139 KB · &lt; 2 us p50</div>", stage_html: "<strong>Live Telemetry</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">All 39 framing primitives stay strictly under 25 us local / 45 us CI gates.</p>" })
     let wsp_n: UiNode = wsp.to_custom_node(tokens)
     ui_push_node(mut wb.split.center, mut wsp_n)
+    let qdr: QuadrantGridFrame = QuadrantGridFrame.new("wb_quadgrid", "QuadrantGridFrame — 2×2 Synchronized Analysis Matrix")
+    qdr.panes.push(QuadrantPane { id: "q0", title: "Compiler IR", meta: "0 B diff", body_html: "3-stage pure-Ferro self-hosting fixed point verified." })
+    qdr.panes.push(QuadrantPane { id: "q1", title: "UI Primitives", meta: "51 total", body_html: "Zero-vtable framing suite across 17 segregated modules." })
+    qdr.panes.push(QuadrantPane { id: "q2", title: "Signed Bridge", meta: "3 tiers", body_html: "Core 24 KB + Framing 15 KB + Lab 4 KB independently signed." })
+    qdr.panes.push(QuadrantPane { id: "q3", title: "Workbench", meta: "139 KB", body_html: "Standalone native macOS arm64 binary locked at +0 B growth." })
+    let qdr_n: UiNode = qdr.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut qdr_n)
     wb
 }
 
@@ -1166,6 +1184,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_layout_frames_pro_css())
     out.push(emit_master_frames_css())
     out.push(emit_adaptive_containers_css())
+    out.push(emit_layout_milestone_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
