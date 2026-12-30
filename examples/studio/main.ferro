@@ -686,6 +686,10 @@ priv fn st_build_assistant_studio(genui_proto: str, tokens: ThemeTokens) -> AppS
     // Asymmetric Welcome/Feature Stage + Live Media-Side Flip (HeroSplitShell)
     let hrg: HeroSplitShell = HeroSplitShell.new("as_herosplit", "HeroSplitShell — Architecture Showcase", "right", "54 Pure-Ferro Framing Primitives", "Flip the architectural schematic live between Media Right and Media Left while maintaining clean 2-column rhythm and single-column collapse below 680px.")
     b.add_center_node(hrg.to_custom_node(tokens))
+
+    // Workspace Stage + Collapsible Bottom Trace Tray (SplitConsoleSplitFrame)
+    let cns: SplitConsoleSplitFrame = SplitConsoleSplitFrame.new("as_conspl", "SplitConsoleSplitFrame — Live Trace Stage", "<strong>Assistant Execution Workspace</strong><p style=\"margin:6px 0 0\">Toggle the bottom trace tray or switch between Events and Metrics tabs with zero layout jitter.</p>", "<div>[05:06] Verified 69 framing primitives (0 violations)</div><div>[05:06] Strict CSP script-src 'none' active across 12 Studio views</div>", "<div>render_p50: 760 ns · workbench: 139,264 B (+0 B)</div><div>tests: 188 / 188 deterministic pure-Ferro PASS</div>")
+    b.add_center_node(cns.to_custom_node(tokens))
     b.build()
 }
 
@@ -1006,6 +1010,9 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         din.specs.push(InspectorSpecRow { key: "Workbench", val: "139 KB" })
         let din_n: UiNode = din.to_custom_node(tokens)
         ui_push_node(mut st_sh.split.center, mut din_n)
+        let abn: SplitActionBannerLayout = SplitActionBannerLayout.new("st_actban", "SplitActionBannerLayout — Workspace Policy Strip", "All 69 framing primitives verified with 0 inline scripts and 0 audit violations.", "<strong>Runtime Isolation</strong><p style=\"margin:6px 0 0\">Zero-vtable static CustomControl dispatch keeps workbench Mach-O pinned at 139,264 B.</p>", "<strong>Theme &amp; A11y Policy</strong><p style=\"margin:6px 0 0\">6 WCAG 2.1 AA themes with @container responsive collapse below 640px.</p>")
+        let abn_n: UiNode = abn.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut abn_n)
         ui_push_node(mut st_sh.split.center, mut afb_n)
         return st_sh
     }
@@ -1092,6 +1099,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         tlt.panes.push(InspectorTabPane { id: "a11y", label: "A11y", body_html: "<strong>Accessibility</strong><p style=\"margin:6px 0 0\">Strict ARIA tablist/selected semantics, keyboard focus rings, and 0 audit violations.</p>" })
         let tlt_n: UiNode = tlt.to_custom_node(tokens)
         ui_push_node(mut md_sh.split.center, mut tlt_n)
+        let msp: ResizableMasterSplitFrame = ResizableMasterSplitFrame.new("md_msplit", "ResizableMasterSplitFrame — Contract Inspector", "md")
+        msp.entries.push(MasterSplitEntry { id: "0", title: "@ferro/ui-control@1", meta: "56 B", detail_html: "<strong>@ferro/ui-control@1</strong><p style=\"margin:6px 0 0\">Zero-vtable static control contract shared across 69 framing &amp; layout primitives.</p>" })
+        msp.entries.push(MasterSplitEntry { id: "1", title: "@ferro/ui-bridge@1", meta: "Tier 2", detail_html: "<strong>@ferro/ui-bridge@1</strong><p style=\"margin:6px 0 0\">Independently signed host bridge keeping Core at +0 B growth under strict CSP.</p>" })
+        msp.entries.push(MasterSplitEntry { id: "2", title: "@ferro/charts@1", meta: "30 SVG", detail_html: "<strong>@ferro/charts@1</strong><p style=\"margin:6px 0 0\">30 pure-Ferro zero-libm SVG data visualizations rendered in 64 us.</p>" })
+        let msp_n: UiNode = msp.to_custom_node(tokens)
+        ui_push_node(mut md_sh.split.center, mut msp_n)
         return md_sh
     }
     if tab == "controls" { return st_build_controls_gallery(tokens) }
@@ -1281,6 +1294,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_enterprise_frames_css())
     out.push(emit_workspace_shells_css())
     out.push(emit_desktop_frames_css())
+    out.push(emit_pro_containers_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
