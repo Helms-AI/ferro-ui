@@ -545,6 +545,11 @@ priv fn st_build_assistant_studio(genui_proto: str, tokens: ThemeTokens) -> AppS
     pc.attachments.push("src/ui/bridge_contract.ferro")
     pc.attachments.push("src/ui/controls/genui_studio.ferro")
     b.add_center_node(pc.to_custom_node(tokens))
+
+    // Desktop CommandHeaderFrame (Menu bar + Breadcrumb + Collapsible AI Copilot rail)
+    let cmdf: CommandHeaderFrame = CommandHeaderFrame.new("as_cmdframe", "Workspace / ferro-ui / src / ui / containers", "AI Copilot", true, "<strong>CommandHeaderFrame</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Desktop menu bar + live breadcrumb in strictly 2 chrome bars, with a toggleable right Copilot rail that auto-collapses below 820px.</p>", "<div><strong>Context Ready</strong><p style=\"margin:4px 0 0\">120/120 pure-Ferro tests · 0 &lt;script&gt; tags</p></div>")
+    cmdf.menus.push("File"); cmdf.menus.push("Edit"); cmdf.menus.push("View"); cmdf.menus.push("Window")
+    b.add_center_node(cmdf.to_custom_node(tokens))
     b.build()
 }
 
@@ -807,6 +812,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         ui_push_node(mut md_sh.split.center, mut ph_n)
         ui_push_node(mut md_sh.split.center, mut mdf_n)
         ui_push_node(mut md_sh.split.center, mut asp_n)
+        let sspy: ScrollSpyLayout = ScrollSpyLayout.new("md_scrollspy", "Contract Spec")
+        sspy.sections.push(SpySection { id: "ss_arch", title: "1. Zero-Vtable SPI", summary: "Compile-time", active: true, body_html: "Every container embeds 56B ControlBase and implements CustomControl without dynamic dispatch." })
+        sspy.sections.push(SpySection { id: "ss_csp", title: "2. Strict CSP", summary: "script-src none", active: false, body_html: "All 12 Studio templates emit zero inline script tags; host interactions flow through signed bridges." })
+        sspy.sections.push(SpySection { id: "ss_resp", title: "3. @container Queries", summary: "Pane-aware", active: false, body_html: "Layouts adapt to their enclosing container width—transforming rails to top/bottom bars automatically." })
+        let sspy_n: UiNode = sspy.to_custom_node(tokens)
+        ui_push_node(mut md_sh.split.center, mut sspy_n)
         return md_sh
     }
     if tab == "controls" { return st_build_controls_gallery(tokens) }
@@ -848,6 +859,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
     cdock.tabs.push(ConsoleTab { id: "debug", label: "Debug", count: 0u32, active: false, body_text: "ControlBase=56B · workbench=139,264 B (+0 B)" })
     let cd_node: UiNode = cdock.to_custom_node(tokens)
     ui_push_node(mut wb.split.center, mut cd_node)
+    let twf: TabWindowFrame = TabWindowFrame.new("wb_tabwin", "TabWindowFrame — Split Document Wells", true)
+    twf.primary_tabs.push(TabWellItem { id: "tw_p1", title: "pro_shells.ferro", pinned: true, dirty: false, active: true, body_html: "<pre style=\"margin:0;font:11.5px/1.5 var(--ui-font-mono)\">pub struct TabWindowFrame { pub base: ControlBase, ... }</pre>" })
+    twf.primary_tabs.push(TabWellItem { id: "tw_p2", title: "layouts.ferro", pinned: false, dirty: true, active: false, body_html: "<pre style=\"margin:0;font:11.5px/1.5 var(--ui-font-mono)\">// FlexStack, BentoGrid, SplitLayout</pre>" })
+    twf.secondary_tabs.push(TabWellItem { id: "tw_s1", title: "pro_shells_tests.ferro", pinned: false, dirty: false, active: true, body_html: "<pre style=\"margin:0;font:11.5px/1.5 var(--ui-font-mono)\">test \"ui_116\" { // 120/120 PASS }</pre>" })
+    let twf_n: UiNode = twf.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut twf_n)
     wb
 }
 
@@ -944,6 +961,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_workspace_framing_css())
     out.push(emit_spatial_framing_css())
     out.push(emit_layout_shells_css())
+    out.push(emit_pro_shells_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
