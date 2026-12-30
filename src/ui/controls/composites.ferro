@@ -168,12 +168,13 @@ priv fn comp_render_workshop_html(mut tw: ThemeTokenWorkshop, bg: Rgb) -> str {
     let whole: u64 = ratio_x100 / 100u64
     let frac: u64 = (ratio_x100 % 100u64) / 10u64
     let grade: str = if ratio_x100 >= 700u64 { "AAA Pass" } else if ratio_x100 >= 450u64 { "AA Pass" } else { "Low Contrast" }
+    let gcls: str = if ratio_x100 >= 450u64 { "tone-success" } else if ratio_x100 >= 300u64 { "tone-warning" } else { "tone-danger" }
 
     let out: str = ""
     emit_control_base_open(mut out, "section", "ui-comp-card ui-comp-workshop", mut tw.base)
     out.push(" data-feed-scope=\""); push_html_esc(mut out, tw.base.id); out.push("\">")
     out.push("<div class=\"comp-hdr\"><div><div class=\"comp-title\">Theme Token Workshop</div><div class=\"comp-sub\">Swatches + Radius + Density feeding live Card &amp; CSS</div></div>")
-    out.push("<span class=\"dg-badge tone-success\">"); out.push_u64(whole); out.push("."); out.push_u64(frac); out.push(":1 · "); out.push(grade); out.push("</span></div>")
+    out.push("<span class=\"dg-badge "); out.push(gcls); out.push("\">"); out.push_u64(whole); out.push("."); out.push_u64(frac); out.push(":1 · "); out.push(grade); out.push("</span></div>")
 
     out.push("<div class=\"comp-2col\"><div class=\"comp-ctrl-col\"><div class=\"ui-label\">Accent Swatch</div><div class=\"ui-cpk-swatches\">")
     out.push("<button type=\"button\" class=\"ui-cpk-sw\" style=\"background:#3b82f6\" data-feed-out=\"token.accent\" data-feed-value=\"#3b82f6\" aria-label=\"Blue\"></button>")
@@ -192,9 +193,9 @@ priv fn comp_render_workshop_html(mut tw: ThemeTokenWorkshop, bg: Rgb) -> str {
     out.push("</div></div>")
 
     // Consumers: Live Preview Card + Live CSS CodeView
-    out.push("<div class=\"comp-prev-col\"><article class=\"ui-card is-selected\"")
+    out.push("<div class=\"comp-prev-col\"><article class=\"ui-card\"")
     push_feed_in_attrs(mut out, "token.accent", FeedOp.BindAccent)
-    out.push(" style=\"border-color:"); push_html_esc(mut out, tw.accent_hex); out.push(";border-radius:"); out.push_u64(tw.radius_px.to_u64()); out.push("px\">")
+    out.push(" style=\"border:2px solid "); push_html_esc(mut out, tw.accent_hex); out.push(";border-radius:"); out.push_u64(tw.radius_px.to_u64()); out.push("px;box-shadow:var(--ui-shadow-sm)\">")
     out.push("<div class=\"ui-card-title\""); push_feed_in_attrs(mut out, "token.radius", FeedOp.BindRadius)
     out.push(">Live Preview Card</div><div class=\"ui-card-sub\">Inherits accent &amp; radius live</div></article>")
     out.push("<pre class=\"ui-tc-pre\""); push_feed_in_attrs(mut out, "token.accent", FeedOp.BindText)
@@ -362,5 +363,7 @@ pub fn emit_composites_css() -> str {
     s.push(".comp-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.comp-search{flex:1;min-width:180px}.comp-cat{min-width:140px}.comp-chips{display:flex;align-items:center;gap:6px}")
     s.push(".comp-2col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}@media (max-width:860px){.comp-2col{grid-template-columns:1fr}}")
     s.push(".comp-ctrl-col,.comp-prev-col{display:flex;flex-direction:column;gap:10px;min-width:0}.ui-comp-explorer .is-hidden{display:none!important}.ui-comp-inspector .tv-item{width:100%;border:0;background:transparent;text-align:left;font:inherit}")
+    s.push(".ui-comp-wizard input[type=\"checkbox\"]{appearance:auto;-webkit-appearance:checkbox;accent-color:var(--ui-accent);width:15px;height:15px;margin:0;cursor:pointer;flex-shrink:0}")
+    s.push(".ui-comp-workshop input[type=\"range\"]{-webkit-appearance:none;appearance:none;width:100%;height:6px;background:var(--ui-border-strong);border-radius:999px;outline:none;cursor:pointer}.ui-comp-workshop input[type=\"range\"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:var(--ui-accent);border:2px solid var(--ui-bg-surface);box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:pointer}")
     s
 }

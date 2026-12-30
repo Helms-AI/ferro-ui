@@ -75,6 +75,13 @@ test "ui_76_four_flagship_nested_composites_html_tui_ir" {
     assert twh.contains("data-feed-out=\"token.accent\"") && twh.contains("data-feed-out=\"token.radius\"") && twh.contains("data-feed-out=\"token.density\"")
     assert twh.contains("data-feed-in=\"token.accent\"") && twh.contains("data-feed-op=\"accent\"")
     assert twh.contains("AA Pass") && twh.contains("--ui-accent: #3b82f6;")
+    assert !twh.contains("ui-card is-selected")
+    // Light theme dynamic WCAG tone regression: #3b82f6 on ferro-light (3.6:1) MUST emit tone-warning (never tone-success!)
+    let tok_light: ThemeTokens = resolve_theme_by_id("ferro-light")
+    let twh_light: str = tw.render_html(tok_light)
+    assert twh_light.contains("Low Contrast") && twh_light.contains("tone-warning") && !twh_light.contains("tone-success")
+    let comp_css: str = emit_composites_css()
+    assert comp_css.contains("-webkit-appearance:checkbox") && comp_css.contains("::-webkit-slider-thumb")
     assert tw.render_tui(tok).contains("#3b82f6") && tw.control_kind() == "theme_token_workshop" && tw.audit().ok
 
     // 3. SplitCatalogInspector (ResizableSplitPane + TreeView -> Breadcrumbs + PropertyGrid + JsonTreeInspector)
