@@ -1,0 +1,204 @@
+// Ferro UI — Milestone Iteration #20a User-Customizable Layout Containers (100% Pure Ferro, Zero JS, Zero libm).
+// Segregated module: TileGrid (reorderable/span-resizable cards), WizardShell (@container vertical->top stepper), SplitToolbar.
+namespace ui;
+
+// ============================================================================
+// 1. TileGrid (User-Customizable Dashboard Tile Container)
+// ============================================================================
+
+pub struct TileGridCard {
+    pub id: str,
+    pub title: str,
+    pub subtitle: str,
+    pub span: u32,
+    pub body_html: str,
+}
+
+pub struct TileGrid {
+    pub base: ControlBase,
+    pub title: str,
+    pub tiles: Vec<TileGridCard>,
+}
+
+@noinline
+pub fn TileGrid.new(id: str, title: str) -> TileGrid {
+    TileGrid { base: ControlBase.default(id), title: title, tiles: Vec.new() }
+}
+
+@noinline
+priv fn ls_render_tilegrid_html(mut tg: TileGrid) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-tilegrid", mut tg.base)
+    out.push(" data-tile-grid=\""); push_html_esc(mut out, tg.base.id)
+    out.push("\"><div class=\"tg-bar\"><span class=\"tg-title\">"); push_html_esc(mut out, tg.title)
+    out.push("</span><span class=\"tg-hint\">Reorder &amp; Resize Tiles</span></div><div class=\"tg-grid\">")
+    let i: u64 = 0u64
+    while i < tg.tiles.len() {
+        let is_2: bool = tg.tiles[i].span >= 2u32
+        out.push("<article class=\"tg-tile"); if is_2 { out.push(" is-span2") }
+        out.push("\" data-tile-card=\""); push_html_esc(mut out, tg.tiles[i].id)
+        out.push("\" data-span=\""); out.push(if is_2 { "2" } else { "1" })
+        out.push("\"><div class=\"tg-thdr\"><div class=\"tg-ht\"><span class=\"tg-t\">"); push_html_esc(mut out, tg.tiles[i].title)
+        out.push("</span><span class=\"tg-s\">"); push_html_esc(mut out, tg.tiles[i].subtitle)
+        out.push("</span></div><div class=\"tg-acts\"><button type=\"button\" class=\"tg-btn\" data-tile-move=\"prev\" aria-label=\"Move tile earlier\">←</button><button type=\"button\" class=\"tg-btn\" data-tile-move=\"next\" aria-label=\"Move tile later\">→</button><button type=\"button\" class=\"tg-btn\" data-tile-span aria-label=\"Toggle tile span\">")
+        out.push(if is_2 { "2×" } else { "1×" })
+        out.push("</button></div></div><div class=\"tg-body\">"); out.push(tg.tiles[i].body_html); out.push("</div></article>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl TileGrid {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TileGrid = self; ls_render_tilegrid_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "TileGrid: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: TileGrid = self; let o: str = "{\"kind\":\"tile_grid\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "tiles", x.tiles.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TileGrid {
+    fn control_kind(self) -> str { "tile_grid" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TileGrid = self; UiNode.Custom { kind: "tile_grid", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ls_render_tilegrid_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. WizardShell (Multi-Step Framed Setup Container via @container)
+// ============================================================================
+
+pub struct WizardShellStep {
+    pub id: str,
+    pub title: str,
+    pub description: str,
+    pub body_html: str,
+}
+
+pub struct WizardShell {
+    pub base: ControlBase,
+    pub title: str,
+    pub subtitle: str,
+    pub active_idx: u32,
+    pub primary_solid: bool,
+    pub steps: Vec<WizardShellStep>,
+}
+
+@noinline
+pub fn WizardShell.new(id: str, title: str, subtitle: str, active_idx: u32, primary_solid: bool) -> WizardShell {
+    WizardShell { base: ControlBase.default(id), title: title, subtitle: subtitle, active_idx: active_idx, primary_solid: primary_solid, steps: Vec.new() }
+}
+
+@noinline
+priv fn ls_render_wizshell_html(mut ws: WizardShell) -> str {
+    let n: u64 = ws.steps.len()
+    let cur: u64 = if n == 0u64 { 0u64 } else if ws.active_idx.to_u64() >= n { n - 1u64 } else { ws.active_idx.to_u64() }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-wizshell", mut ws.base)
+    out.push(" data-ws-active=\""); out.push_u64(cur); out.push("\" data-ws-total=\""); out.push_u64(n)
+    out.push("\"><div class=\"wz-hdr\"><div class=\"wz-ht\"><div class=\"wz-t\">"); push_html_esc(mut out, ws.title)
+    out.push("</div><div class=\"wz-s\">"); push_html_esc(mut out, ws.subtitle)
+    out.push("</div></div><span class=\"wz-prog dg-num\" data-ws-prog>Step "); out.push_u64(cur + 1u64); out.push(" of "); out.push_u64(n)
+    out.push("</span></div><div class=\"wz-mid\"><nav class=\"wz-rail\" aria-label=\"Setup steps\">")
+    let i: u64 = 0u64
+    while i < n {
+        let cls: str = if i == cur { "wz-step is-active" } else if i < cur { "wz-step is-done" } else { "wz-step" }
+        out.push("<button type=\"button\" class=\""); out.push(cls)
+        out.push("\" data-ws-step-btn=\""); out.push_u64(i); out.push("\"><span class=\"wz-num dg-num\">")
+        out.push_u64(i + 1u64); out.push("</span><span class=\"wz-st\"><span class=\"wz-st-t\">")
+        push_html_esc(mut out, ws.steps[i].title); out.push("</span><span class=\"wz-st-d\">")
+        push_html_esc(mut out, ws.steps[i].description); out.push("</span></span></button>")
+        i = i + 1u64
+    }
+    out.push("</nav><div class=\"wz-stage\">")
+    let j: u64 = 0u64
+    while j < n {
+        out.push("<div class=\"ws-pane"); if j == cur { out.push(" is-active") }
+        out.push("\" data-ws-step=\""); out.push_u64(j); out.push("\"")
+        if j != cur { out.push(" hidden") }
+        out.push(">"); out.push(ws.steps[j].body_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div><footer class=\"wz-ftr\"><button type=\"button\" class=\"ui-btn sz-sm\" data-ws-nav=\"prev\"")
+    if cur == 0u64 { out.push(" disabled") }
+    out.push(">Back</button><button type=\"button\" class=\"ui-btn")
+    if ws.primary_solid { out.push(" ui-btn-primary") }
+    out.push(" sz-sm\" data-ws-nav=\"next\">")
+    out.push(if n > 0u64 && cur + 1u64 >= n { "Finish" } else { "Next Step" })
+    out.push("</button></footer></section>")
+    out
+}
+
+impl WizardShell {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: WizardShell = self; ls_render_wizshell_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "WizardShell: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: WizardShell = self; let o: str = "{\"kind\":\"wizard_shell\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "steps", x.steps.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for WizardShell {
+    fn control_kind(self) -> str { "wizard_shell" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: WizardShell = self; UiNode.Custom { kind: "wizard_shell", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ls_render_wizshell_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. SplitToolbar (Workspace Frame View-Toggle Bar)
+// ============================================================================
+
+pub struct SplitToolbar {
+    pub base: ControlBase,
+    pub target_id: str,
+    pub left_on: bool,
+    pub center_on: bool,
+    pub right_on: bool,
+    pub reset_label: str,
+}
+
+@noinline
+pub fn SplitToolbar.new(id: str, target_id: str, left_on: bool, center_on: bool, right_on: bool, reset_label: str) -> SplitToolbar {
+    SplitToolbar { base: ControlBase.default(id), target_id: target_id, left_on: left_on, center_on: center_on, right_on: right_on, reset_label: reset_label }
+}
+
+@noinline
+priv fn ls_render_splitbar_html(mut st: SplitToolbar) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-splitbar", mut st.base)
+    out.push(" data-splitbar-target=\""); push_html_esc(mut out, st.target_id)
+    out.push("\" role=\"toolbar\" aria-label=\"Workspace pane visibility\"><div class=\"sb-l\"><span class=\"sb-k\">Panes</span><div class=\"ui-segmented\" role=\"group\">")
+    out.push("<button type=\"button\" class=\"ui-seg"); if st.left_on { out.push(" active") }
+    out.push("\" data-split-vis=\"left\" aria-pressed=\""); out.push(if st.left_on { "true" } else { "false" }); out.push("\">Left</button>")
+    out.push("<button type=\"button\" class=\"ui-seg"); if st.center_on { out.push(" active") }
+    out.push("\" data-split-vis=\"center\" aria-pressed=\""); out.push(if st.center_on { "true" } else { "false" }); out.push("\">Center</button>")
+    out.push("<button type=\"button\" class=\"ui-seg"); if st.right_on { out.push(" active") }
+    out.push("\" data-split-vis=\"right\" aria-pressed=\""); out.push(if st.right_on { "true" } else { "false" }); out.push("\">Right</button>")
+    out.push("</div></div><button type=\"button\" class=\"ui-btn sz-xs\" data-split-reset>"); push_html_esc(mut out, st.reset_label); out.push("</button></div>")
+    out
+}
+
+impl SplitToolbar {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitToolbar = self; ls_render_splitbar_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SplitToolbar: "; o.push(self.target_id); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitToolbar = self; let o: str = "{\"kind\":\"split_toolbar\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "target_id", x.target_id); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitToolbar {
+    fn control_kind(self) -> str { "split_toolbar" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitToolbar = self; UiNode.Custom { kind: "split_toolbar", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ls_render_splitbar_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. Scoped Precision Stylesheet (Layout Shells Suite)
+// ============================================================================
+
+@noinline
+pub fn emit_layout_shells_css() -> str {
+    let s: str = ""
+    s.push(".ui-tilegrid{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.tg-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.tg-title{font-weight:600;font-size:12.5px}.tg-hint{font-size:11px;color:var(--ui-text-muted)}.tg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px}.tg-tile{display:flex;flex-direction:column;background:var(--ui-bg-elevated);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden;min-width:0}.tg-tile.is-span2{grid-column:span 2}.tg-thdr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid var(--ui-border-subtle)}.tg-ht{display:flex;align-items:baseline;gap:8px;min-width:0}.tg-t{font-weight:600;font-size:12.5px}.tg-s{font-size:11px;color:var(--ui-text-muted)}.tg-acts{display:inline-flex;gap:3px;flex-shrink:0}.tg-btn{border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-secondary);border-radius:4px;height:22px;padding:0 6px;font:600 11px var(--ui-font-mono);cursor:pointer}.tg-btn:hover{color:var(--ui-text-primary);border-color:var(--ui-accent)}.tg-body{padding:10px 12px;font-size:12.5px}@container (max-width:640px){.tg-grid{grid-template-columns:1fr}.tg-tile.is-span2{grid-column:span 1}}")
+    s.push(".ui-wizshell{container-type:inline-size;display:flex;flex-direction:column;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.wz-hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.wz-t{font-weight:600;font-size:13.5px}.wz-s{font-size:11.5px;color:var(--ui-text-secondary);margin-top:2px}.wz-prog{font-size:11.5px;color:var(--ui-text-muted)}.wz-mid{display:grid;grid-template-columns:220px 1fr;min-height:170px}.wz-rail{display:flex;flex-direction:column;gap:4px;padding:10px;background:var(--ui-bg-elevated);border-right:1px solid var(--ui-border-subtle)}.wz-step{display:flex;align-items:flex-start;gap:8px;padding:7px 8px;border:0;border-radius:var(--ui-radius-sm);background:transparent;color:var(--ui-text-secondary);text-align:left;cursor:pointer}.wz-step.is-active{background:var(--ui-bg-surface);color:var(--ui-text-primary);box-shadow:inset 2px 0 0 var(--ui-accent)}.wz-step.is-done .wz-num{background:var(--ui-success);color:#fff;border-color:transparent}.wz-num{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ui-border-subtle);font-size:11px;font-weight:600;flex-shrink:0}.wz-st{display:flex;flex-direction:column;gap:1px;min-width:0}.wz-st-t{font-weight:600;font-size:12px}.wz-st-d{font-size:11px;color:var(--ui-text-muted)}.wz-stage{padding:14px;min-width:0;font-size:12.5px}.wz-ftr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--ui-bg-elevated);border-top:1px solid var(--ui-border-subtle)}.wz-ftr button:disabled{opacity:.45;cursor:not-allowed}@container (max-width:720px){.wz-mid{grid-template-columns:1fr}.wz-rail{flex-direction:row;border-right:0;border-bottom:1px solid var(--ui-border-subtle);overflow-x:auto}.wz-st-d{display:none}}")
+    s.push(".ui-splitbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:7px 12px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.sb-l{display:inline-flex;align-items:center;gap:8px}.sb-k{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ui-text-muted)}")
+    s
+}
