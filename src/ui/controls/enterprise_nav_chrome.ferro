@@ -1,0 +1,395 @@
+// Ferro UI — Enterprise Controls Parity Wave P6:
+// AppBarHeader, BottomNavBar, FloatingActionMenu, PanelBarNav, ScrollViewCarousel, ContextMenuSurface.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero libm, Zero Vendor Names.
+namespace ui;
+
+@noinline
+priv fn nc_hdr(mut h: str, cls: str, tcls: str, title: str) {
+    h.push("<div class=\""); h.push(cls); h.push("\"><span class=\""); h.push(tcls); h.push("\">")
+    push_html_esc(mut h, title); h.push("</span>")
+}
+
+// ============================================================================
+// 1. AppBarHeader (.ui-appbar, prefix .apb-)
+// ============================================================================
+
+pub struct AppBarHeader {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn AppBarHeader.new(id: str, title: str) -> AppBarHeader {
+    AppBarHeader { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn apb_push_tab(mut h: str, id: str, lbl: str, route_lbl: str, active: bool) {
+    h.push("<button type=\"button\" class=\"apb-nav")
+    if active { h.push(" active") }
+    h.push("\" data-apb-tab=\""); h.push(id); h.push("\" data-apb-route-lbl=\""); h.push(route_lbl)
+    h.push("\" aria-pressed=\""); if active { h.push("true") } else { h.push("false") }
+    h.push("\">"); h.push(lbl); h.push("</button>")
+}
+
+@noinline
+priv fn nc_render_appbar_html(mut apb: AppBarHeader) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-appbar", mut apb.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, apb.title); h.push("\">")
+    h.push("<div class=\"apb-bar\"><div class=\"apb-brand\"><span class=\"apb-mark\" aria-hidden=\"true\">F</span><span class=\"apb-title\">")
+    push_html_esc(mut h, apb.title); h.push("</span></div>")
+    h.push("<nav class=\"apb-navs\" aria-label=\"App sections\">")
+    apb_push_tab(mut h, "overview", "Overview", "Overview · Production cluster healthy", true)
+    apb_push_tab(mut h, "deploy", "Deployments", "Deployments · 4 targets synced (0 drift)", false)
+    apb_push_tab(mut h, "logs", "Audit Logs", "Audit Logs · Strict CSP script-src none", false)
+    h.push("</nav><div class=\"apb-acts\"><button type=\"button\" class=\"apb-sync\" data-apb-sync>Sync</button></div></div>")
+    h.push("<div class=\"apb-strip\"><span class=\"apb-route\" data-apb-route>Overview · Production cluster healthy</span></div></section>")
+    h
+}
+
+impl AppBarHeader {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: AppBarHeader = self; nc_render_appbar_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "AppBarHeader: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: AppBarHeader = self; let o: str = "{\"kind\":\"app_bar_header\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "tabs", 3u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for AppBarHeader {
+    fn control_kind(self) -> str { "app_bar_header" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: AppBarHeader = self; UiNode.Custom { kind: "app_bar_header", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: nc_render_appbar_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. BottomNavBar (.ui-bottomnav, prefix .bnb-)
+// ============================================================================
+
+pub struct BottomNavBar {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn BottomNavBar.new(id: str, title: str) -> BottomNavBar {
+    BottomNavBar { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn bnb_push_item(mut h: str, id: str, lbl: str, desc: str, path_d: str, active: bool) {
+    h.push("<button type=\"button\" class=\"bnb-item")
+    if active { h.push(" active") }
+    h.push("\" data-bnb-id=\""); h.push(id); h.push("\" data-bnb-desc=\""); h.push(desc)
+    h.push("\" aria-pressed=\""); if active { h.push("true") } else { h.push("false") }
+    h.push("\"><svg class=\"bnb-ico\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"")
+    h.push(path_d); h.push("\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>")
+    h.push("<span class=\"bnb-lbl\">"); h.push(lbl); h.push("</span></button>")
+}
+
+@noinline
+priv fn nc_render_bottomnav_html(mut bnb: BottomNavBar) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-bottomnav", mut bnb.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, bnb.title); h.push("\">")
+    nc_hdr(mut h, "bnb-hdr", "bnb-title", bnb.title); h.push("</div>")
+    h.push("<div class=\"bnb-stage\"><div class=\"bnb-view\" data-bnb-view>Home · 4 pinned workspaces</div></div>")
+    h.push("<nav class=\"bnb-bar\" aria-label=\"Bottom navigation\">")
+    bnb_push_item(mut h, "home", "Home", "Home · 4 pinned workspaces", "M2.5 7.5L8 3l5.5 4.5V13.5h-4v-3.5h-3v3.5h-4z", true)
+    bnb_push_item(mut h, "search", "Search", "Search · 252 pure-Ferro tests indexed", "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zm3.6-1.4L14 14", false)
+    bnb_push_item(mut h, "inbox", "Inbox", "Inbox · 2 build verifications passed", "M2 4h12v8H2zm0 1l6 4 6-4", false)
+    bnb_push_item(mut h, "profile", "Profile", "Profile · macos-arm64 release channel", "M8 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM3 13.5c.8-2.4 2.4-3.5 5-3.5s4.2 1.1 5 3.5", false)
+    h.push("</nav></section>")
+    h
+}
+
+impl BottomNavBar {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: BottomNavBar = self; nc_render_bottomnav_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "BottomNavBar: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: BottomNavBar = self; let o: str = "{\"kind\":\"bottom_nav_bar\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", 4u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for BottomNavBar {
+    fn control_kind(self) -> str { "bottom_nav_bar" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: BottomNavBar = self; UiNode.Custom { kind: "bottom_nav_bar", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: nc_render_bottomnav_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. FloatingActionMenu (.ui-fabmenu, prefix .fab-)
+// ============================================================================
+
+pub struct FloatingActionMenu {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn FloatingActionMenu.new(id: str, title: str) -> FloatingActionMenu {
+    FloatingActionMenu { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn nc_render_fabmenu_html(mut fab: FloatingActionMenu) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-fabmenu", mut fab.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, fab.title); h.push("\">")
+    nc_hdr(mut h, "fab-hdr", "fab-title", fab.title)
+    h.push("<span class=\"fab-out\" data-fab-out>Ready · Select quick action</span></div>")
+    h.push("<div class=\"fab-stage\"><div class=\"fab-note\">Anchored speed-dial claims dedicated flow without occluding sibling controls.</div>")
+    h.push("<div class=\"fab-anchor\"><div class=\"fab-list\" data-fab-list role=\"menu\" aria-label=\"Speed dial actions\">")
+    h.push("<button type=\"button\" class=\"fab-act\" data-fab-act=\"new\" data-fab-lbl=\"New Module\" role=\"menuitem\">New Module</button>")
+    h.push("<button type=\"button\" class=\"fab-act\" data-fab-act=\"audit\" data-fab-lbl=\"Run Audit\" role=\"menuitem\">Run Audit</button>")
+    h.push("<button type=\"button\" class=\"fab-act\" data-fab-act=\"export\" data-fab-lbl=\"Export Bundle\" role=\"menuitem\">Export Bundle</button>")
+    h.push("</div><button type=\"button\" class=\"fab-tog\" data-fab-tog aria-expanded=\"true\" aria-label=\"Toggle quick actions\">+</button></div></div></section>")
+    h
+}
+
+impl FloatingActionMenu {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: FloatingActionMenu = self; nc_render_fabmenu_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "FloatingActionMenu: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: FloatingActionMenu = self; let o: str = "{\"kind\":\"floating_action_menu\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "actions", 3u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for FloatingActionMenu {
+    fn control_kind(self) -> str { "floating_action_menu" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: FloatingActionMenu = self; UiNode.Custom { kind: "floating_action_menu", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: nc_render_fabmenu_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. PanelBarNav (.ui-panelbar, prefix .pbn-)
+// ============================================================================
+
+pub struct PanelBarNav {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn PanelBarNav.new(id: str, title: str) -> PanelBarNav {
+    PanelBarNav { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn pbn_push_sec(mut h: str, sid: str, heading: str, open: bool, l1_id: str, l1_lbl: str, l1_act: bool, l2_id: str, l2_lbl: str) {
+    h.push("<div class=\"pbn-sec\"><button type=\"button\" class=\"pbn-hdr\" data-pbn-sec=\""); h.push(sid)
+    h.push("\" aria-expanded=\""); if open { h.push("true") } else { h.push("false") }
+    h.push("\"><span>"); h.push(heading); h.push("</span><span class=\"pbn-chv\" aria-hidden=\"true\">▾</span></button>")
+    h.push("<div class=\"pbn-body\" data-pbn-body=\""); h.push(sid); h.push("\"")
+    if !open { h.push(" hidden") }
+    h.push("><button type=\"button\" class=\"pbn-link")
+    if l1_act { h.push(" active") }
+    h.push("\" data-pbn-link=\""); h.push(l1_id); h.push("\" data-pbn-lbl=\""); h.push(l1_lbl)
+    h.push("\" aria-pressed=\""); if l1_act { h.push("true") } else { h.push("false") }
+    h.push("\">"); h.push(l1_lbl); h.push("</button>")
+    h.push("<button type=\"button\" class=\"pbn-link\" data-pbn-link=\""); h.push(l2_id)
+    h.push("\" data-pbn-lbl=\""); h.push(l2_lbl); h.push("\" aria-pressed=\"false\">"); h.push(l2_lbl)
+    h.push("</button></div></div>")
+}
+
+@noinline
+priv fn nc_render_panelbar_html(mut pbn: PanelBarNav) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-panelbar", mut pbn.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, pbn.title); h.push("\">")
+    nc_hdr(mut h, "pbn-top", "pbn-title", pbn.title)
+    h.push("<span class=\"pbn-sel\" data-pbn-sel>Workspace · Projects</span></div>")
+    h.push("<div class=\"pbn-list\">")
+    pbn_push_sec(mut h, "ws", "Workspace", true, "ws_proj", "Workspace · Projects", true, "ws_env", "Workspace · Environments")
+    pbn_push_sec(mut h, "sec", "Security", false, "sec_csp", "Security · CSP Policies", false, "sec_sha", "Security · Bridge Digests")
+    pbn_push_sec(mut h, "tc", "Toolchains", false, "tc_llvm", "Toolchains · LLVM Targets", false, "tc_wasm", "Toolchains · Wasm32 Edge")
+    h.push("</div></section>")
+    h
+}
+
+impl PanelBarNav {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: PanelBarNav = self; nc_render_panelbar_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "PanelBarNav: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: PanelBarNav = self; let o: str = "{\"kind\":\"panel_bar_nav\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "sections", 3u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for PanelBarNav {
+    fn control_kind(self) -> str { "panel_bar_nav" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: PanelBarNav = self; UiNode.Custom { kind: "panel_bar_nav", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: nc_render_panelbar_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 5. ScrollViewCarousel (.ui-scrollcar, prefix .svc-)
+// ============================================================================
+
+pub struct ScrollViewCarousel {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn ScrollViewCarousel.new(id: str, title: str) -> ScrollViewCarousel {
+    ScrollViewCarousel { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn svc_push_slide(mut h: str, idx: str, tag: str, heading: str, body: str, stat: str, hid: bool) {
+    h.push("<article class=\"svc-slide\" data-svc-slide=\""); h.push(idx); h.push("\"")
+    if hid { h.push(" hidden") }
+    h.push("><div class=\"svc-stag\">"); h.push(tag); h.push("</div><h4 class=\"svc-sh\">")
+    h.push(heading); h.push("</h4><p class=\"svc-sb\">"); h.push(body)
+    h.push("</p><div class=\"svc-sf\">"); h.push(stat); h.push("</div></article>")
+}
+
+@noinline
+priv fn nc_render_scrollcar_html(mut svc: ScrollViewCarousel) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-scrollcar", mut svc.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, svc.title)
+    h.push("\" data-svc-cur=\"0\" data-svc-total=\"3\">")
+    nc_hdr(mut h, "svc-hdr", "svc-title", svc.title)
+    h.push("<div class=\"svc-ctrls\"><button type=\"button\" class=\"svc-nav\" data-svc-dir=\"-1\" aria-label=\"Previous slide\">Prev</button>")
+    h.push("<span class=\"svc-pos\" data-svc-pos>1 / 3</span>")
+    h.push("<button type=\"button\" class=\"svc-nav\" data-svc-dir=\"1\" aria-label=\"Next slide\">Next</button></div></div>")
+    h.push("<div class=\"svc-stage\">")
+    svc_push_slide(mut h, "0", "CORE ABI", "Zero-Vtable Native ABI", "Every control embeds a 56-byte ControlBase value type compiled directly to native Mach-O, ELF64, COFF, or wasm32 with zero dynamic dispatch.", "155 KB workbench · < 5 us render p50", false)
+    svc_push_slide(mut h, "1", "HOST BRIDGE", "6-Tier SHA-256 Signed Bridge", "Modular progressive enhancement tiers sealed with FIPS 180-4 SHA-256 digests and verified before load under strict CSP.", "6 independent tiers · 0 leaked globals", true)
+    svc_push_slide(mut h, "2", "DATA VISUALIZATION", "37 Pure-Ferro SVG Charts", "Deterministic server-rendered SVG charts covering Cartesian, statistical, financial, and hierarchical topologies with zero runtime dependencies.", "Zero libm · Zero runtime scripts", true)
+    h.push("</div><div class=\"svc-dots\" role=\"group\" aria-label=\"Slide indicators\">")
+    h.push("<button type=\"button\" class=\"svc-dot active\" data-svc-i=\"0\" aria-pressed=\"true\" aria-label=\"Slide 1\"></button>")
+    h.push("<button type=\"button\" class=\"svc-dot\" data-svc-i=\"1\" aria-pressed=\"false\" aria-label=\"Slide 2\"></button>")
+    h.push("<button type=\"button\" class=\"svc-dot\" data-svc-i=\"2\" aria-pressed=\"false\" aria-label=\"Slide 3\"></button>")
+    h.push("</div></section>")
+    h
+}
+
+impl ScrollViewCarousel {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ScrollViewCarousel = self; nc_render_scrollcar_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ScrollViewCarousel: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ScrollViewCarousel = self; let o: str = "{\"kind\":\"scroll_view_carousel\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "slides", 3u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ScrollViewCarousel {
+    fn control_kind(self) -> str { "scroll_view_carousel" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ScrollViewCarousel = self; UiNode.Custom { kind: "scroll_view_carousel", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: nc_render_scrollcar_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 6. ContextMenuSurface (.ui-ctxsurf, prefix .cxm-)
+// ============================================================================
+
+pub struct ContextMenuSurface {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn ContextMenuSurface.new(id: str, title: str) -> ContextMenuSurface {
+    ContextMenuSurface { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn cxm_push_cmd(mut h: str, cmd: str, lbl: str, kbd: str) {
+    h.push("<button type=\"button\" class=\"cxm-item\" data-cxm-cmd=\""); h.push(cmd)
+    h.push("\" data-cxm-lbl=\""); h.push(lbl); h.push("\" role=\"menuitem\"><span>")
+    h.push(lbl); h.push("</span><kbd class=\"cxm-kbd\">"); h.push(kbd); h.push("</kbd></button>")
+}
+
+@noinline
+priv fn nc_render_ctxsurf_html(mut cxm: ContextMenuSurface) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-ctxsurf", mut cxm.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, cxm.title); h.push("\">")
+    nc_hdr(mut h, "cxm-hdr", "cxm-title", cxm.title)
+    h.push("<span class=\"cxm-out\" data-cxm-out>Last command · Inspect Element</span></div>")
+    h.push("<div class=\"cxm-body\"><button type=\"button\" class=\"cxm-target\" data-cxm-open aria-expanded=\"true\">")
+    h.push("<span class=\"cxm-tlbl\">@ferro/ui-control@1</span><span class=\"cxm-thint\">Toggle Menu ▾</span></button>")
+    h.push("<div class=\"cxm-menu\" data-cxm-menu role=\"menu\" aria-label=\"Context commands\">")
+    cxm_push_cmd(mut h, "inspect", "Inspect Element", "Cmd+I")
+    cxm_push_cmd(mut h, "copy", "Copy Contract ID", "Cmd+C")
+    h.push("<div class=\"cxm-sep\" role=\"separator\"></div>")
+    cxm_push_cmd(mut h, "dup", "Duplicate Node", "Cmd+D")
+    cxm_push_cmd(mut h, "reset", "Reset Defaults", "Cmd+R")
+    h.push("</div></div></section>")
+    h
+}
+
+impl ContextMenuSurface {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ContextMenuSurface = self; nc_render_ctxsurf_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ContextMenuSurface: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ContextMenuSurface = self; let o: str = "{\"kind\":\"context_menu_surface\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "commands", 4u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ContextMenuSurface {
+    fn control_kind(self) -> str { "context_menu_surface" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ContextMenuSurface = self; UiNode.Custom { kind: "context_menu_surface", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: nc_render_ctxsurf_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// Shared Wave P6 CSS (Canonical --ui-accent ONLY, Zero Collisions)
+// ============================================================================
+
+@noinline
+pub fn emit_enterprise_nav_chrome_css() -> str {
+    let c: str = ".ui-appbar,.ui-bottomnav,.ui-fabmenu,.ui-panelbar,.ui-scrollcar,.ui-ctxsurf{width:100%;flex:1 1 0;min-width:0;box-sizing:border-box;container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden;font-family:var(--ui-font-sans);color:var(--ui-text-primary);overflow-wrap:break-word}"
+    c.push(".apb-bar,.bnb-hdr,.fab-hdr,.pbn-top,.svc-hdr,.cxm-hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}")
+    c.push(".apb-title,.bnb-title,.fab-title,.pbn-title,.svc-title,.cxm-title{font-size:13px;font-weight:600;color:var(--ui-text-primary)}")
+    c.push(".apb-brand{display:flex;align-items:center;gap:8px}")
+    c.push(".apb-mark{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:var(--ui-radius-sm);background:var(--ui-accent);color:#fff;font-family:var(--ui-font-mono);font-size:12px;font-weight:700}")
+    c.push(".apb-navs,.svc-ctrls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}")
+    c.push(".apb-nav,.apb-sync,.svc-nav,.fab-act{padding:5px 10px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-surface);color:var(--ui-text-secondary);font-size:12px;font-weight:500;cursor:pointer}")
+    c.push(".apb-nav.active,.apb-nav:hover,.apb-sync:hover,.svc-nav:hover,.fab-act:hover{border-color:var(--ui-accent);color:var(--ui-text-primary)}")
+    c.push(".apb-nav.active{color:var(--ui-accent)}")
+    c.push(".apb-strip{padding:8px 14px;background:var(--ui-bg-canvas);font-size:12px;color:var(--ui-text-secondary)}")
+    c.push(".bnb-stage{padding:18px 14px;background:var(--ui-bg-canvas);text-align:center}")
+    c.push(".bnb-view{font-size:12.5px;font-weight:500;color:var(--ui-text-primary)}")
+    c.push(".bnb-bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated)}")
+    c.push(".bnb-item{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;border:0;border-top:2px solid transparent;background:transparent;color:var(--ui-text-secondary);cursor:pointer;font-size:11px}")
+    c.push(".bnb-item.active{border-top-color:var(--ui-accent);color:var(--ui-accent);font-weight:600}")
+    c.push(".bnb-ico{width:16px;height:16px}")
+    c.push(".fab-out,.pbn-sel,.svc-pos,.cxm-out{font-size:11.5px;color:var(--ui-text-secondary)}")
+    c.push(".fab-stage{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:14px;background:var(--ui-bg-canvas);min-height:124px}")
+    c.push(".fab-note{font-size:12px;color:var(--ui-text-muted);max-width:260px}")
+    c.push(".fab-anchor{display:flex;flex-direction:column;align-items:flex-end;gap:8px}")
+    c.push(".fab-list{display:flex;flex-direction:column;align-items:flex-end;gap:6px}")
+    c.push(".fab-list[hidden]{display:none}")
+    c.push(".fab-tog{width:34px;height:34px;border-radius:var(--ui-radius-md);border:1px solid var(--ui-accent);background:var(--ui-bg-elevated);color:var(--ui-accent);font-size:18px;font-weight:600;line-height:1;cursor:pointer}")
+    c.push(".pbn-list{display:flex;flex-direction:column}")
+    c.push(".pbn-sec{border-bottom:1px solid var(--ui-border-subtle)}.pbn-sec:last-child{border-bottom:0}")
+    c.push(".pbn-hdr{display:flex;align-items:center;justify-content:space-between;width:100%;padding:9px 14px;border:0;background:var(--ui-bg-surface);color:var(--ui-text-primary);font-size:12.5px;font-weight:600;cursor:pointer;text-align:left}")
+    c.push(".pbn-body{display:flex;flex-direction:column;gap:4px;padding:6px 14px 10px;background:var(--ui-bg-canvas)}")
+    c.push(".pbn-body[hidden]{display:none}")
+    c.push(".pbn-link{padding:6px 10px;border:1px solid transparent;border-radius:var(--ui-radius-sm);background:transparent;color:var(--ui-text-secondary);font-size:12px;text-align:left;cursor:pointer}")
+    c.push(".pbn-link.active,.pbn-link:hover{background:var(--ui-bg-surface);border-color:var(--ui-border-subtle);color:var(--ui-text-primary)}")
+    c.push(".pbn-link.active{border-color:var(--ui-accent);color:var(--ui-accent)}")
+    c.push(".svc-stage{padding:16px 14px;background:var(--ui-bg-canvas)}")
+    c.push(".svc-slide{padding:16px 18px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-surface)}")
+    c.push(".svc-slide[hidden]{display:none}")
+    c.push(".svc-stag{font-size:10.5px;font-weight:600;letter-spacing:0.06em;color:var(--ui-accent);margin-bottom:6px}")
+    c.push(".svc-sh{margin:0 0 6px;font-size:15px;font-weight:600;color:var(--ui-text-primary)}")
+    c.push(".svc-sb{margin:0 0 10px;font-size:12.5px;line-height:1.5;color:var(--ui-text-secondary)}")
+    c.push(".svc-sf{font-family:var(--ui-font-mono);font-size:11.5px;color:var(--ui-text-muted)}")
+    c.push(".svc-dots{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-top:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated)}")
+    c.push(".svc-dot{width:8px;height:8px;padding:0;border:0;border-radius:999px;background:var(--ui-border-subtle);cursor:pointer}")
+    c.push(".svc-dot.active{width:20px;background:var(--ui-accent)}")
+    c.push(".cxm-body{display:flex;flex-direction:column;gap:10px;padding:12px 14px;background:var(--ui-bg-canvas)}")
+    c.push(".cxm-target{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 12px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-surface);color:var(--ui-text-primary);cursor:pointer}")
+    c.push(".cxm-tlbl{font-family:var(--ui-font-mono);font-size:12px;font-weight:600}.cxm-thint{font-size:11.5px;color:var(--ui-text-secondary)}")
+    c.push(".cxm-menu{display:flex;flex-direction:column;gap:2px;padding:6px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-surface)}")
+    c.push(".cxm-menu[hidden]{display:none}")
+    c.push(".cxm-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;border:0;border-radius:var(--ui-radius-sm);background:transparent;color:var(--ui-text-primary);font-size:12px;cursor:pointer;text-align:left}")
+    c.push(".cxm-item:hover,.cxm-item.active{background:var(--ui-bg-elevated);color:var(--ui-accent)}")
+    c.push(".cxm-kbd{font-family:var(--ui-font-mono);font-size:11px;color:var(--ui-text-muted)}")
+    c.push(".cxm-sep{height:1px;background:var(--ui-border-subtle);margin:4px 0}")
+    c.push("@container (max-width:560px){.fab-stage{flex-direction:column;align-items:stretch}.fab-anchor{align-items:flex-end}}")
+    c
+}
