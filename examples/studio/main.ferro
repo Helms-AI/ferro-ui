@@ -325,6 +325,21 @@ priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     gdb.cards.push(GridToolbarCard { title: "ferro-charts", meta: "30 SVGs", detail: "Zero libm, zero JS, 64 us full render." })
     b.add_center_node(gdb.to_custom_node(tokens))
 
+    // Enterprise Multi-Sheet Workbook Grid (SpreadsheetGrid) + Standalone PagerControl
+    let shg: SpreadsheetGrid = SpreadsheetGrid.new("dt_sheetgrid", "SpreadsheetGrid — Suite Metrics Workbook")
+    shg.sheet1.push(SheetRow { row_no: 1u32, c1: "Module", c2: "Tests", c3: "Render", c4: "Status", fx2: "Tests" })
+    shg.sheet1.push(SheetRow { row_no: 2u32, c1: "ferro-ui", c2: "228", c3: "920 ns", c4: "PASS", fx2: "228" })
+    shg.sheet1.push(SheetRow { row_no: 3u32, c1: "ferro-plugger", c2: "76", c3: "1.4 us", c4: "PASS", fx2: "76" })
+    shg.sheet1.push(SheetRow { row_no: 4u32, c1: "ferro-charts", c2: "42", c3: "101 us", c4: "PASS", fx2: "42" })
+    shg.sheet1.push(SheetRow { row_no: 5u32, c1: "Total", c2: "346", c3: "Sub-ms", c4: "OK", fx2: "=SUM(B2:B4)" })
+    shg.sheet2.push(SheetRow { row_no: 1u32, c1: "Metric", c2: "Measured", c3: "Cap", c4: "Delta", fx2: "Measured" })
+    shg.sheet2.push(SheetRow { row_no: 2u32, c1: "Workbench", c2: "139 KB", c3: "155 KB", c4: "+0 B", fx2: "=139264/1024" })
+    shg.sheet2.push(SheetRow { row_no: 3u32, c1: "Primitives", c2: "100+", c3: "Zero VT", c4: "Century", fx2: "=96+4" })
+    b.add_center_node(shg.to_custom_node(tokens))
+
+    let pgr: PagerControl = PagerControl.new("dt_pager", 100u32, 25u32)
+    b.add_center_node(pgr.to_custom_node(tokens))
+
     // Right pane: Categorized PropertyGrid inside docked InspectorPanel
     let pg: PropertyGrid = PropertyGrid.new("st_pg_insp")
     let g_id: Vec<PropertyItem> = Vec.new()
@@ -672,6 +687,13 @@ priv fn st_build_forms_suite(tokens: ThemeTokens) -> AppShellTemplate {
     fnv.sections.push(FormNavSection { id: "1", num: "2", label: "Limits", body_html: "<strong>Resource Limits</strong><p style=\"margin:6px 0 0\">Enforce 139 KB standalone workbench cap and sub-25 us container render latency.</p>" })
     fnv.sections.push(FormNavSection { id: "2", num: "3", label: "Webhooks", body_html: "<strong>Signed Webhooks</strong><p style=\"margin:6px 0 0\">Verify FIPS 180-4 SHA-256 digests across all 5 modular host bridge tiers.</p>" })
     b.add_center_node(fnv.to_custom_node(tokens))
+
+    // Visual Composable Query/Filter Builder (FilterExpressionBuilder)
+    let flb: FilterExpressionBuilder = FilterExpressionBuilder.new("fm_fltbuild", "FilterExpressionBuilder — Live Query Rules")
+    flb.rules.push(FilterRuleItem { id: "0", field: "status", op: "==", val: "\"active\"", expr: "status == \"active\"" })
+    flb.rules.push(FilterRuleItem { id: "1", field: "latency_ms", op: "<", val: "20", expr: "latency_ms < 20" })
+    flb.rules.push(FilterRuleItem { id: "2", field: "region", op: "==", val: "\"us-west-2\"", expr: "region == \"us-west-2\"" })
+    b.add_center_node(flb.to_custom_node(tokens))
     b.build()
 }
 
@@ -1081,6 +1103,13 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         fls.rows.push(FilterRegionRow { reg: "us", name: "us-east-1", latency: "14 ms", status: "Healthy" })
         let fls_n: UiNode = fls.to_custom_node(tokens)
         ui_push_node(mut db_sh.split.center, mut fls_n)
+        let gnt: GanttChartPanel = GanttChartPanel.new("db_gantt", "GanttChartPanel — Enterprise Release Schedule", "week")
+        gnt.tasks.push(GanttTask { name: "Core Tokens", owner: "UI", pct: 100u32, start_pct: 4u32, width_pct: 32u32, milestone: false })
+        gnt.tasks.push(GanttTask { name: "Framing Suite", owner: "UI", pct: 85u32, start_pct: 36u32, width_pct: 38u32, milestone: false })
+        gnt.tasks.push(GanttTask { name: "5-Tier Bridge", owner: "PL", pct: 60u32, start_pct: 52u32, width_pct: 32u32, milestone: false })
+        gnt.tasks.push(GanttTask { name: "v0.5.0 Ship", owner: "QA", pct: 100u32, start_pct: 86u32, width_pct: 0u32, milestone: true })
+        let gnt_n: UiNode = gnt.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut gnt_n)
         return db_sh
     }
     if tab == "settings" {
@@ -1480,6 +1509,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_layout_milestone_90_css())
     out.push(emit_layout_milestone_93_css())
     out.push(emit_layout_milestone_96_css())
+    out.push(emit_enterprise_grid_suite_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)

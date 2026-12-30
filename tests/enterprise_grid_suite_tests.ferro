@@ -1,0 +1,158 @@
+// Ferro UI — Enterprise Controls Parity Wave P1 (228/228 Tests, 100+ Primitives Century Milestone!) TDD Suite:
+// SpreadsheetGrid, GanttChartPanel, FilterExpressionBuilder, PagerControl.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero libm, Abstraction-Driven Naming.
+namespace ui.tests;
+
+priv fn egs_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_224_spreadsheet_grid_and_gantt_chart_panel" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. SpreadsheetGrid (Multi-sheet workbook + formula bar, XSS safe)
+    let shg: SpreadsheetGrid = SpreadsheetGrid.new("shg_1", "Metrics <script>1</script> Workbook")
+    shg.sheet1.push(SheetRow { row_no: 1u32, c1: "Module", c2: "Tests", c3: "Render", c4: "Status", fx2: "Tests" })
+    shg.sheet1.push(SheetRow { row_no: 2u32, c1: "ferro-ui", c2: "228", c3: "920 ns", c4: "PASS", fx2: "228" })
+    shg.sheet1.push(SheetRow { row_no: 3u32, c1: "ferro-plugger", c2: "76", c3: "1.4 us", c4: "PASS", fx2: "76" })
+    shg.sheet1.push(SheetRow { row_no: 4u32, c1: "ferro-charts", c2: "42", c3: "101 us", c4: "PASS", fx2: "42" })
+    shg.sheet1.push(SheetRow { row_no: 5u32, c1: "Total", c2: "346", c3: "Sub-ms", c4: "OK", fx2: "=SUM(B2:B4)" })
+    shg.sheet2.push(SheetRow { row_no: 1u32, c1: "Summary", c2: "Value", c3: "Budget", c4: "State", fx2: "Value" })
+    shg.sheet2.push(SheetRow { row_no: 2u32, c1: "Workbench", c2: "139 KB", c3: "155 KB", c4: "+0 B", fx2: "=139264/1024" })
+    let shgh: str = shg.render_html(tok)
+    assert shgh.contains("ui-sheetgrid") && shgh.contains("data-shg-ref-out") && shgh.contains("data-shg-fx-out") && shgh.contains("=SUM(B2:B4)")
+    assert shgh.contains("data-shg-ref=\"B5\"") && shgh.contains("data-shg-sheet=\"0\"") && shgh.contains("data-shg-sheet=\"1\"")
+    assert shgh.contains("data-shg-pane=\"0\"") && shgh.contains("data-shg-pane=\"1\" hidden")
+    assert !shgh.contains("ui-btn-primary") && shgh.contains("&lt;script&gt;1&lt;/script&gt;") && !shgh.contains("<script>1")
+    assert shg.control_kind() == "spreadsheet_grid" && shg.audit().ok
+
+    // 2. GanttChartPanel (WBS hierarchy + timeline bars + milestone diamond + SVG connector, XSS safe)
+    let gnt: GanttChartPanel = GanttChartPanel.new("gnt_1", "Release <script>2</script> Schedule", "week")
+    gnt.tasks.push(GanttTask { name: "Core Tokens", owner: "UI", pct: 100u32, start_pct: 4u32, width_pct: 32u32, milestone: false })
+    gnt.tasks.push(GanttTask { name: "Framing Suite", owner: "UI", pct: 85u32, start_pct: 36u32, width_pct: 38u32, milestone: false })
+    gnt.tasks.push(GanttTask { name: "5-Tier Bridge", owner: "PL", pct: 60u32, start_pct: 52u32, width_pct: 32u32, milestone: false })
+    gnt.tasks.push(GanttTask { name: "v0.5.0 Ship", owner: "QA", pct: 100u32, start_pct: 86u32, width_pct: 0u32, milestone: true })
+    let gnth: str = gnt.render_html(tok)
+    assert gnth.contains("ui-gantt z-week") && gnth.contains("data-gnt-z=\"day\"") && gnth.contains("data-gnt-z=\"week\"") && gnth.contains("data-gnt-z=\"month\"")
+    assert gnth.contains("data-gnt-scale") && gnth.contains("Scale: Week") && gnth.contains("gnt-diamond") && gnth.contains("<svg")
+    assert !gnth.contains("ui-btn-primary") && gnth.contains("&lt;script&gt;2&lt;/script&gt;") && !gnth.contains("<script>2")
+    assert gnt.control_kind() == "gantt_chart_panel" && gnt.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui224_ir.json"
+    let ir: str = "["
+    ir.push(shg.render_ir_json()); ir.push(","); ir.push(gnt.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='spreadsheet_grid' && a[1].kind==='gantt_chart_panel')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_225_filter_expression_builder_pager_and_css" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 3. FilterExpressionBuilder (AND/OR combinator + 3 rules + live expression + Reset, XSS safe)
+    let flb: FilterExpressionBuilder = FilterExpressionBuilder.new("flb_1", "Query <script>3</script> Builder")
+    flb.rules.push(FilterRuleItem { id: "0", field: "status", op: "==", val: "\"active\"", expr: "status == \"active\"" })
+    flb.rules.push(FilterRuleItem { id: "1", field: "latency_ms", op: "<", val: "20", expr: "latency_ms < 20" })
+    flb.rules.push(FilterRuleItem { id: "2", field: "region", op: "==", val: "\"us-west-2\"", expr: "region == \"us-west-2\"" })
+    let flbh: str = flb.render_html(tok)
+    assert flbh.contains("ui-fltbuild") && flbh.contains("data-flb-op=\"AND\"") && flbh.contains("data-flb-op=\"OR\"")
+    assert flbh.contains("data-flb-r=\"0\"") && flbh.contains("data-flb-r=\"2\"") && flbh.contains("data-flb-preview") && flbh.contains("data-flb-rst=\"1\"")
+    assert !flbh.contains("ui-btn-primary") && flbh.contains("&lt;script&gt;3&lt;/script&gt;") && !flbh.contains("<script>3")
+    assert flb.control_kind() == "filter_expression_builder" && flb.audit().ok
+
+    // 4. PagerControl (First/Prev disabled on page 1 + page-size + live range summary)
+    let pgr: PagerControl = PagerControl.new("pgr_1", 100u32, 25u32)
+    let pgrh: str = pgr.render_html(tok)
+    assert pgrh.contains("ui-pager") && pgrh.contains("data-pgr-go=\"first\" disabled") && pgrh.contains("data-pgr-go=\"prev\" disabled")
+    assert pgrh.contains("data-pgr-go=\"1\"") && pgrh.contains("data-pgr-go=\"4\"") && pgrh.contains("data-pgr-go=\"next\"") && pgrh.contains("data-pgr-go=\"last\"")
+    assert pgrh.contains("data-pgr-sz=\"10\"") && pgrh.contains("data-pgr-sz=\"25\"") && pgrh.contains("data-pgr-sz=\"50\"")
+    assert pgrh.contains("data-pgr-info") && pgrh.contains("Showing 1–25 of 100 items") && !pgrh.contains("ui-btn-primary")
+    assert pgr.control_kind() == "pager_control" && pgr.audit().ok
+
+    let css: str = emit_enterprise_grid_suite_css()
+    assert css.contains("container-type:inline-size") && css.contains("@container (max-width:640px)")
+    assert css.contains(".shg-pane[hidden]{display:none}") && css.contains(".gnt-diamond")
+    assert css.contains(".pgr-btn:disabled")
+
+    let ir_path: str = "/tmp/fu_ui225_ir.json"
+    let ir: str = "["
+    ir.push(flb.render_ir_json()); ir.push(","); ir.push(pgr.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='filter_expression_builder' && a[1].kind==='pager_control')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_226_enterprise_grid_suite_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let shg: SpreadsheetGrid = SpreadsheetGrid.new("p_shg", "Sheet")
+    shg.sheet1.push(SheetRow { row_no: 1u32, c1: "A", c2: "1", c3: "2", c4: "3", fx2: "1" })
+    let gnt: GanttChartPanel = GanttChartPanel.new("p_gnt", "Gantt", "week")
+    gnt.tasks.push(GanttTask { name: "T1", owner: "UI", pct: 50u32, start_pct: 10u32, width_pct: 40u32, milestone: false })
+    let flb: FilterExpressionBuilder = FilterExpressionBuilder.new("p_flb", "Filter")
+    flb.rules.push(FilterRuleItem { id: "0", field: "status", op: "==", val: "\"ok\"", expr: "status == \"ok\"" })
+    let pgr: PagerControl = PagerControl.new("p_pgr", 100u32, 25u32)
+
+    let w: u64 = 0u64
+    while w < 6u64 {
+        let _ = shg.render_html(tok); let _ = gnt.render_html(tok); let _ = flb.render_html(tok); let _ = pgr.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 12u64 {
+            let s1: str = shg.render_html(tok)
+            let s2: str = gnt.render_html(tok)
+            let s3: str = flb.render_html(tok)
+            let s4: str = pgr.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() + s4.len() > 400u64
+            k = k + 1u64
+        }
+        let dt_ns: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt_ns / 12u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 45000u64 } else { 25000u64 }
+    std.sys.Stdio.write_out("ui_226 enterprise_grid_suite_4 median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}
+
+test "ui_227_studio_enterprise_grid_suite_integration_and_csp" {
+    let fbin: str = egs_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui227_studio"
+    let out_html: str = "/tmp/fu_ui227_studio.html"
+    let out_aud: str = "/tmp/fu_ui227_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab workbench --out '${out_html}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("ui-sheetgrid") && html.contains("ui-gantt") && html.contains("ui-fltbuild") && html.contains("ui-pager")
+
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===12 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+}
