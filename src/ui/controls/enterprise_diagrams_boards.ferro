@@ -1,0 +1,325 @@
+// Ferro UI — Enterprise Controls Parity Wave P5:
+// DiagramFlowCanvas, OrgChartView, TaskBoardView, TileLayoutGrid.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero libm, Zero Vendor Names.
+namespace ui;
+
+@noinline
+priv fn db_hdr(mut h: str, cls: str, tcls: str, title: str) {
+    h.push("<div class=\""); h.push(cls); h.push("\"><span class=\""); h.push(tcls); h.push("\">")
+    push_html_esc(mut h, title); h.push("</span>")
+}
+
+// ============================================================================
+// 1. DiagramFlowCanvas (.ui-diagram, prefix .dfw-)
+// ============================================================================
+
+pub struct DiagramFlowCanvas {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn DiagramFlowCanvas.new(id: str, title: str) -> DiagramFlowCanvas {
+    DiagramFlowCanvas { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn dfw_push_node(mut h: str, id: str, title: str, stat: str, detail: str, active: bool) {
+    h.push("<button type=\"button\" class=\"dfw-node")
+    if active { h.push(" active") }
+    h.push("\" data-dfw-id=\""); h.push(id); h.push("\" data-dfw-title=\""); h.push(title)
+    h.push("\" data-dfw-stat=\""); h.push(stat); h.push("\" data-dfw-detail=\""); h.push(detail)
+    h.push("\" aria-pressed=\""); if active { h.push("true") } else { h.push("false") }
+    h.push("\"><span class=\"dfw-nt\">"); h.push(title); h.push("</span><span class=\"dfw-ns\">")
+    h.push(stat); h.push("</span></button>")
+}
+
+@noinline
+priv fn db_render_diagram_html(mut dfw: DiagramFlowCanvas) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-diagram", mut dfw.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, dfw.title); h.push("\">")
+    db_hdr(mut h, "dfw-hdr", "dfw-title", dfw.title)
+    h.push("<div class=\"dfw-hdr-r\"><span class=\"dfw-sel\" data-dfw-sel>TypeCheck · 0.8 ms</span>")
+    h.push("<div class=\"dfw-lays\" role=\"group\" aria-label=\"Flow orientation\">")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-dfw-lay=\"lr\" aria-pressed=\"true\">Horizontal</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-dfw-lay=\"tb\" aria-pressed=\"false\">Vertical</button>")
+    h.push("</div></div></div>")
+    h.push("<div class=\"dfw-stage\" data-dfw-stage>")
+    dfw_push_node(mut h, "0", "Lexer", "0.3 ms", "Lexer · Tokenizes UTF-8 Ferro source into zero-copy token spans in 0.3 ms.", false)
+    h.push("<span class=\"dfw-conn\" aria-hidden=\"true\">→</span>")
+    dfw_push_node(mut h, "1", "TypeCheck", "0.8 ms", "TypeCheck · Verifies zero-vtable trait bounds and strict static types in 0.8 ms.", true)
+    h.push("<span class=\"dfw-conn\" aria-hidden=\"true\">→</span>")
+    dfw_push_node(mut h, "2", "LLVM IR", "1.4 ms", "LLVM IR · Emits deterministic target IR verified for 0-byte 3-stage parity in 1.4 ms.", false)
+    h.push("<span class=\"dfw-conn\" aria-hidden=\"true\">→</span>")
+    dfw_push_node(mut h, "3", "Native Bin", "2.1 ms", "Native Bin · Links Mach-O/ELF64/COFF/wasm32 executables with zero runtime bloat in 2.1 ms.", false)
+    h.push("</div>")
+    h.push("<div class=\"dfw-foot\" data-dfw-detail>TypeCheck · Verifies zero-vtable trait bounds and strict static types in 0.8 ms.</div></section>")
+    h
+}
+
+impl DiagramFlowCanvas {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DiagramFlowCanvas = self; db_render_diagram_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DiagramFlowCanvas: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DiagramFlowCanvas = self; let o: str = "{\"kind\":\"diagram_flow_canvas\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "nodes", 4u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DiagramFlowCanvas {
+    fn control_kind(self) -> str { "diagram_flow_canvas" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DiagramFlowCanvas = self; UiNode.Custom { kind: "diagram_flow_canvas", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: db_render_diagram_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. OrgChartView (.ui-orgchart, prefix .org-)
+// ============================================================================
+
+pub struct OrgChartView {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn OrgChartView.new(id: str, title: str) -> OrgChartView {
+    OrgChartView { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn org_push_card(mut h: str, id: str, name: str, role: str, active: bool) {
+    h.push("<button type=\"button\" class=\"org-card")
+    if active { h.push(" active") }
+    h.push("\" data-org-id=\""); h.push(id); h.push("\" data-org-name=\""); h.push(name)
+    h.push("\" data-org-role=\""); h.push(role); h.push("\" aria-pressed=\"")
+    if active { h.push("true") } else { h.push("false") }
+    h.push("\"><span class=\"org-cn\">"); h.push(name); h.push("</span><span class=\"org-cr\">")
+    h.push(role); h.push("</span></button>")
+}
+
+@noinline
+priv fn org_push_branch(mut h: str, g: str, lead: str, lrole: str, s1_id: str, s1_n: str, s1_r: str, s2_id: str, s2_n: str, s2_r: str) {
+    h.push("<div class=\"org-branch\"><div class=\"org-bhead\">")
+    org_push_card(mut h, g, lead, lrole, false)
+    h.push("<button type=\"button\" class=\"org-tog\" data-org-g=\""); h.push(g)
+    h.push("\" aria-expanded=\"true\" aria-label=\"Toggle "); h.push(lead); h.push(" team\">▾</button></div>")
+    h.push("<div class=\"org-subs\" data-org-subs=\""); h.push(g); h.push("\">")
+    org_push_card(mut h, s1_id, s1_n, s1_r, false)
+    org_push_card(mut h, s2_id, s2_n, s2_r, false)
+    h.push("</div></div>")
+}
+
+@noinline
+priv fn db_render_orgchart_html(mut org: OrgChartView) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-orgchart", mut org.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, org.title); h.push("\">")
+    db_hdr(mut h, "org-hdr", "org-title", org.title)
+    h.push("<span class=\"org-sel\" data-org-sel>Platform Engineering · 18 engineers</span></div>")
+    h.push("<div class=\"org-tree\"><div class=\"org-root\">")
+    org_push_card(mut h, "root", "Platform Engineering", "18 engineers", true)
+    h.push("</div><div class=\"org-stem\" aria-hidden=\"true\"></div><div class=\"org-branches\">")
+    org_push_branch(mut h, "comp", "Compiler Core", "6 engineers", "c1", "Parser & AST", "Frontend", "c2", "LLVM Backend", "Codegen")
+    org_push_branch(mut h, "ui", "UI Systems", "6 engineers", "u1", "Control Suite", "100+ atoms", "u2", "Theme Tokens", "WCAG AA")
+    org_push_branch(mut h, "rt", "Runtime & Bridges", "6 engineers", "r1", "Signed Bridge", "Tiered CSP", "r2", "Host Shells", "Multi-OS")
+    h.push("</div></div></section>")
+    h
+}
+
+impl OrgChartView {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: OrgChartView = self; db_render_orgchart_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "OrgChartView: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: OrgChartView = self; let o: str = "{\"kind\":\"org_chart_view\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "branches", 3u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for OrgChartView {
+    fn control_kind(self) -> str { "org_chart_view" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: OrgChartView = self; UiNode.Custom { kind: "org_chart_view", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: db_render_orgchart_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. TaskBoardView (.ui-taskboard, prefix .tkb-)
+// ============================================================================
+
+pub struct TaskBoardView {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn TaskBoardView.new(id: str, title: str) -> TaskBoardView {
+    TaskBoardView { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn tkb_push_card(mut h: str, id: str, pri: str, pri_lbl: str, col: str, title: str, owner: str) {
+    h.push("<article class=\"tkb-card\" data-tkb-id=\""); h.push(id)
+    h.push("\" data-tkb-pri=\""); h.push(pri); h.push("\" data-tkb-col=\""); h.push(col)
+    h.push("\"><div class=\"tkb-ctop\"><span class=\"tkb-pri is-"); h.push(pri); h.push("\">"); h.push(pri_lbl)
+    h.push("</span><span class=\"tkb-own\">"); h.push(owner); h.push("</span></div>")
+    h.push("<div class=\"tkb-ctit\">"); h.push(title); h.push("</div>")
+    h.push("<div class=\"tkb-cacts\"><button type=\"button\" class=\"tkb-mv\" data-tkb-card=\""); h.push(id)
+    h.push("\" data-tkb-dir=\"-1\" aria-label=\"Move card left\">←</button>")
+    h.push("<button type=\"button\" class=\"tkb-mv\" data-tkb-card=\""); h.push(id)
+    h.push("\" data-tkb-dir=\"1\" aria-label=\"Move card right\">→</button></div></article>")
+}
+
+@noinline
+priv fn db_render_taskboard_html(mut tkb: TaskBoardView) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-taskboard", mut tkb.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, tkb.title); h.push("\">")
+    db_hdr(mut h, "tkb-hdr", "tkb-title", tkb.title)
+    h.push("<div class=\"tkb-pris\" role=\"group\" aria-label=\"Priority filter\">")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-tkb-pri=\"all\" aria-pressed=\"true\">All</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-tkb-pri=\"p0\" aria-pressed=\"false\">P0</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-tkb-pri=\"p1\" aria-pressed=\"false\">P1</button>")
+    h.push("</div></div>")
+    h.push("<div class=\"tkb-board\">")
+    h.push("<div class=\"tkb-col\" data-tkb-col=\"0\"><div class=\"tkb-chdr\"><span>Queued</span><span class=\"tkb-cnt\" data-tkb-cnt=\"0\">2</span></div><div class=\"tkb-cards\" data-tkb-list=\"0\">")
+    tkb_push_card(mut h, "0", "p0", "P0", "0", "Wire Tier 2d bridge digest", "runtime")
+    tkb_push_card(mut h, "1", "p1", "P1", "0", "Audit compact 820px breakpoints", "design")
+    h.push("</div></div>")
+    h.push("<div class=\"tkb-col\" data-tkb-col=\"1\"><div class=\"tkb-chdr\"><span>In Progress</span><span class=\"tkb-cnt\" data-tkb-cnt=\"1\">2</span></div><div class=\"tkb-cards\" data-tkb-list=\"1\">")
+    tkb_push_card(mut h, "2", "p0", "P0", "1", "3-stage 0-byte LLVM fixed point", "compiler")
+    tkb_push_card(mut h, "3", "p1", "P1", "1", "Retina Dark & Light visual QA", "qa")
+    h.push("</div></div>")
+    h.push("<div class=\"tkb-col\" data-tkb-col=\"2\"><div class=\"tkb-chdr\"><span>Verified</span><span class=\"tkb-cnt\" data-tkb-cnt=\"2\">1</span></div><div class=\"tkb-cards\" data-tkb-list=\"2\">")
+    tkb_push_card(mut h, "4", "p0", "P0", "2", "CSP script-src none studio gate", "security")
+    h.push("</div></div></div></section>")
+    h
+}
+
+impl TaskBoardView {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TaskBoardView = self; db_render_taskboard_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "TaskBoardView: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: TaskBoardView = self; let o: str = "{\"kind\":\"task_board_view\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "cards", 5u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TaskBoardView {
+    fn control_kind(self) -> str { "task_board_view" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TaskBoardView = self; UiNode.Custom { kind: "task_board_view", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: db_render_taskboard_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. TileLayoutGrid (.ui-tilelay, prefix .tly-)
+// ============================================================================
+
+pub struct TileLayoutGrid {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn TileLayoutGrid.new(id: str, title: str) -> TileLayoutGrid {
+    TileLayoutGrid { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn tly_push_tile(mut h: str, idx: str, lbl: str, val: str, sub: str) {
+    h.push("<div class=\"tly-tile\" data-tly-tile=\""); h.push(idx)
+    h.push("\"><div class=\"tly-thdr\"><span class=\"tly-tlbl\">"); h.push(lbl)
+    h.push("</span><button type=\"button\" class=\"tly-span\" data-tly-tile=\""); h.push(idx)
+    h.push("\" aria-pressed=\"false\">1×1</button></div><div class=\"tly-tval dg-num\">")
+    h.push(val); h.push("</div><div class=\"tly-tsub\">"); h.push(sub); h.push("</div></div>")
+}
+
+@noinline
+priv fn db_render_tilelay_html(mut tly: TileLayoutGrid) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-tilelay", mut tly.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, tly.title); h.push("\">")
+    db_hdr(mut h, "tly-hdr", "tly-title", tly.title)
+    h.push("<div class=\"tly-hdr-r\"><span class=\"tly-stat\" data-tly-stat>4 tiles · Balanced</span>")
+    h.push("<div class=\"tly-modes\" role=\"group\" aria-label=\"Grid density\">")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-tly-mode=\"balanced\" aria-pressed=\"true\">Balanced</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-tly-mode=\"focus\" aria-pressed=\"false\">Focus</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-tly-mode=\"compact\" aria-pressed=\"false\">Compact</button>")
+    h.push("</div></div></div>")
+    h.push("<div class=\"tly-grid\" data-tly-grid>")
+    tly_push_tile(mut h, "0", "Compile Cache", "98.4%", "Incremental AST hit rate")
+    tly_push_tile(mut h, "1", "Peak RSS", "14.2 MB", "Self-hosted release build")
+    tly_push_tile(mut h, "2", "Bridge Verify", "1.4 µs", "FIPS 180-4 SHA-256 check")
+    tly_push_tile(mut h, "3", "Target Parity", "4 / 4", "arm64 · x86_64 · win · wasm32")
+    h.push("</div></section>")
+    h
+}
+
+impl TileLayoutGrid {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TileLayoutGrid = self; db_render_tilelay_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "TileLayoutGrid: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: TileLayoutGrid = self; let o: str = "{\"kind\":\"tile_layout_grid\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "tiles", 4u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TileLayoutGrid {
+    fn control_kind(self) -> str { "tile_layout_grid" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TileLayoutGrid = self; UiNode.Custom { kind: "tile_layout_grid", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: db_render_tilelay_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// Shared Wave P5 CSS (Canonical --ui-accent ONLY, Zero Collisions)
+// ============================================================================
+
+@noinline
+pub fn emit_enterprise_diagrams_boards_css() -> str {
+    let c: str = ".ui-diagram,.ui-orgchart,.ui-taskboard,.ui-tilelay{width:100%;flex:1 1 0;min-width:0;box-sizing:border-box;container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden;font-family:var(--ui-font-sans);color:var(--ui-text-primary);overflow-wrap:break-word}"
+    c.push(".dfw-hdr,.org-hdr,.tkb-hdr,.tly-hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}")
+    c.push(".dfw-title,.org-title,.tkb-title,.tly-title{font-size:13px;font-weight:600;color:var(--ui-text-primary)}")
+    c.push(".dfw-hdr-r,.tly-hdr-r,.dfw-lays,.tkb-pris,.tly-modes{display:flex;align-items:center;gap:6px;flex-wrap:wrap}")
+    c.push(".dfw-sel,.org-sel,.tly-stat{font-size:11.5px;color:var(--ui-text-secondary)}")
+    c.push(".dfw-stage{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:16px 14px;background:var(--ui-bg-canvas)}")
+    c.push(".dfw-stage.is-tb{flex-direction:column}")
+    c.push(".dfw-node{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:128px;padding:10px 14px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-surface);color:var(--ui-text-primary);cursor:pointer;text-align:left}")
+    c.push(".dfw-node.active{border-color:var(--ui-accent);box-shadow:inset 0 0 0 1px var(--ui-accent)}")
+    c.push(".dfw-nt{font-size:12.5px;font-weight:600}.dfw-ns{font-family:var(--ui-font-mono);font-size:11px;color:var(--ui-text-secondary)}")
+    c.push(".dfw-conn{font-size:16px;color:var(--ui-text-muted);user-select:none;transition:transform 140ms ease}")
+    c.push(".dfw-stage.is-tb .dfw-conn{transform:rotate(90deg)}")
+    c.push(".dfw-foot{padding:8px 14px;border-top:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);font-size:12px;color:var(--ui-text-secondary)}")
+    c.push(".org-tree{padding:16px 14px;background:var(--ui-bg-canvas);display:flex;flex-direction:column;align-items:center}")
+    c.push(".org-root{display:flex;justify-content:center}")
+    c.push(".org-stem{width:2px;height:16px;background:var(--ui-border-subtle)}")
+    c.push(".org-branches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;padding-top:12px;border-top:2px solid var(--ui-border-subtle)}")
+    c.push(".org-branch{display:flex;flex-direction:column;gap:8px;min-width:0}")
+    c.push(".org-bhead{display:flex;align-items:stretch;gap:6px}")
+    c.push(".org-card{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-surface);color:var(--ui-text-primary);cursor:pointer;text-align:left}")
+    c.push(".org-card.active{border-color:var(--ui-accent);box-shadow:inset 0 0 0 1px var(--ui-accent)}")
+    c.push(".org-cn{font-size:12px;font-weight:600}.org-cr{font-size:11px;color:var(--ui-text-secondary)}")
+    c.push(".org-tog{width:28px;flex:0 0 28px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-elevated);color:var(--ui-text-secondary);cursor:pointer;font-size:11px}")
+    c.push(".org-subs{display:flex;flex-direction:column;gap:6px;padding-left:10px;border-left:2px solid var(--ui-border-subtle)}")
+    c.push(".org-subs[hidden]{display:none}")
+    c.push(".tkb-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:14px;background:var(--ui-bg-canvas)}")
+    c.push(".tkb-col{display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-elevated)}")
+    c.push(".tkb-chdr{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;color:var(--ui-text-primary)}")
+    c.push(".tkb-cnt{font-family:var(--ui-font-mono);font-size:11px;color:var(--ui-text-secondary)}")
+    c.push(".tkb-cards{display:flex;flex-direction:column;gap:8px}")
+    c.push(".tkb-card{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-surface)}")
+    c.push(".tkb-card[hidden]{display:none}")
+    c.push(".tkb-ctop{display:flex;align-items:center;justify-content:space-between;gap:6px}")
+    c.push(".tkb-pri{font-family:var(--ui-font-mono);font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);color:var(--ui-text-secondary)}")
+    c.push(".tkb-pri.is-p0{border-color:var(--ui-accent);color:var(--ui-accent)}")
+    c.push(".tkb-own{font-family:var(--ui-font-mono);font-size:11px;color:var(--ui-text-muted)}")
+    c.push(".tkb-ctit{font-size:12.5px;font-weight:500;color:var(--ui-text-primary)}")
+    c.push(".tkb-cacts{display:flex;justify-content:flex-end;gap:4px}")
+    c.push(".tkb-mv,.tly-span{padding:2px 7px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-elevated);color:var(--ui-text-secondary);font-family:var(--ui-font-mono);font-size:11px;cursor:pointer}")
+    c.push(".tkb-mv:hover,.tly-span:hover,.tly-span[aria-pressed=\"true\"]{border-color:var(--ui-accent);color:var(--ui-accent)}")
+    c.push(".tly-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px;background:var(--ui-bg-canvas)}")
+    c.push(".tly-grid.m-focus{grid-template-columns:1fr}")
+    c.push(".tly-grid.m-compact{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}")
+    c.push(".tly-tile{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-surface)}")
+    c.push(".tly-tile.is-wide{grid-column:span 2;border-color:var(--ui-accent)}")
+    c.push(".tly-thdr{display:flex;align-items:center;justify-content:space-between;gap:6px}")
+    c.push(".tly-tlbl{font-size:12px;font-weight:600;color:var(--ui-text-secondary)}")
+    c.push(".tly-tval{font-size:20px;font-weight:700;color:var(--ui-text-primary)}")
+    c.push(".tly-tsub{font-size:11.5px;color:var(--ui-text-muted)}")
+    c.push("@container (max-width:640px){.org-branches,.tkb-board,.tly-grid,.tly-grid.m-compact{grid-template-columns:1fr}.tly-tile.is-wide{grid-column:span 1}}")
+    c
+}
