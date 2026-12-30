@@ -58,6 +58,13 @@ test "ui_80_file_tree_diff_notification_center_status_matrix" {
     assert fth.contains("ui-ftdiff") && fth.contains("data-feed-scope=\"ft_1\"")
     assert fth.contains("data-feed-out=\"diff.file\"") && fth.contains("data-feed-in=\"diff.file\"")
     assert fth.contains("+142") && fth.contains("-8") && fth.contains("&lt;script&gt;x&lt;/script&gt;") && !fth.contains("<script>x")
+    assert fth.contains("<span class=\"ftd-name\">composite.ferro</span><span class=\"ftd-dir\">src/ui/</span>")
+    assert fth.contains("<span class=\"ftd-name\">composites.ferro</span><span class=\"ftd-dir\">src/ui/controls/</span>")
+    assert fth.contains("<span class=\"ui-diff-g\">&nbsp;</span>")
+    assert fth.contains("<span class=\"ui-diff-sig\">&nbsp;</span>")
+    let dp_css: str = emit_dev_productivity_css()
+    assert dp_css.contains(".nc-dot.tone-info{background:var(--ui-info)}")
+    assert dp_css.contains(".ui-ftdiff .ui-diff-g{flex:0 0 26px") && dp_css.contains(".ui-ftdiff .ui-diff-sig{flex:0 0 14px")
     assert ft.render_tui(tok).contains("src/ui/composite.ferro") && ft.control_kind() == "file_tree_diff" && ft.audit().ok
 
     // 2. NotificationCenter (All/Unread/Builds filter pills + Mark all read)

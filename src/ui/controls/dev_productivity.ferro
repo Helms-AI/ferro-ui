@@ -170,6 +170,35 @@ pub fn FileTreeDiff.new(id: str, active_file: str) -> FileTreeDiff {
 }
 
 @noinline
+priv fn dp_last_slash(p: str) -> u64 {
+    let n: u64 = p.len()
+    let i: u64 = n
+    while i > 0u64 {
+        i = i - 1u64
+        if p.byte(i) == 47u8 { return i }
+    }
+    n
+}
+
+@noinline
+priv fn dp_push_path_parts(mut out: str, p: str) {
+    let sl: u64 = dp_last_slash(p)
+    let n: u64 = p.len()
+    if sl < n {
+        let dir: str = ""
+        let i: u64 = 0u64
+        while i <= sl { dir.push_byte(p.byte(i)); i = i + 1u64 }
+        let base: str = ""
+        let j: u64 = sl + 1u64
+        while j < n { base.push_byte(p.byte(j)); j = j + 1u64 }
+        out.push("<span class=\"ftd-p\"><span class=\"ftd-name\">"); push_html_esc(mut out, base)
+        out.push("</span><span class=\"ftd-dir\">"); push_html_esc(mut out, dir); out.push("</span></span>")
+    } else {
+        out.push("<span class=\"ftd-p\"><span class=\"ftd-name\">"); push_html_esc(mut out, p); out.push("</span></span>")
+    }
+}
+
+@noinline
 priv fn dp_render_ftdiff_html(mut ft: FileTreeDiff) -> str {
     let out: str = ""
     emit_control_base_open(mut out, "section", "ui-ftdiff", mut ft.base)
@@ -181,8 +210,8 @@ priv fn dp_render_ftdiff_html(mut ft: FileTreeDiff) -> str {
         out.push("<button type=\"button\" class=\"ftd-file"); if ft.files[i].selected { out.push(" is-selected") }
         out.push("\""); push_feed_out_attr(mut out, "diff.file"); push_feed_value_attr(mut out, ft.files[i].path)
         out.push("><span class=\"ftd-st "); out.push(scls); out.push("\">"); push_html_esc(mut out, ft.files[i].git_status)
-        out.push("</span><span class=\"ftd-p\">"); push_html_esc(mut out, ft.files[i].path)
-        out.push("</span><span class=\"ftd-stat dg-num\"><span class=\"is-add\">+"); out.push_u64(ft.files[i].added.to_u64())
+        out.push("</span>"); dp_push_path_parts(mut out, ft.files[i].path)
+        out.push("<span class=\"ftd-stat dg-num\"><span class=\"is-add\">+"); out.push_u64(ft.files[i].added.to_u64())
         out.push("</span>/<span class=\"is-rem\">-"); out.push_u64(ft.files[i].removed.to_u64()); out.push("</span></span></button>")
         i = i + 1u64
     }
@@ -192,11 +221,11 @@ priv fn dp_render_ftdiff_html(mut ft: FileTreeDiff) -> str {
     let j: u64 = 0u64
     while j < ft.diff_lines.len() {
         let kcls: str = match ft.diff_lines[j].kind { .Added => " is-added", .Removed => " is-removed", .Context => "" }
-        let sig: str = match ft.diff_lines[j].kind { .Added => "+", .Removed => "-", .Context => " " }
+        let sig: str = match ft.diff_lines[j].kind { .Added => "+", .Removed => "-", .Context => "&nbsp;" }
         out.push("<div class=\"ui-diff-ln"); out.push(kcls); out.push("\"><span class=\"ui-diff-g\">")
-        if ft.diff_lines[j].old_no > 0u32 { out.push_u64(ft.diff_lines[j].old_no.to_u64()) }
+        if ft.diff_lines[j].old_no > 0u32 { out.push_u64(ft.diff_lines[j].old_no.to_u64()) } else { out.push("&nbsp;") }
         out.push("</span><span class=\"ui-diff-g\">")
-        if ft.diff_lines[j].new_no > 0u32 { out.push_u64(ft.diff_lines[j].new_no.to_u64()) }
+        if ft.diff_lines[j].new_no > 0u32 { out.push_u64(ft.diff_lines[j].new_no.to_u64()) } else { out.push("&nbsp;") }
         out.push("</span><span class=\"ui-diff-sig\">"); out.push(sig); out.push("</span><span class=\"ui-diff-tx\">")
         push_html_esc(mut out, ft.diff_lines[j].text); out.push("</span></div>")
         j = j + 1u64
@@ -363,8 +392,8 @@ pub fn emit_dev_productivity_css() -> str {
     let s: str = ""
     s.push(".ui-rte{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.rte-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.rte-title{font-weight:600;font-size:12.5px}.rte-tb{display:flex;align-items:center;gap:6px}.rte-grp{display:inline-flex;gap:2px}.rte-sep{width:1px;height:16px;background:var(--ui-border-subtle)}.rte-btn{height:24px;min-width:26px;padding:0 6px;border:1px solid transparent;border-radius:4px;background:transparent;color:var(--ui-text-secondary);font:600 11.5px var(--ui-font-mono);cursor:pointer}.rte-btn:hover{background:var(--ui-bg-surface);border-color:var(--ui-border-subtle);color:var(--ui-text-primary)}.rte-body{width:100%;border:0;padding:10px 12px;background:var(--ui-bg-surface);color:var(--ui-text-primary);font:13px/1.6 var(--ui-font-sans);resize:vertical;outline:none}.rte-ftr{display:flex;justify-content:space-between;padding:6px 12px;border-top:1px solid var(--ui-border-subtle);font-size:11.5px;color:var(--ui-text-muted)}")
     s.push(".ui-vlist{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.vl-hdr{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle);font-size:12.5px;font-weight:600}.vl-win{font-size:11.5px;color:var(--ui-text-muted)}.vl-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--ui-border-subtle)}.vl-row:last-child{border-bottom:0}.vl-av{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--ui-bg-elevated);font:600 11px var(--ui-font-mono);flex-shrink:0}.vl-main{flex:1;min-width:0}.vl-t{font-weight:600;font-size:13px}.vl-s{font-size:12px;color:var(--ui-text-secondary)}.vl-r{display:flex;align-items:center;gap:8px}.vl-ts{font:11px var(--ui-font-mono);color:var(--ui-text-muted)}")
-    s.push(".ui-ftdiff{display:grid;grid-template-columns:250px 1fr;gap:12px;align-items:start}@media (max-width:860px){.ui-ftdiff{grid-template-columns:1fr}}.ftd-tree{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ftd-hdr{padding:8px 10px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle);font-size:11.5px;font-weight:600;color:var(--ui-text-secondary)}.ftd-file{width:100%;display:flex;align-items:center;gap:6px;padding:7px 10px;border:0;border-bottom:1px solid var(--ui-border-subtle);background:transparent;color:var(--ui-text-primary);font:12px var(--ui-font-mono);cursor:pointer;text-align:left}.ftd-file:last-child{border-bottom:0}.ftd-file.is-selected{background:color-mix(in srgb,var(--ui-accent) 9%,var(--ui-bg-elevated))}.ftd-st{width:16px;font-weight:700;text-align:center}.ftd-st.st-a{color:var(--ui-success)}.ftd-st.st-m{color:var(--ui-warning)}.ftd-st.st-d{color:var(--ui-danger)}.ftd-p{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ftd-stat .is-add{color:var(--ui-success)}.ftd-stat .is-rem{color:var(--ui-danger)}")
-    s.push(".ui-ncenter{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.nc-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.nc-l{display:flex;align-items:center;gap:10px}.nc-title{font-weight:600;font-size:13px}.nc-pills{display:inline-flex;gap:3px}.nc-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--ui-border-subtle)}.nc-row:last-child{border-bottom:0}.nc-row.is-unread{background:color-mix(in srgb,var(--ui-accent) 5%,var(--ui-bg-surface))}.nc-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;background:var(--ui-accent)}.nc-dot.tone-success{background:var(--ui-success)}.nc-dot.tone-warning{background:var(--ui-warning)}.nc-dot.tone-danger{background:var(--ui-danger)}.nc-main{flex:1;min-width:0}.nc-t{font-weight:600;font-size:12.5px}.nc-d{font-size:12px;color:var(--ui-text-secondary)}")
+    s.push(".ui-ftdiff{display:grid;grid-template-columns:316px 1fr;gap:12px;align-items:start}@media (max-width:860px){.ui-ftdiff{grid-template-columns:1fr}}.ftd-tree{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ftd-hdr{padding:8px 10px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle);font-size:11.5px;font-weight:600;color:var(--ui-text-secondary)}.ftd-file{width:100%;display:flex;align-items:center;gap:8px;padding:7px 10px;border:0;border-bottom:1px solid var(--ui-border-subtle);background:transparent;color:var(--ui-text-primary);font:12px var(--ui-font-mono);cursor:pointer;text-align:left}.ftd-file:last-child{border-bottom:0}.ftd-file.is-selected{background:color-mix(in srgb,var(--ui-accent) 9%,var(--ui-bg-elevated))}.ftd-st{width:16px;flex-shrink:0;font-weight:700;text-align:center}.ftd-st.st-a{color:var(--ui-success)}.ftd-st.st-m{color:var(--ui-warning)}.ftd-st.st-d{color:var(--ui-danger)}.ftd-p{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.ftd-name{font-weight:600;font-size:12px;color:var(--ui-text-primary);word-break:break-word}.ftd-dir{font-size:10.5px;color:var(--ui-text-muted);word-break:break-word}.ftd-stat{flex-shrink:0}.ftd-stat .is-add{color:var(--ui-success)}.ftd-stat .is-rem{color:var(--ui-danger)}.ui-ftdiff .ui-diff-g{flex:0 0 26px;display:inline-block;text-align:right;padding-right:8px}.ui-ftdiff .ui-diff-sig{flex:0 0 14px;display:inline-block;text-align:center;white-space:pre}")
+    s.push(".ui-ncenter{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.nc-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.nc-l{display:flex;align-items:center;gap:10px}.nc-title{font-weight:600;font-size:13px}.nc-pills{display:inline-flex;gap:3px}.nc-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--ui-border-subtle)}.nc-row:last-child{border-bottom:0}.nc-row.is-unread{background:color-mix(in srgb,var(--ui-accent) 5%,var(--ui-bg-surface))}.nc-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;background:var(--ui-accent)}.nc-dot.tone-info{background:var(--ui-info)}.nc-dot.tone-success{background:var(--ui-success)}.nc-dot.tone-warning{background:var(--ui-warning)}.nc-dot.tone-danger{background:var(--ui-danger)}.nc-main{flex:1;min-width:0}.nc-t{font-weight:600;font-size:12.5px}.nc-d{font-size:12px;color:var(--ui-text-secondary)}")
     s.push(".ui-smatrix{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.sm-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle);font-weight:600;font-size:12.5px}.sm-leg{display:inline-flex;gap:10px;font-size:11px;font-weight:500;color:var(--ui-text-secondary)}.sm-leg-i{display:inline-flex;align-items:center;gap:4px}.sm-rows{display:flex;flex-direction:column}.sm-row{padding:9px 12px;border-bottom:1px solid var(--ui-border-subtle);display:flex;flex-direction:column;gap:6px}.sm-row:last-child{border-bottom:0}.sm-top{display:flex;justify-content:space-between;align-items:center;font-size:12.5px}.sm-name{font-weight:600}.sm-sla{font-size:11.5px;color:var(--ui-text-secondary)}.sm-ticks{display:grid;grid-template-columns:repeat(30,1fr);gap:2px}.sm-tk{display:inline-block;height:14px;border-radius:2px}.sm-leg-i .sm-tk{width:8px;height:8px}.sm-tk-ok{background:var(--ui-success)}.sm-tk-warn{background:var(--ui-warning)}.sm-tk-err{background:var(--ui-danger)}")
     s
 }
