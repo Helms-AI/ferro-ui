@@ -72,7 +72,7 @@ test "ui_189_timeline_detail_and_css_rules" {
     assert css.contains("container-type:inline-size") && css.contains("@container (max-width:640px)")
     assert css.contains(".ftr-sub[hidden]{display:none}") && css.contains(".ftr-pane[hidden]{display:none}")
     assert css.contains(".ddp-rail[hidden]{display:none}") && css.contains(".ddp-pane[hidden]{display:none}")
-    assert css.contains(".tld-card[hidden]{display:none}")
+    assert css.contains(".tld-card[hidden]{display:none}") && css.contains("left:32px")
 
     let ir_path: str = "/tmp/fu_ui189_ir.json"
     assert std.sys.Fs.write_str(ir_path, tld.render_ir_json())
