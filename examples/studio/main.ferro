@@ -132,6 +132,10 @@ priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     sel_bar.actions.push(UiButton.new("sb_csv", "Export CSV", ButtonTone.Secondary, "exp_csv"))
     sel_bar.actions.push(UiButton.new("sb_json", "Export JSON", ButtonTone.Secondary, "exp_json"))
     sel_bar.actions.push(UiButton.new("sb_clr", "Clear", ButtonTone.Ghost, "clr_sel"))
+    // Enterprise CommandBar above SelectionActionBar & DataGrid
+    let cmdb: CommandBar = CommandBar.new("st_cmdbar", "Filter artifacts & targets…", "New Release", "new_release", "Export CSV", "export_csv", "list")
+    b.add_center_node(cmdb.to_custom_node(tokens))
+
     b.add_center_node(sel_bar.to_custom_node(tokens))
     b.add_center_node(dg.to_custom_node(tokens))
 
@@ -158,6 +162,12 @@ priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     let ops_row: Vec<UiNode> = Vec.new()
     ops_row.push(vl.to_custom_node(tokens)); ops_row.push(sm.to_custom_node(tokens))
     b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: ops_row })
+
+    // Expandable Security & Compliance AuditLogTable (zero-JS <details>)
+    let aud: AuditLogTable = AuditLogTable.new("st_auditlog", "Security & Compliance Audit Log")
+    aud.rows.push(AuditLogRow { id: "au1", timestamp: "19:45:42", actor: "qa-verifier", action: "pr.approve", resource: "Helms-AI/ferro-ui#34", status: "Verified", tone: ControlTone.Success, correlation_id: "corr_34_a8f1", source_ip: "10.0.4.18", payload_summary: "87/87 tests pass · 0 <script> · 139 KB workbench" })
+    aud.rows.push(AuditLogRow { id: "au2", timestamp: "19:46:11", actor: "guard-chain", action: "sandbox.deny", resource: "fetch://untrusted.host", status: "Blocked", tone: ControlTone.Danger, correlation_id: "corr_34_b9c2", source_ip: "10.0.4.22", payload_summary: "E_JS_DENIED_API routed fail-closed to DeadLetterSink" })
+    b.add_center_node(aud.to_custom_node(tokens))
 
     // Right pane: Categorized PropertyGrid inside docked InspectorPanel
     let pg: PropertyGrid = PropertyGrid.new("st_pg_insp")
@@ -400,6 +410,13 @@ priv fn st_build_forms_suite(tokens: ThemeTokens) -> AppShellTemplate {
 
     let rte: RichTextEditor = RichTextEditor.new("fm_rte", "Release RFC Editor", "Ferro UI composes atomized controls via ControlFeedBus with zero vtables and zero runtime JS.")
     b.add_center_node(rte.to_custom_node(tokens))
+
+    let tpk: TagPicker = TagPicker.new("fm_tagpick", "Release Classification Labels", "Add label…")
+    tpk.tags.push(TagOption { id: "pure_ferro", label: "pure-ferro", tone: ControlTone.Success, selected: true })
+    tpk.tags.push(TagOption { id: "csp_strict", label: "csp-strict", tone: ControlTone.Info, selected: true })
+    tpk.tags.push(TagOption { id: "zero_bloat", label: "zero-bloat", tone: ControlTone.Accent, selected: false })
+    tpk.tags.push(TagOption { id: "wcag_aa", label: "wcag-aa", tone: ControlTone.Warning, selected: false })
+    b.add_center_node(tpk.to_custom_node(tokens))
     b.build()
 }
 
@@ -588,6 +605,10 @@ priv fn st_build_pro_suite(tokens: ThemeTokens) -> AppShellTemplate {
     let cr4: Vec<str> = Vec.new(); cr4.push("yes"); cr4.push("yes"); cr4.push("yes"); cr4.push("yes")
     cmx.rows.push(ComparisonRow { feature: "Fail-Closed GuardChain", cells: cr4 })
     b.add_center_node(cmx.to_custom_node(tokens))
+
+    // 12-Week Release Cadence ActivityMatrix
+    let amx: ActivityMatrix = ActivityMatrix.new("pr_actmat", "Release Cadence Heatmap (12 Weeks)", "148 verified commits", 12u32, "012234210234432112343210234421012343211234432012343210234432112343210234432112344321")
+    b.add_center_node(amx.to_custom_node(tokens))
     b.build()
 }
 
@@ -751,6 +772,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_composites_css())
     out.push(emit_dev_productivity_css())
     out.push(emit_overlays_pro_css())
+    out.push(emit_enterprise_workflow_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
