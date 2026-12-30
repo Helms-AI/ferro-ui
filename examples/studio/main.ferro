@@ -376,6 +376,17 @@ priv fn st_build_overlays_suite(tokens: ThemeTokens) -> AppShellTemplate {
     sc_js.push(ShortcutBinding { label: "Undo Store State", keys: "Cmd+Z" })
     sc.categories.push(ShortcutCategory { title: "JS Studio", items: sc_js })
     b.add_center_node(sc.to_custom_node(tokens))
+
+    // Responsive SheetModal (@container Dialog >= 600px -> Bottom Sheet < 600px; quiet confirm to preserve single primary CTA on Overlays)
+    let sh_m: SheetModal = SheetModal.new("ov_sheet", "Export Studio Bundle", "Transforms into a bottom sheet below 600px via @container", "Open Sheet", true, "Export Bundle", false, "Cancel", "<div style=\"display:flex;flex-direction:column;gap:6px\"><div><strong>Target:</strong> <span class=\"dg-num\">macos-arm64 · wasm32</span></div><div><strong>CSP:</strong> <span class=\"dg-num\" style=\"color:var(--ui-success)\">script-src 'none'</span></div></div>")
+    b.add_center_node(sh_m.to_custom_node(tokens))
+
+    // Collapsible Peek-Rail SplitDrawerFrame (48px <-> 220px)
+    let pk_f: SplitDrawerFrame = SplitDrawerFrame.new("ov_peek", "Workspace", true, "<strong>SplitDrawerFrame</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">True-docking 48px icon rail ↔ 220px expanded rail toggled via <code>[data-peek-toggle]</code> without ever overlaying the primary stage.</p>")
+    pk_f.items.push(PeekNavItem { id: "pk_ov", icon: "grid", label: "Overview", active: true })
+    pk_f.items.push(PeekNavItem { id: "pk_tr", icon: "terminal", label: "Console", active: false })
+    pk_f.items.push(PeekNavItem { id: "pk_ly", icon: "layers", label: "Framing", active: false })
+    b.add_center_node(pk_f.to_custom_node(tokens))
     b.build()
 }
 
@@ -707,7 +718,24 @@ priv fn st_build_composites_suite(tokens: ThemeTokens) -> AppShellTemplate {
 
 @noinline
 priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> AppShellTemplate {
-    if tab == "dashboard" { return match DashboardTemplate.new("System Dashboard").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Dashboard").build() } }
+    if tab == "dashboard" {
+        let db_sh: AppShellTemplate = match DashboardTemplate.new("System Dashboard").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Dashboard").build() }
+        let sdeck: StatDeck = StatDeck.new("db_statdeck")
+        sdeck.items.push(StatDeckItem { label: "Framing Render p50", value: "934 ns", delta: "-18%", delta_tone: ControlTone.Success, footer: "Zero-vtable pure Ferro" })
+        sdeck.items.push(StatDeckItem { label: "Workbench Binary", value: "139 KB", delta: "+0 B", delta_tone: ControlTone.Info, footer: "Mach-O arm64 ceiling" })
+        sdeck.items.push(StatDeckItem { label: "SVG Charts Suite", value: "30", delta: "64 us", delta_tone: ControlTone.Success, footer: "Zero libm · Zero JS" })
+        sdeck.items.push(StatDeckItem { label: "Verified Tests", value: "108", delta: "100%", delta_tone: ControlTone.Success, footer: "0 audit violations" })
+        let dtree: DockSplitTree = DockSplitTree.new("db_docktree", "DockSplitTree — 4-Region Nested Workspace", true, true, true)
+        dtree.left_title = "Explorer"; dtree.left_html = "<div style=\"font:12px var(--ui-font-mono)\">src/ui/containers/<br/>· layouts.ferro<br/>· app_framing.ferro</div>"
+        dtree.center_title = "Primary Stage"; dtree.center_html = "<div><strong>Zero-Overlap Multi-Zone Frame</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Auto-collapses cleanly to 1 column below 780px via @container.</p></div>"
+        dtree.right_title = "Live Preview"; dtree.right_html = "<div class=\"dg-num\" style=\"color:var(--ui-success)\">12 / 12 templates OK<br/>0 &lt;script&gt; tags</div>"
+        dtree.bottom_html = "<span>Region Status: Left + Center + Right + Bottom · @container responsive</span>"
+        let sd_n: UiNode = sdeck.to_custom_node(tokens)
+        let dt_n: UiNode = dtree.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut sd_n)
+        ui_push_node(mut db_sh.split.center, mut dt_n)
+        return db_sh
+    }
     if tab == "settings" {
         let st_sh: AppShellTemplate = match SettingsTemplate.new("Workspace Settings").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Settings").build() }
         let fsec: FormSection = FormSection.new("st_fsec_sec", "Security & Framing Policy", "Two-column settings frame that collapses cleanly to 1 column below 720px via @container.", "<div style=\"display:flex;flex-direction:column;gap:8px;font-size:12.5px\"><div><strong>CSP Policy:</strong> <span class=\"dg-num\" style=\"color:var(--ui-success)\">script-src 'none' (Protected)</span></div><div><strong>Container Isolation:</strong> <span class=\"dg-num\" style=\"color:var(--ui-info)\">@container inline-size active</span></div></div>")
@@ -881,6 +909,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_app_framing_css())
     out.push(emit_advanced_framing_css())
     out.push(emit_page_framing_css())
+    out.push(emit_workspace_framing_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)

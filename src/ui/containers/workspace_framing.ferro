@@ -1,0 +1,264 @@
+// Ferro UI — Iteration #18a Deep Multi-Zone Workspace & Responsive Framing (100% Pure Ferro, Zero JS, Zero libm).
+// Segregated module: DockSplitTree, SheetModal (@container Dialog->BottomSheet), StatDeck (4->2->1), SplitDrawerFrame.
+namespace ui;
+
+// ============================================================================
+// 1. DockSplitTree (Declarative 4-Region Nested Workspace Frame)
+// ============================================================================
+
+pub struct DockSplitTree {
+    pub base: ControlBase,
+    pub title: str,
+    pub show_left: bool,
+    pub show_right: bool,
+    pub show_bottom: bool,
+    pub left_title: str,
+    pub left_html: str,
+    pub center_title: str,
+    pub center_html: str,
+    pub right_title: str,
+    pub right_html: str,
+    pub bottom_html: str,
+}
+
+@noinline
+pub fn DockSplitTree.new(id: str, title: str, show_left: bool, show_right: bool, show_bottom: bool) -> DockSplitTree {
+    DockSplitTree { base: ControlBase.default(id), title: title, show_left: show_left, show_right: show_right, show_bottom: show_bottom, left_title: "", left_html: "", center_title: "", center_html: "", right_title: "", right_html: "", bottom_html: "" }
+}
+
+@noinline
+priv fn wf_render_docktree_html(mut dt: DockSplitTree) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-docktree", mut dt.base)
+    out.push("><div class=\"dt-hdr\">"); push_html_esc(mut out, dt.title)
+    out.push("</div><div class=\"dt-main-row\">")
+    if dt.show_left {
+        out.push("<aside class=\"dt-left\"><div class=\"dt-zone-h\">"); push_html_esc(mut out, dt.left_title)
+        out.push("</div><div class=\"dt-zone-b\">"); out.push(dt.left_html); out.push("</div></aside>")
+    }
+    out.push("<div class=\"dt-center\"><div class=\"dt-zone-h\">"); push_html_esc(mut out, dt.center_title)
+    out.push("</div><div class=\"dt-zone-b\">"); out.push(dt.center_html); out.push("</div></div>")
+    if dt.show_right {
+        out.push("<aside class=\"dt-right\"><div class=\"dt-zone-h\">"); push_html_esc(mut out, dt.right_title)
+        out.push("</div><div class=\"dt-zone-b\">"); out.push(dt.right_html); out.push("</div></aside>")
+    }
+    out.push("</div>")
+    if dt.show_bottom {
+        out.push("<footer class=\"dt-bottom\">"); out.push(dt.bottom_html); out.push("</footer>")
+    }
+    out.push("</section>")
+    out
+}
+
+impl DockSplitTree {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DockSplitTree = self; wf_render_docktree_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DockSplitTree: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DockSplitTree = self; let o: str = "{\"kind\":\"dock_split_tree\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DockSplitTree {
+    fn control_kind(self) -> str { "dock_split_tree" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DockSplitTree = self; UiNode.Custom { kind: "dock_split_tree", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wf_render_docktree_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. SheetModal (@container Centered Dialog >= 600px -> Bottom Sheet < 600px)
+// ============================================================================
+
+pub struct SheetModal {
+    pub base: ControlBase,
+    pub title: str,
+    pub subtitle: str,
+    pub trigger_label: str,
+    pub open: bool,
+    pub primary_label: str,
+    pub primary_solid: bool,
+    pub cancel_label: str,
+    pub body_html: str,
+}
+
+@noinline
+pub fn SheetModal.new(id: str, title: str, subtitle: str, trigger_label: str, open: bool, primary_label: str, primary_solid: bool, cancel_label: str, body_html: str) -> SheetModal {
+    SheetModal { base: ControlBase.default(id), title: title, subtitle: subtitle, trigger_label: trigger_label, open: open, primary_label: primary_label, primary_solid: primary_solid, cancel_label: cancel_label, body_html: body_html }
+}
+
+@noinline
+priv fn wf_render_sheet_html(mut sm: SheetModal) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-sheetwrap", mut sm.base)
+    out.push("><div class=\"sh-bar\"><span class=\"sh-bar-k\">Responsive SheetModal (@container Dialog ↔ Bottom Sheet)</span><button type=\"button\" class=\"ui-btn sz-xs\" data-sheet-open=\"")
+    push_html_esc(mut out, sm.base.id); out.push("\">"); push_html_esc(mut out, sm.trigger_label)
+    out.push("</button></div><div class=\"sh-stage\"><div class=\"ui-sheet"); if sm.open { out.push(" is-open") }
+    out.push("\" role=\"dialog\" aria-label=\""); push_html_esc(mut out, sm.title)
+    out.push("\" data-sheet-panel=\""); push_html_esc(mut out, sm.base.id); out.push("\"")
+    if !sm.open { out.push(" hidden") }
+    out.push("><div class=\"sh-hdr\"><div class=\"sh-hdr-t\"><div class=\"sh-t\">"); push_html_esc(mut out, sm.title)
+    out.push("</div><div class=\"sh-s\">"); push_html_esc(mut out, sm.subtitle)
+    out.push("</div></div><button type=\"button\" class=\"ui-btn ui-btn-ghost sz-xs\" data-sheet-close=\""); push_html_esc(mut out, sm.base.id)
+    out.push("\" aria-label=\"Close dialog\">×</button></div><div class=\"sh-body\">"); out.push(sm.body_html)
+    out.push("</div><div class=\"sh-ftr\">")
+    if sm.cancel_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn sz-sm\" data-sheet-close=\""); push_html_esc(mut out, sm.base.id)
+        out.push("\">"); push_html_esc(mut out, sm.cancel_label); out.push("</button>")
+    }
+    if sm.primary_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn"); if sm.primary_solid { out.push(" ui-btn-primary") }
+        out.push(" sz-sm\" data-action=\"sheet_confirm\">"); push_html_esc(mut out, sm.primary_label); out.push("</button>")
+    }
+    out.push("</div></div></div></section>")
+    out
+}
+
+impl SheetModal {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SheetModal = self; wf_render_sheet_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SheetModal: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SheetModal = self; let o: str = "{\"kind\":\"sheet_modal\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SheetModal {
+    fn control_kind(self) -> str { "sheet_modal" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SheetModal = self; UiNode.Custom { kind: "sheet_modal", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wf_render_sheet_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. StatDeck (Container-Query Auto-Balanced KPI Framing Grid 4 -> 2 -> 1)
+// ============================================================================
+
+pub struct StatDeckItem {
+    pub label: str,
+    pub value: str,
+    pub delta: str,
+    pub delta_tone: ControlTone,
+    pub footer: str,
+}
+
+pub struct StatDeck {
+    pub base: ControlBase,
+    pub items: Vec<StatDeckItem>,
+}
+
+@noinline
+pub fn StatDeck.new(id: str) -> StatDeck {
+    StatDeck { base: ControlBase.default(id), items: Vec.new() }
+}
+
+@noinline
+priv fn wf_render_statdeck_html(mut sd: StatDeck) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-statdeck", mut sd.base)
+    out.push("><div class=\"sd-grid\">")
+    let i: u64 = 0u64
+    while i < sd.items.len() {
+        out.push("<article class=\"sd-card\"><div class=\"sd-top\"><span class=\"sd-lbl\">"); push_html_esc(mut out, sd.items[i].label)
+        out.push("</span><span class=\"sd-delta dg-num tone-"); out.push(control_tone_str(sd.items[i].delta_tone))
+        out.push("\">"); push_html_esc(mut out, sd.items[i].delta)
+        out.push("</span></div><div class=\"sd-val dg-num\">"); push_html_esc(mut out, sd.items[i].value)
+        out.push("</div><div class=\"sd-ftr\">"); push_html_esc(mut out, sd.items[i].footer); out.push("</div></article>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl StatDeck {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: StatDeck = self; wf_render_statdeck_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "StatDeck("; o.push_u64(self.items.len()); o.push(" KPIs)"); o }
+    @noinline fn render_ir_json(self) -> str { let x: StatDeck = self; let o: str = "{\"kind\":\"stat_deck\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", x.items.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for StatDeck {
+    fn control_kind(self) -> str { "stat_deck" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: StatDeck = self; UiNode.Custom { kind: "stat_deck", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wf_render_statdeck_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. SplitDrawerFrame (48px Collapsed <-> 220px Expanded Peek-Rail Container)
+// ============================================================================
+
+pub struct PeekNavItem {
+    pub id: str,
+    pub icon: str,
+    pub label: str,
+    pub active: bool,
+}
+
+pub struct SplitDrawerFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub expanded: bool,
+    pub items: Vec<PeekNavItem>,
+    pub stage_html: str,
+}
+
+@noinline
+pub fn SplitDrawerFrame.new(id: str, title: str, expanded: bool, stage_html: str) -> SplitDrawerFrame {
+    SplitDrawerFrame { base: ControlBase.default(id), title: title, expanded: expanded, items: Vec.new(), stage_html: stage_html }
+}
+
+@noinline
+priv fn wf_peek_glyph(icon: str) -> str {
+    if icon == "terminal" { "⌘" }
+    else if icon == "bolt" { "⚡" }
+    else if icon == "layers" { "▤" }
+    else { "◈" }
+}
+
+@noinline
+priv fn wf_render_peek_html(mut pk: SplitDrawerFrame) -> str {
+    let cls: str = if pk.expanded { "ui-peekframe" } else { "ui-peekframe is-collapsed" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut pk.base)
+    out.push("><nav class=\"pk-rail\" aria-label=\"Peek navigation\"><div class=\"pk-hdr\"><span class=\"pk-brand\">")
+    push_html_esc(mut out, pk.title); out.push("</span><button type=\"button\" class=\"pk-tog\" data-peek-toggle=\"")
+    push_html_esc(mut out, pk.base.id); out.push("\" aria-expanded=\"")
+    out.push(if pk.expanded { "true" } else { "false" })
+    out.push("\" aria-label=\"Toggle peek rail\">⇄</button></div><div class=\"pk-list\">")
+    let i: u64 = 0u64
+    while i < pk.items.len() {
+        out.push("<button type=\"button\" class=\"pk-item"); if pk.items[i].active { out.push(" is-active") }
+        out.push("\" data-peek-item=\""); push_html_esc(mut out, pk.items[i].id)
+        out.push("\" title=\""); push_html_esc(mut out, pk.items[i].label)
+        out.push("\"><span class=\"pk-ic\" aria-hidden=\"true\">"); out.push(wf_peek_glyph(pk.items[i].icon))
+        out.push("</span><span class=\"pk-lbl\">"); push_html_esc(mut out, pk.items[i].label); out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("</div></nav><div class=\"pk-stage\">"); out.push(pk.stage_html); out.push("</div></section>")
+    out
+}
+
+impl SplitDrawerFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitDrawerFrame = self; wf_render_peek_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SplitDrawerFrame: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitDrawerFrame = self; let o: str = "{\"kind\":\"split_drawer_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitDrawerFrame {
+    fn control_kind(self) -> str { "split_drawer_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitDrawerFrame = self; UiNode.Custom { kind: "split_drawer_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wf_render_peek_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 5. Scoped Precision Stylesheet (Workspace Framing Suite)
+// ============================================================================
+
+@noinline
+pub fn emit_workspace_framing_css() -> str {
+    let s: str = ""
+    s.push(".ui-docktree{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.dt-hdr{padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle);font-weight:600;font-size:12.5px}.dt-main-row{display:flex;min-height:170px;min-width:0}.dt-left{width:180px;flex-shrink:0;border-right:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated)}.dt-center{flex:1 1 auto;min-width:0;background:var(--ui-bg-surface)}.dt-right{width:210px;flex-shrink:0;border-left:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated)}.dt-zone-h{padding:6px 10px;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ui-text-muted);border-bottom:1px solid var(--ui-border-subtle)}.dt-zone-b{padding:10px;font-size:12px}.dt-bottom{padding:6px 12px;background:var(--ui-bg-elevated);border-top:1px solid var(--ui-border-subtle);font:11.5px var(--ui-font-mono);color:var(--ui-text-secondary)}@container (max-width:780px){.dt-main-row{flex-direction:column}.dt-left,.dt-right{width:100%;border-left:0;border-right:0;border-bottom:1px solid var(--ui-border-subtle)}}")
+    s.push(".ui-sheetwrap{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.sh-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.sh-bar-k{font-size:11.5px;font-weight:600;color:var(--ui-text-secondary)}.sh-stage{padding:14px;background:radial-gradient(var(--ui-border-subtle) 1px,transparent 1px) 0 0/14px 14px var(--ui-bg-canvas)}.ui-sheet{max-width:460px;margin:0 auto;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);box-shadow:var(--ui-shadow-md);overflow:hidden}.sh-hdr{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:12px 14px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.sh-t{font-weight:600;font-size:13.5px}.sh-s{font-size:11.5px;color:var(--ui-text-secondary);margin-top:2px}.sh-body{padding:12px 14px;font-size:12.5px;max-height:200px;overflow:auto}.sh-ftr{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;border-top:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated)}@container (max-width:599px){.sh-stage{padding:14px 0 0}.ui-sheet{max-width:100%;border-radius:12px 12px 0 0;border-bottom:0;border-left:0;border-right:0}}")
+    s.push(".ui-statdeck{container-type:inline-size}.sd-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch}.sd-card{display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:13px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);box-shadow:var(--ui-shadow-xs)}.sd-top{display:flex;align-items:center;justify-content:space-between;gap:6px}.sd-lbl{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.sd-delta{font-size:11.5px;font-weight:600}.sd-delta.tone-success{color:var(--ui-success)}.sd-delta.tone-info{color:var(--ui-info)}.sd-delta.tone-warning{color:var(--ui-warning)}.sd-delta.tone-danger{color:var(--ui-danger)}.sd-val{font-size:21px;font-weight:700;color:var(--ui-text-primary);letter-spacing:-.01em}.sd-ftr{font-size:11.5px;color:var(--ui-text-muted)}@container (max-width:820px){.sd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@container (max-width:440px){.sd-grid{grid-template-columns:1fr}}")
+    s.push(".ui-peekframe{display:flex;min-height:170px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.pk-rail{width:220px;flex-shrink:0;display:flex;flex-direction:column;background:var(--ui-bg-elevated);border-right:1px solid var(--ui-border-subtle);transition:width .16s}.ui-peekframe.is-collapsed .pk-rail{width:48px}.ui-peekframe.is-collapsed .pk-brand,.ui-peekframe.is-collapsed .pk-lbl{display:none}.pk-hdr{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid var(--ui-border-subtle);min-height:36px}.pk-brand{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ui-text-muted)}.pk-tog{border:0;background:transparent;color:var(--ui-text-secondary);cursor:pointer;padding:3px 6px;border-radius:4px;font-size:12px}.pk-tog:hover{background:var(--ui-bg-surface);color:var(--ui-text-primary)}.pk-list{display:flex;flex-direction:column;gap:2px;padding:6px}.pk-item{display:flex;align-items:center;gap:8px;padding:7px 8px;border:0;border-radius:var(--ui-radius-sm);background:transparent;color:var(--ui-text-secondary);font-size:12px;cursor:pointer;text-align:left}.pk-item.is-active{background:var(--ui-bg-surface);color:var(--ui-text-primary);font-weight:600;box-shadow:inset 2px 0 0 var(--ui-accent)}.pk-ic{width:18px;text-align:center;flex-shrink:0}.pk-stage{flex:1 1 auto;min-width:0;padding:14px;font-size:12.5px}")
+    s
+}

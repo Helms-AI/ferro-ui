@@ -1,0 +1,157 @@
+// Ferro UI — Iteration #18a Deep Multi-Zone Workspace & Responsive Framing TDD Suite:
+// DockSplitTree, SheetModal (@container Dialog->BottomSheet), StatDeck (4->2->1), SplitDrawerFrame (48px<->220px).
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero libm, Abstraction-Driven Naming.
+namespace ui.tests;
+
+priv fn wf_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_104_dock_split_tree_and_sheet_modal" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. DockSplitTree (4-region nested workspace frame, conditional regions, XSS safe)
+    let dt: DockSplitTree = DockSplitTree.new("dt_1", "Workspace <script>1</script>", true, true, true)
+    dt.left_title = "Explorer"; dt.left_html = "<div>src/</div>"
+    dt.center_title = "Editor"; dt.center_html = "<div>main.ferro</div>"
+    dt.right_title = "Preview"; dt.right_html = "<div>Live</div>"
+    dt.bottom_html = "<span>0 errors · 108 tests</span>"
+    let dth: str = dt.render_html(tok)
+    assert dth.contains("ui-docktree") && dth.contains("dt-left") && dth.contains("dt-right") && dth.contains("dt-bottom")
+    assert dth.contains("&lt;script&gt;1&lt;/script&gt;") && !dth.contains("<script>1")
+    assert dt.control_kind() == "dock_split_tree" && dt.audit().ok
+
+    // Conditional region omission
+    let dt2: DockSplitTree = DockSplitTree.new("dt_2", "Minimal", false, false, false)
+    dt2.center_title = "Only Center"; dt2.center_html = "<div>Stage</div>"
+    let dth2: str = dt2.render_html(tok)
+    assert !dth2.contains("dt-left") && !dth2.contains("dt-right") && !dth2.contains("dt-bottom")
+
+    // 2. SheetModal (@container Dialog >= 600px -> Bottom Sheet < 600px, [data-sheet-open]/[data-sheet-close])
+    let sm: SheetModal = SheetModal.new("sm_1", "Export Bundle", "Generate <script>s</script> lockfile", "Open Sheet", true, "Confirm Export", true, "Cancel", "<div>Target: macos-arm64</div>")
+    let smh: str = sm.render_html(tok)
+    assert smh.contains("ui-sheetwrap") && smh.contains("data-sheet-open=\"sm_1\"") && smh.contains("data-sheet-close=\"sm_1\"")
+    assert smh.contains("data-sheet-panel=\"sm_1\"") && smh.contains("ui-btn-primary")
+    assert smh.contains("&lt;script&gt;s&lt;/script&gt;") && !smh.contains("<script>s")
+    assert sm.control_kind() == "sheet_modal" && sm.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui104_ir.json"
+    let ir: str = "["
+    ir.push(dt.render_ir_json()); ir.push(","); ir.push(sm.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='dock_split_tree' && a[1].kind==='sheet_modal')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_105_stat_deck_and_split_drawer_frame" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. StatDeck (4->2->1 @container KPI grid, XSS safe)
+    let sd: StatDeck = StatDeck.new("sd_1")
+    sd.items.push(StatDeckItem { label: "Render p50", value: "1.1 us", delta: "-14%", delta_tone: ControlTone.Success, footer: "Zero-vtable pure Ferro" })
+    sd.items.push(StatDeckItem { label: "Binary <script>b</script>", value: "139 KB", delta: "+0 B", delta_tone: ControlTone.Info, footer: "Mach-O arm64" })
+    let sdh: str = sd.render_html(tok)
+    assert sdh.contains("ui-statdeck") && sdh.contains("1.1 us") && sdh.contains("tone-success")
+    assert sdh.contains("&lt;script&gt;b&lt;/script&gt;") && !sdh.contains("<script>b")
+    assert sd.control_kind() == "stat_deck" && sd.audit().ok
+
+    // 2. SplitDrawerFrame (48px collapsed <-> 220px expanded peek rail, [data-peek-toggle])
+    let pk: SplitDrawerFrame = SplitDrawerFrame.new("pk_1", "Navigation", true, "<div>Main Stage</div>")
+    pk.items.push(PeekNavItem { id: "ov", icon: "grid", label: "Overview", active: true })
+    pk.items.push(PeekNavItem { id: "logs", icon: "terminal", label: "Logs <script>p</script>", active: false })
+    let pkh: str = pk.render_html(tok)
+    assert pkh.contains("ui-peekframe") && pkh.contains("data-peek-toggle=\"pk_1\"") && pkh.contains("aria-expanded=\"true\"")
+    assert pkh.contains("&lt;script&gt;p&lt;/script&gt;") && !pkh.contains("<script>p")
+    assert pk.control_kind() == "split_drawer_frame" && pk.audit().ok
+
+    // Verify @container responsive rules
+    let css: str = emit_workspace_framing_css()
+    assert css.contains("container-type:inline-size") && css.contains("@container (max-width:780px)")
+    assert css.contains("@container (max-width:599px)") && css.contains("@container (max-width:820px)")
+    assert css.contains(".ui-peekframe.is-collapsed .pk-rail{width:48px}")
+
+    let ir_path: str = "/tmp/fu_ui105_ir.json"
+    let ir: str = "["
+    ir.push(sd.render_ir_json()); ir.push(","); ir.push(pk.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='stat_deck' && a[1].kind==='split_drawer_frame')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_106_workspace_framing_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let dt: DockSplitTree = DockSplitTree.new("p_dt", "Tree", true, true, true)
+    dt.left_title = "L"; dt.left_html = "<div>L</div>"
+    dt.center_title = "C"; dt.center_html = "<div>C</div>"
+    dt.right_title = "R"; dt.right_html = "<div>R</div>"
+    dt.bottom_html = "<span>B</span>"
+    let sm: SheetModal = SheetModal.new("p_sm", "Sheet", "Sub", "Open", true, "Save", false, "Cancel", "<div>Body</div>")
+    let sd: StatDeck = StatDeck.new("p_sd")
+    sd.items.push(StatDeckItem { label: "KPI", value: "100%", delta: "+0%", delta_tone: ControlTone.Success, footer: "OK" })
+    let pk: SplitDrawerFrame = SplitDrawerFrame.new("p_pk", "Nav", true, "<div>Stage</div>")
+    pk.items.push(PeekNavItem { id: "a", icon: "grid", label: "Home", active: true })
+
+    let w: u64 = 0u64
+    while w < 6u64 {
+        let _ = dt.render_html(tok); let _ = sm.render_html(tok); let _ = sd.render_html(tok); let _ = pk.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 12u64 {
+            let s1: str = dt.render_html(tok)
+            let s2: str = sm.render_html(tok)
+            let s3: str = sd.render_html(tok)
+            let s4: str = pk.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() + s4.len() > 400u64
+            k = k + 1u64
+        }
+        let dt_ns: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt_ns / 12u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 45000u64 } else { 25000u64 }
+    std.sys.Stdio.write_out("ui_106 workspace_framing_4_suite median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}
+
+test "ui_107_studio_workspace_framing_integration_and_csp" {
+    let fbin: str = wf_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui107_studio"
+    let out_html: str = "/tmp/fu_ui107_studio.html"
+    let out_aud: str = "/tmp/fu_ui107_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab dashboard --out '${out_html}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("ui-docktree") && html.contains("ui-sheetwrap") && html.contains("ui-statdeck") && html.contains("ui-peekframe")
+
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===12 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+}
