@@ -231,6 +231,18 @@ priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     aud.rows.push(AuditLogRow { id: "au2", timestamp: "19:46:11", actor: "guard-chain", action: "sandbox.deny", resource: "fetch://untrusted.host", status: "Blocked", tone: ControlTone.Danger, correlation_id: "corr_34_b9c2", source_ip: "10.0.4.22", payload_summary: "E_JS_DENIED_API routed fail-closed to DeadLetterSink" })
     b.add_center_node(aud.to_custom_node(tokens))
 
+    // Categorized PropertyInspectorFrame (All | Layout | Style)
+    let pif: PropertyInspectorFrame = PropertyInspectorFrame.new("dt_propgrid", "PropertyInspectorFrame — Control Metadata", "all")
+    let pf_lay: Vec<PropField> = Vec.new()
+    pf_lay.push(PropField { key: "container-type", value: "inline-size" })
+    pf_lay.push(PropField { key: "min-center-width", value: "480px" })
+    pif.groups.push(PropCategory { id: "layout", title: "Layout", fields: pf_lay })
+    let pf_sty: Vec<PropField> = Vec.new()
+    pf_sty.push(PropField { key: "control-base", value: "56 B" })
+    pf_sty.push(PropField { key: "csp-policy", value: "script-src 'none'" })
+    pif.groups.push(PropCategory { id: "style", title: "Style", fields: pf_sty })
+    b.add_center_node(pif.to_custom_node(tokens))
+
     // Right pane: Categorized PropertyGrid inside docked InspectorPanel
     let pg: PropertyGrid = PropertyGrid.new("st_pg_insp")
     let g_id: Vec<PropertyItem> = Vec.new()
@@ -399,6 +411,10 @@ priv fn st_build_overlays_suite(tokens: ThemeTokens) -> AppShellTemplate {
     pk_f.items.push(PeekNavItem { id: "pk_tr", icon: "terminal", label: "Console", active: false })
     pk_f.items.push(PeekNavItem { id: "pk_ly", icon: "layers", label: "Framing", active: false })
     b.add_center_node(pk_f.to_custom_node(tokens))
+
+    // Non-Occluding True-Docking DockOverlayHost
+    let doh: DockOverlayHost = DockOverlayHost.new("ov_dockhost", "DockOverlayHost — True-Docking Utility Inspector", "Utility Inspector", true, "<strong>Primary Stage</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Docked utility panel claims real layout flow (never hovering over content) and auto-stacks underneath below 680px.</p>", "<div><strong>Docked Telemetry</strong><p style=\"margin:4px 0 0\">0 z-layer collisions · 128/128 tests</p></div>")
+    b.add_center_node(doh.to_custom_node(tokens))
     b.build()
 }
 
@@ -755,6 +771,10 @@ priv fn st_build_composites_suite(tokens: ThemeTokens) -> AppShellTemplate {
     ftd.diff_lines.push(DiffLine { old_no: 1u32, new_no: 1u32, kind: DiffLineKind.Context, text: "namespace ui;" })
     ftd.diff_lines.push(DiffLine { old_no: 0u32, new_no: 2u32, kind: DiffLineKind.Added, text: "pub struct ControlFeedBus { pub entries: Vec<FeedChannelEntry> }" })
     b.add_center_node(ftd.to_custom_node(tokens))
+
+    // Synchronized Side-by-Side / Unified CompareSplitFrame
+    let cmp: CompareSplitFrame = CompareSplitFrame.new("cp_cmpframe", "CompareSplitFrame — Performance Baseline vs Candidate", false, "Baseline", "v0.3", "<div class=\"dg-num\">Shell render p50: 2.40 us<br/>Bridge size: 38,556 B</div>", "Candidate", "v0.4 (-64%)", "<div class=\"dg-num\">Shell render p50: 0.85 us<br/>Bridge size: 36,723 B</div>")
+    b.add_center_node(cmp.to_custom_node(tokens))
     b.build()
 }
 
@@ -994,6 +1014,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_layout_shells_css())
     out.push(emit_pro_shells_css())
     out.push(emit_enterprise_shells_css())
+    out.push(emit_stage_framing_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
