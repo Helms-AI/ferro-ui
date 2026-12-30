@@ -1,0 +1,211 @@
+// Ferro UI — Iteration #26a Pro Workspace Layouts (100% Pure Ferro, Zero JS, Zero libm).
+// Segregated module: TimelineGridFrame, CollapsibleDeckFrame, ViewportZoomStage.
+namespace ui;
+
+// ============================================================================
+// 1. TimelineGridFrame (Resource-Timeline / Gantt Framing Container)
+// ============================================================================
+
+pub struct TimelineRow {
+    pub label: str,
+    pub meta: str,
+    pub start_pct: u32,
+    pub width_pct: u32,
+    pub tone: str,
+}
+
+pub struct TimelineGridFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub scale: str,
+    pub rows: Vec<TimelineRow>,
+}
+
+@noinline
+pub fn TimelineGridFrame.new(id: str, title: str, scale: str) -> TimelineGridFrame {
+    TimelineGridFrame { base: ControlBase.default(id), title: title, scale: scale, rows: Vec.new() }
+}
+
+@noinline
+priv fn pl_render_timeline_html(mut tl: TimelineGridFrame) -> str {
+    let sc: str = if tl.scale == "sprint" || tl.scale == "quarter" { tl.scale } else { "week" }
+    let pfx: str = if sc == "sprint" { "S" } else if sc == "quarter" { "Q" } else { "W" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-timeline", mut tl.base)
+    out.push(" data-scale=\""); out.push(sc)
+    out.push("\"><div class=\"tl-hdr\"><span class=\"tl-title\">"); push_html_esc(mut out, tl.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Timeline scale\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if sc == "week" { out.push(" active") }
+    out.push("\" data-tl-scale=\"week\" aria-pressed=\""); out.push(if sc == "week" { "true" } else { "false" }); out.push("\">Week</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if sc == "sprint" { out.push(" active") }
+    out.push("\" data-tl-scale=\"sprint\" aria-pressed=\""); out.push(if sc == "sprint" { "true" } else { "false" }); out.push("\">Sprint</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if sc == "quarter" { out.push(" active") }
+    out.push("\" data-tl-scale=\"quarter\" aria-pressed=\""); out.push(if sc == "quarter" { "true" } else { "false" }); out.push("\">Quarter</button>")
+    out.push("</div></div><div class=\"tl-grid\"><div class=\"tl-headrow\"><div class=\"tl-rail-hdr\">Workstream</div><div class=\"tl-cols dg-num\" data-tl-cols>")
+    out.push("<span>"); out.push(pfx); out.push("1</span><span>"); out.push(pfx); out.push("2</span><span>"); out.push(pfx); out.push("3</span><span>"); out.push(pfx); out.push("4</span></div></div>")
+    let i: u64 = 0u64
+    while i < tl.rows.len() {
+        let tn: str = if tl.rows[i].tone == "success" { "is-success" } else if tl.rows[i].tone == "muted" { "is-muted" } else { "is-accent" }
+        let sp: u32 = if tl.rows[i].start_pct > 90u32 { 90u32 } else { tl.rows[i].start_pct }
+        let wp: u32 = if tl.rows[i].width_pct < 6u32 { 6u32 } else if sp + tl.rows[i].width_pct > 100u32 { 100u32 - sp } else { tl.rows[i].width_pct }
+        out.push("<div class=\"tl-row\"><div class=\"tl-rail\"><span class=\"tl-rlbl\">"); push_html_esc(mut out, tl.rows[i].label)
+        out.push("</span><span class=\"tl-rmeta dg-num\">"); push_html_esc(mut out, tl.rows[i].meta)
+        out.push("</span></div><div class=\"tl-track\"><div class=\"tl-bar "); out.push(tn)
+        out.push("\" style=\"left:${sp}%;width:${wp}%\"></div></div></div>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl TimelineGridFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TimelineGridFrame = self; pl_render_timeline_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "TimelineGrid: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: TimelineGridFrame = self; let o: str = "{\"kind\":\"timeline_grid_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TimelineGridFrame {
+    fn control_kind(self) -> str { "timeline_grid_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TimelineGridFrame = self; UiNode.Custom { kind: "timeline_grid_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pl_render_timeline_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. CollapsibleDeckFrame (Expand-All / Collapse-All Multi-Section Deck)
+// ============================================================================
+
+pub struct CollapsibleDeckSection {
+    pub id: str,
+    pub title: str,
+    pub meta: str,
+    pub open: bool,
+    pub body_html: str,
+}
+
+pub struct CollapsibleDeckFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub sections: Vec<CollapsibleDeckSection>,
+}
+
+@noinline
+pub fn CollapsibleDeckFrame.new(id: str, title: str) -> CollapsibleDeckFrame {
+    CollapsibleDeckFrame { base: ControlBase.default(id), title: title, sections: Vec.new() }
+}
+
+@noinline
+priv fn pl_render_cdeck_html(mut dk: CollapsibleDeckFrame) -> str {
+    let n: u64 = dk.sections.len()
+    let open_n: u64 = 0u64
+    let ci: u64 = 0u64
+    while ci < n {
+        if dk.sections[ci].open { open_n = open_n + 1u64 }
+        ci = ci + 1u64
+    }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-cdeck", mut dk.base)
+    out.push("><div class=\"dk-hdr\"><span class=\"dk-title\">"); push_html_esc(mut out, dk.title)
+    out.push("</span><div class=\"dk-ctrls\"><span class=\"dk-count dg-num\" data-dk-count>")
+    out.push_u64(open_n); out.push(" / "); out.push_u64(n); out.push(" open</span>")
+    out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-dk-all=\"open\">Expand All</button>")
+    out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-dk-all=\"close\">Collapse All</button>")
+    out.push("</div></div><div class=\"dk-body\">")
+    let i: u64 = 0u64
+    while i < n {
+        out.push("<details class=\"dk-card\" data-dk-sec=\""); push_html_esc(mut out, dk.sections[i].id); out.push("\"")
+        if dk.sections[i].open { out.push(" open") }
+        out.push("><summary class=\"dk-sum\"><span class=\"dk-chev\" aria-hidden=\"true\">▸</span><span class=\"dk-stitle\">")
+        push_html_esc(mut out, dk.sections[i].title); out.push("</span><span class=\"dk-smeta dg-num\">")
+        push_html_esc(mut out, dk.sections[i].meta); out.push("</span></summary><div class=\"dk-cbody\">")
+        out.push(dk.sections[i].body_html); out.push("</div></details>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl CollapsibleDeckFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: CollapsibleDeckFrame = self; pl_render_cdeck_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "CollapsibleDeck: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: CollapsibleDeckFrame = self; let o: str = "{\"kind\":\"collapsible_deck_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "sections", x.sections.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for CollapsibleDeckFrame {
+    fn control_kind(self) -> str { "collapsible_deck_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: CollapsibleDeckFrame = self; UiNode.Custom { kind: "collapsible_deck_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pl_render_cdeck_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. ViewportZoomStage (Multi-Scale Device Preview Stage with Subtle Rulers)
+// ============================================================================
+
+pub struct ViewportZoomStage {
+    pub base: ControlBase,
+    pub title: str,
+    pub zoom: str,
+    pub orient: str,
+    pub body_html: str,
+}
+
+@noinline
+pub fn ViewportZoomStage.new(id: str, title: str, zoom: str, orient: str, body_html: str) -> ViewportZoomStage {
+    ViewportZoomStage { base: ControlBase.default(id), title: title, zoom: zoom, orient: orient, body_html: body_html }
+}
+
+@noinline
+priv fn pl_render_vstage_html(mut vs: ViewportZoomStage) -> str {
+    let zm: str = if vs.zoom == "0.5" || vs.zoom == "0.75" { vs.zoom } else { "1" }
+    let ori: str = if vs.orient == "port" { "port" } else { "land" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-vstage", mut vs.base)
+    out.push(" data-zoom=\""); out.push(zm); out.push("\" data-orient=\""); out.push(ori)
+    out.push("\"><div class=\"vs-hdr\"><span class=\"vs-title\">"); push_html_esc(mut out, vs.title)
+    out.push("</span><div class=\"vs-ctrls\"><div class=\"sb-group\" role=\"group\" aria-label=\"Zoom scale\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if zm == "0.5" { out.push(" active") }
+    out.push("\" data-vs-zoom=\"0.5\" aria-pressed=\""); out.push(if zm == "0.5" { "true" } else { "false" }); out.push("\">50%</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if zm == "0.75" { out.push(" active") }
+    out.push("\" data-vs-zoom=\"0.75\" aria-pressed=\""); out.push(if zm == "0.75" { "true" } else { "false" }); out.push("\">75%</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if zm == "1" { out.push(" active") }
+    out.push("\" data-vs-zoom=\"1\" aria-pressed=\""); out.push(if zm == "1" { "true" } else { "false" }); out.push("\">100%</button>")
+    out.push("</div><div class=\"sb-group\" role=\"group\" aria-label=\"Orientation\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if ori == "land" { out.push(" active") }
+    out.push("\" data-vs-orient=\"land\" aria-pressed=\""); out.push(if ori == "land" { "true" } else { "false" }); out.push("\">Landscape</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if ori == "port" { out.push(" active") }
+    out.push("\" data-vs-orient=\"port\" aria-pressed=\""); out.push(if ori == "port" { "true" } else { "false" }); out.push("\">Portrait</button>")
+    out.push("</div></div></div><div class=\"vs-ruler dg-num\" aria-hidden=\"true\"><span>0</span><span>320</span><span>640</span><span>960</span><span>1280</span></div><div class=\"vs-stage\"><div class=\"vs-canvas\" data-vs-canvas>")
+    out.push(vs.body_html)
+    out.push("</div></div></section>")
+    out
+}
+
+impl ViewportZoomStage {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ViewportZoomStage = self; pl_render_vstage_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ViewportZoomStage: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ViewportZoomStage = self; let o: str = "{\"kind\":\"viewport_zoom_stage\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "zoom", x.zoom); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ViewportZoomStage {
+    fn control_kind(self) -> str { "viewport_zoom_stage" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ViewportZoomStage = self; UiNode.Custom { kind: "viewport_zoom_stage", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pl_render_vstage_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. Scoped Precision Stylesheet (Pro Layouts Suite)
+// ============================================================================
+
+@noinline
+pub fn emit_pro_layouts_css() -> str {
+    let s: str = ""
+    s.push(".ui-timeline{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.tl-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.tl-title{font-weight:600;font-size:12.5px}.tl-grid{display:flex;flex-direction:column}.tl-headrow,.tl-row{display:grid;grid-template-columns:200px minmax(0,1fr);align-items:center}.tl-headrow{background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle);font-size:11px;font-weight:600;color:var(--ui-text-muted)}.tl-rail-hdr{padding:6px 12px;border-right:1px solid var(--ui-border-subtle);text-transform:uppercase;letter-spacing:.05em}.tl-cols{display:grid;grid-template-columns:repeat(4,1fr)}.tl-cols span{padding:6px 8px;border-right:1px solid color-mix(in srgb,var(--ui-border-subtle) 55%,transparent);text-align:center}.tl-cols span:last-child{border-right:0}.tl-row{border-top:1px solid color-mix(in srgb,var(--ui-border-subtle) 65%,transparent)}.tl-row:first-of-type{border-top:0}.tl-rail{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-right:1px solid var(--ui-border-subtle);min-width:0}.tl-rlbl{font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tl-rmeta{font-size:11px;color:var(--ui-text-muted);white-space:nowrap;flex-shrink:0}.tl-track{position:relative;height:28px;margin:0 8px;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(25% - 1px),color-mix(in srgb,var(--ui-border-subtle) 45%,transparent) calc(25% - 1px),color-mix(in srgb,var(--ui-border-subtle) 45%,transparent) 25%)}.tl-bar{position:absolute;top:6px;height:16px;border-radius:4px}.tl-bar.is-accent{background:var(--ui-accent)}.tl-bar.is-success{background:var(--ui-success)}.tl-bar.is-muted{background:var(--ui-border-strong,var(--ui-border-subtle))}@container (max-width:680px){.tl-headrow{display:none}.tl-row{grid-template-columns:1fr;padding:8px 12px;gap:6px}.tl-rail{padding:0;border-right:0}.tl-track{margin:0}}")
+    s.push(".ui-cdeck{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.dk-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.dk-title{font-weight:600;font-size:12.5px}.dk-ctrls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.dk-count{font-size:11.5px;color:var(--ui-text-muted);margin-right:2px}.dk-body{display:flex;flex-direction:column}.dk-card{border-top:1px solid var(--ui-border-subtle)}.dk-card:first-child{border-top:0}.dk-sum{display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;list-style:none;font-size:12.5px;font-weight:500}.dk-sum::-webkit-details-marker{display:none}.dk-chev{display:inline-block;color:var(--ui-text-muted);transition:transform .15s}.dk-card[open] .dk-chev{transform:rotate(90deg)}.dk-stitle{flex:1;min-width:0}.dk-smeta{font-size:11px;color:var(--ui-text-muted);white-space:nowrap}.dk-cbody{padding:0 12px 10px 28px;font-size:12px;color:var(--ui-text-secondary)}")
+    s.push(".ui-vstage{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.vs-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.vs-title{font-weight:600;font-size:12.5px}.vs-ctrls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.vs-ruler{display:flex;justify-content:space-between;padding:3px 12px;background:var(--ui-bg-canvas);border-bottom:1px solid var(--ui-border-subtle);font-size:10px;color:var(--ui-text-muted)}.vs-stage{display:flex;justify-content:center;align-items:flex-start;padding:14px;background:var(--ui-bg-canvas);min-height:160px;overflow:hidden}.vs-canvas{width:100%;max-width:560px;min-height:120px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);padding:12px 14px;font-size:12.5px;transform-origin:top center;transition:transform .15s,max-width .15s}.ui-vstage[data-orient=\"port\"] .vs-canvas{max-width:260px;min-height:180px}.ui-vstage[data-zoom=\"0.5\"] .vs-canvas{transform:scale(.5)}.ui-vstage[data-zoom=\"0.75\"] .vs-canvas{transform:scale(.75)}.ui-vstage[data-zoom=\"1\"] .vs-canvas{transform:scale(1)}")
+    s
+}

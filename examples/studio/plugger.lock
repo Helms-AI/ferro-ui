@@ -47,6 +47,7 @@
         "../../src/ui/containers/stage_framing.ferro",
         "../../src/ui/containers/workspace_layouts.ferro",
         "../../src/ui/containers/layout_polish.ferro",
+        "../../src/ui/containers/pro_layouts.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -99,6 +100,7 @@
         "../../src/ui/containers/stage_framing.ferro",
         "../../src/ui/containers/workspace_layouts.ferro",
         "../../src/ui/containers/layout_polish.ferro",
+        "../../src/ui/containers/pro_layouts.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -151,6 +153,7 @@
         "../../src/ui/containers/stage_framing.ferro",
         "../../src/ui/containers/workspace_layouts.ferro",
         "../../src/ui/containers/layout_polish.ferro",
+        "../../src/ui/containers/pro_layouts.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -203,6 +206,7 @@
         "../../src/ui/containers/stage_framing.ferro",
         "../../src/ui/containers/workspace_layouts.ferro",
         "../../src/ui/containers/layout_polish.ferro",
+        "../../src/ui/containers/pro_layouts.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
