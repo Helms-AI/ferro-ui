@@ -539,6 +539,10 @@ priv fn st_build_forms_suite(tokens: ThemeTokens) -> AppShellTemplate {
     tpk.tags.push(TagOption { id: "zero_bloat", label: "zero-bloat", tone: ControlTone.Accent, selected: false })
     tpk.tags.push(TagOption { id: "wcag_aa", label: "wcag-aa", tone: ControlTone.Warning, selected: false })
     b.add_center_node(tpk.to_custom_node(tokens))
+
+    // Multi-Scale Device Preview Stage (50% | 75% | 100% + Landscape | Portrait)
+    let vst: ViewportZoomStage = ViewportZoomStage.new("fm_vstage", "ViewportZoomStage — Multi-Scale Preview", "1", "land", "<strong>Responsive Surface Preview</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Toggle zoom scale and landscape/portrait orientation cleanly with subtle top ruler ticks and zero layout jitter.</p>")
+    b.add_center_node(vst.to_custom_node(tokens))
     b.build()
 }
 
@@ -750,6 +754,13 @@ priv fn st_build_pro_suite(tokens: ThemeTokens) -> AppShellTemplate {
     rcd.cards.push(DeckCardItem { title: "Framing Shells", tag: "24 shells", body: "AppFrame, DockSplitTree, SplitterStack3, TabWindowFrame, RibbonBar, SplitNavigationShell." })
     rcd.cards.push(DeckCardItem { title: "Zero-Bloat Budget", tag: "139 KB", body: "56 B ControlBase, zero vtables, zero inline scripts, and @container auto-collapse below 640px." })
     b.add_center_node(rcd.to_custom_node(tokens))
+
+    // Resource-Timeline / Gantt Framing Container (Week | Sprint | Quarter)
+    let tlg: TimelineGridFrame = TimelineGridFrame.new("pr_timeline", "TimelineGridFrame — Release Roadmap", "week")
+    tlg.rows.push(TimelineRow { label: "Framing Primitives", meta: "33 total", start_pct: 4u32, width_pct: 46u32, tone: "accent" })
+    tlg.rows.push(TimelineRow { label: "Signed Micro-Bridge", meta: "34.4 KB", start_pct: 26u32, width_pct: 52u32, tone: "success" })
+    tlg.rows.push(TimelineRow { label: "QA Visual Audits", meta: "0 viol", start_pct: 54u32, width_pct: 40u32, tone: "muted" })
+    b.add_center_node(tlg.to_custom_node(tokens))
     b.build()
 }
 
@@ -851,6 +862,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         rdh.items.push(DrawerNavItem { id: "rd_perf", label: "Performance", active: false, view_html: "<strong>Sub-2us Rendering</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Workbench pinned at 139,264 B (+0 B bloat).</p>" })
         let rdh_n: UiNode = rdh.to_custom_node(tokens)
         ui_push_node(mut st_sh.split.center, mut rdh_n)
+        let cdk: CollapsibleDeckFrame = CollapsibleDeckFrame.new("st_cdeck", "CollapsibleDeckFrame — Policy Sections")
+        cdk.sections.push(CollapsibleDeckSection { id: "dk_csp", title: "Strict CSP Enforcement", meta: "script-src none", open: true, body_html: "Zero inline script tags across all 12 Studio templates; host actions flow over signed bridges." })
+        cdk.sections.push(CollapsibleDeckSection { id: "dk_bin", title: "Zero-Bloat Binary Gate", meta: "139,264 B", open: true, body_html: "Workbench Mach-O executable remains pinned at +0 B growth across 33 framing primitives." })
+        cdk.sections.push(CollapsibleDeckSection { id: "dk_a11y", title: "WCAG 2.1 AA Contrast", meta: "6 / 6 themes", open: false, body_html: "Verified across Ferro, Ferro Light, Obsidian, Paper, Helms, and High Contrast themes." })
+        let cdk_n: UiNode = cdk.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut cdk_n)
         ui_push_node(mut st_sh.split.center, mut afb_n)
         return st_sh
     }
@@ -1052,6 +1069,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_stage_framing_css())
     out.push(emit_workspace_layouts_css())
     out.push(emit_layout_polish_css())
+    out.push(emit_pro_layouts_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
