@@ -708,6 +708,14 @@ priv fn st_build_assistant_studio(genui_proto: str, tokens: ThemeTokens) -> AppS
     // Workspace Stage + Collapsible Bottom Trace Tray (SplitConsoleSplitFrame)
     let cns: SplitConsoleSplitFrame = SplitConsoleSplitFrame.new("as_conspl", "SplitConsoleSplitFrame — Live Trace Stage", "<strong>Assistant Execution Workspace</strong><p style=\"margin:6px 0 0\">Toggle the bottom trace tray or switch between Events and Metrics tabs with zero layout jitter.</p>", "<div>[05:06] Verified 69 framing primitives (0 violations)</div><div>[05:06] Strict CSP script-src 'none' active across 12 Studio views</div>", "<div>render_p50: 760 ns · workbench: 139,264 B (+0 B)</div><div>tests: 188 / 188 deterministic pure-Ferro PASS</div>")
     b.add_center_node(cns.to_custom_node(tokens))
+
+    // Workspace Stage + Collapsible Shortcuts Drawer (SplitCommandDrawerFrame)
+    let cmdw: SplitCommandDrawerFrame = SplitCommandDrawerFrame.new("as_cmddrw", "SplitCommandDrawerFrame — Command Shortcuts", "<strong>Keyboard-First Assistant</strong><p style=\"margin:6px 0 0\">Toggle the docked shortcuts drawer or filter Nav vs Edit bindings cleanly in layout flow.</p>")
+    cmdw.items.push(CommandDrawerItem { cat: "nav", label: "Jump to Symbol", shortcut: "Cmd+K" })
+    cmdw.items.push(CommandDrawerItem { cat: "nav", label: "Next Tab", shortcut: "Cmd+]" })
+    cmdw.items.push(CommandDrawerItem { cat: "edit", label: "Format Buffer", shortcut: "Alt+F" })
+    cmdw.items.push(CommandDrawerItem { cat: "edit", label: "Run Audit", shortcut: "Cmd+Enter" })
+    b.add_center_node(cmdw.to_custom_node(tokens))
     b.build()
 }
 
@@ -1088,6 +1096,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         ckw.items.push(ChecklistWizItem { id: "2", label: "Publish signed release artifacts", done: false })
         let ckw_n: UiNode = ckw.to_custom_node(tokens)
         ui_push_node(mut wz.split.center, mut ckw_n)
+        let isp: SplitInspectorStepperFrame = SplitInspectorStepperFrame.new("wz_instep", "SplitInspectorStepperFrame — Guided Release Config")
+        isp.steps.push(InspectorStepItem { id: "0", label: "Target", body_html: "<strong>Step 1 — Target Architecture</strong><p style=\"margin:6px 0 0\">Configure macOS arm64, Linux ELF64, Windows COFF, or freestanding wasm32 with Previous disabled on Step 1.</p>" })
+        isp.steps.push(InspectorStepItem { id: "1", label: "Bridge", body_html: "<strong>Step 2 — 4-Tier Signed Bridge</strong><p style=\"margin:6px 0 0\">Verify FIPS 180-4 SHA-256 signatures across Core, Tier 2a, Tier 2b, and Studio Lab tiers.</p>" })
+        isp.steps.push(InspectorStepItem { id: "2", label: "Verify", body_html: "<strong>Step 3 — 200-Test Milestone Gate</strong><p style=\"margin:6px 0 0\">Confirm 200/200 pure-Ferro tests PASS, 0 CSP violations, and 139 KB workbench cap.</p>" })
+        let isp_n: UiNode = isp.to_custom_node(tokens)
+        ui_push_node(mut wz.split.center, mut isp_n)
         return wz
     }
     if tab == "master-detail" {
@@ -1133,6 +1147,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         msp.entries.push(MasterSplitEntry { id: "2", title: "@ferro/charts@1", meta: "30 SVG", detail_html: "<strong>@ferro/charts@1</strong><p style=\"margin:6px 0 0\">30 pure-Ferro zero-libm SVG data visualizations rendered in 64 us.</p>" })
         let msp_n: UiNode = msp.to_custom_node(tokens)
         ui_push_node(mut md_sh.split.center, mut msp_n)
+        let cmm: DualPaneComparisonMatrix = DualPaneComparisonMatrix.new("md_cmpmat", "DualPaneComparisonMatrix — Environment Drift")
+        cmm.rows.push(CmpMatrixRow { metric: "CSP Policy", staging: "script-src none", prod: "script-src none", edge: "script-src none", same: true })
+        cmm.rows.push(CmpMatrixRow { metric: "Render p50", staging: "895 ns", prod: "760 ns", edge: "920 ns", same: false })
+        cmm.rows.push(CmpMatrixRow { metric: "Bridge Tier 2b", staging: "8.1 KB", prod: "8.1 KB", edge: "7.7 KB", same: false })
+        let cmm_n: UiNode = cmm.to_custom_node(tokens)
+        ui_push_node(mut md_sh.split.center, mut cmm_n)
         return md_sh
     }
     if tab == "controls" { return st_build_controls_gallery(tokens) }
@@ -1331,6 +1351,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_pro_containers_css())
     out.push(emit_layout_milestone_72_css())
     out.push(emit_layout_milestone_75_css())
+    out.push(emit_layout_milestone_78_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
