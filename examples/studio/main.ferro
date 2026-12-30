@@ -735,7 +735,7 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
     }
     if tab == "master-detail" {
         let md_sh: AppShellTemplate = match MasterDetailTemplate.new("Plugin Catalog").build_shell(tokens) { .Ok(s) => s, .Err(_) => AppShellBuilder.new("Master-Detail").build() }
-        let phdr: PageHeader = PageHeader.new("md_pagehdr", "Studio / Catalog", "Signed Contract Registry", "Versioned pure-Ferro SPI contracts verified at compile time.", "Verify All", "verify_contracts", "Export Lock", "export_lock")
+        let phdr: PageHeader = PageHeader.new("md_pagehdr", "Studio / Catalog", "Signed Contract Registry", "Versioned pure-Ferro SPI contracts verified at compile time.", "", "", "Verify All", "verify_contracts")
         let mdf: MasterDetailFrame = MasterDetailFrame.new("md_frame", "Contracts (3)", 224u32)
         mdf.items.push(MasterItem { id: "c_ui", title: "@ferro/ui-control@1", subtitle: "56B ControlBase", meta: "v1.0", selected: true, detail_html: "<strong>@ferro/ui-control@1</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Zero-vtable custom control contract powering all Studio atoms, composites, and framing primitives.</p>" })
         mdf.items.push(MasterItem { id: "c_js", title: "@ferro/js-runtime@1", subtitle: "FerroExprVm & JSC", meta: "v1.0", selected: false, detail_html: "<strong>@ferro/js-runtime@1</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Fail-closed sandboxed expression &amp; pipeline contract with 100% Apple JSC FTL JIT parity.</p>" })
@@ -760,7 +760,7 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
     let dtg: DockTabGroup = DockTabGroup.new("wb_docktabs")
     dtg.tabs.push(DockTab { id: "tab_main", title: "main.ferro", dirty: true, active: true, body_html: "<pre style=\"margin:0;font:12px/1.6 var(--ui-font-mono)\">namespace app;\n\npub fn main() -&gt; u8 {\n    let frame: AppFrame = build_ide_frame();\n    0u8\n}</pre>" })
     dtg.tabs.push(DockTab { id: "tab_lay", title: "layouts.ferro", dirty: false, active: false, body_html: "<pre style=\"margin:0;font:12px/1.6 var(--ui-font-mono)\">// Zero-vtable HSplit / VSplit &amp; BentoGrid</pre>" })
-    let term_pf: PanelFrame = PanelFrame.new("wb_term_pf", "Terminal", "zsh · ferro-ui", "Clear", "clear_term", 96u32, "<pre style=\"margin:0;font:11.5px/1.5 var(--ui-font-mono);color:var(--ui-text-secondary)\">$ ferro test .\ntest result: ok. 96 passed (self-hosted pure-Ferro)</pre>", "Exit 0 · 139 KB workbench")
+    let term_pf: PanelFrame = PanelFrame.new("wb_term_pf", "Terminal", "zsh · ferro-ui", "Clear", "clear_term", 96u32, "<pre style=\"margin:0;font:11.5px/1.5 var(--ui-font-mono);color:var(--ui-text-secondary)\">$ ferro test .\ntest result: ok. 104 passed (self-hosted pure-Ferro)</pre>", "Exit 0 · 139 KB workbench")
     let vsp: SplitLayout = SplitLayout.vsplit("wb_vsplit", 168u32, 96u32, 280u32, dtg.render_html(tokens), term_pf.render_html(tokens))
     let tb: TitleBar = TitleBar { title: "Ferro Studio IDE", subtitle: "develop · macos-arm64", search_placeholder: "Search workspace… (Cmd+K)", actions: Vec.new() }
     tb.actions.push("Build")
