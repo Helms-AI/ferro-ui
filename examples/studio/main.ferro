@@ -430,6 +430,10 @@ priv fn st_build_overlays_suite(tokens: ThemeTokens) -> AppShellTemplate {
     // Non-Occluding True-Docking DockOverlayHost
     let doh: DockOverlayHost = DockOverlayHost.new("ov_dockhost", "DockOverlayHost — True-Docking Utility Inspector", "Utility Inspector", true, "<strong>Primary Stage</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Docked utility panel claims real layout flow (never hovering over content) and auto-stacks underneath below 680px.</p>", "<div><strong>Docked Telemetry</strong><p style=\"margin:4px 0 0\">0 z-layer collisions · 128/128 tests</p></div>")
     b.add_center_node(doh.to_custom_node(tokens))
+
+    // Multi-Edge Dockable Utility SplitDrawerShelf (Bottom | Right | Left + Toggle)
+    let sds: SplitDrawerShelf = SplitDrawerShelf.new("ov_shelf", "SplitDrawerShelf — Multi-Edge Dockable Shelf", "bottom", true, "<strong>Workspace Stage</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Switch utility shelf dock edge live between Bottom, Right, and Left while always claiming true layout flow.</p>", "<div class=\"dg-num\">Events: 0 errors · CSP: script-src 'none' · 144/144 tests</div>")
+    b.add_center_node(sds.to_custom_node(tokens))
     b.build()
 }
 
@@ -759,7 +763,7 @@ priv fn st_build_pro_suite(tokens: ThemeTokens) -> AppShellTemplate {
     let tlg: TimelineGridFrame = TimelineGridFrame.new("pr_timeline", "TimelineGridFrame — Release Roadmap", "week")
     tlg.rows.push(TimelineRow { label: "Framing Primitives", meta: "33 total", start_pct: 4u32, width_pct: 46u32, tone: "accent" })
     tlg.rows.push(TimelineRow { label: "Signed Micro-Bridge", meta: "34.4 KB", start_pct: 26u32, width_pct: 52u32, tone: "success" })
-    tlg.rows.push(TimelineRow { label: "QA Visual Audits", meta: "0 viol", start_pct: 54u32, width_pct: 40u32, tone: "muted" })
+    tlg.rows.push(TimelineRow { label: "QA Visual Audits", meta: "0 err", start_pct: 54u32, width_pct: 40u32, tone: "muted" })
     b.add_center_node(tlg.to_custom_node(tokens))
     b.build()
 }
@@ -808,6 +812,10 @@ priv fn st_build_composites_suite(tokens: ThemeTokens) -> AppShellTemplate {
     // Synchronized Side-by-Side / Unified CompareSplitFrame
     let cmp: CompareSplitFrame = CompareSplitFrame.new("cp_cmpframe", "CompareSplitFrame — Performance Baseline vs Candidate", false, "Baseline", "v0.3", "<div class=\"dg-num\">Shell render p50: 2.40 us<br/>Bridge size: 38,556 B</div>", "Candidate", "v0.4 (-64%)", "<div class=\"dg-num\">Shell render p50: 0.85 us<br/>Bridge size: 36,723 B</div>")
     b.add_center_node(cmp.to_custom_node(tokens))
+
+    // Live Edit | Split | Preview SplitPreviewEditorFrame
+    let mdf_ed: SplitPreviewEditorFrame = SplitPreviewEditorFrame.new("cp_mdframe", "SplitPreviewEditorFrame — Document & Spec Shell", "split", "# Ferro UI Architecture\n- 36 pure-Ferro framing primitives\n- 56 B ControlBase, 0 vtables\n- CSP script-src 'none'", "<strong>Ferro UI Architecture</strong><ul style=\"margin:6px 0 0;padding-left:18px;color:var(--ui-text-secondary)\"><li>36 pure-Ferro framing primitives</li><li>56 B ControlBase, 0 vtables</li><li>CSP script-src 'none'</li></ul>")
+    b.add_center_node(mdf_ed.to_custom_node(tokens))
     b.build()
 }
 
@@ -918,6 +926,17 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         sspy.sections.push(SpySection { id: "ss_resp", title: "3. @container Queries", summary: "Pane-aware", active: false, body_html: "Layouts adapt to their enclosing container width—transforming rails to top/bottom bars automatically." })
         let sspy_n: UiNode = sspy.to_custom_node(tokens)
         ui_push_node(mut md_sh.split.center, mut sspy_n)
+        let ksl: KanbanSwimlaneFrame = KanbanSwimlaneFrame.new("md_swimlane", "KanbanSwimlaneFrame — Contract Tracks", "comf")
+        let sl_c1: Vec<SwimlaneCard> = Vec.new()
+        sl_c1.push(SwimlaneCard { title: "@ferro/ui-control@1", meta: "56 B", body: "Zero-vtable trait seam shared across 36 layout & framing primitives." })
+        sl_c1.push(SwimlaneCard { title: "@ferro/ui-bridge@1", meta: "35.4 KB", body: "Signed host bridge with strict CSP script-src 'none' isolation." })
+        ksl.lanes.push(SwimlaneRow { id: "sl_core", title: "Core Pipeline", meta: "2 contracts", open: true, cards: sl_c1 })
+        let sl_c2: Vec<SwimlaneCard> = Vec.new()
+        sl_c2.push(SwimlaneCard { title: "SplitDrawerShelf", meta: "3 edges", body: "Multi-edge dockable shelf claiming true layout flow." })
+        sl_c2.push(SwimlaneCard { title: "SplitPreviewEditorFrame", meta: "3 modes", body: "Edit, Split, and Preview document shell with @container stack." })
+        ksl.lanes.push(SwimlaneRow { id: "sl_frame", title: "Framing Shells", meta: "2 shells", open: true, cards: sl_c2 })
+        let ksl_n: UiNode = ksl.to_custom_node(tokens)
+        ui_push_node(mut md_sh.split.center, mut ksl_n)
         return md_sh
     }
     if tab == "controls" { return st_build_controls_gallery(tokens) }
@@ -1070,6 +1089,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_workspace_layouts_css())
     out.push(emit_layout_polish_css())
     out.push(emit_pro_layouts_css())
+    out.push(emit_layout_composer_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
