@@ -968,6 +968,9 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         dsh.items.push(FilterFeedItem { title: "ferro-charts · 30 Pure SVGs", cat: "charts", meta: "9m ago", summary: "Zero libm, zero JS, 64 us full suite render." })
         let dsh_n: UiNode = dsh.to_custom_node(tokens)
         ui_push_node(mut db_sh.split.center, mut dsh_n)
+        let smr: PinnedSummaryRailFrame = PinnedSummaryRailFrame.new("db_sumrail", "PinnedSummaryRailFrame — Overview & Summary Rail", "<strong>Multi-Metric Overview</strong><p style=\"margin:6px 0 0\">Toggle Summary to hide the docked right summary rail and smoothly expand the overview canvas to full width.</p>", "<div>66 framing primitives<br/>184/184 tests PASS<br/>139 KB workbench</div>")
+        let smr_n: UiNode = smr.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut smr_n)
         return db_sh
     }
     if tab == "settings" {
@@ -1044,6 +1047,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         srl.stages.push(StepRailStage { idx: 3u32, label: "Verify", done: false, detail_html: "<strong>Stage 4 — Full Verification</strong><p style=\"margin:6px 0 0\">168/168 deterministic tests and 139 KB workbench cap enforced.</p>" })
         let srl_n: UiNode = srl.to_custom_node(tokens)
         ui_push_node(mut wz.split.center, mut srl_n)
+        let ckw: SplitChecklistWizardFrame = SplitChecklistWizardFrame.new("wz_chkwiz", "SplitChecklistWizardFrame — Release Readiness")
+        ckw.items.push(ChecklistWizItem { id: "0", label: "Zero-vtable static audit (66 primitives)", done: true })
+        ckw.items.push(ChecklistWizItem { id: "1", label: "Strict CSP verified (0 inline scripts)", done: true })
+        ckw.items.push(ChecklistWizItem { id: "2", label: "Publish signed release artifacts", done: false })
+        let ckw_n: UiNode = ckw.to_custom_node(tokens)
+        ui_push_node(mut wz.split.center, mut ckw_n)
         return wz
     }
     if tab == "master-detail" {
@@ -1152,6 +1161,13 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
     olc.sections.push(OutlineSection { id: "gates", label: "Gates", body_html: "<strong>Hard Verification Gates</strong><p style=\"margin:6px 0 0\">176/176 deterministic tests, 0 audit violations, and 139,264 B standalone workbench.</p>" })
     let olc_n: UiNode = olc.to_custom_node(tokens)
     ui_push_node(mut wb.split.center, mut olc_n)
+    let dif: SplitDiffInspectorFrame = SplitDiffInspectorFrame.new("wb_diffinsp", "SplitDiffInspectorFrame — Patch Diff", false)
+    dif.before.push(DiffInspLine { no: 18u32, sig: "-", text: "let primitives: u32 = 63u32", kind: "del" })
+    dif.before.push(DiffInspLine { no: 19u32, sig: " ", text: "assert workbench_kb <= 155u32", kind: "ctx" })
+    dif.after.push(DiffInspLine { no: 18u32, sig: "+", text: "let primitives: u32 = 66u32", kind: "add" })
+    dif.after.push(DiffInspLine { no: 19u32, sig: " ", text: "assert workbench_kb <= 155u32", kind: "ctx" })
+    let dif_n: UiNode = dif.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut dif_n)
     wb
 }
 
@@ -1264,6 +1280,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_pro_workspace_css())
     out.push(emit_enterprise_frames_css())
     out.push(emit_workspace_shells_css())
+    out.push(emit_desktop_frames_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
