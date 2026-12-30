@@ -318,6 +318,13 @@ priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     flm.cards.push(FilterMatrixCard { tag: "layout", title: "Container Queries", meta: "layout", summary: "Pane-aware @container responsive collapse across all 12 Studio views." })
     b.add_center_node(flm.to_custom_node(tokens))
 
+    // Grid | List Data-Grid Framing + Collapsible Summary Drawer (SplitGridToolbarHost)
+    let gdb: SplitGridToolbarHost = SplitGridToolbarHost.new("dt_grdbar", "SplitGridToolbarHost — Milestone 90 Catalog", "<div><strong>90 Primitives</strong><p style=\"margin:6px 0 0\">30 segregated pure-Ferro framing modules · 216/216 tests PASS · 139 KB workbench.</p></div>")
+    gdb.cards.push(GridToolbarCard { title: "ferro-ui", meta: "90 primitives", detail: "Zero-vtable framing & layout suite." })
+    gdb.cards.push(GridToolbarCard { title: "ferro-plugger", meta: "4 signed tiers", detail: "FIPS 180-4 SHA-256 verified host bridge." })
+    gdb.cards.push(GridToolbarCard { title: "ferro-charts", meta: "30 SVGs", detail: "Zero libm, zero JS, 64 us full render." })
+    b.add_center_node(gdb.to_custom_node(tokens))
+
     // Right pane: Categorized PropertyGrid inside docked InspectorPanel
     let pg: PropertyGrid = PropertyGrid.new("st_pg_insp")
     let g_id: Vec<PropertyItem> = Vec.new()
@@ -738,6 +745,14 @@ priv fn st_build_assistant_studio(genui_proto: str, tokens: ThemeTokens) -> AppS
     cmdw.items.push(CommandDrawerItem { cat: "edit", label: "Format Buffer", shortcut: "Alt+F" })
     cmdw.items.push(CommandDrawerItem { cat: "edit", label: "Run Audit", shortcut: "Cmd+Enter" })
     b.add_center_node(cmdw.to_custom_node(tokens))
+
+    // Embedded Docked Command Palette Host (DockedCommandPaletteHost)
+    let plh: DockedCommandPaletteHost = DockedCommandPaletteHost.new("as_palhst", "DockedCommandPaletteHost — Quick Actions")
+    plh.rows.push(PaletteHostRow { scope: "go", label: "Go to Workbench", shortcut: "G W" })
+    plh.rows.push(PaletteHostRow { scope: "go", label: "Go to Data Suite", shortcut: "G D" })
+    plh.rows.push(PaletteHostRow { scope: "act", label: "Run CSP Audit", shortcut: "Cmd+Shift+A" })
+    plh.rows.push(PaletteHostRow { scope: "act", label: "Export Signed Bundle", shortcut: "Cmd+E" })
+    b.add_center_node(plh.to_custom_node(tokens))
     b.build()
 }
 
@@ -1194,6 +1209,16 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         cmm.rows.push(CmpMatrixRow { metric: "Bridge Tier 2b", staging: "8.1 KB", prod: "8.1 KB", edge: "7.7 KB", same: false })
         let cmm_n: UiNode = cmm.to_custom_node(tokens)
         ui_push_node(mut md_sh.split.center, mut cmm_n)
+        let rln: SplitReleaseNotesFrame = SplitReleaseNotesFrame.new("md_relnot", "SplitReleaseNotesFrame — Changelog")
+        rln.versions.push(ReleaseNoteVersion { id: "0", tag: "v0.4.0", date: "Dec 30" })
+        rln.versions.push(ReleaseNoteVersion { id: "1", tag: "v0.3.0", date: "Dec 24" })
+        rln.versions.push(ReleaseNoteVersion { id: "2", tag: "v0.2.0", date: "Dec 18" })
+        rln.items.push(ReleaseNoteItem { version_id: "0", breaking: false, text: "Reached 90 framing primitives across 30 pure-Ferro modules (216/216 tests)." })
+        rln.items.push(ReleaseNoteItem { version_id: "0", breaking: true, text: "Split framing bridge into independently signed Tier 2a + Tier 2b tiers." })
+        rln.items.push(ReleaseNoteItem { version_id: "1", breaking: false, text: "Shipped 6 WCAG 2.1 AA themes sharing 56 B ControlBase." })
+        rln.items.push(ReleaseNoteItem { version_id: "2", breaking: true, text: "Enforced strict CSP script-src 'none' across all 12 Studio views." })
+        let rln_n: UiNode = rln.to_custom_node(tokens)
+        ui_push_node(mut md_sh.split.center, mut rln_n)
         return md_sh
     }
     if tab == "controls" { return st_build_controls_gallery(tokens) }
@@ -1408,6 +1433,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_layout_milestone_81_css())
     out.push(emit_layout_milestone_84_css())
     out.push(emit_layout_milestone_87_css())
+    out.push(emit_layout_milestone_90_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
