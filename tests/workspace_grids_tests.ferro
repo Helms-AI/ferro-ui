@@ -1,0 +1,139 @@
+// Ferro UI — Iteration #33a Workspace Grids (168/168 Tests, 54 Primitives!) TDD Suite:
+// HeroSplitShell, StepRailLayout, PinnedPreviewPane.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero libm, Abstraction-Driven Naming.
+namespace ui.tests;
+
+priv fn wg_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_164_hero_split_and_step_rail" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. HeroSplitShell (Asymmetric welcome/feature stage + live media-side flip, XSS safe)
+    let hrg: HeroSplitShell = HeroSplitShell.new("hrg_1", "Architecture <script>1</script> Hero", "right", "Zero-vtable pure-Ferro framing", "54 primitives compiled statically with zero inline scripts.")
+    let hrgh: str = hrg.render_html(tok)
+    assert hrgh.contains("ui-herosplit") && hrgh.contains("data-flip=\"right\"")
+    assert hrgh.contains("data-hrg-flip=\"right\"") && hrgh.contains("data-hrg-flip=\"left\"")
+    assert hrgh.contains("hrg-copy") && hrgh.contains("hrg-media") && hrgh.contains("<svg")
+    assert !hrgh.contains("ui-btn-primary") && hrgh.contains("&lt;script&gt;1&lt;/script&gt;") && !hrgh.contains("<script>1")
+    assert hrg.control_kind() == "hero_split_shell" && hrg.audit().ok
+
+    // 2. StepRailLayout (Horizontal milestone rail + swappable stage detail, zero strikethrough, XSS safe)
+    let srl: StepRailLayout = StepRailLayout.new("srl_1", "Pipeline <script>2</script> Rail", 1u32)
+    srl.stages.push(StepRailStage { idx: 0u32, label: "Parse", done: true, detail_html: "<div>AST verified</div>" })
+    srl.stages.push(StepRailStage { idx: 1u32, label: "Check", done: false, detail_html: "<div>Types &amp; ownership OK</div>" })
+    srl.stages.push(StepRailStage { idx: 2u32, label: "Emit", done: false, detail_html: "<div>LLVM IR 0-byte fixed point</div>" })
+    srl.stages.push(StepRailStage { idx: 3u32, label: "Verify", done: false, detail_html: "<div>168/168 tests</div>" })
+    let srlh: str = srl.render_html(tok)
+    assert srlh.contains("ui-steprail") && srlh.contains("srl-track")
+    assert srlh.contains("data-srl-idx=\"0\"") && srlh.contains("data-srl-idx=\"3\"")
+    assert srlh.contains("data-srl-detail=\"0\"") && srlh.contains("data-srl-detail=\"3\"")
+    assert !srlh.contains("ui-btn-primary") && !srlh.contains("line-through") && srlh.contains("&lt;script&gt;2&lt;/script&gt;") && !srlh.contains("<script>2")
+    assert srl.control_kind() == "step_rail_layout" && srl.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui164_ir.json"
+    let ir: str = "["
+    ir.push(hrg.render_ir_json()); ir.push(","); ir.push(srl.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='hero_split_shell' && a[1].kind==='step_rail_layout')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_165_pinned_preview_and_css_rules" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    let prw: PinnedPreviewPane = PinnedPreviewPane.new("prw_1", "Artifact <script>3</script> Preview")
+    prw.items.push(PreviewListItem { id: "p0", label: "ferro-ui", meta: "139 KB", active: true, detail_html: "<div>54 framing primitives</div>" })
+    prw.items.push(PreviewListItem { id: "p1", label: "ferro-plugger", meta: "24 KB", active: false, detail_html: "<div>3-tier signed bridge</div>" })
+    let prwh: str = prw.render_html(tok)
+    assert prwh.contains("ui-pinprev") && prwh.contains("prw-list") && prwh.contains("prw-prev")
+    assert prwh.contains("data-prw-id=\"p0\"") && prwh.contains("data-prw-card=\"p0\"")
+    assert !prwh.contains("ui-btn-primary") && prwh.contains("&lt;script&gt;3&lt;/script&gt;") && !prwh.contains("<script>3")
+    assert prw.control_kind() == "pinned_preview_pane" && prw.audit().ok
+
+    let css: str = emit_workspace_grids_css()
+    assert css.contains("container-type:inline-size") && css.contains("@container (max-width:680px)") && css.contains("@container (max-width:560px)") && css.contains("@container (max-width:640px)")
+    assert css.contains("data-flip=\"left\"") && css.contains(".srl-detail[hidden]{display:none}") && css.contains(".prw-card[hidden]{display:none}") && css.contains("max-height:200px")
+
+    // Verify QA #516 polish: white-space:pre-line on .fdr-tray in layout_milestone.ferro
+    let lm_css: str = emit_layout_milestone_css()
+    assert lm_css.contains("white-space:pre-line")
+
+    let ir_path: str = "/tmp/fu_ui165_ir.json"
+    assert std.sys.Fs.write_str(ir_path, prw.render_ir_json())
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(j.kind==='pinned_preview_pane' && j.id==='prw_1')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_166_workspace_grids_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let hrg: HeroSplitShell = HeroSplitShell.new("p_hrg", "Hero", "right", "Heading", "Copy")
+    let srl: StepRailLayout = StepRailLayout.new("p_srl", "Rail", 0u32)
+    srl.stages.push(StepRailStage { idx: 0u32, label: "S0", done: true, detail_html: "<div>0</div>" })
+    let prw: PinnedPreviewPane = PinnedPreviewPane.new("p_prw", "Prev")
+    prw.items.push(PreviewListItem { id: "a", label: "Item", meta: "OK", active: true, detail_html: "<div>D</div>" })
+
+    let w: u64 = 0u64
+    while w < 6u64 {
+        let _ = hrg.render_html(tok); let _ = srl.render_html(tok); let _ = prw.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 12u64 {
+            let s1: str = hrg.render_html(tok)
+            let s2: str = srl.render_html(tok)
+            let s3: str = prw.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() > 300u64
+            k = k + 1u64
+        }
+        let dt_ns: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt_ns / 12u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 45000u64 } else { 25000u64 }
+    std.sys.Stdio.write_out("ui_166 workspace_grids_3_suite median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}
+
+test "ui_167_studio_workspace_grids_integration_and_csp" {
+    let fbin: str = wg_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui167_studio"
+    let out_html: str = "/tmp/fu_ui167_studio.html"
+    let out_aud: str = "/tmp/fu_ui167_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab assistant --out '${out_html}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("ui-herosplit") && html.contains("ui-steprail") && html.contains("ui-pinprev")
+
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===12 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+}
