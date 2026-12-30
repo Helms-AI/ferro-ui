@@ -87,6 +87,38 @@ priv fn st_build_controls_gallery(tokens: ThemeTokens) -> AppShellTemplate {
 
     let cf_adv: CollapsibleFrame = CollapsibleFrame.new("cg_cframe", "CollapsibleFrame (Zero-JS <details>)", "4 layout primitives", true, "<div style=\"font-size:12.5px;color:var(--ui-text-secondary)\">Nested disclosure section with animated chevron and token spacing.</div>")
     b.add_center_node(cf_adv.to_custom_node(tokens))
+
+    // Advanced Framing: MdiWorkspace, AdaptiveShell (Desktop vs Compact Mobile @container), MasonryGrid, StickyRailLayout
+    let mdi: MdiWorkspace = MdiWorkspace.new("cg_mdi", "MdiWorkspace — Floating ToolWindows", 220u32)
+    mdi.windows.push(ToolWindow { id: "mdi_prof", title: "Render Profiler", left_px: 18u32, top_px: 16u32, width_px: 260u32, z_index: 2u32, focused: true, body_html: "<div class=\"dg-num\">containers_layouts p50: 1.2 us<br/>workbench binary: 139,264 B</div>" })
+    mdi.windows.push(ToolWindow { id: "mdi_tap", title: "Event Bus Tap", left_px: 300u32, top_px: 48u32, width_px: 250u32, z_index: 1u32, focused: false, body_html: "<div style=\"color:var(--ui-text-secondary)\">GuardChain.strict: 0 denied<br/>ControlFeedBus: 4 scopes active</div>" })
+    b.add_center_node(mdi.to_custom_node(tokens))
+
+    let ad_d: AdaptiveShell = AdaptiveShell.new("cg_ad_desk", "Desktop (>= 680px)")
+    ad_d.nav_items.push(AdaptiveNavItem { id: "home", icon: "grid", label: "Overview", active: true })
+    ad_d.nav_items.push(AdaptiveNavItem { id: "runs", icon: "bolt", label: "Builds", active: false })
+    ad_d.nav_items.push(AdaptiveNavItem { id: "cfg", icon: "layers", label: "Settings", active: false })
+    ad_d.body_html = "<div><strong>AdaptiveShell Desktop</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Renders left navigation rail when container width &gt;= 680px.</p></div>"
+    b.add_center_node(ad_d.to_custom_node(tokens))
+
+    let ad_m: AdaptiveShell = AdaptiveShell.new("cg_ad_mob", "Mobile (< 680px)")
+    ad_m.nav_items.push(AdaptiveNavItem { id: "m_home", icon: "grid", label: "Home", active: true })
+    ad_m.nav_items.push(AdaptiveNavItem { id: "m_runs", icon: "bolt", label: "Builds", active: false })
+    ad_m.nav_items.push(AdaptiveNavItem { id: "m_cfg", icon: "layers", label: "Config", active: false })
+    ad_m.body_html = "<div><strong>AdaptiveShell Mobile Preview (340px)</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Pure CSS @container auto-transforms left rail into bottom nav bar.</p></div>"
+    let mob_html: str = "<div style=\"max-width:340px\">"
+    mob_html.push(ad_m.render_html(tokens)); mob_html.push("</div>")
+    let mob_wrap: CenterContainer = CenterContainer.new("cg_ad_mob_box", ContainerWidth.Sm, mob_html)
+    b.add_center_node(mob_wrap.to_custom_node(tokens))
+
+    let ms: MasonryGrid = MasonryGrid.new("cg_masonry", 3u32)
+    ms.cards.push(MasonryCard { title: "Zero-Vtable Traits", tag: "Core", body_html: "All layout &amp; framing primitives compile via static monomorphization with zero heap dispatch." })
+    ms.cards.push(MasonryCard { title: "Container Queries", tag: "@container", body_html: "AppFrame, AdaptiveShell, MdiWorkspace, MasonryGrid &amp; StickyRail adapt to their parent pane width—not just the viewport." })
+    ms.cards.push(MasonryCard { title: "56B ControlBase", tag: "Budget", body_html: "Workbench stays pinned at 139,264 B (+0 B bloat)." })
+    b.add_center_node(ms.to_custom_node(tokens))
+
+    let srl: StickyRailLayout = StickyRailLayout.new("cg_stickyrail", "On This Page", 200u32, "<strong>StickyRailLayout</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Two-column documentation &amp; inspector framing with a sticky right summary rail that collapses cleanly to 1 column below 720px.</p>", "<div style=\"display:flex;flex-direction:column;gap:4px\"><div>1. MdiWorkspace</div><div>2. AdaptiveShell</div><div>3. MasonryGrid</div><div>4. StickyRailLayout</div></div>")
+    b.add_center_node(srl.to_custom_node(tokens))
     b.build()
 }
 
@@ -723,6 +755,9 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
     sbar_p.left_items.push("⎇ develop"); sbar_p.left_items.push("✓ 0 violations")
     sbar_p.right_items.push("UTF-8"); sbar_p.right_items.push("Ferro v0.2.0")
     let af: AppFrame = AppFrame.new("wb_appframe", tb, rail, side_p, stage_p, insp_p, sbar_p)
+    let pb: LayoutPresetBar = LayoutPresetBar.new("wb_presetbar", "wb_appframe", "ide")
+    let pb_node: UiNode = pb.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut pb_node)
     let af_node: UiNode = af.to_custom_node(tokens)
     ui_push_node(mut wb.split.center, mut af_node)
     wb
@@ -816,6 +851,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_enterprise_workflow_css())
     out.push(emit_layouts_css())
     out.push(emit_app_framing_css())
+    out.push(emit_advanced_framing_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
