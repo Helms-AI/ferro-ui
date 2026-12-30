@@ -566,6 +566,13 @@ priv fn st_build_overlays_suite(tokens: ThemeTokens) -> AppShellTemplate {
     let nav_r2: Vec<UiNode> = Vec.new()
     nav_r2.push(pbn.to_custom_node(tokens)); nav_r2.push(cxm.to_custom_node(tokens))
     b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: nav_r2 })
+
+    // Enterprise Windowing & Anchored Popovers (DraggableWindowHost, PopoverTooltipHost)
+    let dwh: DraggableWindowHost = DraggableWindowHost.new("ov_dragwin", "DraggableWindowHost — Floating Tool Window")
+    let pop: PopoverTooltipHost = PopoverTooltipHost.new("ov_popover", "PopoverTooltipHost — Anchored Contract Card")
+    let ov_r3: Vec<UiNode> = Vec.new()
+    ov_r3.push(dwh.to_custom_node(tokens)); ov_r3.push(pop.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: ov_r3 })
     b.build()
 }
 
@@ -833,6 +840,12 @@ priv fn st_build_assistant_studio(genui_proto: str, tokens: ThemeTokens) -> AppS
     plh.rows.push(PaletteHostRow { scope: "act", label: "Run CSP Audit", shortcut: "Cmd+Shift+A" })
     plh.rows.push(PaletteHostRow { scope: "act", label: "Export Signed Bundle", shortcut: "Cmd+E" })
     b.add_center_node(plh.to_custom_node(tokens))
+
+    // Enterprise AI Prompt Workbench & Voice Input (AiAssistPromptView, SpeechVoiceInputBar)
+    let aap: AiAssistPromptView = AiAssistPromptView.new("as_aiassist", "AiAssistPromptView — Guided Prompt Workbench")
+    b.add_center_node(aap.to_custom_node(tokens))
+    let svi: SpeechVoiceInputBar = SpeechVoiceInputBar.new("as_voicebar", "SpeechVoiceInputBar — Voice Command Bar")
+    b.add_center_node(svi.to_custom_node(tokens))
     b.build()
 }
 
@@ -1178,6 +1191,9 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         let tly: TileLayoutGrid = TileLayoutGrid.new("db_tilelay", "TileLayoutGrid — Live Telemetry Deck")
         let tly_n: UiNode = tly.to_custom_node(tokens)
         ui_push_node(mut db_sh.split.center, mut tly_n)
+        let cpb: ChunkProgressBar = ChunkProgressBar.new("db_chunkprog", "ChunkProgressBar — Staged Rollout")
+        let cpb_n: UiNode = cpb.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut cpb_n)
         return db_sh
     }
     if tab == "settings" {
@@ -1595,6 +1611,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_enterprise_documents_media_css())
     out.push(emit_enterprise_diagrams_boards_css())
     out.push(emit_enterprise_nav_chrome_css())
+    out.push(emit_enterprise_overlays_feedback_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
