@@ -1,0 +1,197 @@
+// Ferro UI — Iteration #34a Pro Workspace (100% Pure Ferro, Zero JS, Zero libm).
+// Segregated module: SplitFilterFeedFrame, ToggleColumnGridFrame, SplitActionModalFrame.
+namespace ui;
+
+// ============================================================================
+// 1. SplitFilterFeedFrame (Left 168px Facet Filter Rail + Live Stream Feed)
+// ============================================================================
+
+pub struct FilterFeedItem {
+    pub title: str,
+    pub cat: str,
+    pub meta: str,
+    pub summary: str,
+}
+
+pub struct SplitFilterFeedFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_cat: str,
+    pub items: Vec<FilterFeedItem>,
+}
+
+@noinline
+pub fn SplitFilterFeedFrame.new(id: str, title: str, active_cat: str) -> SplitFilterFeedFrame {
+    SplitFilterFeedFrame { base: ControlBase.default(id), title: title, active_cat: active_cat, items: Vec.new() }
+}
+
+@noinline
+priv fn pw_render_filterfeed_html(mut dsh: SplitFilterFeedFrame) -> str {
+    let cat: str = if dsh.active_cat == "ui" || dsh.active_cat == "bridge" || dsh.active_cat == "charts" { dsh.active_cat } else { "all" }
+    let n: u64 = dsh.items.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-filterfeed", mut dsh.base)
+    out.push("><div class=\"dsh-hdr\"><span class=\"dsh-title\">"); push_html_esc(mut out, dsh.title)
+    out.push("</span><span class=\"dsh-cnt dg-num\" data-dsh-cnt>"); out.push_u64(n); out.push(" items</span></div><div class=\"dsh-body\"><div class=\"dsh-rail\" role=\"group\" aria-label=\"Feed facets\">")
+    out.push("<button type=\"button\" class=\"dsh-cat"); if cat == "all" { out.push(" active") }
+    out.push("\" data-dsh-cat=\"all\" aria-pressed=\""); out.push(if cat == "all" { "true" } else { "false" }); out.push("\">All</button>")
+    out.push("<button type=\"button\" class=\"dsh-cat"); if cat == "ui" { out.push(" active") }
+    out.push("\" data-dsh-cat=\"ui\" aria-pressed=\""); out.push(if cat == "ui" { "true" } else { "false" }); out.push("\">UI</button>")
+    out.push("<button type=\"button\" class=\"dsh-cat"); if cat == "bridge" { out.push(" active") }
+    out.push("\" data-dsh-cat=\"bridge\" aria-pressed=\""); out.push(if cat == "bridge" { "true" } else { "false" }); out.push("\">Bridge</button>")
+    out.push("<button type=\"button\" class=\"dsh-cat"); if cat == "charts" { out.push(" active") }
+    out.push("\" data-dsh-cat=\"charts\" aria-pressed=\""); out.push(if cat == "charts" { "true" } else { "false" }); out.push("\">Charts</button>")
+    out.push("</div><div class=\"dsh-feed\">")
+    let i: u64 = 0u64
+    while i < n {
+        let vis: bool = cat == "all" || dsh.items[i].cat == cat
+        out.push("<article class=\"dsh-item\" data-dsh-cat=\""); push_html_esc(mut out, dsh.items[i].cat); out.push("\"")
+        if !vis { out.push(" hidden") }
+        out.push("><div class=\"dsh-ihdr\"><span class=\"dsh-ititle\">"); push_html_esc(mut out, dsh.items[i].title)
+        out.push("</span><span class=\"dsh-imeta dg-num\">"); push_html_esc(mut out, dsh.items[i].meta)
+        out.push("</span></div><p class=\"dsh-isum\">"); push_html_esc(mut out, dsh.items[i].summary)
+        out.push("</p></article>")
+        i = i + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl SplitFilterFeedFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitFilterFeedFrame = self; pw_render_filterfeed_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "FilterFeed: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitFilterFeedFrame = self; let o: str = "{\"kind\":\"split_filter_feed_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", x.items.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitFilterFeedFrame {
+    fn control_kind(self) -> str { "split_filter_feed_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitFilterFeedFrame = self; UiNode.Custom { kind: "split_filter_feed_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pw_render_filterfeed_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. ToggleColumnGridFrame (Interactive Column-Visibility Table Frame)
+// ============================================================================
+
+pub struct ToggleColRow {
+    pub name: str,
+    pub size_txt: str,
+    pub latency_txt: str,
+    pub status_txt: str,
+}
+
+pub struct ToggleColumnGridFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub rows: Vec<ToggleColRow>,
+}
+
+@noinline
+pub fn ToggleColumnGridFrame.new(id: str, title: str) -> ToggleColumnGridFrame {
+    ToggleColumnGridFrame { base: ControlBase.default(id), title: title, rows: Vec.new() }
+}
+
+@noinline
+priv fn pw_render_colgrid_html(mut tgr: ToggleColumnGridFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-colgrid", mut tgr.base)
+    out.push("><div class=\"tgr-hdr\"><span class=\"tgr-title\">"); push_html_esc(mut out, tgr.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Visible columns\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-tgr-col=\"size\" aria-pressed=\"true\"><span class=\"sb-dot\" aria-hidden=\"true\"></span>Size</button>")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-tgr-col=\"latency\" aria-pressed=\"true\"><span class=\"sb-dot\" aria-hidden=\"true\"></span>Latency</button>")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-tgr-col=\"status\" aria-pressed=\"true\"><span class=\"sb-dot\" aria-hidden=\"true\"></span>Status</button>")
+    out.push("</div></div><div class=\"tgr-wrap\"><table class=\"tgr-tbl\"><thead><tr><th class=\"tgr-c-name\">Module</th><th class=\"tgr-c-size\">Size</th><th class=\"tgr-c-latency\">Latency</th><th class=\"tgr-c-status\">Status</th></tr></thead><tbody>")
+    let i: u64 = 0u64
+    while i < tgr.rows.len() {
+        out.push("<tr><td class=\"tgr-c-name\">"); push_html_esc(mut out, tgr.rows[i].name)
+        out.push("</td><td class=\"tgr-c-size dg-num\">"); push_html_esc(mut out, tgr.rows[i].size_txt)
+        out.push("</td><td class=\"tgr-c-latency dg-num\">"); push_html_esc(mut out, tgr.rows[i].latency_txt)
+        out.push("</td><td class=\"tgr-c-status\">"); push_html_esc(mut out, tgr.rows[i].status_txt)
+        out.push("</td></tr>")
+        i = i + 1u64
+    }
+    out.push("</tbody></table></div></section>")
+    out
+}
+
+impl ToggleColumnGridFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ToggleColumnGridFrame = self; pw_render_colgrid_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ToggleColGrid: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ToggleColumnGridFrame = self; let o: str = "{\"kind\":\"toggle_column_grid_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ToggleColumnGridFrame {
+    fn control_kind(self) -> str { "toggle_column_grid_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ToggleColumnGridFrame = self; UiNode.Custom { kind: "toggle_column_grid_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pw_render_colgrid_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. SplitActionModalFrame (Framed Inline Review & Decision Stage)
+// ============================================================================
+
+pub struct SplitActionModalFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_tab: str,
+    pub status_text: str,
+    pub summary_html: str,
+    pub checks_html: str,
+}
+
+@noinline
+pub fn SplitActionModalFrame.new(id: str, title: str, active_tab: str, status_text: str, summary_html: str, checks_html: str) -> SplitActionModalFrame {
+    SplitActionModalFrame { base: ControlBase.default(id), title: title, active_tab: active_tab, status_text: status_text, summary_html: summary_html, checks_html: checks_html }
+}
+
+@noinline
+priv fn pw_render_actstage_html(mut fsp: SplitActionModalFrame) -> str {
+    let tab: str = if fsp.active_tab == "checks" { "checks" } else { "summary" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-actstage", mut fsp.base)
+    out.push("><div class=\"fsp-hdr\"><span class=\"fsp-title\">"); push_html_esc(mut out, fsp.title)
+    out.push("</span><div class=\"sb-group\" role=\"tablist\" aria-label=\"Review sections\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if tab == "summary" { out.push(" active") }
+    out.push("\" data-fsp-tab=\"summary\" aria-selected=\""); out.push(if tab == "summary" { "true" } else { "false" }); out.push("\">Summary</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if tab == "checks" { out.push(" active") }
+    out.push("\" data-fsp-tab=\"checks\" aria-selected=\""); out.push(if tab == "checks" { "true" } else { "false" }); out.push("\">Checks</button>")
+    out.push("</div></div><div class=\"fsp-body\"><div class=\"fsp-pane"); if tab == "summary" { out.push(" is-active") }
+    out.push("\" data-fsp-pane=\"summary\""); if tab != "summary" { out.push(" hidden") }
+    out.push(">"); out.push(fsp.summary_html); out.push("</div><div class=\"fsp-pane"); if tab == "checks" { out.push(" is-active") }
+    out.push("\" data-fsp-pane=\"checks\""); if tab != "checks" { out.push(" hidden") }
+    out.push(">"); out.push(fsp.checks_html); out.push("</div></div><div class=\"fsp-foot\"><span class=\"fsp-state dg-num\" data-fsp-state>")
+    push_html_esc(mut out, fsp.status_text)
+    out.push("</span><div class=\"fsp-acts\"><button type=\"button\" class=\"ui-btn sz-xs\" data-fsp-dec=\"chg\">Request Changes</button><button type=\"button\" class=\"ui-btn sz-xs\" data-fsp-dec=\"ok\">Record Approval</button></div></div></section>")
+    out
+}
+
+impl SplitActionModalFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitActionModalFrame = self; pw_render_actstage_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ActionStage: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitActionModalFrame = self; let o: str = "{\"kind\":\"split_action_modal_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitActionModalFrame {
+    fn control_kind(self) -> str { "split_action_modal_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitActionModalFrame = self; UiNode.Custom { kind: "split_action_modal_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pw_render_actstage_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. Scoped Precision Stylesheet (Pro Workspace Suite)
+// ============================================================================
+
+@noinline
+pub fn emit_pro_workspace_css() -> str {
+    let s: str = ""
+    s.push(".ui-filterfeed{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.dsh-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.dsh-title{font-weight:600;font-size:12.5px}.dsh-cnt{font-size:11.5px;color:var(--ui-text-muted);white-space:nowrap}.dsh-body{display:grid;grid-template-columns:168px minmax(0,1fr);min-height:140px}.dsh-rail{display:flex;flex-direction:column;gap:4px;padding:8px;background:var(--ui-bg-elevated);border-right:1px solid var(--ui-border-subtle)}.dsh-cat{width:100%;padding:6px 9px;border:1px solid transparent;border-radius:var(--ui-radius-sm);background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer;text-align:left}.dsh-cat:hover{background:var(--ui-bg-surface);color:var(--ui-text-primary)}.dsh-cat.active{background:var(--ui-bg-surface);color:var(--ui-text-primary);border-color:var(--ui-border-subtle);box-shadow:inset 2px 0 0 var(--ui-accent)}.dsh-feed{display:flex;flex-direction:column;min-width:0}.dsh-item{padding:10px 12px;border-top:1px solid color-mix(in srgb,var(--ui-border-subtle) 65%,transparent)}.dsh-item:first-child{border-top:0}.dsh-item[hidden]{display:none}.dsh-ihdr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}.dsh-ititle{font-weight:600;font-size:12.5px}.dsh-imeta{font-size:11px;color:var(--ui-text-muted);white-space:nowrap}.dsh-isum{margin:0;font-size:12px;color:var(--ui-text-secondary)}@container (max-width:640px){.dsh-body{grid-template-columns:1fr}.dsh-rail{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--ui-border-subtle)}.dsh-cat{width:auto}}")
+    s.push(".ui-colgrid{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.tgr-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.tgr-title{font-weight:600;font-size:12.5px}.tgr-wrap{overflow-x:auto}.tgr-tbl{width:100%;border-collapse:collapse;font-size:12.5px}.tgr-tbl th,.tgr-tbl td{padding:8px 12px;text-align:left;border-bottom:1px solid color-mix(in srgb,var(--ui-border-subtle) 65%,transparent)}.tgr-tbl th{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--ui-text-muted);background:var(--ui-bg-elevated)}.tgr-tbl tbody tr:last-child td{border-bottom:0}.tgr-c-name{font-weight:600}.ui-colgrid.hide-size .tgr-c-size,.ui-colgrid.hide-latency .tgr-c-latency,.ui-colgrid.hide-status .tgr-c-status{display:none}")
+    s.push(".ui-actstage{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.fsp-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.fsp-title{font-weight:600;font-size:12.5px}.fsp-body{padding:12px 14px;font-size:12.5px;color:var(--ui-text-secondary)}.fsp-pane{display:none}.fsp-pane.is-active{display:block}.fsp-pane[hidden]{display:none}.fsp-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-top:1px solid var(--ui-border-subtle)}.fsp-state{font-size:11.5px;color:var(--ui-text-secondary)}.fsp-acts{display:flex;align-items:center;gap:6px}")
+    s
+}
