@@ -64,6 +64,7 @@ test "ui_141_split_preview_editor_and_css_rules" {
     assert css.contains("@container (max-width:660px)") && css.contains("@container (max-width:640px)")
     assert css.contains("data-dock=\"right\"") && css.contains("data-dock=\"left\"")
     assert css.contains("data-mode=\"edit\"") && css.contains("data-mode=\"preview\"")
+    assert css.contains(".shf-body") && !css.contains(".sh-body") && !css.contains(".sh-stage") && !css.contains(".sh-hdr")
 
     // Verify QA #458 .tlg-hdr rename in pro_layouts.ferro (no collision with uppercase .tl-hdr)
     let pl_css: str = emit_pro_layouts_css()
