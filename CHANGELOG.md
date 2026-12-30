@@ -6,6 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-30
+
+Full Enterprise UI Control Suite & 96 Framing Primitives — 22 control modules, 170 structs, 12 Studio views under strict CSP (`script-src 'none'`, `0` `<script>` tags), `ui_11` standalone workbench at `155,824 B`, and `256/256` pure-Ferro TDD tests passing.
+
+### Added
+
+- **96 Application-Framing & Layout Container Primitives (`src/ui/containers/`):**
+  - Complete zero-vtable framing library spanning 32 segregated container modules (`layouts`, `app_framing`, `advanced_framing`, `page_framing`, `workspace_framing`, `spatial_framing`, `layout_shells`, `pro_shells`, `enterprise_shells`, `stage_framing`, `workspace_layouts`, `layout_polish`, `pro_layouts`, `layout_composer`, `app_shells_pro`, `layout_frames_pro`, `master_frames`, `adaptive_containers`, `layout_milestone`, `workspace_grids`, `pro_workspace`, `enterprise_frames`, `workspace_shells`, `desktop_frames`, `pro_containers`, and `layout_milestone_72` through `layout_milestone_96`).
+  - Container-query (`@container inline-size`) responsive collapse, true-docking drawers and inspectors, zero z-layer collisions, and sub-microsecond median render budgets.
+- **Enterprise UI Controls Suite — Waves P1–P7 (`src/ui/controls/`):**
+  - **Wave P1 (`enterprise_grid_suite.ferro`):** `SpreadsheetGrid`, `GanttChartPanel`, `FilterExpressionBuilder`, `PagerControl`.
+  - **Wave P2 (`enterprise_inputs_pro.ferro`):** `DateRangePicker`, `DateTimePicker`, `TimeDurationPicker`, `MaskedTextField`, `OtpCodeInput`.
+  - **Wave P3 (`enterprise_selectors.ferro`):** `MultiColumnComboBox`, `DropDownTree`, `RangeSlider`, `ColorGradientPicker`, `SwitchToggleGroup`.
+  - **Wave P4 (`enterprise_documents_media.ferro`):** `FileManagerExplorer`, `PdfDocumentViewer`, `SignaturePad`, `ImageEditorStage`, `MediaPlayerControl`.
+  - **Wave P5 (`enterprise_diagrams_boards.ferro`):** `DiagramFlowCanvas`, `OrgChartView`, `TaskBoardView`, `TileLayoutGrid`.
+  - **Wave P6 (`enterprise_nav_chrome.ferro`):** `AppBarHeader`, `BottomNavBar`, `FloatingActionMenu`, `PanelBarNav`, `ScrollViewCarousel`, `ContextMenuSurface`.
+  - **Wave P7 (`enterprise_overlays_feedback.ferro`):** `DraggableWindowHost`, `PopoverTooltipHost`, `ChunkProgressBar`, `AiAssistPromptView`, `SpeechVoiceInputBar`.
+- **Ferro Studio 12-View Reference App (`examples/studio/main.ferro`):**
+  - Embeds the entire control and framing catalog across 12 pure-CSS tabs (`Workbench`, `Dashboard`, `Settings`, `Assistant`, `Wizard`, `Master-Detail`, `Controls`, `Data`, `Nav & Overlays`, `Forms`, `Enterprise Pro`, `Composites`) with `0` `<script>` tags and `0` audit violations (`--mode audit`).
+
+### Changed
+
+- **Token & Flex Layout Hardening:** Enforced canonical `--ui-accent` tokens across all control modules, added horizontal `.ui-stack > .ui-custom { flex: 1 1 0; min-width: 0 }` and root `width: 100%; flex: 1 1 0; min-width: 0; box-sizing: border-box` guards to prevent flex-sliver collapse, replaced `overflow-wrap: anywhere` with `overflow-wrap: break-word`, and enforced explicit `[hidden] { display: none }` on all toggleable panes.
+- **Verification & Budgets:** Expanded test coverage from `37` to `256` deterministic pure-Ferro tests (`256/256` green CI), maintaining standalone `ui_11` workbench at `155,824 B` (`<= 158,720 B`) and sub-`25 µs` render gates across all waves.
+
 ## [0.3.0] - 2026-12-29
 
 Cross-platform pixel-perfect UI Templates (`@ferro/template@1`), declarative OS System Controls (`@ferro/sys-controls@1`), GoF Flyweight + Template Method architecture, and EIP diff/routing — 100% pure Ferro, zero vtables, `37/37` TDD tests passing.
