@@ -418,6 +418,24 @@ priv fn st_build_forms_suite(tokens: ThemeTokens) -> AppShellTemplate {
 
     b.add_center_node(UiNode.Text(UiText { content: "Enterprise Forms & Editors", variant: TextVariant.Heading }))
 
+    // Tabbed Command RibbonBar (Home | Layout | Inspect, quiet secondary actions)
+    let rb: RibbonBar = RibbonBar.new("fm_ribbon", false)
+    let rg_h: Vec<RibbonGroup> = Vec.new()
+    let ra_clip: Vec<str> = Vec.new(); ra_clip.push("Cut"); ra_clip.push("Copy"); ra_clip.push("Paste")
+    rg_h.push(RibbonGroup { caption: "Clipboard", actions: ra_clip })
+    let ra_fmt: Vec<str> = Vec.new(); ra_fmt.push("Format"); ra_fmt.push("Wrap")
+    rg_h.push(RibbonGroup { caption: "Text", actions: ra_fmt })
+    rb.tabs.push(RibbonTab { id: "home", label: "Home", active: true, groups: rg_h })
+    let rg_l: Vec<RibbonGroup> = Vec.new()
+    let ra_lay: Vec<str> = Vec.new(); ra_lay.push("Split H"); ra_lay.push("Split V"); ra_lay.push("Reset")
+    rg_l.push(RibbonGroup { caption: "Workspace", actions: ra_lay })
+    rb.tabs.push(RibbonTab { id: "layout", label: "Layout", active: false, groups: rg_l })
+    let rg_i: Vec<RibbonGroup> = Vec.new()
+    let ra_ins: Vec<str> = Vec.new(); ra_ins.push("Audit A11y"); ra_ins.push("CSP Check")
+    rg_i.push(RibbonGroup { caption: "Diagnostics", actions: ra_ins })
+    rb.tabs.push(RibbonTab { id: "inspect", label: "Inspect", active: false, groups: rg_i })
+    b.add_center_node(rb.to_custom_node(tokens))
+
     // Row 1: TextField + NumericInput
     let tf: TextField = TextField.new("fm_slug", "Workspace Slug", "e.g. ferro-studio", "ferro-studio")
     tf.base.with_leading_icon("globe")
@@ -687,6 +705,13 @@ priv fn st_build_pro_suite(tokens: ThemeTokens) -> AppShellTemplate {
     // 12-Week Release Cadence ActivityMatrix
     let amx: ActivityMatrix = ActivityMatrix.new("pr_actmat", "Release Cadence Heatmap (12 Weeks)", "148 verified commits", 12u32, "012234210234432112343210234421012343211234432012343210234432112343210234432112344321")
     b.add_center_node(amx.to_custom_node(tokens))
+
+    // Live @container BreakpointDeck (Desktop | Tablet | Compact 3 -> 2 -> 1)
+    let bpd: BreakpointDeck = BreakpointDeck.new("pr_bpdeck", "BreakpointDeck — Live @container Reflow", "100%")
+    bpd.cards.push(BreakpointCard { title: "Desktop Stage", tag: "> 840px", body: "3-column balanced card grid powered by inline-size container queries." })
+    bpd.cards.push(BreakpointCard { title: "Tablet Stage", tag: "<= 840px", body: "Reflows cleanly to 2 columns with zero horizontal clipping." })
+    bpd.cards.push(BreakpointCard { title: "Compact Stage", tag: "<= 560px", body: "Collapses to a single vertical stack for narrow split panes or mobile." })
+    b.add_center_node(bpd.to_custom_node(tokens))
     b.build()
 }
 
@@ -771,6 +796,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         let ag_n: UiNode = ag.to_custom_node(tokens)
         let afb_n: UiNode = afb.to_custom_node(tokens)
         ui_push_node(mut st_sh.split.center, mut ag_n)
+        let rdh: ResponsiveDrawerHost = ResponsiveDrawerHost.new("st_rdrawer", "ResponsiveDrawerHost (Docked >= 720px ↔ Overlay)", false)
+        rdh.items.push(DrawerNavItem { id: "rd_gen", label: "General", active: true, view_html: "<strong>General Workspace</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">True-docking 210px rail on wide containers; transforms into a slide-in overlay drawer + scrim below 720px.</p>" })
+        rdh.items.push(DrawerNavItem { id: "rd_sec", label: "Security & CSP", active: false, view_html: "<strong>Strict CSP</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Zero inline script tags across all 12 Studio templates.</p>" })
+        rdh.items.push(DrawerNavItem { id: "rd_perf", label: "Performance", active: false, view_html: "<strong>Sub-2us Rendering</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Workbench pinned at 139,264 B (+0 B bloat).</p>" })
+        let rdh_n: UiNode = rdh.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut rdh_n)
         ui_push_node(mut st_sh.split.center, mut afb_n)
         return st_sh
     }
@@ -962,6 +993,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_spatial_framing_css())
     out.push(emit_layout_shells_css())
     out.push(emit_pro_shells_css())
+    out.push(emit_enterprise_shells_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
