@@ -340,6 +340,12 @@ priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     let pgr: PagerControl = PagerControl.new("dt_pager", 100u32, 25u32)
     b.add_center_node(pgr.to_custom_node(tokens))
 
+    // Enterprise Documents & File Explorer (FileManagerExplorer, PdfDocumentViewer)
+    let fme: FileManagerExplorer = FileManagerExplorer.new("dt_filemgr", "FileManagerExplorer — Workspace Files")
+    b.add_center_node(fme.to_custom_node(tokens))
+    let pdf: PdfDocumentViewer = PdfDocumentViewer.new("dt_pdfview", "PdfDocumentViewer — Architecture Spec")
+    b.add_center_node(pdf.to_custom_node(tokens))
+
     // Right pane: Categorized PropertyGrid inside docked InspectorPanel
     let pg: PropertyGrid = PropertyGrid.new("st_pg_insp")
     let g_id: Vec<PropertyItem> = Vec.new()
@@ -722,6 +728,9 @@ priv fn st_build_forms_suite(tokens: ThemeTokens) -> AppShellTemplate {
     let sel_r: Vec<UiNode> = Vec.new()
     sel_r.push(ddt.to_custom_node(tokens)); sel_r.push(rsl.to_custom_node(tokens))
     b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: sel_r })
+
+    let sig: SignaturePad = SignaturePad.new("fm_sigpad", "SignaturePad — Release Sign-Off")
+    b.add_center_node(sig.to_custom_node(tokens))
     b.build()
 }
 
@@ -1053,6 +1062,12 @@ priv fn st_build_composites_suite(tokens: ThemeTokens) -> AppShellTemplate {
     lgv.lines.push(LogViewerLine { lvl: "err", stamp: "10:14:02", text: "Rejected inline script injection under strict CSP" })
     lgv.lines.push(LogViewerLine { lvl: "info", stamp: "10:14:03", text: "220 pure-Ferro tests green · 139 KB workbench" })
     b.add_center_node(lgv.to_custom_node(tokens))
+
+    // Enterprise Media & Canvas Controls (ImageEditorStage, MediaPlayerControl)
+    let ime: ImageEditorStage = ImageEditorStage.new("cp_imgedit", "ImageEditorStage — Poster & Crop Stage")
+    b.add_center_node(ime.to_custom_node(tokens))
+    let mpl: MediaPlayerControl = MediaPlayerControl.new("cp_mediaplay", "MediaPlayerControl — Walkthrough Player")
+    b.add_center_node(mpl.to_custom_node(tokens))
     b.build()
 }
 
@@ -1549,6 +1564,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_enterprise_grid_suite_css())
     out.push(emit_enterprise_inputs_pro_css())
     out.push(emit_enterprise_selectors_css())
+    out.push(emit_enterprise_documents_media_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
