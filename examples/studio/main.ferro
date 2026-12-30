@@ -1266,7 +1266,7 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
     kbi.cards.push(KanbanInspCard { id: "2", lane: "verified", title: "CSP Audit", meta: "Verified", detail_html: "<strong>CSP Audit</strong><p style=\"margin:6px 0 0\">12/12 Studio views verified with 0 inline scripts and 139 KB workbench.</p>" })
     let kbi_n: UiNode = kbi.to_custom_node(tokens)
     ui_push_node(mut wb.split.center, mut kbi_n)
-    let tms: ResizableSplitTerminalFrame = ResizableSplitTerminalFrame.new("wb_trmspl", "ResizableSplitTerminalFrame — Docked Terminal", "sm", "<strong>Active Workspace Editor</strong><p style=\"margin:6px 0 0\">Switch the bottom docked terminal between Compact (76px), Tall (152px), and Hidden cleanly in layout flow.</p>")
+    let tms: ResizableSplitTerminalFrame = ResizableSplitTerminalFrame.new("wb_trmspl", "ResizableSplitTerminalFrame — Docked Terminal", "sm", "<strong>Active Workspace Editor</strong><p style=\"margin:6px 0 0\">Switch the bottom docked terminal between Compact (96px), Tall (152px), and Hidden cleanly in layout flow.</p>")
     tms.term_lines.push("$ ferro check --json .  -> {\"ok\":true,\"diagnostics\":[]}")
     tms.term_lines.push("$ CI=true ferro test .  -> 208 passed (self-hosted pure-Ferro)")
     tms.term_lines.push("$ studio --mode audit   -> templates: 12, violations: 0")

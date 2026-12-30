@@ -72,7 +72,7 @@ test "ui_205_role_matrix_and_css_rules" {
     let css: str = emit_layout_milestone_84_css()
     assert css.contains("container-type:inline-size") && css.contains("@container (max-width:640px)")
     assert css.contains(".dhd-pane[hidden]{display:none}") && css.contains(".dhd-meta[hidden]{display:none}")
-    assert css.contains(".ui-trmspl.h-sm .tms-dock") && css.contains(".ui-trmspl.h-lg .tms-dock") && css.contains(".ui-trmspl.h-off .tms-dock{display:none}")
+    assert css.contains(".ui-trmspl.h-sm .tms-dock{height:96px}") && css.contains(".ui-trmspl.h-lg .tms-dock") && css.contains(".ui-trmspl.h-off .tms-dock{display:none}")
     assert css.contains(".rlm-pane[hidden]{display:none}")
 
     let ir_path: str = "/tmp/fu_ui205_ir.json"
