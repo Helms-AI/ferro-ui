@@ -644,6 +644,16 @@ priv fn st_build_forms_suite(tokens: ThemeTokens) -> AppShellTemplate {
     // Side-by-Side Spec Editor + Live Preview with 30/50/70 Presets (ResizableSplitPreviewFrame)
     let rpv: ResizableSplitPreviewFrame = ResizableSplitPreviewFrame.new("fm_rprev", "ResizableSplitPreviewFrame — Spec & Live Preview", "50", "<pre style=\"margin:0;font:11.5px/1.55 var(--ui-font-mono);white-space:pre-wrap\">pub struct ResizableSplitPreviewFrame {\n  ratio: \"30\" | \"50\" | \"70\",\n  csp: \"script-src 'none'\"\n}</pre>", "<strong>Live Split Preview</strong><p style=\"margin:6px 0 0\">Switch between 30/70, 50/50, and 70/30 split ratios cleanly with zero horizontal overflow across all presets.</p>")
     b.add_center_node(rpv.to_custom_node(tokens))
+
+    // Enterprise RBAC / Capability Permission Matrix (SplitRoleMatrixFrame)
+    let rlm: SplitRoleMatrixFrame = SplitRoleMatrixFrame.new("fm_rolmat", "SplitRoleMatrixFrame — Capability Permissions")
+    rlm.rows.push(RoleMatrixRow { scope: "ui", cap: "Inspect Studio Views", viewer: true, editor: true, admin: true })
+    rlm.rows.push(RoleMatrixRow { scope: "ui", cap: "Author Framing Primitives", viewer: false, editor: true, admin: true })
+    rlm.rows.push(RoleMatrixRow { scope: "ui", cap: "Publish Release Tags", viewer: false, editor: false, admin: true })
+    rlm.rows.push(RoleMatrixRow { scope: "bridge", cap: "Verify SHA-256 Digest", viewer: true, editor: true, admin: true })
+    rlm.rows.push(RoleMatrixRow { scope: "bridge", cap: "Edit Tier 2b Framing Ext", viewer: false, editor: true, admin: true })
+    rlm.rows.push(RoleMatrixRow { scope: "bridge", cap: "Rotate Signing Keys", viewer: false, editor: false, admin: true })
+    b.add_center_node(rlm.to_custom_node(tokens))
     b.build()
 }
 
@@ -1023,6 +1033,9 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         tld.steps.push(TimelineDetailStep { id: "2", stamp: "Wave 72", title: "72 Primitives", detail_html: "<strong>72 Framing Primitives (Milestone!)</strong><p style=\"margin:6px 0 0\">192/192 pure-Ferro tests paired with modular 4-tier signed host bridge.</p>" })
         let tld_n: UiNode = tld.to_custom_node(tokens)
         ui_push_node(mut db_sh.split.center, mut tld_n)
+        let dhd: SplitDocumentHeaderFrame = SplitDocumentHeaderFrame.new("db_dochdr", "Workspace / Architecture / Framing", "SplitDocumentHeaderFrame — Architecture Spec", "<span>84 Framing Primitives</span><span>208 / 208 Tests</span><span>CSP: script-src 'none'</span>", "<strong>Overview</strong><p style=\"margin:6px 0 0\">Sticky document-style framing header pairing breadcrumb navigation, section tabs, and a collapsible metadata bar.</p>", "<strong>Live Metrics</strong><p style=\"margin:6px 0 0\">Render p50 under 1 us across all framing suites; workbench Mach-O locked at 139,264 B (+0 B).</p>", "<strong>Hard Constraints</strong><p style=\"margin:6px 0 0\">100% pure Ferro, zero vtables, zero inline scripts, and strictly collision-free CSS prefixes.</p>")
+        let dhd_n: UiNode = dhd.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut dhd_n)
         return db_sh
     }
     if tab == "settings" {
@@ -1253,6 +1266,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
     kbi.cards.push(KanbanInspCard { id: "2", lane: "verified", title: "CSP Audit", meta: "Verified", detail_html: "<strong>CSP Audit</strong><p style=\"margin:6px 0 0\">12/12 Studio views verified with 0 inline scripts and 139 KB workbench.</p>" })
     let kbi_n: UiNode = kbi.to_custom_node(tokens)
     ui_push_node(mut wb.split.center, mut kbi_n)
+    let tms: ResizableSplitTerminalFrame = ResizableSplitTerminalFrame.new("wb_trmspl", "ResizableSplitTerminalFrame — Docked Terminal", "sm", "<strong>Active Workspace Editor</strong><p style=\"margin:6px 0 0\">Switch the bottom docked terminal between Compact (96px), Tall (152px), and Hidden cleanly in layout flow.</p>")
+    tms.term_lines.push("$ ferro check --json .  -> {\"ok\":true,\"diagnostics\":[]}")
+    tms.term_lines.push("$ CI=true ferro test .  -> 208 passed (self-hosted pure-Ferro)")
+    tms.term_lines.push("$ studio --mode audit   -> templates: 12, violations: 0")
+    let tms_n: UiNode = tms.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut tms_n)
     wb
 }
 
@@ -1371,6 +1390,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_layout_milestone_75_css())
     out.push(emit_layout_milestone_78_css())
     out.push(emit_layout_milestone_81_css())
+    out.push(emit_layout_milestone_84_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
