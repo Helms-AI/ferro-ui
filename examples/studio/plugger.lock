@@ -57,6 +57,7 @@
         "../../src/ui/containers/workspace_grids.ferro",
         "../../src/ui/containers/pro_workspace.ferro",
         "../../src/ui/containers/enterprise_frames.ferro",
+        "../../src/ui/containers/workspace_shells.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -119,6 +120,7 @@
         "../../src/ui/containers/workspace_grids.ferro",
         "../../src/ui/containers/pro_workspace.ferro",
         "../../src/ui/containers/enterprise_frames.ferro",
+        "../../src/ui/containers/workspace_shells.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -181,6 +183,7 @@
         "../../src/ui/containers/workspace_grids.ferro",
         "../../src/ui/containers/pro_workspace.ferro",
         "../../src/ui/containers/enterprise_frames.ferro",
+        "../../src/ui/containers/workspace_shells.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -243,6 +246,7 @@
         "../../src/ui/containers/workspace_grids.ferro",
         "../../src/ui/containers/pro_workspace.ferro",
         "../../src/ui/containers/enterprise_frames.ferro",
+        "../../src/ui/containers/workspace_shells.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"

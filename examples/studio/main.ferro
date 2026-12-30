@@ -487,6 +487,13 @@ priv fn st_build_overlays_suite(tokens: ThemeTokens) -> AppShellTemplate {
     // Framed Inline Review & Decision Stage (SplitActionModalFrame)
     let fsp: SplitActionModalFrame = SplitActionModalFrame.new("ov_actstage", "SplitActionModalFrame — Inline Release Review", "summary", "Pending review", "<strong>Release Candidate Summary</strong><p style=\"margin:6px 0 0\">57 framing &amp; layout primitives verified with zero vtables, zero inline scripts, and 139 KB standalone workbench.</p>", "<strong>Verification Checks</strong><p style=\"margin:6px 0 0\">172/172 tests PASS · 12/12 Studio views: 0 audit violations · 0 CSS collisions.</p>")
     b.add_center_node(fsp.to_custom_node(tokens))
+
+    // Collapsible 196px Sidebar <-> 56px Compact Icon Rail (SplitCollapsibleNavFrame)
+    let cnv: SplitCollapsibleNavFrame = SplitCollapsibleNavFrame.new("ov_collnav", "SplitCollapsibleNavFrame — Sidebar ↔ Icon Rail", "home")
+    cnv.tabs.push(CollNavTab { id: "home", glyph: "HM", label: "Home", body_html: "<strong>Workspace Home</strong><p style=\"margin:6px 0 0\">Toggle Rail to collapse the 196px navigation sidebar down to a 56px monogram icon rail while preserving tooltips and aria-label accessibility.</p>" })
+    cnv.tabs.push(CollNavTab { id: "builds", glyph: "BD", label: "Builds", body_html: "<strong>Build Pipeline</strong><p style=\"margin:6px 0 0\">180/180 deterministic tests PASS across 63 framing &amp; layout primitives.</p>" })
+    cnv.tabs.push(CollNavTab { id: "deploy", glyph: "DP", label: "Deploy", body_html: "<strong>Deployment Targets</strong><p style=\"margin:6px 0 0\">macOS arm64 (139 KB), Linux ELF64, Windows COFF, and freestanding wasm32 (33 KB).</p>" })
+    b.add_center_node(cnv.to_custom_node(tokens))
     b.build()
 }
 
@@ -607,6 +614,10 @@ priv fn st_build_forms_suite(tokens: ThemeTokens) -> AppShellTemplate {
     cgd.cards.push(ColGroupCard { title: "Detailed Spec", meta: "3 lines", body: "Toggle between Equal Height (align-items: stretch) and Natural Fit (align-items: start) to inspect how uneven copy cards align live across columns." })
     cgd.cards.push(ColGroupCard { title: "Medium Spec", meta: "2 lines", body: "45 pure-Ferro framing primitives verified with zero inline scripts." })
     b.add_center_node(cgd.to_custom_node(tokens))
+
+    // Two-Column Form Framing Layout + Split Footer (DualFooterSplitDialog)
+    let dfd: DualFooterSplitDialog = DualFooterSplitDialog.new("fm_dualdlg", "DualFooterSplitDialog — Target Release Form", "Ready to validate", "<strong>Release Guidance</strong><p style=\"margin:6px 0 0\">210px helper rail pairs contextual guidance beside structured form fields with quiet split-footer actions.</p>", "<div style=\"display:flex;flex-direction:column;gap:6px\"><div><strong>Package:</strong> <span class=\"dg-num\">Helms-AI/ferro-ui</span></div><div><strong>Primitives:</strong> <span class=\"dg-num\">63 framing &amp; layout shells</span></div><div><strong>Policy:</strong> <span class=\"dg-num\">CSP script-src 'none'</span></div></div>")
+    b.add_center_node(dfd.to_custom_node(tokens))
     b.build()
 }
 
@@ -896,6 +907,13 @@ priv fn st_build_composites_suite(tokens: ThemeTokens) -> AppShellTemplate {
     mvd.items.push(MultiViewItem { title: "SplitMetricStripFrame", kind: "KPI", meta: "4 -> 2 -> 1", body: "Responsive telemetry strip with expandable flow breakdown." })
     mvd.items.push(MultiViewItem { title: "TabbedInspectorFrame", kind: "Rail", meta: "144px", body: "Vertical property rail auto-converting to top strip below 560px." })
     b.add_center_node(mvd.to_custom_node(tokens))
+
+    // Multi-Section Collapsible Property-Group Drawer (StackedAccordionDrawerFrame)
+    let acd: StackedAccordionDrawerFrame = StackedAccordionDrawerFrame.new("cp_accdrw", "StackedAccordionDrawerFrame — Property Drawer")
+    acd.sections.push(AccDrawerSection { id: "layout", label: "Layout", open: true, body_html: "Container-query responsive framing across 63 zero-vtable primitives with zero CSS collisions." })
+    acd.sections.push(AccDrawerSection { id: "tokens", label: "Tokens", open: false, body_html: "6 WCAG 2.1 AA themes sharing 56 B ControlBase and strict token inheritance." })
+    acd.sections.push(AccDrawerSection { id: "motion", label: "Motion", open: false, body_html: "Crisp 150ms transitions honoring prefers-reduced-motion 0ms fallback." })
+    b.add_center_node(acd.to_custom_node(tokens))
     b.build()
 }
 
@@ -1245,6 +1263,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_workspace_grids_css())
     out.push(emit_pro_workspace_css())
     out.push(emit_enterprise_frames_css())
+    out.push(emit_workspace_shells_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
