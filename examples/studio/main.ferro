@@ -119,6 +119,16 @@ priv fn st_build_controls_gallery(tokens: ThemeTokens) -> AppShellTemplate {
 
     let srl: StickyRailLayout = StickyRailLayout.new("cg_stickyrail", "On This Page", 200u32, "<strong>StickyRailLayout</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Two-column documentation &amp; inspector framing with a sticky right summary rail that collapses cleanly to 1 column below 720px.</p>", "<div style=\"display:flex;flex-direction:column;gap:4px\"><div>1. MdiWorkspace</div><div>2. AdaptiveShell</div><div>3. MasonryGrid</div><div>4. StickyRailLayout</div></div>")
     b.add_center_node(srl.to_custom_node(tokens))
+
+    // Spatial Framing: 3-Pane SplitterStack3 + Zoomable CanvasViewport
+    let sp3: SplitterStack3 = SplitterStack3.new("cg_split3", 170u32, 180u32, 110u32, 300u32, "Explorer", "<div style=\"font:12px var(--ui-font-mono)\">src/ui/containers/<br/>· spatial_framing.ferro</div>", "3-Pane Center Stage", "<div><strong>SplitterStack3</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Drag either left or right vertical divider independently at 120 fps.</p></div>", "Outline", "<div style=\"font:12px var(--ui-font-mono)\">SplitterStack3<br/>CanvasViewport</div>")
+    b.add_center_node(sp3.to_custom_node(tokens))
+
+    let cvp: CanvasViewport = CanvasViewport.new("cg_canvas", "CanvasViewport — Node Graph Stage", 210u32, 100u32)
+    cvp.nodes.push(CanvasNodeCard { id: "cn1", title: "Source Input", tag: "45", x_px: 20u32, y_px: 24u32, body: "val * 2 -> 90" })
+    cvp.nodes.push(CanvasNodeCard { id: "cn2", title: "GuardChain", tag: "Strict", x_px: 230u32, y_px: 52u32, body: "11 deny rules · 0ms" })
+    cvp.nodes.push(CanvasNodeCard { id: "cn3", title: "Sink Output", tag: "100", x_px: 440u32, y_px: 24u32, body: "tier = 100" })
+    b.add_center_node(cvp.to_custom_node(tokens))
     b.build()
 }
 
@@ -741,6 +751,14 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         let fsec: FormSection = FormSection.new("st_fsec_sec", "Security & Framing Policy", "Two-column settings frame that collapses cleanly to 1 column below 720px via @container.", "<div style=\"display:flex;flex-direction:column;gap:8px;font-size:12.5px\"><div><strong>CSP Policy:</strong> <span class=\"dg-num\" style=\"color:var(--ui-success)\">script-src 'none' (Protected)</span></div><div><strong>Container Isolation:</strong> <span class=\"dg-num\" style=\"color:var(--ui-info)\">@container inline-size active</span></div></div>")
         let fsec_node: UiNode = fsec.to_custom_node(tokens)
         ui_push_node(mut st_sh.split.center, mut fsec_node)
+        let ag: AccordionGroup = AccordionGroup.new("st_accgrp", true)
+        ag.items.push(AccordionGroupItem { id: "ag1", title: "Exclusive Native Accordion", subtitle: "Zero-JS <details name=\"...\">", meta: "HTML5", open: true, body_html: "<div>Opening any sibling section automatically closes the previous section with zero JavaScript.</div>" })
+        ag.items.push(AccordionGroupItem { id: "ag2", title: "Container Query Breakpoints", subtitle: "@container inline-size", meta: "Active", open: false, body_html: "<div>All framing containers adapt to their parent pane width cleanly.</div>" })
+        let afb: ActionFooterBar = ActionFooterBar.new("st_actfooter", "All changes synced", false, "Saved just now", "Reset Defaults", "reset_defaults", "Apply Policy", "apply_policy", false)
+        let ag_n: UiNode = ag.to_custom_node(tokens)
+        let afb_n: UiNode = afb.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut ag_n)
+        ui_push_node(mut st_sh.split.center, mut afb_n)
         return st_sh
     }
     if tab == "assistant" { return st_build_assistant_studio(genui_proto, tokens) }
@@ -910,6 +928,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_advanced_framing_css())
     out.push(emit_page_framing_css())
     out.push(emit_workspace_framing_css())
+    out.push(emit_spatial_framing_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
