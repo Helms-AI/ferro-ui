@@ -145,6 +145,15 @@ priv fn st_build_controls_gallery(tokens: ThemeTokens) -> AppShellTemplate {
     dpl.entries.push(LookupEntry { id: "dl_lin", group: "native", label: "linux-x86_64", meta: "ELF64", active: false, detail_html: "<strong>Linux x86_64 (Static ELF64)</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Zero cross-OS symbol bleed verified across CI release builds.</p>" })
     dpl.entries.push(LookupEntry { id: "dl_wasm", group: "edge", label: "wasm32-edge", meta: "33 KB", active: false, detail_html: "<strong>Cloudflare Worker (WASM32)</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Freestanding 33 KB bundle (22 KB gzipped) with strict CSP isolation.</p>" })
     b.add_center_node(dpl.to_custom_node(tokens))
+
+    // Bounded Scroll List + Sticky-Right Inspector Frame (PinnedPreviewPane)
+    let prw: PinnedPreviewPane = PinnedPreviewPane.new("cg_pinprev", "PinnedPreviewPane — Bounded Artifact Preview")
+    prw.items.push(PreviewListItem { id: "pr_ui", label: "ferro-ui", meta: "54 prims", active: true, detail_html: "<strong>Helms-AI/ferro-ui</strong><p style=\"margin:6px 0 0\">54 zero-vtable framing primitives verified across 168 deterministic tests.</p>" })
+    prw.items.push(PreviewListItem { id: "pr_plg", label: "ferro-plugger", meta: "3 tiers", active: false, detail_html: "<strong>Helms-AI/ferro-plugger</strong><p style=\"margin:6px 0 0\">24 KB core bridge + 15 KB framing extension + 4 KB Studio lab.</p>" })
+    prw.items.push(PreviewListItem { id: "pr_cht", label: "ferro-charts", meta: "30 SVGs", active: false, detail_html: "<strong>Helms-AI/ferro-charts</strong><p style=\"margin:6px 0 0\">30 pure-Ferro zero-libm SVG data visualizations rendered in 64 us.</p>" })
+    prw.items.push(PreviewListItem { id: "pr_js", label: "ferro-js", meta: "209 ns", active: false, detail_html: "<strong>Helms-AI/ferro-js</strong><p style=\"margin:6px 0 0\">Fail-closed sandboxed expression VM with Apple JSC parity.</p>" })
+    prw.items.push(PreviewListItem { id: "pr_wb", label: "workbench", meta: "139 KB", active: false, detail_html: "<strong>Standalone Workbench</strong><p style=\"margin:6px 0 0\">Native macOS arm64 binary pinned at 139,264 B (+0 B growth).</p>" })
+    b.add_center_node(prw.to_custom_node(tokens))
     b.build()
 }
 
@@ -643,6 +652,10 @@ priv fn st_build_assistant_studio(genui_proto: str, tokens: ThemeTokens) -> AppS
     // Distraction-Free Zen Mode + Side Context Rail (FocusStageFrame)
     let fsg: FocusStageFrame = FocusStageFrame.new("as_focusstage", "FocusStageFrame — Zen Writing & Review Stage", false, "<strong>Architectural Review Draft</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Toggle Focus Mode to collapse the side context rail and center the writing column at 680px with zero layout jitter.</p>", "<div><strong>Active Context</strong><p style=\"margin:4px 0 0\">39 framing primitives · 148/148 tests · CSP strict</p></div>")
     b.add_center_node(fsg.to_custom_node(tokens))
+
+    // Asymmetric Welcome/Feature Stage + Live Media-Side Flip (HeroSplitShell)
+    let hrg: HeroSplitShell = HeroSplitShell.new("as_herosplit", "HeroSplitShell — Architecture Showcase", "right", "54 Pure-Ferro Framing Primitives", "Flip the architectural schematic live between Media Right and Media Left while maintaining clean 2-column rhythm and single-column collapse below 680px.")
+    b.add_center_node(hrg.to_custom_node(tokens))
     b.build()
 }
 
@@ -975,6 +988,13 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         stk.sections.push(StickySection { id: "s2", label: "Runtime", title: "3. Zero-Bloat Runtime", body_html: "Native macOS arm64 workbench stays pinned at 139,264 B (+0 B) alongside 33 KB freestanding wasm32." })
         let stk_n: UiNode = stk.to_custom_node(tokens)
         ui_push_node(mut wz.split.center, mut stk_n)
+        let srl: StepRailLayout = StepRailLayout.new("wz_steprail", "StepRailLayout — Release Pipeline Milestones", 1u32)
+        srl.stages.push(StepRailStage { idx: 0u32, label: "Parse", done: true, detail_html: "<strong>Stage 1 — Parse</strong><p style=\"margin:6px 0 0\">All 54 framing modules parsed with 0 warnings and 0 syntax drift.</p>" })
+        srl.stages.push(StepRailStage { idx: 1u32, label: "Check", done: false, detail_html: "<strong>Stage 2 — Type &amp; Contract Check</strong><p style=\"margin:6px 0 0\">Static CustomControl monomorphization verified with 0 vtables.</p>" })
+        srl.stages.push(StepRailStage { idx: 2u32, label: "Emit", done: false, detail_html: "<strong>Stage 3 — Emit HTML &amp; CSS</strong><p style=\"margin:6px 0 0\">12 Studio views emit strict CSP HTML with 0 inline script tags.</p>" })
+        srl.stages.push(StepRailStage { idx: 3u32, label: "Verify", done: false, detail_html: "<strong>Stage 4 — Full Verification</strong><p style=\"margin:6px 0 0\">168/168 deterministic tests and 139 KB workbench cap enforced.</p>" })
+        let srl_n: UiNode = srl.to_custom_node(tokens)
+        ui_push_node(mut wz.split.center, mut srl_n)
         return wz
     }
     if tab == "master-detail" {
@@ -1185,6 +1205,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_master_frames_css())
     out.push(emit_adaptive_containers_css())
     out.push(emit_layout_milestone_css())
+    out.push(emit_workspace_grids_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
