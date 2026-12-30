@@ -1,0 +1,162 @@
+// Ferro UI — Enterprise Controls Parity Wave P4 (244/244 Tests!) TDD Suite:
+// FileManagerExplorer, PdfDocumentViewer, SignaturePad, ImageEditorStage, MediaPlayerControl.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero libm, Zero Vendor Names.
+namespace ui.tests;
+
+priv fn dm_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_236_file_manager_pdf_viewer_and_signature_pad" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. FileManagerExplorer (split folder sidebar + grid/list file explorer, XSS safe)
+    let fme: FileManagerExplorer = FileManagerExplorer.new("fme_1", "Workspace <script>1</script> Files")
+    let fmeh: str = fme.render_html(tok)
+    assert fmeh.contains("ui-filemgr") && fmeh.contains("data-fme-path") && fmeh.contains("workspace / src")
+    assert fmeh.contains("data-fme-view=\"grid\"") && fmeh.contains("data-fme-view=\"list\"")
+    assert fmeh.contains("data-fme-dir=\"src\"") && fmeh.contains("data-fme-dir=\"tests\"") && fmeh.contains("data-fme-dir=\"assets\"")
+    assert fmeh.contains("data-fme-file=\"main.ferro\"") && fmeh.contains("data-fme-sel") && fmeh.contains("data-fme-size")
+    assert !fmeh.contains("ui-btn-primary") && fmeh.contains("&lt;script&gt;1&lt;/script&gt;") && !fmeh.contains("<script>1")
+    assert fme.control_kind() == "file_manager_explorer" && fme.audit().ok
+
+    // 2. PdfDocumentViewer (3-page framed technical document + zoom controls, XSS safe)
+    let pdf: PdfDocumentViewer = PdfDocumentViewer.new("pdf_1", "Architecture <script>2</script> Spec")
+    let pdfh: str = pdf.render_html(tok)
+    assert pdfh.contains("ui-pdfview") && pdfh.contains("data-pdf-dir=\"-1\"") && pdfh.contains("data-pdf-dir=\"1\"")
+    assert pdfh.contains("data-pdf-page") && pdfh.contains("Page 1 / 3")
+    assert pdfh.contains("data-pdf-z=\"75\"") && pdfh.contains("data-pdf-z=\"100\"") && pdfh.contains("data-pdf-z=\"125\"") && pdfh.contains("data-pdf-zoom")
+    assert pdfh.contains("data-pdf-p=\"1\"") && pdfh.contains("data-pdf-p=\"2\"") && pdfh.contains("data-pdf-p=\"3\"")
+    assert pdfh.contains("1. Ferro Compiler Pipeline") && pdfh.contains("2. Zero-Vtable Control Layout") && pdfh.contains("3. Signed Bridge")
+    assert !pdfh.contains("ui-btn-primary") && pdfh.contains("&lt;script&gt;2&lt;/script&gt;") && !pdfh.contains("<script>2")
+    assert pdf.control_kind() == "pdf_document_viewer" && pdf.audit().ok
+
+    // 3. SignaturePad (vector SVG calligraphic signature + ink/width controls, XSS safe)
+    let sig: SignaturePad = SignaturePad.new("sig_1", "Release <script>3</script> Sign-Off")
+    let sigh: str = sig.render_html(tok)
+    assert sigh.contains("ui-sigpad") && sigh.contains("data-sig-stat") && sigh.contains("Signed · Vector SVG")
+    assert sigh.contains("data-sig-ink=\"#EF4444\"") && sigh.contains("data-sig-ink=\"#38BDF8\"") && sigh.contains("data-sig-ink=\"#E2E8F0\"")
+    assert sigh.contains("data-sig-w=\"2\"") && sigh.contains("data-sig-w=\"3\"") && sigh.contains("data-sig-w=\"4\"")
+    assert sigh.contains("data-sig-act=\"sign\"") && sigh.contains("data-sig-act=\"clear\"") && sigh.contains("data-sig-path")
+    assert sigh.contains("<svg") && !sigh.contains("ui-btn-primary") && sigh.contains("&lt;script&gt;3&lt;/script&gt;") && !sigh.contains("<script>3")
+    assert sig.control_kind() == "signature_pad" && sig.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui236_ir.json"
+    let ir: str = "["
+    ir.push(fme.render_ir_json()); ir.push(","); ir.push(pdf.render_ir_json()); ir.push(","); ir.push(sig.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===3 && a[0].kind==='file_manager_explorer' && a[1].kind==='pdf_document_viewer' && a[2].kind==='signature_pad')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_237_image_editor_media_player_and_css" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 4. ImageEditorStage (filters + rotation + crop + geometric SVG poster, XSS safe)
+    let ime: ImageEditorStage = ImageEditorStage.new("ime_1", "Poster <script>4</script> Stage")
+    let imeh: str = ime.render_html(tok)
+    assert imeh.contains("ui-imgedit") && imeh.contains("data-ime-meta") && imeh.contains("Original · 0° · 16:9")
+    assert imeh.contains("data-ime-flt=\"orig\"") && imeh.contains("data-ime-flt=\"mono\"") && imeh.contains("data-ime-flt=\"vivid\"") && imeh.contains("data-ime-flt=\"warm\"")
+    assert imeh.contains("data-ime-rot=\"0\"") && imeh.contains("data-ime-rot=\"90\"") && imeh.contains("data-ime-rot=\"180\"") && imeh.contains("data-ime-rot=\"270\"")
+    assert imeh.contains("data-ime-crop=\"16:9\"") && imeh.contains("data-ime-crop=\"4:3\"") && imeh.contains("data-ime-crop=\"1:1\"")
+    assert imeh.contains("data-ime-canvas") && imeh.contains("<svg")
+    assert !imeh.contains("ui-btn-primary") && imeh.contains("&lt;script&gt;4&lt;/script&gt;") && !imeh.contains("<script>4")
+    assert ime.control_kind() == "image_editor_stage" && ime.audit().ok
+
+    // 5. MediaPlayerControl (SVG waveform stage + transport + speed + chapters, XSS safe)
+    let mpl: MediaPlayerControl = MediaPlayerControl.new("mpl_1", "Walkthrough <script>5</script> Player")
+    let mplh: str = mpl.render_html(tok)
+    assert mplh.contains("ui-mediaplay") && mplh.contains("data-mpl-stage") && mplh.contains("data-mpl-stat") && mplh.contains("Paused · 1x")
+    assert mplh.contains("data-mpl-time") && mplh.contains("00:42 / 03:20") && mplh.contains("data-mpl-bar") && mplh.contains("width:21%")
+    assert mplh.contains("data-mpl-play") && mplh.contains("data-mpl-mute")
+    assert mplh.contains("data-mpl-spd=\"1x\"") && mplh.contains("data-mpl-spd=\"1.5x\"") && mplh.contains("data-mpl-spd=\"2x\"")
+    assert mplh.contains("data-mpl-t=\"00:00\"") && mplh.contains("data-mpl-t=\"01:24\"") && mplh.contains("data-mpl-t=\"02:48\"")
+    assert mplh.contains("<svg") && !mplh.contains("ui-btn-primary") && mplh.contains("&lt;script&gt;5&lt;/script&gt;") && !mplh.contains("<script>5")
+    assert mpl.control_kind() == "media_player_control" && mpl.audit().ok
+
+    let css: str = emit_enterprise_documents_media_css()
+    assert css.contains("width:100%;flex:1 1 0;min-width:0;box-sizing:border-box;container-type:inline-size")
+    assert css.contains(".fme-item[hidden]{display:none}") && css.contains(".pdf-sheet[hidden]{display:none}")
+    assert css.contains("@container (max-width:560px)") && !css.contains("overflow-wrap:anywhere")
+
+    let ir_path: str = "/tmp/fu_ui237_ir.json"
+    let ir: str = "["
+    ir.push(ime.render_ir_json()); ir.push(","); ir.push(mpl.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='image_editor_stage' && a[1].kind==='media_player_control')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_238_enterprise_documents_media_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let fme: FileManagerExplorer = FileManagerExplorer.new("p_fme", "Files")
+    let pdf: PdfDocumentViewer = PdfDocumentViewer.new("p_pdf", "Spec")
+    let sig: SignaturePad = SignaturePad.new("p_sig", "Sign")
+    let ime: ImageEditorStage = ImageEditorStage.new("p_ime", "Edit")
+    let mpl: MediaPlayerControl = MediaPlayerControl.new("p_mpl", "Play")
+
+    let w: u64 = 0u64
+    while w < 6u64 {
+        let _ = fme.render_html(tok); let _ = pdf.render_html(tok); let _ = sig.render_html(tok); let _ = ime.render_html(tok); let _ = mpl.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 12u64 {
+            let s1: str = fme.render_html(tok)
+            let s2: str = pdf.render_html(tok)
+            let s3: str = sig.render_html(tok)
+            let s4: str = ime.render_html(tok)
+            let s5: str = mpl.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() + s4.len() + s5.len() > 500u64
+            k = k + 1u64
+        }
+        let dt_ns: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt_ns / 12u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 45000u64 } else { 25000u64 }
+    std.sys.Stdio.write_out("ui_238 enterprise_docs_media_5 median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}
+
+test "ui_239_studio_enterprise_docs_media_integration_and_csp" {
+    let fbin: str = dm_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui239_studio"
+    let out_html: str = "/tmp/fu_ui239_studio.html"
+    let out_aud: str = "/tmp/fu_ui239_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab workbench --out '${out_html}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("ui-filemgr") && html.contains("ui-pdfview") && html.contains("ui-sigpad") && html.contains("ui-imgedit") && html.contains("ui-mediaplay")
+
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===12 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+}

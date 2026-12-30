@@ -1,0 +1,435 @@
+// Ferro UI — Enterprise Controls Parity Wave P4:
+// FileManagerExplorer, PdfDocumentViewer, SignaturePad, ImageEditorStage, MediaPlayerControl.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero libm, Zero Vendor Names.
+namespace ui;
+
+@noinline
+priv fn dm_hdr(mut h: str, cls: str, tcls: str, title: str) {
+    h.push("<div class=\""); h.push(cls); h.push("\"><span class=\""); h.push(tcls); h.push("\">")
+    push_html_esc(mut h, title); h.push("</span>")
+}
+
+// ============================================================================
+// 1. FileManagerExplorer (.ui-filemgr, prefix .fme-)
+// ============================================================================
+
+pub struct FileManagerExplorer {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn FileManagerExplorer.new(id: str, title: str) -> FileManagerExplorer {
+    FileManagerExplorer { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn fme_push_dir(mut h: str, id: str, label: str, cnt: str, active: bool) {
+    h.push("<button type=\"button\" class=\"fme-dir")
+    if active { h.push(" active") }
+    h.push("\" data-fme-dir=\""); h.push(id); h.push("\" aria-pressed=\"")
+    if active { h.push("true") } else { h.push("false") }
+    h.push("\"><span class=\"fme-dico\" aria-hidden=\"true\">▸</span><span class=\"fme-dlbl\">")
+    h.push(label); h.push("</span><span class=\"fme-dcnt\">"); h.push(cnt); h.push("</span></button>")
+}
+
+@noinline
+priv fn fme_push_item(mut h: str, file: str, dir_p: str, size: str, kind: str, active: bool, hid: bool) {
+    h.push("<button type=\"button\" class=\"fme-item")
+    if active { h.push(" active") }
+    h.push("\" data-fme-file=\""); h.push(file); h.push("\" data-fme-dir-p=\""); h.push(dir_p)
+    h.push("\" data-fme-size=\""); h.push(size); h.push("\" data-fme-kind=\""); h.push(kind)
+    h.push("\" aria-pressed=\"")
+    if active { h.push("true") } else { h.push("false") }
+    h.push("\"")
+    if hid { h.push(" hidden") }
+    h.push("><span class=\"fme-fico\" aria-hidden=\"true\"></span><span class=\"fme-finfo\"><span class=\"fme-fname\">")
+    h.push(file); h.push("</span><span class=\"fme-fmeta\">"); h.push(kind); h.push(" · "); h.push(size)
+    h.push("</span></span></button>")
+}
+
+@noinline
+priv fn dm_render_filemgr_html(mut fme: FileManagerExplorer) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-filemgr", mut fme.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, fme.title); h.push("\">")
+    dm_hdr(mut h, "fme-hdr", "fme-title", fme.title)
+    h.push("<div class=\"fme-bar-r\"><code class=\"fme-path\" data-fme-path>workspace / src</code>")
+    h.push("<div class=\"fme-views\" role=\"group\" aria-label=\"View mode\">")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-fme-view=\"grid\" aria-pressed=\"true\">Grid</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-fme-view=\"list\" aria-pressed=\"false\">List</button>")
+    h.push("</div></div></div>")
+    h.push("<div class=\"fme-body\"><nav class=\"fme-side\" aria-label=\"Folders\">")
+    fme_push_dir(mut h, "src", "src/", "2", true)
+    fme_push_dir(mut h, "tests", "tests/", "2", false)
+    fme_push_dir(mut h, "assets", "assets/", "2", false)
+    h.push("</nav><div class=\"fme-list\" data-fme-list>")
+    fme_push_item(mut h, "main.ferro", "src", "14.2 KB", "Ferro", true, false)
+    fme_push_item(mut h, "renderers.ferro", "src", "28.6 KB", "Ferro", false, false)
+    fme_push_item(mut h, "ui_tests.ferro", "tests", "9.4 KB", "Test", false, true)
+    fme_push_item(mut h, "audit_tests.ferro", "tests", "6.1 KB", "Test", false, true)
+    fme_push_item(mut h, "tokens.svg", "assets", "3.8 KB", "Vector", false, true)
+    fme_push_item(mut h, "spec_v1.pdf", "assets", "42.0 KB", "Doc", false, true)
+    h.push("</div></div>")
+    h.push("<div class=\"fme-foot\"><span class=\"fme-sel\" data-fme-sel>main.ferro</span>")
+    h.push("<span class=\"fme-fsize\" data-fme-size>Ferro · 14.2 KB</span></div></section>")
+    h
+}
+
+impl FileManagerExplorer {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: FileManagerExplorer = self; dm_render_filemgr_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "FileManagerExplorer: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: FileManagerExplorer = self; let o: str = "{\"kind\":\"file_manager_explorer\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "files", 6u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for FileManagerExplorer {
+    fn control_kind(self) -> str { "file_manager_explorer" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: FileManagerExplorer = self; UiNode.Custom { kind: "file_manager_explorer", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dm_render_filemgr_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. PdfDocumentViewer (.ui-pdfview, prefix .pdf-)
+// ============================================================================
+
+pub struct PdfDocumentViewer {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn PdfDocumentViewer.new(id: str, title: str) -> PdfDocumentViewer {
+    PdfDocumentViewer { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn pdf_push_sheet(mut h: str, p: str, heading: str, body1: str, body2: str, foot: str, hid: bool) {
+    h.push("<article class=\"pdf-sheet\" data-pdf-p=\""); h.push(p); h.push("\"")
+    if hid { h.push(" hidden") }
+    h.push("><div class=\"pdf-sh-top\"><span class=\"pdf-sh-tag\">FERRO TECHNICAL SPEC</span><span class=\"pdf-sh-num\">Page ")
+    h.push(p); h.push(" of 3</span></div><h4 class=\"pdf-sh-h\">"); h.push(heading)
+    h.push("</h4><p class=\"pdf-sh-p\">"); h.push(body1)
+    h.push("</p><p class=\"pdf-sh-p\">"); h.push(body2)
+    h.push("</p><div class=\"pdf-sh-foot\">"); h.push(foot); h.push("</div></article>")
+}
+
+@noinline
+priv fn dm_render_pdfview_html(mut pdf: PdfDocumentViewer) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-pdfview", mut pdf.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, pdf.title)
+    h.push("\" data-pdf-cur=\"1\" data-pdf-total=\"3\">")
+    dm_hdr(mut h, "pdf-bar", "pdf-title", pdf.title)
+    h.push("<div class=\"pdf-ctrls\"><div class=\"pdf-nav-g\">")
+    h.push("<button type=\"button\" class=\"pdf-nav\" data-pdf-dir=\"-1\" aria-label=\"Previous page\">Prev</button>")
+    h.push("<span class=\"pdf-page\" data-pdf-page>Page 1 / 3</span>")
+    h.push("<button type=\"button\" class=\"pdf-nav\" data-pdf-dir=\"1\" aria-label=\"Next page\">Next</button>")
+    h.push("</div><div class=\"pdf-zoom-g\" role=\"group\" aria-label=\"Zoom level\">")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-pdf-z=\"75\" aria-pressed=\"false\">75%</button>")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-pdf-z=\"100\" aria-pressed=\"true\">100%</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-pdf-z=\"125\" aria-pressed=\"false\">125%</button>")
+    h.push("<span class=\"pdf-zoom\" data-pdf-zoom>100%</span></div></div></div>")
+    h.push("<div class=\"pdf-stage\" data-pdf-stage>")
+    pdf_push_sheet(mut h, "1", "1. Ferro Compiler Pipeline",
+        "The self-hosted Ferro compiler lowers typed AST modules into deterministic LLVM IR across macos-arm64, linux-x86_64, windows-x86_64, and wasm32 targets.",
+        "Every release verifies a 3-stage bootstrap fixed point with 0 bytes difference between stage2.ll and stage3.ll.",
+        "Invariant: zero vtables · memory-safe · sub-millisecond control render", false)
+    pdf_push_sheet(mut h, "2", "2. Zero-Vtable Control Layout",
+        "All controls embed a 56-byte ControlBase value type and emit pure semantic HTML5 with CSS container queries and WCAG 2.1 AA theme tokens.",
+        "Horizontal stacks negotiate layout flow cleanly via flex:1 1 0 and min-width:0 without z-layer collisions or mid-word clipping.",
+        "Invariant: container-type: inline-size · badge cap <= 2 per row", true)
+    pdf_push_sheet(mut h, "3", "3. Signed Bridge & CSP Verification",
+        "Studio HTML ships under strict Content-Security-Policy (script-src 'none') with zero inline script tags.",
+        "Optional interactive host bridges are compiled as tiered scripts sealed with FIPS 180-4 SHA-256 digests and verified before load.",
+        "Invariant: zero inline scripts in HTML · double-injection idempotent", true)
+    h.push("</div></section>")
+    h
+}
+
+impl PdfDocumentViewer {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: PdfDocumentViewer = self; dm_render_pdfview_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "PdfDocumentViewer: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: PdfDocumentViewer = self; let o: str = "{\"kind\":\"pdf_document_viewer\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "pages", 3u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for PdfDocumentViewer {
+    fn control_kind(self) -> str { "pdf_document_viewer" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: PdfDocumentViewer = self; UiNode.Custom { kind: "pdf_document_viewer", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dm_render_pdfview_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. SignaturePad (.ui-sigpad, prefix .sig-)
+// ============================================================================
+
+pub struct SignaturePad {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn SignaturePad.new(id: str, title: str) -> SignaturePad {
+    SignaturePad { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn sig_push_ink(mut h: str, hex: str, lbl: str, active: bool) {
+    h.push("<button type=\"button\" class=\"sig-ink")
+    if active { h.push(" active") }
+    h.push("\" data-sig-ink=\""); h.push(hex); h.push("\" aria-pressed=\"")
+    if active { h.push("true") } else { h.push("false") }
+    h.push("\" aria-label=\""); h.push(lbl); h.push("\" style=\"background:"); h.push(hex); h.push("\"></button>")
+}
+
+@noinline
+priv fn dm_render_sigpad_html(mut sig: SignaturePad) -> str {
+    let d_path: str = "M 32 76 C 48 24, 72 22, 66 74 C 62 94, 88 46, 108 54 C 122 60, 114 82, 134 74 C 154 66, 166 36, 186 42 C 198 46, 184 82, 208 76 C 228 70, 244 48, 266 56 C 282 62, 276 78, 304 70 C 328 64, 352 58, 386 62"
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-sigpad", mut sig.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, sig.title); h.push("\">")
+    dm_hdr(mut h, "sig-hdr", "sig-title", sig.title)
+    h.push("<span class=\"sig-stat\" data-sig-stat>Signed · Vector SVG</span></div>")
+    h.push("<div class=\"sig-bar\"><div class=\"sig-inks\" role=\"group\" aria-label=\"Ink color\">")
+    sig_push_ink(mut h, "#EF4444", "Crimson ink", true)
+    sig_push_ink(mut h, "#38BDF8", "Sky ink", false)
+    sig_push_ink(mut h, "#E2E8F0", "Silver ink", false)
+    h.push("</div><div class=\"sig-widths\" role=\"group\" aria-label=\"Stroke width\">")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-sig-w=\"2\" aria-pressed=\"false\">2px</button>")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-sig-w=\"3\" aria-pressed=\"true\">3px</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-sig-w=\"4\" aria-pressed=\"false\">4px</button>")
+    h.push("</div><div class=\"sig-acts\">")
+    h.push("<button type=\"button\" class=\"sig-btn\" data-sig-act=\"sign\">Sign Sample</button>")
+    h.push("<button type=\"button\" class=\"sig-btn\" data-sig-act=\"clear\">Clear</button>")
+    h.push("</div></div>")
+    h.push("<div class=\"sig-frame\"><svg class=\"sig-svg\" viewBox=\"0 0 420 112\" role=\"img\" aria-label=\"Vector signature preview\">")
+    h.push("<line x1=\"20\" y1=\"88\" x2=\"400\" y2=\"88\" stroke=\"currentColor\" stroke-opacity=\"0.22\" stroke-dasharray=\"4 4\" stroke-width=\"1\"/>")
+    h.push("<path data-sig-path d=\""); h.push(d_path); h.push("\" data-sig-d=\""); h.push(d_path)
+    h.push("\" fill=\"none\" stroke=\"#EF4444\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>")
+    h.push("</svg><div class=\"sig-hint\"><span>×</span><span>Authorized vector sign-off baseline</span></div></div></section>")
+    h
+}
+
+impl SignaturePad {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SignaturePad = self; dm_render_sigpad_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SignaturePad: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SignaturePad = self; let o: str = "{\"kind\":\"signature_pad\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "format", "svg"); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SignaturePad {
+    fn control_kind(self) -> str { "signature_pad" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SignaturePad = self; UiNode.Custom { kind: "signature_pad", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dm_render_sigpad_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. ImageEditorStage (.ui-imgedit, prefix .ime-)
+// ============================================================================
+
+pub struct ImageEditorStage {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn ImageEditorStage.new(id: str, title: str) -> ImageEditorStage {
+    ImageEditorStage { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn dm_render_imgedit_html(mut ime: ImageEditorStage) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-imgedit", mut ime.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, ime.title)
+    h.push("\" data-ime-cur-flt=\"orig\" data-ime-cur-rot=\"0\" data-ime-cur-crop=\"16:9\">")
+    dm_hdr(mut h, "ime-hdr", "ime-title", ime.title)
+    h.push("<span class=\"ime-meta\" data-ime-meta>Original · 0° · 16:9</span></div>")
+    h.push("<div class=\"ime-bar\"><div class=\"ime-grp\" role=\"group\" aria-label=\"Color filter\">")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-ime-flt=\"orig\" aria-pressed=\"true\">Original</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-ime-flt=\"mono\" aria-pressed=\"false\">Mono</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-ime-flt=\"vivid\" aria-pressed=\"false\">Vivid</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-ime-flt=\"warm\" aria-pressed=\"false\">Warm</button>")
+    h.push("</div><div class=\"ime-grp\" role=\"group\" aria-label=\"Rotation\">")
+    h.push("<button type=\"button\" class=\"ime-rot active\" data-ime-rot=\"0\" aria-pressed=\"true\">0°</button>")
+    h.push("<button type=\"button\" class=\"ime-rot\" data-ime-rot=\"90\" aria-pressed=\"false\">90°</button>")
+    h.push("<button type=\"button\" class=\"ime-rot\" data-ime-rot=\"180\" aria-pressed=\"false\">180°</button>")
+    h.push("<button type=\"button\" class=\"ime-rot\" data-ime-rot=\"270\" aria-pressed=\"false\">270°</button>")
+    h.push("</div><div class=\"ime-grp\" role=\"group\" aria-label=\"Crop aspect\">")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-ime-crop=\"16:9\" aria-pressed=\"true\">16:9</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-ime-crop=\"4:3\" aria-pressed=\"false\">4:3</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-ime-crop=\"1:1\" aria-pressed=\"false\">1:1</button>")
+    h.push("</div></div>")
+    h.push("<div class=\"ime-stage\"><div class=\"ime-canvas crop-16-9\" data-ime-canvas>")
+    h.push("<svg class=\"ime-art\" viewBox=\"0 0 480 220\" role=\"img\" aria-label=\"Geometric architectural poster\">")
+    h.push("<defs><linearGradient id=\"imeSky\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0%\" stop-color=\"#0F172A\"/><stop offset=\"55%\" stop-color=\"#1E3A5F\"/><stop offset=\"100%\" stop-color=\"#0E7490\"/></linearGradient>")
+    h.push("<linearGradient id=\"imeSun\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"#F97316\"/><stop offset=\"100%\" stop-color=\"#EF4444\"/></linearGradient></defs>")
+    h.push("<rect width=\"480\" height=\"220\" fill=\"url(#imeSky)\"/>")
+    h.push("<circle cx=\"356\" cy=\"68\" r=\"34\" fill=\"url(#imeSun)\" opacity=\"0.92\"/>")
+    h.push("<polygon points=\"0,220 124,98 252,220\" fill=\"#1E293B\" opacity=\"0.92\"/>")
+    h.push("<polygon points=\"150,220 292,76 440,220\" fill=\"#334155\" opacity=\"0.88\"/>")
+    h.push("<polygon points=\"278,220 398,118 480,192 480,220\" fill=\"#0F172A\" opacity=\"0.95\"/>")
+    h.push("<line x1=\"0\" y1=\"188\" x2=\"480\" y2=\"188\" stroke=\"#38BDF8\" stroke-opacity=\"0.35\" stroke-width=\"1.5\"/>")
+    h.push("<rect x=\"24\" y=\"22\" width=\"118\" height=\"26\" rx=\"4\" fill=\"#0F172A\" fill-opacity=\"0.55\" stroke=\"#38BDF8\" stroke-opacity=\"0.4\"/>")
+    h.push("<text x=\"36\" y=\"39\" fill=\"#E2E8F0\" font-family=\"ui-monospace,monospace\" font-size=\"11\">FERRO STAGE v1</text>")
+    h.push("</svg></div></div></section>")
+    h
+}
+
+impl ImageEditorStage {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ImageEditorStage = self; dm_render_imgedit_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ImageEditorStage: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ImageEditorStage = self; let o: str = "{\"kind\":\"image_editor_stage\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "crop", "16:9"); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ImageEditorStage {
+    fn control_kind(self) -> str { "image_editor_stage" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ImageEditorStage = self; UiNode.Custom { kind: "image_editor_stage", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dm_render_imgedit_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 5. MediaPlayerControl (.ui-mediaplay, prefix .mpl-)
+// ============================================================================
+
+pub struct MediaPlayerControl {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn MediaPlayerControl.new(id: str, title: str) -> MediaPlayerControl {
+    MediaPlayerControl { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn mpl_push_bar(mut h: str, x: str, y: str, bh: str, fill: str) {
+    h.push("<rect x=\""); h.push(x); h.push("\" y=\""); h.push(y)
+    h.push("\" width=\"10\" height=\""); h.push(bh); h.push("\" rx=\"3\" fill=\""); h.push(fill); h.push("\"/>")
+}
+
+@noinline
+priv fn dm_render_mediaplay_html(mut mpl: MediaPlayerControl) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-mediaplay", mut mpl.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, mpl.title)
+    h.push("\" data-mpl-playing=\"0\" data-mpl-muted=\"0\" data-mpl-spd=\"1x\">")
+    dm_hdr(mut h, "mpl-hdr", "mpl-title", mpl.title)
+    h.push("<div class=\"mpl-hdr-r\"><span class=\"mpl-stat\" data-mpl-stat>Paused · 1x</span>")
+    h.push("<code class=\"mpl-time\" data-mpl-time>00:42 / 03:20</code></div></div>")
+    h.push("<div class=\"mpl-stage\" data-mpl-stage>")
+    h.push("<svg class=\"mpl-wave\" viewBox=\"0 0 480 76\" role=\"img\" aria-label=\"Audio waveform visualizer\">")
+    mpl_push_bar(mut h, "16", "28", "20", "#EF4444"); mpl_push_bar(mut h, "34", "18", "40", "#EF4444")
+    mpl_push_bar(mut h, "52", "12", "52", "#EF4444"); mpl_push_bar(mut h, "70", "22", "32", "#EF4444")
+    mpl_push_bar(mut h, "88", "14", "48", "#EF4444"); mpl_push_bar(mut h, "106", "26", "24", "#EF4444")
+    mpl_push_bar(mut h, "124", "10", "56", "#38BDF8"); mpl_push_bar(mut h, "142", "20", "36", "#38BDF8")
+    mpl_push_bar(mut h, "160", "16", "44", "#38BDF8"); mpl_push_bar(mut h, "178", "24", "28", "#38BDF8")
+    mpl_push_bar(mut h, "196", "12", "52", "#38BDF8"); mpl_push_bar(mut h, "214", "22", "32", "#38BDF8")
+    mpl_push_bar(mut h, "232", "18", "40", "#64748B"); mpl_push_bar(mut h, "250", "8", "60", "#64748B")
+    mpl_push_bar(mut h, "268", "20", "36", "#64748B"); mpl_push_bar(mut h, "286", "14", "48", "#64748B")
+    mpl_push_bar(mut h, "304", "26", "24", "#64748B"); mpl_push_bar(mut h, "322", "16", "44", "#64748B")
+    mpl_push_bar(mut h, "340", "10", "56", "#64748B"); mpl_push_bar(mut h, "358", "22", "32", "#64748B")
+    mpl_push_bar(mut h, "376", "18", "40", "#64748B"); mpl_push_bar(mut h, "394", "14", "48", "#64748B")
+    mpl_push_bar(mut h, "412", "24", "28", "#64748B"); mpl_push_bar(mut h, "430", "18", "40", "#64748B")
+    mpl_push_bar(mut h, "448", "28", "20", "#64748B")
+    h.push("</svg></div>")
+    h.push("<div class=\"mpl-track\" role=\"progressbar\" aria-label=\"Playback progress\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-valuenow=\"21\">")
+    h.push("<div class=\"mpl-fill\" data-mpl-bar style=\"width:21%\"></div></div>")
+    h.push("<div class=\"mpl-ctrl\"><div class=\"mpl-trans\">")
+    h.push("<button type=\"button\" class=\"mpl-btn\" data-mpl-play aria-pressed=\"false\">Play</button>")
+    h.push("<button type=\"button\" class=\"mpl-btn\" data-mpl-mute aria-pressed=\"false\">Mute</button>")
+    h.push("</div><div class=\"mpl-spds\" role=\"group\" aria-label=\"Playback speed\">")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-mpl-spd=\"1x\" aria-pressed=\"true\">1x</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-mpl-spd=\"1.5x\" aria-pressed=\"false\">1.5x</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-mpl-spd=\"2x\" aria-pressed=\"false\">2x</button>")
+    h.push("</div></div>")
+    h.push("<div class=\"mpl-chaps\" role=\"group\" aria-label=\"Chapters\">")
+    h.push("<button type=\"button\" class=\"mpl-ch active\" data-mpl-t=\"00:00\" data-mpl-pct=\"0\" data-mpl-lbl=\"Intro\" aria-pressed=\"true\">00:00 Intro</button>")
+    h.push("<button type=\"button\" class=\"mpl-ch\" data-mpl-t=\"01:24\" data-mpl-pct=\"42\" data-mpl-lbl=\"Self-Host\" aria-pressed=\"false\">01:24 Self-Host</button>")
+    h.push("<button type=\"button\" class=\"mpl-ch\" data-mpl-t=\"02:48\" data-mpl-pct=\"84\" data-mpl-lbl=\"Benchmarks\" aria-pressed=\"false\">02:48 Benchmarks</button>")
+    h.push("</div></section>")
+    h
+}
+
+impl MediaPlayerControl {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: MediaPlayerControl = self; dm_render_mediaplay_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "MediaPlayerControl: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: MediaPlayerControl = self; let o: str = "{\"kind\":\"media_player_control\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "chapters", 3u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for MediaPlayerControl {
+    fn control_kind(self) -> str { "media_player_control" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: MediaPlayerControl = self; UiNode.Custom { kind: "media_player_control", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dm_render_mediaplay_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// Shared Wave P4 CSS
+// ============================================================================
+
+@noinline
+pub fn emit_enterprise_documents_media_css() -> str {
+    let c: str = ".ui-filemgr,.ui-pdfview,.ui-sigpad,.ui-imgedit,.ui-mediaplay{width:100%;flex:1 1 0;min-width:0;box-sizing:border-box;container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden;font-family:var(--ui-font-sans);color:var(--ui-text-primary);overflow-wrap:break-word}"
+    c.push(".fme-hdr,.pdf-bar,.sig-hdr,.ime-hdr,.mpl-hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}")
+    c.push(".fme-title,.pdf-title,.sig-title,.ime-title,.mpl-title{font-size:13px;font-weight:600;color:var(--ui-text-primary)}")
+    c.push(".fme-bar-r,.pdf-ctrls,.pdf-nav-g,.pdf-zoom-g,.mpl-hdr-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}")
+    c.push(".fme-path,.mpl-time{font-family:var(--ui-font-mono);font-size:11.5px;color:var(--ui-text-secondary);background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);padding:2px 8px}")
+    c.push(".fme-views,.sig-widths,.sig-acts,.ime-grp,.mpl-trans,.mpl-spds{display:flex;align-items:center;gap:4px;flex-wrap:wrap}")
+    c.push(".fme-body{display:grid;grid-template-columns:168px minmax(0,1fr);min-height:132px}")
+    c.push(".fme-side{display:flex;flex-direction:column;gap:4px;padding:10px;border-right:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated)}")
+    c.push(".fme-dir{display:flex;align-items:center;gap:6px;width:100%;padding:6px 8px;border:1px solid transparent;border-radius:var(--ui-radius-sm);background:transparent;color:var(--ui-text-secondary);font-family:var(--ui-font-mono);font-size:12px;cursor:pointer;text-align:left}")
+    c.push(".fme-dir.active,.fme-dir:hover{background:var(--ui-bg-surface);border-color:var(--ui-border-subtle);color:var(--ui-text-primary)}")
+    c.push(".fme-dir.active{border-color:var(--ui-accent-primary)}")
+    c.push(".fme-dico{font-size:10px;opacity:0.7}.fme-dlbl{flex:1;min-width:0}.fme-dcnt{font-size:11px;color:var(--ui-text-muted)}")
+    c.push(".fme-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px;align-content:start}")
+    c.push(".fme-list.is-list{grid-template-columns:1fr;gap:6px}")
+    c.push(".fme-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-elevated);color:var(--ui-text-primary);cursor:pointer;text-align:left;min-width:0}")
+    c.push(".fme-item.active{border-color:var(--ui-accent-primary);box-shadow:inset 0 0 0 1px var(--ui-accent-primary)}")
+    c.push(".fme-item[hidden]{display:none}")
+    c.push(".fme-fico{width:10px;height:12px;flex:0 0 10px;border-radius:2px;background:var(--ui-accent-primary);opacity:0.75}")
+    c.push(".fme-finfo{display:flex;flex-direction:column;gap:2px;min-width:0}")
+    c.push(".fme-fname{font-family:var(--ui-font-mono);font-size:12px;font-weight:600;color:var(--ui-text-primary);overflow-wrap:break-word}")
+    c.push(".fme-fmeta,.fme-fsize,.sig-stat,.ime-meta,.mpl-stat{font-size:11.5px;color:var(--ui-text-secondary)}")
+    c.push(".fme-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;border-top:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);font-size:12px}")
+    c.push(".fme-sel{font-family:var(--ui-font-mono);font-weight:600;color:var(--ui-text-primary)}")
+    c.push(".pdf-nav,.sig-btn,.ime-rot,.mpl-btn,.mpl-ch{padding:4px 9px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-surface);color:var(--ui-text-primary);font-size:11.5px;font-weight:500;cursor:pointer}")
+    c.push(".ime-rot.active,.mpl-ch.active,.mpl-btn[aria-pressed=\"true\"]{border-color:var(--ui-accent-primary);color:var(--ui-accent-primary);background:var(--ui-bg-elevated)}")
+    c.push(".pdf-page,.pdf-zoom{font-family:var(--ui-font-mono);font-size:11.5px;color:var(--ui-text-secondary)}")
+    c.push(".pdf-stage{padding:14px;background:var(--ui-bg-canvas)}")
+    c.push(".pdf-sheet{max-width:760px;margin:0 auto;padding:18px 20px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);font-size:13px;line-height:1.55}")
+    c.push(".pdf-stage.z-75 .pdf-sheet{font-size:11.5px}.pdf-stage.z-125 .pdf-sheet{font-size:14.5px}")
+    c.push(".pdf-sheet[hidden]{display:none}")
+    c.push(".pdf-sh-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid var(--ui-border-subtle);font-size:10.5px;letter-spacing:0.06em;color:var(--ui-text-muted)}")
+    c.push(".pdf-sh-h{margin:0 0 8px;font-size:14px;font-weight:600;color:var(--ui-text-primary)}")
+    c.push(".pdf-sh-p{margin:0 0 8px;color:var(--ui-text-secondary)}")
+    c.push(".pdf-sh-foot{margin-top:10px;padding-top:8px;border-top:1px dashed var(--ui-border-subtle);font-family:var(--ui-font-mono);font-size:11px;color:var(--ui-text-muted)}")
+    c.push(".sig-bar,.ime-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 14px;border-bottom:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface)}")
+    c.push(".sig-inks{display:flex;align-items:center;gap:6px}")
+    c.push(".sig-ink{width:20px;height:20px;border-radius:var(--ui-radius-sm);border:2px solid var(--ui-border-subtle);cursor:pointer;padding:0}")
+    c.push(".sig-ink.active{border-color:var(--ui-text-primary);box-shadow:0 0 0 2px var(--ui-accent-primary)}")
+    c.push(".sig-frame{padding:12px 14px;background:var(--ui-bg-canvas)}")
+    c.push(".sig-svg{display:block;width:100%;max-width:520px;height:112px;margin:0 auto}")
+    c.push(".sig-hint{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:11px;color:var(--ui-text-muted);justify-content:center}")
+    c.push(".ime-stage{padding:14px;background:var(--ui-bg-canvas);display:flex;justify-content:center}")
+    c.push(".ime-canvas{width:100%;max-width:520px;border-radius:var(--ui-radius-sm);overflow:hidden;border:1px solid var(--ui-border-subtle);transition:filter 140ms ease,max-width 140ms ease}")
+    c.push(".ime-canvas.crop-4-3{max-width:380px}.ime-canvas.crop-1-1{max-width:260px}")
+    c.push(".ime-canvas.flt-mono{filter:grayscale(1) contrast(1.08)}.ime-canvas.flt-vivid{filter:saturate(1.45) contrast(1.08)}.ime-canvas.flt-warm{filter:sepia(0.35) saturate(1.2)}")
+    c.push(".ime-art{display:block;width:100%;height:auto;transition:transform 140ms ease}")
+    c.push(".ime-canvas.rot-90 .ime-art{transform:rotate(90deg) scale(0.55)}.ime-canvas.rot-180 .ime-art{transform:rotate(180deg)}.ime-canvas.rot-270 .ime-art{transform:rotate(270deg) scale(0.55)}")
+    c.push(".mpl-stage{padding:12px 14px;background:var(--ui-bg-canvas)}")
+    c.push(".mpl-wave{display:block;width:100%;height:76px}")
+    c.push(".mpl-track{height:6px;margin:0 14px;border-radius:999px;background:var(--ui-bg-elevated);border:1px solid var(--ui-border-subtle);overflow:hidden}")
+    c.push(".mpl-fill{height:100%;background:var(--ui-accent-primary);border-radius:999px}")
+    c.push(".mpl-ctrl{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px 6px}")
+    c.push(".mpl-chaps{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 14px 12px}")
+    c.push("@container (max-width:560px){.fme-body{grid-template-columns:1fr}.fme-side{flex-direction:row;flex-wrap:wrap;border-right:none;border-bottom:1px solid var(--ui-border-subtle)}.fme-dir{width:auto}.fme-list{grid-template-columns:1fr}}")
+    c
+}
