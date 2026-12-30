@@ -1,0 +1,331 @@
+// Ferro UI — Enterprise Controls Parity Wave P3 (5 Enterprise Selectors, Range & Color Controls).
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero libm, Zero Vendor Names.
+// Segregated module: MultiColumnComboBox, DropDownTree, RangeSlider, ColorGradientPicker, SwitchToggleGroup.
+namespace ui;
+
+// ============================================================================
+// 1. MultiColumnComboBox (4-Column Selectable Option Table + Filter Chips)
+// ============================================================================
+
+pub struct MultiColRow {
+    pub id: str,
+    pub cat: str,
+    pub name: str,
+    pub target: str,
+    pub latency: str,
+    pub status: str,
+}
+
+pub struct MultiColumnComboBox {
+    pub base: ControlBase,
+    pub title: str,
+    pub rows: Vec<MultiColRow>,
+}
+
+@noinline
+pub fn MultiColumnComboBox.new(id: str, title: str) -> MultiColumnComboBox {
+    MultiColumnComboBox { base: ControlBase.default(id), title: title, rows: Vec.new() }
+}
+
+@noinline
+priv fn sel_render_mcolcombo_html(mut mcc: MultiColumnComboBox) -> str {
+    let n: u64 = mcc.rows.len()
+    let init_name: str = if n > 0u64 { mcc.rows[0u64].name } else { "None" }
+    let init_meta: str = if n > 0u64 {
+        let m: str = ""; m.push(mcc.rows[0u64].target); m.push(" · "); m.push(mcc.rows[0u64].latency); m
+    } else { "" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-mcolcombo", mut mcc.base)
+    out.push("><div class=\"mcc-hdr\"><span class=\"mcc-title\">"); push_html_esc(mut out, mcc.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Provider filter\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-mcc-flt=\"all\" aria-pressed=\"true\">All</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-mcc-flt=\"desktop\" aria-pressed=\"false\">Desktop</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-mcc-flt=\"edge\" aria-pressed=\"false\">Edge</button>")
+    out.push("</div></div><div class=\"mcc-sel\"><span class=\"mcc-slbl\">Selected</span><span class=\"mcc-sval\" data-mcc-val>")
+    push_html_esc(mut out, init_name)
+    out.push("</span><span class=\"mcc-smeta dg-num\" data-mcc-meta>"); push_html_esc(mut out, init_meta)
+    out.push("</span></div><div class=\"mcc-tbl\"><div class=\"mcc-head\"><span>Provider</span><span>Target</span><span>P95 Latency</span><span>Status</span></div>")
+    let i: u64 = 0u64
+    while i < n {
+        let act: bool = i == 0u64
+        let cat: str = if mcc.rows[i].cat == "edge" { "edge" } else { "desktop" }
+        let meta_v: str = ""; meta_v.push(mcc.rows[i].target); meta_v.push(" · "); meta_v.push(mcc.rows[i].latency)
+        out.push("<button type=\"button\" class=\"mcc-row"); if act { out.push(" active") }
+        out.push("\" data-mcc-id=\""); push_html_esc(mut out, mcc.rows[i].id)
+        out.push("\" data-mcc-cat=\""); out.push(cat)
+        out.push("\" data-mcc-name=\""); push_html_esc(mut out, mcc.rows[i].name)
+        out.push("\" data-mcc-meta=\""); push_html_esc(mut out, meta_v)
+        out.push("\" aria-pressed=\""); out.push(if act { "true" } else { "false" })
+        out.push("\"><span class=\"mcc-name\">"); push_html_esc(mut out, mcc.rows[i].name)
+        out.push("</span><span class=\"mcc-col\">"); push_html_esc(mut out, mcc.rows[i].target)
+        out.push("</span><span class=\"mcc-col dg-num\">"); push_html_esc(mut out, mcc.rows[i].latency)
+        out.push("</span><span class=\"mcc-st\">"); push_html_esc(mut out, mcc.rows[i].status)
+        out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl MultiColumnComboBox {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: MultiColumnComboBox = self; sel_render_mcolcombo_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "MultiColumnComboBox: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: MultiColumnComboBox = self; let o: str = "{\"kind\":\"multi_column_combo_box\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for MultiColumnComboBox {
+    fn control_kind(self) -> str { "multi_column_combo_box" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: MultiColumnComboBox = self; UiNode.Custom { kind: "multi_column_combo_box", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: sel_render_mcolcombo_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. DropDownTree (2-Level Hierarchical Tree Selector)
+// ============================================================================
+
+pub struct DropDownTree {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn DropDownTree.new(id: str, title: str) -> DropDownTree {
+    DropDownTree { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn sel_emit_ddt_branch(mut out: str, gid: str, label: str, l1_id: str, l1_txt: str, l1_path: str, l1_act: bool, l2_id: str, l2_txt: str, l2_path: str) {
+    out.push("<button type=\"button\" class=\"ddt-branch\" data-ddt-g=\""); out.push(gid)
+    out.push("\" aria-expanded=\"true\"><span class=\"ddt-chev\" aria-hidden=\"true\">&#9662;</span><span class=\"ddt-glbl\">")
+    push_html_esc(mut out, label)
+    out.push("</span></button><div class=\"ddt-kids\" data-ddt-kids=\""); out.push(gid); out.push("\">")
+    out.push("<button type=\"button\" class=\"ddt-leaf"); if l1_act { out.push(" active") }
+    out.push("\" data-ddt-leaf=\""); out.push(l1_id); out.push("\" data-ddt-path-val=\""); push_html_esc(mut out, l1_path)
+    out.push("\" aria-pressed=\""); out.push(if l1_act { "true" } else { "false" }); out.push("\">"); push_html_esc(mut out, l1_txt); out.push("</button>")
+    out.push("<button type=\"button\" class=\"ddt-leaf\" data-ddt-leaf=\""); out.push(l2_id); out.push("\" data-ddt-path-val=\""); push_html_esc(mut out, l2_path)
+    out.push("\" aria-pressed=\"false\">"); push_html_esc(mut out, l2_txt); out.push("</button></div>")
+}
+
+@noinline
+priv fn sel_render_ddtree_html(mut ddt: DropDownTree) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-ddtree", mut ddt.base)
+    out.push("><div class=\"ddt-hdr\"><span class=\"ddt-title\">"); push_html_esc(mut out, ddt.title)
+    out.push("</span><span class=\"ddt-cnt dg-num\" data-ddt-count>1 selected</span></div>")
+    out.push("<div class=\"ddt-bar\"><span class=\"ddt-plbl\">Path</span><code class=\"ddt-pval\" data-ddt-path>Core / control.ferro</code></div>")
+    out.push("<div class=\"ddt-tree\" role=\"group\" aria-label=\"Module hierarchy\">")
+    sel_emit_ddt_branch(mut out, "core", "Core", "c0", "control.ferro", "Core / control.ferro", true, "c1", "theme.ferro", "Core / theme.ferro")
+    sel_emit_ddt_branch(mut out, "ui", "UI", "u0", "enterprise_grid_suite.ferro", "UI / enterprise_grid_suite.ferro", false, "u1", "enterprise_selectors.ferro", "UI / enterprise_selectors.ferro")
+    sel_emit_ddt_branch(mut out, "bridges", "Bridges", "b0", "tier2a_framing.js", "Bridges / tier2a_framing.js", false, "b1", "tier2c_pro.js", "Bridges / tier2c_pro.js")
+    out.push("</div></section>")
+    out
+}
+
+impl DropDownTree {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DropDownTree = self; sel_render_ddtree_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DropDownTree: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DropDownTree = self; let o: str = "{\"kind\":\"drop_down_tree\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DropDownTree {
+    fn control_kind(self) -> str { "drop_down_tree" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DropDownTree = self; UiNode.Custom { kind: "drop_down_tree", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: sel_render_ddtree_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. RangeSlider (Dual-Bound Numeric Range Slider + Presets + Scale Ticks)
+// ============================================================================
+
+pub struct RangeSlider {
+    pub base: ControlBase,
+    pub title: str,
+    pub lo: u32,
+    pub hi: u32,
+    pub max_val: u32,
+}
+
+@noinline
+pub fn RangeSlider.new(id: str, title: str, lo: u32, hi: u32, max_val: u32) -> RangeSlider {
+    RangeSlider { base: ControlBase.default(id), title: title, lo: lo, hi: hi, max_val: max_val }
+}
+
+@noinline
+priv fn sel_render_rsl_html(mut rsl: RangeSlider) -> str {
+    let lo: u32 = rsl.lo
+    let hi: u32 = rsl.hi
+    let mx: u32 = if rsl.max_val > 0u32 { rsl.max_val } else { 200u32 }
+    let span: u32 = if hi >= lo { hi - lo } else { 0u32 }
+    let left_pct: u32 = (lo * 100u32) / mx
+    let width_pct: u32 = (span * 100u32) / mx
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-rangeslide", mut rsl.base)
+    out.push(" data-rsl-lo=\"${lo}\" data-rsl-hi=\"${hi}\" data-rsl-max=\"${mx}\"><div class=\"rsl-hdr\"><span class=\"rsl-title\">")
+    push_html_esc(mut out, rsl.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Range presets\">")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-rsl-pre=\"tight\" aria-pressed=\"false\">Tight</button>")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-rsl-pre=\"balanced\" aria-pressed=\"true\">Balanced</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-rsl-pre=\"wide\" aria-pressed=\"false\">Wide</button>")
+    out.push("</div></div><div class=\"rsl-body\"><div class=\"rsl-readout dg-num\" data-rsl-out>${lo} ms – ${hi} ms (span ${span} ms)</div>")
+    out.push("<div class=\"rsl-ctrl\"><div class=\"rsl-grp\"><span class=\"rsl-elbl\">Min</span>")
+    out.push("<button type=\"button\" class=\"rsl-step\" data-rsl-end=\"lo\" data-rsl-dir=\"-10\" aria-label=\"Decrease min\">&#8722;</button>")
+    out.push("<button type=\"button\" class=\"rsl-step\" data-rsl-end=\"lo\" data-rsl-dir=\"10\" aria-label=\"Increase min\">+</button></div>")
+    out.push("<div class=\"rsl-track\"><div class=\"rsl-fill\" data-rsl-fill style=\"left:${left_pct}%;width:${width_pct}%\"></div></div>")
+    out.push("<div class=\"rsl-grp\"><span class=\"rsl-elbl\">Max</span>")
+    out.push("<button type=\"button\" class=\"rsl-step\" data-rsl-end=\"hi\" data-rsl-dir=\"-10\" aria-label=\"Decrease max\">&#8722;</button>")
+    out.push("<button type=\"button\" class=\"rsl-step\" data-rsl-end=\"hi\" data-rsl-dir=\"10\" aria-label=\"Increase max\">+</button></div></div>")
+    out.push("<div class=\"rsl-ticks dg-num\"><span>0</span><span>50</span><span>100</span><span>150</span><span>200 ms</span></div></div></section>")
+    out
+}
+
+impl RangeSlider {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: RangeSlider = self; sel_render_rsl_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "RangeSlider: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: RangeSlider = self; let o: str = "{\"kind\":\"range_slider\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for RangeSlider {
+    fn control_kind(self) -> str { "range_slider" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: RangeSlider = self; UiNode.Custom { kind: "range_slider", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: sel_render_rsl_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. ColorGradientPicker (2D CSS Gradient + Hue Bar + 6 Swatches + Alpha)
+// ============================================================================
+
+pub struct ColorGradientPicker {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn ColorGradientPicker.new(id: str, title: str) -> ColorGradientPicker {
+    ColorGradientPicker { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn sel_emit_swatch(mut out: str, hex: str, rgb: str, name: str, act: bool) {
+    out.push("<button type=\"button\" class=\"cgp-sw"); if act { out.push(" active") }
+    out.push("\" data-cgp-hex=\""); out.push(hex); out.push("\" data-cgp-rgb=\""); out.push(rgb)
+    out.push("\" data-cgp-name=\""); push_html_esc(mut out, name)
+    out.push("\" aria-label=\""); push_html_esc(mut out, name)
+    out.push("\" aria-pressed=\""); out.push(if act { "true" } else { "false" })
+    out.push("\" style=\"background:"); out.push(hex); out.push("\"></button>")
+}
+
+@noinline
+priv fn sel_render_colorgrad_html(mut cgp: ColorGradientPicker) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-colorgrad", mut cgp.base)
+    out.push(" data-cgp-cur-hex=\"#EF4444\" data-cgp-cur-rgb=\"239, 68, 68\" data-cgp-cur-alpha=\"100\"><div class=\"cgp-hdr\"><span class=\"cgp-title\">")
+    push_html_esc(mut out, cgp.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Opacity presets\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-cgp-alpha=\"100\" aria-pressed=\"true\">100%</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-cgp-alpha=\"80\" aria-pressed=\"false\">80%</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-cgp-alpha=\"50\" aria-pressed=\"false\">50%</button>")
+    out.push("</div></div><div class=\"cgp-body\"><div class=\"cgp-field\"><span class=\"cgp-pin\" aria-hidden=\"true\"></span></div><div class=\"cgp-hue\"></div>")
+    out.push("<div class=\"cgp-swatches\" role=\"group\" aria-label=\"Curated Ferro swatches\">")
+    sel_emit_swatch(mut out, "#EF4444", "239, 68, 68", "Ferro Crimson", true)
+    sel_emit_swatch(mut out, "#38BDF8", "56, 189, 248", "Electric Cyan", false)
+    sel_emit_swatch(mut out, "#10B981", "16, 185, 129", "Signal Emerald", false)
+    sel_emit_swatch(mut out, "#F59E0B", "245, 158, 11", "Forge Amber", false)
+    sel_emit_swatch(mut out, "#8B5CF6", "139, 92, 246", "Plasma Violet", false)
+    sel_emit_swatch(mut out, "#94A3B8", "148, 163, 184", "Tungsten Slate", false)
+    out.push("</div><div class=\"cgp-out\"><span class=\"cgp-prev\" data-cgp-preview style=\"background:rgba(239, 68, 68, 1.00)\"></span>")
+    out.push("<code class=\"cgp-code\" data-cgp-hex-out>#EF4444</code><code class=\"cgp-code cgp-muted\" data-cgp-rgb-out>rgba(239, 68, 68, 1.00)</code></div></div></section>")
+    out
+}
+
+impl ColorGradientPicker {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ColorGradientPicker = self; sel_render_colorgrad_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ColorGradientPicker: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ColorGradientPicker = self; let o: str = "{\"kind\":\"color_gradient_picker\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ColorGradientPicker {
+    fn control_kind(self) -> str { "color_gradient_picker" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ColorGradientPicker = self; UiNode.Custom { kind: "color_gradient_picker", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: sel_render_colorgrad_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 5. SwitchToggleGroup (Tri-State Off | Auto | On + Honest Protected Lock)
+// ============================================================================
+
+pub struct SwitchToggleGroup {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn SwitchToggleGroup.new(id: str, title: str) -> SwitchToggleGroup {
+    SwitchToggleGroup { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn sel_emit_tristate_row(mut out: str, row_id: str, label: str, cur_st: str) {
+    let is_off: bool = cur_st == "off"
+    let is_auto: bool = cur_st == "auto"
+    let is_on: bool = cur_st == "on"
+    out.push("<div class=\"stg-row\"><span class=\"stg-rlbl\">"); push_html_esc(mut out, label)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\""); push_html_esc(mut out, label); out.push("\">")
+    out.push("<button type=\"button\" class=\"sb-tog stg-opt"); if is_off { out.push(" active") }
+    out.push("\" data-stg-row=\""); out.push(row_id); out.push("\" data-stg-st=\"off\" aria-pressed=\""); out.push(if is_off { "true" } else { "false" }); out.push("\">Off</button>")
+    out.push("<button type=\"button\" class=\"sb-tog stg-opt"); if is_auto { out.push(" active") }
+    out.push("\" data-stg-row=\""); out.push(row_id); out.push("\" data-stg-st=\"auto\" aria-pressed=\""); out.push(if is_auto { "true" } else { "false" }); out.push("\">Auto</button>")
+    out.push("<button type=\"button\" class=\"sb-tog stg-opt"); if is_on { out.push(" active") }
+    out.push("\" data-stg-row=\""); out.push(row_id); out.push("\" data-stg-st=\"on\" aria-pressed=\""); out.push(if is_on { "true" } else { "false" }); out.push("\">On</button>")
+    out.push("</div></div>")
+}
+
+@noinline
+priv fn sel_render_tristate_html(mut stg: SwitchToggleGroup) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-tristate", mut stg.base)
+    out.push("><div class=\"stg-hdr\"><span class=\"stg-title\">"); push_html_esc(mut out, stg.title)
+    out.push("</span><span class=\"stg-sum dg-num\" data-stg-summary>2 On · 1 Auto · 1 Off</span></div><div class=\"stg-list\">")
+    sel_emit_tristate_row(mut out, "0", "Hardware Compositing", "on")
+    sel_emit_tristate_row(mut out, "1", "Adaptive Prefetch", "auto")
+    sel_emit_tristate_row(mut out, "2", "Verbose Telemetry", "off")
+    out.push("<div class=\"stg-row stg-locked\"><div class=\"stg-linfo\"><span class=\"stg-rlbl\">Strict CSP (script-src 'none')</span><span class=\"stg-lsub\">Enforced by host security invariant</span></div>")
+    out.push("<span class=\"stg-prot\">On · Protected</span></div></div></section>")
+    out
+}
+
+impl SwitchToggleGroup {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SwitchToggleGroup = self; sel_render_tristate_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SwitchToggleGroup: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SwitchToggleGroup = self; let o: str = "{\"kind\":\"switch_toggle_group\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SwitchToggleGroup {
+    fn control_kind(self) -> str { "switch_toggle_group" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SwitchToggleGroup = self; UiNode.Custom { kind: "switch_toggle_group", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: sel_render_tristate_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 6. Scoped Precision Stylesheet (Enterprise Selectors, Range & Color Suite)
+// ============================================================================
+
+@noinline
+pub fn emit_enterprise_selectors_css() -> str {
+    let s: str = ""
+    s.push(".ui-mcolcombo{width:100%;flex:1 1 0;min-width:0;box-sizing:border-box;container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.mcc-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.mcc-title{font-weight:600;font-size:12.5px}.mcc-sel{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 12px;background:var(--ui-bg-canvas);border-bottom:1px solid var(--ui-border-subtle);font-size:12px}.mcc-slbl{color:var(--ui-text-muted)}.mcc-sval{font:600 12px var(--ui-font-mono);color:var(--ui-text-primary)}.mcc-smeta{color:var(--ui-text-secondary);margin-left:auto}.mcc-head,.mcc-row{display:grid;grid-template-columns:minmax(140px,1.6fr) minmax(90px,1fr) 86px 68px;gap:8px;padding:7px 12px;align-items:center;width:100%;box-sizing:border-box}.mcc-head{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ui-text-muted);background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.mcc-row{border:0;border-bottom:1px solid var(--ui-border-subtle);background:transparent;color:var(--ui-text-primary);font:12px var(--ui-font-sans);text-align:left;cursor:pointer}.mcc-row:last-child{border-bottom:0}.mcc-row:hover{background:var(--ui-bg-elevated)}.mcc-row.active{background:color-mix(in srgb,var(--ui-accent) 10%,transparent);box-shadow:inset 2px 0 0 var(--ui-accent)}.mcc-row[hidden]{display:none}.mcc-name{font-family:var(--ui-font-mono);font-weight:500;min-width:0;overflow-wrap:break-word}.mcc-col{color:var(--ui-text-secondary);min-width:0;overflow-wrap:break-word}.mcc-st{font-size:11px;color:var(--ui-success);font-weight:500}@container (max-width:640px){.mcc-head,.mcc-row{grid-template-columns:minmax(110px,1.4fr) minmax(70px,1fr) 68px 54px;gap:4px;padding:6px 8px;font-size:11.5px}}")
+    s.push(".ui-ddtree{width:100%;flex:1 1 0;min-width:0;box-sizing:border-box;container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ddt-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.ddt-title{font-weight:600;font-size:12.5px}.ddt-cnt{font-size:11.5px;color:var(--ui-text-muted)}.ddt-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 12px;background:var(--ui-bg-canvas);border-bottom:1px solid var(--ui-border-subtle);font-size:11.5px}.ddt-plbl{color:var(--ui-text-muted)}.ddt-pval{font:600 11.5px var(--ui-font-mono);color:var(--ui-text-primary);min-width:0;overflow-wrap:break-word}.ddt-tree{padding:8px 10px;display:flex;flex-direction:column;gap:3px}.ddt-branch{display:flex;align-items:center;gap:6px;width:100%;padding:5px 7px;border:0;border-radius:var(--ui-radius-sm);background:transparent;color:var(--ui-text-muted);font:600 11px var(--ui-font-sans);text-transform:uppercase;letter-spacing:.04em;cursor:pointer;text-align:left}.ddt-branch:hover{background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ddt-chev{display:inline-block;transition:transform .15s}.ddt-branch[aria-expanded=\"false\"] .ddt-chev{transform:rotate(-90deg)}.ddt-kids{display:flex;flex-direction:column;gap:2px;padding-left:14px}.ddt-kids[hidden]{display:none}.ddt-leaf{display:block;width:100%;padding:5px 8px;border:1px solid transparent;border-radius:var(--ui-radius-sm);background:transparent;color:var(--ui-text-primary);font:500 11.5px var(--ui-font-mono);cursor:pointer;text-align:left;min-width:0;overflow-wrap:break-word}.ddt-leaf:hover{background:var(--ui-bg-elevated)}.ddt-leaf.active{background:var(--ui-bg-elevated);border-color:var(--ui-accent)}")
+    s.push(".ui-rangeslide{width:100%;flex:1 1 0;min-width:0;box-sizing:border-box;container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.rsl-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.rsl-title{font-weight:600;font-size:12.5px}.rsl-body{padding:12px;display:flex;flex-direction:column;gap:10px}.rsl-readout{font-size:12.5px;font-weight:600;color:var(--ui-text-primary)}.rsl-ctrl{display:flex;align-items:center;gap:10px}.rsl-grp{display:flex;align-items:center;gap:4px;flex-shrink:0}.rsl-elbl{font-size:10.5px;color:var(--ui-text-muted);margin-right:2px}.rsl-step{width:22px;height:22px;border:1px solid var(--ui-border-subtle);border-radius:4px;background:var(--ui-bg-elevated);color:var(--ui-text-primary);font:600 12px var(--ui-font-sans);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.rsl-step:hover{border-color:var(--ui-accent)}.rsl-track{position:relative;flex:1;height:8px;border-radius:999px;background:var(--ui-bg-canvas);border:1px solid var(--ui-border-subtle);min-width:60px}.rsl-fill{position:absolute;top:-1px;bottom:-1px;border-radius:999px;background:var(--ui-accent)}.rsl-ticks{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ui-text-muted)}@container (max-width:640px){.rsl-ctrl{flex-wrap:wrap}}")
+    s.push(".ui-colorgrad{width:100%;flex:1 1 0;min-width:0;box-sizing:border-box;container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.cgp-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.cgp-title{font-weight:600;font-size:12.5px}.cgp-body{padding:12px;display:flex;flex-direction:column;gap:10px}.cgp-field{position:relative;height:76px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,#EF4444)}.cgp-pin{position:absolute;right:14%;top:18%;width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5)}.cgp-hue{height:10px;border-radius:999px;border:1px solid var(--ui-border-subtle);background:linear-gradient(to right,#EF4444,#F59E0B,#10B981,#38BDF8,#8B5CF6,#EF4444)}.cgp-swatches{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cgp-sw{width:24px;height:24px;border-radius:6px;border:2px solid transparent;cursor:pointer}.cgp-sw.active{border-color:var(--ui-text-primary);box-shadow:0 0 0 2px var(--ui-bg-surface) inset}.cgp-out{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 10px;background:var(--ui-bg-canvas);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm)}.cgp-prev{width:20px;height:20px;border-radius:4px;border:1px solid var(--ui-border-subtle);flex-shrink:0}.cgp-code{font:600 12px var(--ui-font-mono);color:var(--ui-text-primary)}.cgp-muted{color:var(--ui-text-secondary);font-weight:500}")
+    s.push(".ui-tristate{width:100%;flex:1 1 0;min-width:0;box-sizing:border-box;container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.stg-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.stg-title{font-weight:600;font-size:12.5px}.stg-sum{font-size:11.5px;color:var(--ui-text-muted)}.stg-list{display:flex;flex-direction:column}.stg-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 12px;border-bottom:1px solid var(--ui-border-subtle);font-size:12px}.stg-row:last-child{border-bottom:0}.stg-rlbl{font-weight:500;color:var(--ui-text-primary);min-width:0;overflow-wrap:break-word}.stg-linfo{display:flex;flex-direction:column;gap:2px;min-width:0}.stg-lsub{font-size:11px;color:var(--ui-text-muted)}.stg-prot{font:600 11px var(--ui-font-mono);color:var(--ui-success);padding:3px 8px;border-radius:var(--ui-radius-sm);background:color-mix(in srgb,var(--ui-success) 12%,transparent);flex-shrink:0}")
+    s
+}

@@ -708,6 +708,20 @@ priv fn st_build_forms_suite(tokens: ThemeTokens) -> AppShellTemplate {
     let inp_row: Vec<UiNode> = Vec.new()
     inp_row.push(dtp.to_custom_node(tokens)); inp_row.push(msk.to_custom_node(tokens))
     b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: inp_row })
+
+    // Enterprise Selectors & Range (MultiColumnComboBox, DropDownTree, RangeSlider)
+    let mcc: MultiColumnComboBox = MultiColumnComboBox.new("fm_mcolcombo", "MultiColumnComboBox — Host Provider")
+    mcc.rows.push(MultiColRow { id: "0", cat: "desktop", name: "ferro-webkit-macos", target: "macOS arm64", latency: "1.2 ms", status: "Ready" })
+    mcc.rows.push(MultiColRow { id: "1", cat: "desktop", name: "ferro-gtk-linux", target: "Linux x86_64", latency: "1.6 ms", status: "Ready" })
+    mcc.rows.push(MultiColRow { id: "2", cat: "edge", name: "ferro-wasm-edge", target: "wasm32", latency: "0.4 ms", status: "Ready" })
+    mcc.rows.push(MultiColRow { id: "3", cat: "desktop", name: "ferro-win32-dx", target: "Win x86_64", latency: "1.9 ms", status: "Beta" })
+    b.add_center_node(mcc.to_custom_node(tokens))
+
+    let ddt: DropDownTree = DropDownTree.new("fm_ddtree", "DropDownTree — Module Hierarchy")
+    let rsl: RangeSlider = RangeSlider.new("fm_rangeslide", "RangeSlider — Latency SLA Window", 20u32, 140u32, 200u32)
+    let sel_r: Vec<UiNode> = Vec.new()
+    sel_r.push(ddt.to_custom_node(tokens)); sel_r.push(rsl.to_custom_node(tokens))
+    b.add_center_node(UiNode.Stack { gap: 14u32, horizontal: true, children: sel_r })
     b.build()
 }
 
@@ -1183,6 +1197,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         let tdp: TimeDurationPicker = TimeDurationPicker.new("st_duration", "TimeDurationPicker — Session Retention TTL", 1u32, 2u32, 3u32, 0u32)
         let tdp_n: UiNode = tdp.to_custom_node(tokens)
         ui_push_node(mut st_sh.split.center, mut tdp_n)
+        let cgp: ColorGradientPicker = ColorGradientPicker.new("st_colorgrad", "ColorGradientPicker — Theme Accent")
+        let stg: SwitchToggleGroup = SwitchToggleGroup.new("st_tristate", "SwitchToggleGroup — Capability Matrix")
+        let st_r: Vec<UiNode> = Vec.new()
+        st_r.push(cgp.to_custom_node(tokens)); st_r.push(stg.to_custom_node(tokens))
+        let st_row_n: UiNode = UiNode.Stack { gap: 14u32, horizontal: true, children: st_r }
+        ui_push_node(mut st_sh.split.center, mut st_row_n)
         ui_push_node(mut st_sh.split.center, mut afb_n)
         return st_sh
     }
@@ -1528,6 +1548,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_layout_milestone_96_css())
     out.push(emit_enterprise_grid_suite_css())
     out.push(emit_enterprise_inputs_pro_css())
+    out.push(emit_enterprise_selectors_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
