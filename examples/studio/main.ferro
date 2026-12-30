@@ -131,6 +131,13 @@ priv fn st_build_controls_gallery(tokens: ThemeTokens) -> AppShellTemplate {
     cvp.nodes.push(CanvasNodeCard { id: "cn2", title: "GuardChain", tag: "Strict", x_px: 230u32, y_px: 52u32, body: "11 deny rules · 0ms" })
     cvp.nodes.push(CanvasNodeCard { id: "cn3", title: "Sink Output", tag: "100", x_px: 440u32, y_px: 24u32, body: "tier = 100" })
     b.add_center_node(cvp.to_custom_node(tokens))
+
+    // Whole-Item Paginated PanelCarouselFrame (3 slides, bounded prev/next, zero mid-card slicing)
+    let pcr: PanelCarouselFrame = PanelCarouselFrame.new("cg_carousel", "PanelCarouselFrame — Whole-Item Viewport", 0u32)
+    pcr.slides.push(CarouselSlide { title: "1. 30 Framing Primitives", meta: "56 B ControlBase", body: "Complete suite from FlexStack and BentoGrid to AppFrame, DockSplitTree, and SafeAreaShellFrame." })
+    pcr.slides.push(CarouselSlide { title: "2. Strict CSP Baseline", meta: "0 inline scripts", body: "Every Studio template renders deterministically with script-src 'none' and signed host bridges." })
+    pcr.slides.push(CarouselSlide { title: "3. Zero-Bloat Budget", meta: "139,264 B", body: "Static zero-vtable traits keep the standalone workbench pinned at +0 B growth." })
+    b.add_center_node(pcr.to_custom_node(tokens))
     b.build()
 }
 
@@ -242,6 +249,14 @@ priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     pf_sty.push(PropField { key: "csp-policy", value: "script-src 'none'" })
     pif.groups.push(PropCategory { id: "style", title: "Style", fields: pf_sty })
     b.add_center_node(pif.to_custom_node(tokens))
+
+    // Chrome-Ceiling <= 2 Bars ToolbarBandFrame (Filters toggle + All | Active | Pinned scope)
+    let tbf: ToolbarBandFrame = ToolbarBandFrame.new("dt_toolband", "ToolbarBandFrame — Collapsible Filter Band", true, "all")
+    tbf.rows.push(ToolbarBandRow { title: "ferro-ui · 30 Framing Primitives", kind: "pinned", meta: "136 / 136 PASS" })
+    tbf.rows.push(ToolbarBandRow { title: "ferro-plugger · Signed Micro-Bridge", kind: "active", meta: "37.1 KB raw" })
+    tbf.rows.push(ToolbarBandRow { title: "ferro-charts · 30 Pure SVG Charts", kind: "pinned", meta: "64 us · 0 libm" })
+    tbf.rows.push(ToolbarBandRow { title: "ferro-js · Sandbox Expr VM", kind: "active", meta: "209 ns p50" })
+    b.add_center_node(tbf.to_custom_node(tokens))
 
     // Right pane: Categorized PropertyGrid inside docked InspectorPanel
     let pg: PropertyGrid = PropertyGrid.new("st_pg_insp")
@@ -933,6 +948,9 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
     twf.secondary_tabs.push(TabWellItem { id: "tw_s1", title: "pro_shells_tests.ferro", pinned: false, dirty: false, active: true, body_html: "<pre style=\"margin:0;font:11.5px/1.5 var(--ui-font-mono)\">test \"ui_116\" { // 120/120 PASS }</pre>" })
     let twf_n: UiNode = twf.to_custom_node(tokens)
     ui_push_node(mut wb.split.center, mut twf_n)
+    let sas: SafeAreaShellFrame = SafeAreaShellFrame.new("wb_safeshell", "SafeAreaShellFrame — Cross-OS Chrome & Insets", "macos", "<strong>Authentic OS Framing</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Switch between macOS traffic lights, Linux/Windows right caption controls, and Mobile notch + home indicator safe areas in pure CSS.</p>")
+    let sas_n: UiNode = sas.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut sas_n)
     wb
 }
 
@@ -1033,6 +1051,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_enterprise_shells_css())
     out.push(emit_stage_framing_css())
     out.push(emit_workspace_layouts_css())
+    out.push(emit_layout_polish_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
