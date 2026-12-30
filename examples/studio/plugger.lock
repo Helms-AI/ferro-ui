@@ -67,6 +67,7 @@
         "../../src/ui/containers/layout_milestone_84.ferro",
         "../../src/ui/containers/layout_milestone_87.ferro",
         "../../src/ui/containers/layout_milestone_90.ferro",
+        "../../src/ui/containers/layout_milestone_93.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -139,6 +140,7 @@
         "../../src/ui/containers/layout_milestone_84.ferro",
         "../../src/ui/containers/layout_milestone_87.ferro",
         "../../src/ui/containers/layout_milestone_90.ferro",
+        "../../src/ui/containers/layout_milestone_93.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -211,6 +213,7 @@
         "../../src/ui/containers/layout_milestone_84.ferro",
         "../../src/ui/containers/layout_milestone_87.ferro",
         "../../src/ui/containers/layout_milestone_90.ferro",
+        "../../src/ui/containers/layout_milestone_93.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
@@ -283,6 +286,7 @@
         "../../src/ui/containers/layout_milestone_84.ferro",
         "../../src/ui/containers/layout_milestone_87.ferro",
         "../../src/ui/containers/layout_milestone_90.ferro",
+        "../../src/ui/containers/layout_milestone_93.ferro",
         "../../src/ui/bridge_contract.ferro",
         "../../src/ui/templates/pipeline.ferro",
         "../../src/ui/templates/catalog.ferro"
