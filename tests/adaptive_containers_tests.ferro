@@ -1,0 +1,140 @@
+// Ferro UI — Iteration #31a Adaptive Containers (MILESTONE 160/160 Tests, 48 Primitives!) TDD Suite:
+// SplitMetricStripFrame, TabbedInspectorFrame, MultiViewDeckFrame.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero libm, Abstraction-Driven Naming.
+namespace ui.tests;
+
+priv fn ac_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_156_metric_strip_and_tabbed_inspector" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. SplitMetricStripFrame (4-KPI strip + expandable flow breakdown, XSS safe)
+    let sgs: SplitMetricStripFrame = SplitMetricStripFrame.new("sgs_1", "Telemetry <script>1</script> Strip", false, "<div>Breakdown rows</div>")
+    sgs.metrics.push(MetricStripItem { label: "Primitives", value: "48", delta: "+3" })
+    sgs.metrics.push(MetricStripItem { label: "Tests", value: "160", delta: "100%" })
+    sgs.metrics.push(MetricStripItem { label: "Workbench", value: "139 KB", delta: "+0 B" })
+    sgs.metrics.push(MetricStripItem { label: "Bridge Core", value: "24 KB", delta: "-37%" })
+    let sgsh: str = sgs.render_html(tok)
+    assert sgsh.contains("ui-metricstrip") && sgsh.contains("sgs-strip") && sgsh.contains("data-sgs-toggle") && sgsh.contains("aria-expanded=\"false\"") && sgsh.contains("sgs-detail")
+    assert !sgsh.contains("ui-btn-primary") && sgsh.contains("&lt;script&gt;1&lt;/script&gt;") && !sgsh.contains("<script>1")
+    assert sgs.control_kind() == "split_metric_strip_frame" && sgs.audit().ok
+
+    // 2. TabbedInspectorFrame (144px vertical inspector rail + swappable panes, XSS safe)
+    let tlt: TabbedInspectorFrame = TabbedInspectorFrame.new("tlt_1", "Property <script>2</script> Rail", "layout")
+    tlt.panes.push(InspectorTabPane { id: "layout", label: "Layout", body_html: "<div>Container inline-size</div>" })
+    tlt.panes.push(InspectorTabPane { id: "tokens", label: "Tokens", body_html: "<div>6 WCAG AA themes</div>" })
+    tlt.panes.push(InspectorTabPane { id: "a11y", label: "A11y", body_html: "<div>ARIA roles verified</div>" })
+    let tlth: str = tlt.render_html(tok)
+    assert tlth.contains("ui-tabinsp") && tlth.contains("tlt-rail")
+    assert tlth.contains("data-tlt-tab=\"layout\"") && tlth.contains("data-tlt-tab=\"tokens\"") && tlth.contains("data-tlt-tab=\"a11y\"")
+    assert tlth.contains("data-tlt-pane=\"layout\"") && tlth.contains("data-tlt-pane=\"a11y\"")
+    assert !tlth.contains("ui-btn-primary") && tlth.contains("&lt;script&gt;2&lt;/script&gt;") && !tlth.contains("<script>2")
+    assert tlt.control_kind() == "tabbed_inspector_frame" && tlt.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui156_ir.json"
+    let ir: str = "["
+    ir.push(sgs.render_ir_json()); ir.push(","); ir.push(tlt.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='split_metric_strip_frame' && a[1].kind==='tabbed_inspector_frame')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_157_multi_view_deck_and_css_rules" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    let mvd: MultiViewDeckFrame = MultiViewDeckFrame.new("mvd_1", "Catalog <script>3</script> Deck", "cards")
+    mvd.items.push(MultiViewItem { title: "AppFrame", kind: "Shell", meta: "6 zones", body: "Full IDE workspace framing." })
+    mvd.items.push(MultiViewItem { title: "BentoGrid", kind: "Grid", meta: "4 cols", body: "Asymmetric hero tile grid." })
+    let mvdh: str = mvd.render_html(tok)
+    assert mvdh.contains("ui-mvdeck") && mvdh.contains("data-view=\"cards\"")
+    assert mvdh.contains("data-mvd-view=\"cards\"") && mvdh.contains("data-mvd-view=\"table\"") && mvdh.contains("data-mvd-view=\"compact\"")
+    assert mvdh.contains("mvd-list") && mvdh.contains("mvd-item")
+    assert !mvdh.contains("ui-btn-primary") && mvdh.contains("&lt;script&gt;3&lt;/script&gt;") && !mvdh.contains("<script>3")
+    assert mvd.control_kind() == "multi_view_deck_frame" && mvd.audit().ok
+
+    let css: str = emit_adaptive_containers_css()
+    assert css.contains("container-type:inline-size") && css.contains("@container (max-width:720px)") && css.contains("@container (max-width:460px)")
+    assert css.contains("@container (max-width:560px)") && css.contains("@container (max-width:600px)")
+    assert css.contains(".tlt-pane[hidden]{display:none}") && css.contains(".ui-metricstrip.is-open .sgs-detail")
+    assert css.contains("data-view=\"table\"") && css.contains("data-view=\"compact\"")
+
+    let ir_path: str = "/tmp/fu_ui157_ir.json"
+    assert std.sys.Fs.write_str(ir_path, mvd.render_ir_json())
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(j.kind==='multi_view_deck_frame' && j.id==='mvd_1')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_158_adaptive_containers_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let sgs: SplitMetricStripFrame = SplitMetricStripFrame.new("p_sgs", "Strip", false, "<div>Det</div>")
+    sgs.metrics.push(MetricStripItem { label: "M1", value: "48", delta: "+3" })
+    let tlt: TabbedInspectorFrame = TabbedInspectorFrame.new("p_tlt", "Insp", "layout")
+    tlt.panes.push(InspectorTabPane { id: "layout", label: "Layout", body_html: "<div>Body</div>" })
+    let mvd: MultiViewDeckFrame = MultiViewDeckFrame.new("p_mvd", "Deck", "cards")
+    mvd.items.push(MultiViewItem { title: "A", kind: "K", meta: "1", body: "Text" })
+
+    let w: u64 = 0u64
+    while w < 6u64 {
+        let _ = sgs.render_html(tok); let _ = tlt.render_html(tok); let _ = mvd.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 12u64 {
+            let s1: str = sgs.render_html(tok)
+            let s2: str = tlt.render_html(tok)
+            let s3: str = mvd.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() > 300u64
+            k = k + 1u64
+        }
+        let dt_ns: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt_ns / 12u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 45000u64 } else { 25000u64 }
+    std.sys.Stdio.write_out("ui_158 adaptive_containers_3_suite median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}
+
+test "ui_159_studio_adaptive_containers_integration_and_csp" {
+    let fbin: str = ac_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui159_studio"
+    let out_html: str = "/tmp/fu_ui159_studio.html"
+    let out_aud: str = "/tmp/fu_ui159_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab dashboard --out '${out_html}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("ui-metricstrip") && html.contains("ui-tabinsp") && html.contains("ui-mvdeck")
+
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===12 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+}

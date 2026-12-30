@@ -1,0 +1,205 @@
+// Ferro UI — Iteration #31a Adaptive Containers (100% Pure Ferro, Zero JS, Zero libm).
+// Segregated module: SplitMetricStripFrame, TabbedInspectorFrame, MultiViewDeckFrame.
+namespace ui;
+
+// ============================================================================
+// 1. SplitMetricStripFrame (Responsive 4-KPI Strip + Expandable Breakdown)
+// ============================================================================
+
+pub struct MetricStripItem {
+    pub label: str,
+    pub value: str,
+    pub delta: str,
+}
+
+pub struct SplitMetricStripFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub open: bool,
+    pub detail_html: str,
+    pub metrics: Vec<MetricStripItem>,
+}
+
+@noinline
+pub fn SplitMetricStripFrame.new(id: str, title: str, open: bool, detail_html: str) -> SplitMetricStripFrame {
+    SplitMetricStripFrame { base: ControlBase.default(id), title: title, open: open, detail_html: detail_html, metrics: Vec.new() }
+}
+
+@noinline
+priv fn ac_render_metricstrip_html(mut sgs: SplitMetricStripFrame) -> str {
+    let cls: str = if sgs.open { "ui-metricstrip is-open" } else { "ui-metricstrip" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut sgs.base)
+    out.push("><div class=\"sgs-hdr\"><span class=\"sgs-title\">"); push_html_esc(mut out, sgs.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Breakdown toggle\"><button type=\"button\" class=\"sb-tog")
+    if sgs.open { out.push(" active") }
+    out.push("\" data-sgs-toggle aria-expanded=\""); out.push(if sgs.open { "true" } else { "false" })
+    out.push("\">Breakdown</button></div></div><div class=\"sgs-strip\">")
+    let i: u64 = 0u64
+    while i < sgs.metrics.len() {
+        out.push("<div class=\"sgs-kpi\"><span class=\"sgs-klbl\">"); push_html_esc(mut out, sgs.metrics[i].label)
+        out.push("</span><div class=\"sgs-krow\"><span class=\"sgs-kval dg-num\">"); push_html_esc(mut out, sgs.metrics[i].value)
+        out.push("</span><span class=\"sgs-kdelta dg-num\">"); push_html_esc(mut out, sgs.metrics[i].delta)
+        out.push("</span></div></div>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"sgs-detail\">"); out.push(sgs.detail_html); out.push("</div></section>")
+    out
+}
+
+impl SplitMetricStripFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitMetricStripFrame = self; ac_render_metricstrip_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "MetricStrip: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitMetricStripFrame = self; let o: str = "{\"kind\":\"split_metric_strip_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "metrics", x.metrics.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitMetricStripFrame {
+    fn control_kind(self) -> str { "split_metric_strip_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitMetricStripFrame = self; UiNode.Custom { kind: "split_metric_strip_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ac_render_metricstrip_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. TabbedInspectorFrame (144px Vertical Inspector Rail + Swappable Panes)
+// ============================================================================
+
+pub struct InspectorTabPane {
+    pub id: str,
+    pub label: str,
+    pub body_html: str,
+}
+
+pub struct TabbedInspectorFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_tab: str,
+    pub panes: Vec<InspectorTabPane>,
+}
+
+@noinline
+pub fn TabbedInspectorFrame.new(id: str, title: str, active_tab: str) -> TabbedInspectorFrame {
+    TabbedInspectorFrame { base: ControlBase.default(id), title: title, active_tab: active_tab, panes: Vec.new() }
+}
+
+@noinline
+priv fn ac_render_tabinsp_html(mut tlt: TabbedInspectorFrame) -> str {
+    let at: str = if tlt.active_tab.len() == 0u64 && tlt.panes.len() > 0u64 { tlt.panes[0u64].id } else { tlt.active_tab }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-tabinsp", mut tlt.base)
+    out.push("><div class=\"tlt-hdr\"><span class=\"tlt-title\">"); push_html_esc(mut out, tlt.title)
+    out.push("</span></div><div class=\"tlt-body\"><div class=\"tlt-rail\" role=\"tablist\" aria-label=\"Inspector tabs\">")
+    let i: u64 = 0u64
+    while i < tlt.panes.len() {
+        let act: bool = tlt.panes[i].id == at
+        out.push("<button type=\"button\" class=\"tlt-btn"); if act { out.push(" active") }
+        out.push("\" data-tlt-tab=\""); push_html_esc(mut out, tlt.panes[i].id)
+        out.push("\" aria-selected=\""); out.push(if act { "true" } else { "false" })
+        out.push("\">"); push_html_esc(mut out, tlt.panes[i].label); out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"tlt-stage\">")
+    let j: u64 = 0u64
+    while j < tlt.panes.len() {
+        let act: bool = tlt.panes[j].id == at
+        out.push("<div class=\"tlt-pane"); if act { out.push(" is-active") }
+        out.push("\" data-tlt-pane=\""); push_html_esc(mut out, tlt.panes[j].id); out.push("\"")
+        if !act { out.push(" hidden") }
+        out.push(">"); out.push(tlt.panes[j].body_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl TabbedInspectorFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TabbedInspectorFrame = self; ac_render_tabinsp_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "TabbedInspector: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: TabbedInspectorFrame = self; let o: str = "{\"kind\":\"tabbed_inspector_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "panes", x.panes.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TabbedInspectorFrame {
+    fn control_kind(self) -> str { "tabbed_inspector_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TabbedInspectorFrame = self; UiNode.Custom { kind: "tabbed_inspector_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ac_render_tabinsp_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. MultiViewDeckFrame (Single-Data Multi-Geometry: Cards | Table | Compact)
+// ============================================================================
+
+pub struct MultiViewItem {
+    pub title: str,
+    pub kind: str,
+    pub meta: str,
+    pub body: str,
+}
+
+pub struct MultiViewDeckFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub view: str,
+    pub items: Vec<MultiViewItem>,
+}
+
+@noinline
+pub fn MultiViewDeckFrame.new(id: str, title: str, view: str) -> MultiViewDeckFrame {
+    MultiViewDeckFrame { base: ControlBase.default(id), title: title, view: view, items: Vec.new() }
+}
+
+@noinline
+priv fn ac_render_mvdeck_html(mut mvd: MultiViewDeckFrame) -> str {
+    let vw: str = if mvd.view == "table" || mvd.view == "compact" { mvd.view } else { "cards" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-mvdeck", mut mvd.base)
+    out.push(" data-view=\""); out.push(vw)
+    out.push("\"><div class=\"mvd-hdr\"><span class=\"mvd-title\">"); push_html_esc(mut out, mvd.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Deck view geometry\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if vw == "cards" { out.push(" active") }
+    out.push("\" data-mvd-view=\"cards\" aria-pressed=\""); out.push(if vw == "cards" { "true" } else { "false" }); out.push("\">Cards</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if vw == "table" { out.push(" active") }
+    out.push("\" data-mvd-view=\"table\" aria-pressed=\""); out.push(if vw == "table" { "true" } else { "false" }); out.push("\">Table</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if vw == "compact" { out.push(" active") }
+    out.push("\" data-mvd-view=\"compact\" aria-pressed=\""); out.push(if vw == "compact" { "true" } else { "false" }); out.push("\">Compact</button>")
+    out.push("</div></div><div class=\"mvd-list\">")
+    let i: u64 = 0u64
+    while i < mvd.items.len() {
+        out.push("<article class=\"mvd-item\"><span class=\"mvd-ititle\">"); push_html_esc(mut out, mvd.items[i].title)
+        out.push("</span><span class=\"mvd-ikind\">"); push_html_esc(mut out, mvd.items[i].kind)
+        out.push("</span><span class=\"mvd-imeta dg-num\">"); push_html_esc(mut out, mvd.items[i].meta)
+        out.push("</span><p class=\"mvd-ibody\">"); push_html_esc(mut out, mvd.items[i].body); out.push("</p></article>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl MultiViewDeckFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: MultiViewDeckFrame = self; ac_render_mvdeck_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "MultiViewDeck: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: MultiViewDeckFrame = self; let o: str = "{\"kind\":\"multi_view_deck_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", x.items.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for MultiViewDeckFrame {
+    fn control_kind(self) -> str { "multi_view_deck_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: MultiViewDeckFrame = self; UiNode.Custom { kind: "multi_view_deck_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ac_render_mvdeck_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. Scoped Precision Stylesheet (Adaptive Containers Suite)
+// ============================================================================
+
+@noinline
+pub fn emit_adaptive_containers_css() -> str {
+    let s: str = ""
+    s.push(".ui-metricstrip{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.sgs-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.sgs-title{font-weight:600;font-size:12.5px}.sgs-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--ui-border-subtle)}.sgs-kpi{padding:10px 12px;background:var(--ui-bg-surface);display:flex;flex-direction:column;gap:4px;min-width:0}.sgs-klbl{font-size:11px;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.04em}.sgs-krow{display:flex;align-items:baseline;justify-content:space-between;gap:6px}.sgs-kval{font-size:17px;font-weight:700;color:var(--ui-text-primary)}.sgs-kdelta{font-size:11.5px;color:var(--ui-success);white-space:nowrap}.sgs-detail{display:none;padding:10px 12px;border-top:1px solid var(--ui-border-subtle);background:var(--ui-bg-canvas);font-size:12px;color:var(--ui-text-secondary)}.ui-metricstrip.is-open .sgs-detail{display:block}@container (max-width:720px){.sgs-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}@container (max-width:460px){.sgs-strip{grid-template-columns:1fr}}")
+    s.push(".ui-tabinsp{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.tlt-hdr{padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.tlt-title{font-weight:600;font-size:12.5px}.tlt-body{display:grid;grid-template-columns:144px minmax(0,1fr);min-height:132px}.tlt-rail{display:flex;flex-direction:column;gap:4px;padding:8px;background:var(--ui-bg-elevated);border-right:1px solid var(--ui-border-subtle)}.tlt-btn{width:100%;padding:7px 9px;border:1px solid transparent;border-radius:var(--ui-radius-sm);background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer;text-align:left}.tlt-btn:hover{background:var(--ui-bg-surface);color:var(--ui-text-primary)}.tlt-btn.active{background:var(--ui-bg-surface);color:var(--ui-text-primary);border-color:var(--ui-border-subtle);box-shadow:inset 2px 0 0 var(--ui-accent)}.tlt-stage{padding:12px 14px;min-width:0;font-size:12.5px;color:var(--ui-text-secondary)}.tlt-pane{display:none}.tlt-pane.is-active{display:block}.tlt-pane[hidden]{display:none}@container (max-width:560px){.tlt-body{grid-template-columns:1fr}.tlt-rail{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--ui-border-subtle)}.tlt-btn{width:auto}}")
+    s.push(".ui-mvdeck{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.mvd-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.mvd-title{font-weight:600;font-size:12.5px}.mvd-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px;background:var(--ui-bg-canvas)}.mvd-item{display:grid;grid-template-columns:1fr auto auto;gap:4px 8px;align-items:baseline;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);padding:10px 12px;min-width:0}.mvd-ititle{font-weight:600;font-size:12.5px}.mvd-ikind{font-size:11px;color:var(--ui-text-muted)}.mvd-imeta{font-size:11px;color:var(--ui-text-muted);white-space:nowrap}.mvd-ibody{grid-column:1 / -1;margin:2px 0 0;font-size:12px;color:var(--ui-text-secondary);line-height:1.45}.ui-mvdeck[data-view=\"table\"] .mvd-list{display:flex;flex-direction:column;gap:0;padding:0;background:var(--ui-bg-surface)}.ui-mvdeck[data-view=\"table\"] .mvd-item{grid-template-columns:140px 76px 84px minmax(0,1fr);align-items:center;gap:10px;border:0;border-radius:0;border-bottom:1px solid var(--ui-border-subtle);padding:8px 12px}.ui-mvdeck[data-view=\"table\"] .mvd-item:last-child{border-bottom:0}.ui-mvdeck[data-view=\"table\"] .mvd-ibody{grid-column:auto;margin:0}.ui-mvdeck[data-view=\"compact\"] .mvd-list{display:flex;flex-direction:column;gap:0;padding:0;background:var(--ui-bg-surface)}.ui-mvdeck[data-view=\"compact\"] .mvd-item{display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;border-radius:0;border-bottom:1px solid var(--ui-border-subtle);padding:6px 12px}.ui-mvdeck[data-view=\"compact\"] .mvd-item:last-child{border-bottom:0}.ui-mvdeck[data-view=\"compact\"] .mvd-ibody{display:none}.ui-mvdeck[data-view=\"compact\"] .mvd-ititle{flex:1}@container (max-width:600px){.mvd-list{grid-template-columns:1fr}.ui-mvdeck[data-view=\"table\"] .mvd-item{grid-template-columns:1fr;gap:3px}}")
+    s
+}
