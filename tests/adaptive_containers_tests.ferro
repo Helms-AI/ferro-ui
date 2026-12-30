@@ -67,7 +67,7 @@ test "ui_157_multi_view_deck_and_css_rules" {
     assert css.contains("container-type:inline-size") && css.contains("@container (max-width:720px)") && css.contains("@container (max-width:460px)")
     assert css.contains("@container (max-width:560px)") && css.contains("@container (max-width:600px)")
     assert css.contains(".tlt-pane[hidden]{display:none}") && css.contains(".ui-metricstrip.is-open .sgs-detail")
-    assert css.contains("data-view=\"table\"") && css.contains("data-view=\"compact\"")
+    assert css.contains("data-view=\"table\"") && css.contains("data-view=\"compact\"") && css.contains("grid-template-columns:196px 64px 88px minmax(0,1fr)")
 
     let ir_path: str = "/tmp/fu_ui157_ir.json"
     assert std.sys.Fs.write_str(ir_path, mvd.render_ir_json())
