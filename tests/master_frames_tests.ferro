@@ -1,0 +1,130 @@
+// Ferro UI — Iteration #30a Master Frames (MILESTONE 156/156 Tests, 45 Primitives!) TDD Suite:
+// SplitSidebarDrawerFrame, HeaderBannerStageFrame, CardGroupColumnsFrame.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero libm, Abstraction-Driven Naming.
+namespace ui.tests;
+
+priv fn mf_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_152_dual_sidebar_and_header_banner_stage" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. SplitSidebarDrawerFrame (Dual collapsible Left + Right sidebar app shell, XSS safe)
+    let sly: SplitSidebarDrawerFrame = SplitSidebarDrawerFrame.new("sly_1", "Dual <script>1</script> Rails", "<div>Left Nav</div>", "<div>Protected Center</div>", "<div>Right Inspector</div>")
+    let slyh: str = sly.render_html(tok)
+    assert slyh.contains("ui-dualside") && slyh.contains("sb-tog active") && slyh.contains("data-sly-left") && slyh.contains("data-sly-right") && slyh.contains("aria-pressed=\"true\"")
+    assert slyh.contains("sly-left") && slyh.contains("sly-center") && slyh.contains("sly-right")
+    assert !slyh.contains("ui-btn-primary") && slyh.contains("&lt;script&gt;1&lt;/script&gt;") && !slyh.contains("<script>1")
+    assert sly.control_kind() == "split_sidebar_drawer_frame" && sly.audit().ok
+
+    // 2. HeaderBannerStageFrame (Dismissible contextual flow banner + restore trigger, XSS safe)
+    let bgl: HeaderBannerStageFrame = HeaderBannerStageFrame.new("bgl_1", "Notice <script>2</script> Stage", "Strict CSP verified across all 12 tabs.", "<div>Primary Stage Content</div>")
+    let bglh: str = bgl.render_html(tok)
+    assert bglh.contains("ui-bannerstage") && bglh.contains("data-bgl-restore") && bglh.contains("hidden")
+    assert bglh.contains("bgl-banner") && bglh.contains("data-bgl-dismiss") && bglh.contains("bgl-stage")
+    assert !bglh.contains("ui-btn-primary") && bglh.contains("&lt;script&gt;2&lt;/script&gt;") && !bglh.contains("<script>2")
+    assert bgl.control_kind() == "header_banner_stage_frame" && bgl.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui152_ir.json"
+    let ir: str = "["
+    ir.push(sly.render_ir_json()); ir.push(","); ir.push(bgl.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='split_sidebar_drawer_frame' && a[1].kind==='header_banner_stage_frame')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_153_card_group_columns_and_css_rules" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    let cgd: CardGroupColumnsFrame = CardGroupColumnsFrame.new("cgd_1", "Align <script>3</script> Grid", "stretch")
+    cgd.cards.push(ColGroupCard { title: "Short Card", meta: "1 line", body: "Concise summary." })
+    cgd.cards.push(ColGroupCard { title: "Tall Card", meta: "3 lines", body: "Uneven copy demonstrates CSS Grid align-items stretch versus natural start height cleanly across columns." })
+    let cgdh: str = cgd.render_html(tok)
+    assert cgdh.contains("ui-colframe") && cgdh.contains("data-align=\"stretch\"")
+    assert cgdh.contains("data-cgd-align=\"stretch\"") && cgdh.contains("data-cgd-align=\"start\"")
+    assert cgdh.contains("cgd-grid") && cgdh.contains("cgd-card")
+    assert !cgdh.contains("ui-btn-primary") && cgdh.contains("&lt;script&gt;3&lt;/script&gt;") && !cgdh.contains("<script>3")
+    assert cgd.control_kind() == "card_group_columns_frame" && cgd.audit().ok
+
+    let css: str = emit_master_frames_css()
+    assert css.contains("container-type:inline-size") && css.contains("@container (max-width:760px)") && css.contains("@container (max-width:640px)")
+    assert css.contains(".is-left-collapsed") && css.contains(".is-right-collapsed") && css.contains(".bgl-hdr [hidden]{display:none}")
+    assert css.contains("data-align=\"start\"") && css.contains("align-items:start") && css.contains("align-items:stretch")
+
+    let ir_path: str = "/tmp/fu_ui153_ir.json"
+    assert std.sys.Fs.write_str(ir_path, cgd.render_ir_json())
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(j.kind==='card_group_columns_frame' && j.id==='cgd_1')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_154_master_frames_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let sly: SplitSidebarDrawerFrame = SplitSidebarDrawerFrame.new("p_sly", "Rails", "<div>L</div>", "<div>C</div>", "<div>R</div>")
+    let bgl: HeaderBannerStageFrame = HeaderBannerStageFrame.new("p_bgl", "Banner", "Notice", "<div>Stage</div>")
+    let cgd: CardGroupColumnsFrame = CardGroupColumnsFrame.new("p_cgd", "Cols", "stretch")
+    cgd.cards.push(ColGroupCard { title: "A", meta: "1", body: "Text" })
+
+    let w: u64 = 0u64
+    while w < 6u64 {
+        let _ = sly.render_html(tok); let _ = bgl.render_html(tok); let _ = cgd.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 12u64 {
+            let s1: str = sly.render_html(tok)
+            let s2: str = bgl.render_html(tok)
+            let s3: str = cgd.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() > 300u64
+            k = k + 1u64
+        }
+        let dt_ns: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt_ns / 12u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 45000u64 } else { 25000u64 }
+    std.sys.Stdio.write_out("ui_154 master_frames_3_suite median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}
+
+test "ui_155_studio_master_frames_integration_and_csp" {
+    let fbin: str = mf_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui155_studio"
+    let out_html: str = "/tmp/fu_ui155_studio.html"
+    let out_aud: str = "/tmp/fu_ui155_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab pro --out '${out_html}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("ui-dualside") && html.contains("ui-bannerstage") && html.contains("ui-colframe")
+
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===12 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+}

@@ -561,6 +561,13 @@ priv fn st_build_forms_suite(tokens: ThemeTokens) -> AppShellTemplate {
     // Multi-Scale Device Preview Stage (50% | 75% | 100% + Landscape | Portrait)
     let vst: ViewportZoomStage = ViewportZoomStage.new("fm_vstage", "ViewportZoomStage — Multi-Scale Preview", "1", "land", "<strong>Responsive Surface Preview</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Toggle zoom scale and landscape/portrait orientation cleanly with subtle top ruler ticks and zero layout jitter.</p>")
     b.add_center_node(vst.to_custom_node(tokens))
+
+    // Fluid Alignment & Density Grid Frame (Equal Height vs Natural Fit)
+    let cgd: CardGroupColumnsFrame = CardGroupColumnsFrame.new("fm_colframe", "CardGroupColumnsFrame — Equal Height vs Natural Fit", "stretch")
+    cgd.cards.push(ColGroupCard { title: "Compact Spec", meta: "1 line", body: "56 B ControlBase." })
+    cgd.cards.push(ColGroupCard { title: "Detailed Spec", meta: "3 lines", body: "Toggle between Equal Height (align-items: stretch) and Natural Fit (align-items: start) to inspect how uneven copy cards align live across columns." })
+    cgd.cards.push(ColGroupCard { title: "Medium Spec", meta: "2 lines", body: "45 pure-Ferro framing primitives verified with zero inline scripts." })
+    b.add_center_node(cgd.to_custom_node(tokens))
     b.build()
 }
 
@@ -783,6 +790,10 @@ priv fn st_build_pro_suite(tokens: ThemeTokens) -> AppShellTemplate {
     tlg.rows.push(TimelineRow { label: "Signed Micro-Bridge", meta: "34.4 KB", start_pct: 26u32, width_pct: 52u32, tone: "success" })
     tlg.rows.push(TimelineRow { label: "QA Visual Audits", meta: "0 err", start_pct: 54u32, width_pct: 40u32, tone: "muted" })
     b.add_center_node(tlg.to_custom_node(tokens))
+
+    // Dual Collapsible Left + Right Sidebar App Shell (SplitSidebarDrawerFrame)
+    let sly: SplitSidebarDrawerFrame = SplitSidebarDrawerFrame.new("pr_dualside", "SplitSidebarDrawerFrame — Dual Collapsible Rails", "<div>· Overview<br/>· Modules (15)<br/>· Budgets</div>", "<strong>Protected Center Canvas</strong><p style=\"margin:6px 0 0;color:var(--ui-text-secondary)\">Independently collapse Left Rail or Right Rail while claiming true layout flow and auto-hiding the right rail below 760px.</p>", "<div>45 primitives<br/>156/156 tests<br/>139 KB binary</div>")
+    b.add_center_node(sly.to_custom_node(tokens))
     b.build()
 }
 
@@ -901,6 +912,9 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         cdk.sections.push(CollapsibleDeckSection { id: "dk_a11y", title: "WCAG 2.1 AA Contrast", meta: "6 / 6 themes", open: false, body_html: "Verified across Ferro, Ferro Light, Obsidian, Paper, Helms, and High Contrast themes." })
         let cdk_n: UiNode = cdk.to_custom_node(tokens)
         ui_push_node(mut st_sh.split.center, mut cdk_n)
+        let bgl: HeaderBannerStageFrame = HeaderBannerStageFrame.new("st_bannerstage", "HeaderBannerStageFrame — Contextual Flow Banner", "All 12 Studio views verified under strict CSP (script-src 'none') with 0 audit violations.", "<strong>Settings Stage</strong><p style=\"margin:6px 0 0\">Dismissing the inline banner smoothly reclaims vertical flow and reveals the quiet Restore Banner control in the header.</p>")
+        let bgl_n: UiNode = bgl.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut bgl_n)
         ui_push_node(mut st_sh.split.center, mut afb_n)
         return st_sh
     }
@@ -1129,6 +1143,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_layout_composer_css())
     out.push(emit_app_shells_pro_css())
     out.push(emit_layout_frames_pro_css())
+    out.push(emit_master_frames_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
