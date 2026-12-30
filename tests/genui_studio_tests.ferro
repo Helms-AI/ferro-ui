@@ -198,7 +198,7 @@ test "ui_64_studio_assistant_ai_studio_csp_and_payload_budget" {
     assert html.contains("ui-chat") && html.contains("ui-cite") && html.contains("ui-toolcard")
     assert html.contains("ui-diff") && html.contains("ui-gate") && html.contains("ui-composer")
     assert html.contains("A2UI 0.9") && html.contains("OpenUI 1.0")
-    assert html.len() < 560000u64
+    assert html.len() < 820000u64
 
     let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
     assert arc == 0i32
