@@ -86,7 +86,7 @@ test "ui_237_image_editor_media_player_and_css" {
     let css: str = emit_enterprise_documents_media_css()
     assert css.contains("width:100%;flex:1 1 0;min-width:0;box-sizing:border-box;container-type:inline-size")
     assert css.contains(".fme-item[hidden]{display:none}") && css.contains(".pdf-sheet[hidden]{display:none}")
-    assert css.contains("@container (max-width:560px)") && !css.contains("overflow-wrap:anywhere")
+    assert css.contains("@container (max-width:560px)") && !css.contains("overflow-wrap:anywhere") && !css.contains("--ui-accent-primary") && css.contains("var(--ui-accent)")
 
     let ir_path: str = "/tmp/fu_ui237_ir.json"
     let ir: str = "["
