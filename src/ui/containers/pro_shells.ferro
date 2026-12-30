@@ -1,0 +1,221 @@
+// Ferro UI — Milestone Iteration #21a Pro Shells (100% Pure Ferro, Zero JS, Zero libm).
+// Segregated module: TabWindowFrame (multi-well split-tab workbench), ScrollSpyLayout (sticky TOC + jump-strip), CommandHeaderFrame.
+namespace ui;
+
+// ============================================================================
+// 1. TabWindowFrame (Multi-Well Split-Tab Workbench Frame)
+// ============================================================================
+
+pub struct TabWellItem {
+    pub id: str,
+    pub title: str,
+    pub pinned: bool,
+    pub dirty: bool,
+    pub active: bool,
+    pub body_html: str,
+}
+
+pub struct TabWindowFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub split_open: bool,
+    pub primary_tabs: Vec<TabWellItem>,
+    pub secondary_tabs: Vec<TabWellItem>,
+}
+
+@noinline
+pub fn TabWindowFrame.new(id: str, title: str, split_open: bool) -> TabWindowFrame {
+    TabWindowFrame { base: ControlBase.default(id), title: title, split_open: split_open, primary_tabs: Vec.new(), secondary_tabs: Vec.new() }
+}
+
+@noinline
+priv fn ps_push_well(mut out: str, well_name: str, mut tabs: Vec<TabWellItem>) {
+    out.push("<div class=\"tw-well\" data-tw-well=\""); out.push(well_name); out.push("\"><div class=\"tw-tbar\" role=\"tablist\">")
+    let i: u64 = 0u64
+    while i < tabs.len() {
+        out.push("<div class=\"tw-tab"); if tabs[i].active { out.push(" is-active") }
+        out.push("\" role=\"tab\" aria-selected=\""); out.push(if tabs[i].active { "true" } else { "false" })
+        out.push("\" data-tw-tab=\""); push_html_esc(mut out, tabs[i].id); out.push("\">")
+        if tabs[i].pinned { out.push("<span class=\"tw-pin\" aria-label=\"Pinned\">▪</span>") }
+        if tabs[i].dirty { out.push("<span class=\"tw-dirty\" aria-label=\"Unsaved\">•</span>") }
+        out.push("<span class=\"tw-lbl\">"); push_html_esc(mut out, tabs[i].title); out.push("</span>")
+        if !tabs[i].pinned {
+            out.push("<button type=\"button\" class=\"tw-x\" data-tw-close=\""); push_html_esc(mut out, tabs[i].id)
+            out.push("\" aria-label=\"Close tab\">×</button>")
+        }
+        out.push("</div>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"tw-body\">")
+    let j: u64 = 0u64
+    while j < tabs.len() {
+        out.push("<div class=\"tw-pane"); if tabs[j].active { out.push(" is-active") }
+        out.push("\" data-tw-pane=\""); push_html_esc(mut out, tabs[j].id); out.push("\"")
+        if !tabs[j].active { out.push(" hidden") }
+        out.push(">"); out.push(tabs[j].body_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div>")
+}
+
+@noinline
+priv fn ps_render_tabwin_html(mut tw: TabWindowFrame) -> str {
+    let cls: str = if tw.split_open { "ui-tabwin is-split" } else { "ui-tabwin" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut tw.base)
+    out.push("><div class=\"tw-hdr\"><span class=\"tw-title\">"); push_html_esc(mut out, tw.title)
+    out.push("</span><button type=\"button\" class=\"ui-btn sz-xs\" data-tw-split=\""); push_html_esc(mut out, tw.base.id)
+    out.push("\" aria-pressed=\""); out.push(if tw.split_open { "true" } else { "false" })
+    out.push("\">"); out.push(if tw.split_open { "Unsplit" } else { "Split Well" })
+    out.push("</button></div><div class=\"tw-wells\">")
+    ps_push_well(mut out, "primary", mut tw.primary_tabs)
+    ps_push_well(mut out, "secondary", mut tw.secondary_tabs)
+    out.push("</div></section>")
+    out
+}
+
+impl TabWindowFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TabWindowFrame = self; ps_render_tabwin_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "TabWindowFrame: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: TabWindowFrame = self; let o: str = "{\"kind\":\"tab_window_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "primary", x.primary_tabs.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TabWindowFrame {
+    fn control_kind(self) -> str { "tab_window_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TabWindowFrame = self; UiNode.Custom { kind: "tab_window_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ps_render_tabwin_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. ScrollSpyLayout (Sticky 210px TOC Rail + Scrollable Document Sections)
+// ============================================================================
+
+pub struct SpySection {
+    pub id: str,
+    pub title: str,
+    pub summary: str,
+    pub active: bool,
+    pub body_html: str,
+}
+
+pub struct ScrollSpyLayout {
+    pub base: ControlBase,
+    pub rail_title: str,
+    pub sections: Vec<SpySection>,
+}
+
+@noinline
+pub fn ScrollSpyLayout.new(id: str, rail_title: str) -> ScrollSpyLayout {
+    ScrollSpyLayout { base: ControlBase.default(id), rail_title: rail_title, sections: Vec.new() }
+}
+
+@noinline
+priv fn ps_render_scrollspy_html(mut ss: ScrollSpyLayout) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-scrollspy", mut ss.base)
+    out.push("><div class=\"ss-grid\"><nav class=\"ss-rail\" aria-label=\"Table of contents\"><div class=\"ss-rhdr\">")
+    push_html_esc(mut out, ss.rail_title); out.push("</div><div class=\"ss-links\">")
+    let i: u64 = 0u64
+    while i < ss.sections.len() {
+        out.push("<button type=\"button\" class=\"ss-link"); if ss.sections[i].active { out.push(" is-active") }
+        out.push("\" data-spy-link=\""); push_html_esc(mut out, ss.sections[i].id)
+        out.push("\">"); push_html_esc(mut out, ss.sections[i].title); out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</div></nav><div class=\"ss-body\">")
+    let j: u64 = 0u64
+    while j < ss.sections.len() {
+        out.push("<article class=\"ss-sec\" data-spy-sec=\""); push_html_esc(mut out, ss.sections[j].id)
+        out.push("\"><div class=\"ss-shdr\"><span class=\"ss-st\">"); push_html_esc(mut out, ss.sections[j].title)
+        out.push("</span><span class=\"ss-sm\">"); push_html_esc(mut out, ss.sections[j].summary)
+        out.push("</span></div><div class=\"ss-sb\">"); out.push(ss.sections[j].body_html); out.push("</div></article>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl ScrollSpyLayout {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ScrollSpyLayout = self; ps_render_scrollspy_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ScrollSpy: "; o.push(self.rail_title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ScrollSpyLayout = self; let o: str = "{\"kind\":\"scroll_spy_layout\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "sections", x.sections.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ScrollSpyLayout {
+    fn control_kind(self) -> str { "scroll_spy_layout" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ScrollSpyLayout = self; UiNode.Custom { kind: "scroll_spy_layout", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ps_render_scrollspy_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. CommandHeaderFrame (Menu Strip + Breadcrumb + Collapsible Copilot Rail)
+// ============================================================================
+
+pub struct CommandHeaderFrame {
+    pub base: ControlBase,
+    pub menus: Vec<str>,
+    pub breadcrumb: str,
+    pub copilot_title: str,
+    pub copilot_open: bool,
+    pub stage_html: str,
+    pub copilot_html: str,
+}
+
+@noinline
+pub fn CommandHeaderFrame.new(id: str, breadcrumb: str, copilot_title: str, copilot_open: bool, stage_html: str, copilot_html: str) -> CommandHeaderFrame {
+    CommandHeaderFrame { base: ControlBase.default(id), menus: Vec.new(), breadcrumb: breadcrumb, copilot_title: copilot_title, copilot_open: copilot_open, stage_html: stage_html, copilot_html: copilot_html }
+}
+
+@noinline
+priv fn ps_render_cmdframe_html(mut cf: CommandHeaderFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-cmdframe", mut cf.base)
+    out.push("><div class=\"cf-menubar\" role=\"menubar\"><div class=\"cf-menus\">")
+    let i: u64 = 0u64
+    while i < cf.menus.len() {
+        out.push("<button type=\"button\" class=\"cf-mbtn\" role=\"menuitem\" data-action=\"cf_menu\">")
+        push_html_esc(mut out, cf.menus[i]); out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</div><button type=\"button\" class=\"ui-btn sz-xs\" data-cf-copilot=\""); push_html_esc(mut out, cf.base.id)
+    out.push("\" aria-expanded=\""); out.push(if cf.copilot_open { "true" } else { "false" })
+    out.push("\">"); push_html_esc(mut out, cf.copilot_title); out.push("</button></div>")
+    out.push("<div class=\"cf-crumbbar\"><span class=\"cf-bc\">"); push_html_esc(mut out, cf.breadcrumb)
+    out.push("</span></div><div class=\"cf-main\"><div class=\"cf-stage\">"); out.push(cf.stage_html)
+    out.push("</div><aside class=\"cf-side"); if !cf.copilot_open { out.push(" is-collapsed") }
+    out.push("\" data-cf-side=\""); push_html_esc(mut out, cf.base.id)
+    out.push("\"><div class=\"cf-shdr\">"); push_html_esc(mut out, cf.copilot_title)
+    out.push("</div><div class=\"cf-sbody\">"); out.push(cf.copilot_html); out.push("</div></aside></div></section>")
+    out
+}
+
+impl CommandHeaderFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: CommandHeaderFrame = self; ps_render_cmdframe_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "CommandHeaderFrame: "; o.push(self.breadcrumb); o }
+    @noinline fn render_ir_json(self) -> str { let x: CommandHeaderFrame = self; let o: str = "{\"kind\":\"command_header_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "menus", x.menus.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for CommandHeaderFrame {
+    fn control_kind(self) -> str { "command_header_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: CommandHeaderFrame = self; UiNode.Custom { kind: "command_header_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ps_render_cmdframe_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. Scoped Precision Stylesheet (Pro Shells Suite)
+// ============================================================================
+
+@noinline
+pub fn emit_pro_shells_css() -> str {
+    let s: str = ""
+    s.push(".ui-tabwin{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.tw-hdr{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.tw-title{font-weight:600;font-size:12.5px}.tw-wells{display:grid;grid-template-columns:1fr}.ui-tabwin.is-split .tw-wells{grid-template-columns:repeat(2,minmax(0,1fr))}.ui-tabwin:not(.is-split) [data-tw-well=\"secondary\"]{display:none}.tw-well{display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--ui-border-subtle)}.tw-well:last-child{border-right:0}.tw-tbar{display:flex;align-items:stretch;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle);overflow-x:auto}.tw-tab{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-right:1px solid var(--ui-border-subtle);font:12px var(--ui-font-mono);color:var(--ui-text-secondary);cursor:pointer;white-space:nowrap;flex-shrink:0}.tw-tab.is-active{background:var(--ui-bg-surface);color:var(--ui-text-primary);box-shadow:inset 0 2px 0 var(--ui-accent)}.tw-pin{color:var(--ui-info);font-size:10px}.tw-dirty{color:var(--ui-warning);font-size:12px;line-height:1}.tw-x{border:0;background:transparent;color:var(--ui-text-muted);cursor:pointer;padding:1px 4px;border-radius:3px;font-size:12px}.tw-x:hover{background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.tw-pane{padding:10px 12px;font-size:12px}@container (max-width:740px){.ui-tabwin.is-split .tw-wells{grid-template-columns:1fr}.tw-well{border-right:0;border-bottom:1px solid var(--ui-border-subtle)}.tw-well:last-child{border-bottom:0}}")
+    s.push(".ui-scrollspy{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ss-grid{display:grid;grid-template-columns:210px 1fr;align-items:start}.ss-rail{position:sticky;top:12px;background:var(--ui-bg-elevated);border-right:1px solid var(--ui-border-subtle);height:100%}.ss-rhdr{padding:8px 12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ui-text-muted);border-bottom:1px solid var(--ui-border-subtle)}.ss-links{display:flex;flex-direction:column;padding:6px;gap:2px}.ss-link{border:0;background:transparent;text-align:left;padding:6px 8px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary);font-size:12px;cursor:pointer;white-space:nowrap}.ss-link.is-active{background:var(--ui-bg-surface);color:var(--ui-text-primary);font-weight:600;box-shadow:inset 2px 0 0 var(--ui-accent)}.ss-body{max-height:240px;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:12px;min-width:0}.ss-sec{padding-bottom:10px;border-bottom:1px solid var(--ui-border-subtle)}.ss-sec:last-child{border-bottom:0;padding-bottom:0}.ss-shdr{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}.ss-st{font-weight:600;font-size:13px}.ss-sm{font-size:11.5px;color:var(--ui-text-muted)}.ss-sb{font-size:12.5px;color:var(--ui-text-secondary)}@container (max-width:700px){.ss-grid{grid-template-columns:1fr}.ss-rail{position:static;border-right:0;border-bottom:1px solid var(--ui-border-subtle)}.ss-rhdr{display:none}.ss-links{flex-direction:row;overflow-x:auto}.ss-link.is-active{box-shadow:inset 0 -2px 0 var(--ui-accent)}}")
+    s.push(".ui-cmdframe{container-type:inline-size;display:flex;flex-direction:column;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.cf-menubar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.cf-menus{display:inline-flex;align-items:center;gap:2px}.cf-mbtn{border:0;background:transparent;color:var(--ui-text-secondary);font-size:12px;padding:4px 8px;border-radius:4px;cursor:pointer}.cf-mbtn:hover{background:var(--ui-bg-surface);color:var(--ui-text-primary)}.cf-crumbbar{padding:5px 12px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle);font:11.5px var(--ui-font-mono);color:var(--ui-text-muted)}.cf-main{display:flex;min-height:160px;min-width:0}.cf-stage{flex:1 1 auto;min-width:0;padding:12px 14px;font-size:12.5px}.cf-side{width:220px;flex-shrink:0;display:flex;flex-direction:column;background:var(--ui-bg-elevated);border-left:1px solid var(--ui-border-subtle)}.cf-side.is-collapsed{display:none}.cf-shdr{padding:7px 10px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ui-text-muted);border-bottom:1px solid var(--ui-border-subtle)}.cf-sbody{padding:10px;font-size:12px;color:var(--ui-text-secondary)}@container (max-width:820px){.cf-side{display:none}}.ui-cmdframe .cf-side.is-forced-open{display:flex}")
+    s
+}
