@@ -516,6 +516,10 @@ priv fn st_build_overlays_suite(tokens: ThemeTokens) -> AppShellTemplate {
     als.rows.push(AlertStackRow { sev: "warn", title: "Monitor Tier 2b raw headroom on future waves", meta: "4m ago" })
     als.rows.push(AlertStackRow { sev: "info", title: "Workbench Mach-O locked at 139,264 B (+0 B)", meta: "8m ago" })
     b.add_center_node(als.to_custom_node(tokens))
+
+    // Action Confirmation + Expandable Impact Preview Drawer (SplitActionDrawerWizard)
+    let adw: SplitActionDrawerWizard = SplitActionDrawerWizard.new("ov_adwiz", "SplitActionDrawerWizard — Promote Framing Wave", "<strong>Promote 87 Framing Primitives</strong><p style=\"margin:6px 0 0\">Inspect the impact drawer before running a dry run or executing the promotion.</p>", "<div>12 Studio views verified · 0 inline scripts · 139,264 B workbench (+0 B)</div>")
+    b.add_center_node(adw.to_custom_node(tokens))
     b.build()
 }
 
@@ -1036,6 +1040,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         let dhd: SplitDocumentHeaderFrame = SplitDocumentHeaderFrame.new("db_dochdr", "Workspace / Architecture / Framing", "SplitDocumentHeaderFrame — Architecture Spec", "<span>84 Framing Primitives</span><span>208 / 208 Tests</span><span>CSP: script-src 'none'</span>", "<strong>Overview</strong><p style=\"margin:6px 0 0\">Sticky document-style framing header pairing breadcrumb navigation, section tabs, and a collapsible metadata bar.</p>", "<strong>Live Metrics</strong><p style=\"margin:6px 0 0\">Render p50 under 1 us across all framing suites; workbench Mach-O locked at 139,264 B (+0 B).</p>", "<strong>Hard Constraints</strong><p style=\"margin:6px 0 0\">100% pure Ferro, zero vtables, zero inline scripts, and strictly collision-free CSS prefixes.</p>")
         let dhd_n: UiNode = dhd.to_custom_node(tokens)
         ui_push_node(mut db_sh.split.center, mut dhd_n)
+        let mta: SplitMetricAlertFrame = SplitMetricAlertFrame.new("db_mtalrt", "SplitMetricAlertFrame — KPI Thresholds")
+        mta.cards.push(MetricAlertCard { label: "Framing Render p50", value: "854 ns", thresh: "<= 25 us", breached: false })
+        mta.cards.push(MetricAlertCard { label: "Tier 2b Ext Size", value: "10.5 KB", thresh: "<= 12 KB", breached: true })
+        mta.cards.push(MetricAlertCard { label: "Workbench Binary", value: "139 KB", thresh: "<= 155 KB", breached: false })
+        let mta_n: UiNode = mta.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut mta_n)
         return db_sh
     }
     if tab == "settings" {
@@ -1272,6 +1282,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
     tms.term_lines.push("$ studio --mode audit   -> templates: 12, violations: 0")
     let tms_n: UiNode = tms.to_custom_node(tokens)
     ui_push_node(mut wb.split.center, mut tms_n)
+    let fex: DockedFileExplorerFrame = DockedFileExplorerFrame.new("wb_fexp", "DockedFileExplorerFrame — Source Explorer")
+    fex.files.push(FileExplorerEntry { id: "0", path: "src/ui/control.ferro", lang: "ferro", code_html: "<pre class=\"fex-code\">pub trait CustomControl {\n    fn control_kind(self) -&gt; str;\n    fn slot_name(self) -&gt; str;\n}</pre>" })
+    fex.files.push(FileExplorerEntry { id: "1", path: "src/plugger/ui_bridge.ferro", lang: "ferro", code_html: "<pre class=\"fex-code\">pub fn signed_framing_ext_bridge_script() -&gt; str {\n    // Tier 2b independently signed framing extension\n}</pre>" })
+    fex.files.push(FileExplorerEntry { id: "2", path: "examples/studio/main.ferro", lang: "ferro", code_html: "<pre class=\"fex-code\">// 12 Studio templates · 87 framing primitives\n// Strict CSP: script-src 'none' (0 inline scripts)</pre>" })
+    let fex_n: UiNode = fex.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut fex_n)
     wb
 }
 
@@ -1391,6 +1407,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_layout_milestone_78_css())
     out.push(emit_layout_milestone_81_css())
     out.push(emit_layout_milestone_84_css())
+    out.push(emit_layout_milestone_87_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
