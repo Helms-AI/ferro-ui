@@ -288,6 +288,13 @@ priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     spt.rows.push(ActionHeaderRow { label: "ferro-charts", detail: "30 pure-Ferro zero-libm SVG charts", meta: "64 us" })
     b.add_center_node(spt.to_custom_node(tokens))
 
+    // Interactive Column-Visibility Table Frame (ToggleColumnGridFrame)
+    let tgr: ToggleColumnGridFrame = ToggleColumnGridFrame.new("dt_colgrid", "ToggleColumnGridFrame — Column Chooser")
+    tgr.rows.push(ToggleColRow { name: "ferro-ui", size_txt: "139 KB", latency_txt: "753 ns", status_txt: "172/172 PASS" })
+    tgr.rows.push(ToggleColRow { name: "ferro-plugger", size_txt: "24 KB", latency_txt: "1.3 us", status_txt: "61/61 PASS" })
+    tgr.rows.push(ToggleColRow { name: "ferro-charts", size_txt: "48 KB", latency_txt: "64 us", status_txt: "30 SVGs" })
+    b.add_center_node(tgr.to_custom_node(tokens))
+
     // Right pane: Categorized PropertyGrid inside docked InspectorPanel
     let pg: PropertyGrid = PropertyGrid.new("st_pg_insp")
     let g_id: Vec<PropertyItem> = Vec.new()
@@ -468,6 +475,10 @@ priv fn st_build_overlays_suite(tokens: ThemeTokens) -> AppShellTemplate {
     // IDE Status Strip + True-Flow Pull-Up Diagnostics Tray (FooterDrawerFrame)
     let fdr: FooterDrawerFrame = FooterDrawerFrame.new("ov_footdrawer", "FooterDrawerFrame — True-Flow Diagnostics Tray", "0 errors · 51 primitives · 139 KB", false, "<strong>Active Editor Stage</strong><p style=\"margin:6px 0 0\">Toggle Diagnostics in the status strip below to pull up a docked log tray in true layout flow with zero overlay occlusion.</p>", "[ferro-ui] 164/164 tests PASS\n[audit] 12/12 Studio views: 0 violations · 0 &lt;script&gt; tags")
     b.add_center_node(fdr.to_custom_node(tokens))
+
+    // Framed Inline Review & Decision Stage (SplitActionModalFrame)
+    let fsp: SplitActionModalFrame = SplitActionModalFrame.new("ov_actstage", "SplitActionModalFrame — Inline Release Review", "summary", "Pending review", "<strong>Release Candidate Summary</strong><p style=\"margin:6px 0 0\">57 framing &amp; layout primitives verified with zero vtables, zero inline scripts, and 139 KB standalone workbench.</p>", "<strong>Verification Checks</strong><p style=\"margin:6px 0 0\">172/172 tests PASS · 12/12 Studio views: 0 audit violations · 0 CSS collisions.</p>")
+    b.add_center_node(fsp.to_custom_node(tokens))
     b.build()
 }
 
@@ -925,6 +936,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         sgs.metrics.push(MetricStripItem { label: "Bridge Core", value: "24 KB", delta: "-37%" })
         let sgs_n: UiNode = sgs.to_custom_node(tokens)
         ui_push_node(mut db_sh.split.center, mut sgs_n)
+        let dsh: SplitFilterFeedFrame = SplitFilterFeedFrame.new("db_filterfeed", "SplitFilterFeedFrame — Live Workspace Stream", "all")
+        dsh.items.push(FilterFeedItem { title: "ferro-ui · 57 Framing Primitives", cat: "ui", meta: "2m ago", summary: "172/172 deterministic tests · 139,264 B workbench (+0 B)." })
+        dsh.items.push(FilterFeedItem { title: "ferro-plugger · 3-Tier Bridge", cat: "bridge", meta: "5m ago", summary: "Tier-2 table compaction reclaimed 2.8 KB raw headroom." })
+        dsh.items.push(FilterFeedItem { title: "ferro-charts · 30 Pure SVGs", cat: "charts", meta: "9m ago", summary: "Zero libm, zero JS, 64 us full suite render." })
+        let dsh_n: UiNode = dsh.to_custom_node(tokens)
+        ui_push_node(mut db_sh.split.center, mut dsh_n)
         return db_sh
     }
     if tab == "settings" {
@@ -1206,6 +1223,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_adaptive_containers_css())
     out.push(emit_layout_milestone_css())
     out.push(emit_workspace_grids_css())
+    out.push(emit_pro_workspace_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)
