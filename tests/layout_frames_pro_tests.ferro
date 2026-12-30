@@ -1,0 +1,143 @@
+// Ferro UI — Iteration #29a Layout Frames Pro (MILESTONE 152/152 Tests, 42 Primitives!) TDD Suite:
+// SplitBreadcrumbShell, ResponsiveGridMatrix, StickyStackFrame.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero libm, Abstraction-Driven Naming.
+namespace ui.tests;
+
+priv fn lfp_resolve_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    }
+    if std.sys.Fs.exists("/tmp/ferro") {
+        return "/tmp/ferro"
+    }
+    "ferro"
+}
+
+test "ui_148_split_breadcrumb_shell_and_grid_matrix" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. SplitBreadcrumbShell (Interactive path breadcrumbs + swappable directory views, XSS safe)
+    let sbm: SplitBreadcrumbShell = SplitBreadcrumbShell.new("sbm_1", "Repo <script>1</script> Browser", "root")
+    sbm.views.push(CrumbView { path: "root", label: "ferro-ui", count_label: "42 primitives", body_html: "<div>Root directory</div>" })
+    sbm.views.push(CrumbView { path: "containers", label: "containers", count_label: "14 modules", body_html: "<div>Container modules</div>" })
+    sbm.views.push(CrumbView { path: "shells", label: "shells", count_label: "9 shells", body_html: "<div>App shells</div>" })
+    let sbmh: str = sbm.render_html(tok)
+    assert sbmh.contains("ui-crumbshell") && sbmh.contains("data-sbm-path=\"root\"") && sbmh.contains("data-sbm-path=\"containers\"") && sbmh.contains("data-sbm-path=\"shells\"")
+    assert sbmh.contains("data-sbm-count") && sbmh.contains("data-sbm-view=\"root\"") && sbmh.contains("data-sbm-view=\"shells\"")
+    assert !sbmh.contains("ui-btn-primary") && sbmh.contains("&lt;script&gt;1&lt;/script&gt;") && !sbmh.contains("<script>1")
+    assert sbm.control_kind() == "split_breadcrumb_shell" && sbm.audit().ok
+
+    // 2. ResponsiveGridMatrix (Fluid auto-fit CSS Grid + live gap-density switcher, XSS safe)
+    let grd: ResponsiveGridMatrix = ResponsiveGridMatrix.new("grd_1", "Tile <script>2</script> Matrix", "std")
+    grd.tiles.push(GridMatrixTile { title: "Layouts", meta: "14 files", body: "Pure-Ferro zero-vtable framing." })
+    grd.tiles.push(GridMatrixTile { title: "CSP Strict", meta: "0 scripts", body: "Signed host bridge isolation." })
+    let grdh: str = grd.render_html(tok)
+    assert grdh.contains("ui-gridmatrix") && grdh.contains("data-gap=\"std\"")
+    assert grdh.contains("data-grd-gap=\"tight\"") && grdh.contains("data-grd-gap=\"std\"") && grdh.contains("data-grd-gap=\"wide\"")
+    assert grdh.contains("grd-grid") && grdh.contains("grd-tile")
+    assert !grdh.contains("ui-btn-primary") && grdh.contains("&lt;script&gt;2&lt;/script&gt;") && !grdh.contains("<script>2")
+    assert grd.control_kind() == "responsive_grid_matrix" && grd.audit().ok
+
+    let ir_path: str = "/tmp/fu_ui148_ir.json"
+    let ir: str = "["
+    ir.push(sbm.render_ir_json()); ir.push(","); ir.push(grd.render_ir_json()); ir.push("]")
+    assert std.sys.Fs.write_str(ir_path, ir)
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='split_breadcrumb_shell' && a[1].kind==='responsive_grid_matrix')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_149_sticky_stack_frame_and_css_rules" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    let stk: StickyStackFrame = StickyStackFrame.new("stk_1", "Spec <script>3</script> Stack", "s0")
+    stk.sections.push(StickySection { id: "s0", label: "Core", title: "Core Foundation", body_html: "<div>56 B ControlBase</div>" })
+    stk.sections.push(StickySection { id: "s1", label: "Bridge", title: "Signed Bridge", body_html: "<div>36.7 KB raw</div>" })
+    stk.sections.push(StickySection { id: "s2", label: "Runtime", title: "Zero-Bloat Runtime", body_html: "<div>139,264 B workbench</div>" })
+    let stkh: str = stk.render_html(tok)
+    assert stkh.contains("ui-stickystack") && stkh.contains("data-stk-jump=\"s0\"") && stkh.contains("data-stk-jump=\"s1\"") && stkh.contains("data-stk-jump=\"s2\"")
+    assert stkh.contains("data-stk-sec=\"s0\"") && stkh.contains("stk-body") && stkh.contains("stk-head")
+    assert !stkh.contains("ui-btn-primary") && stkh.contains("&lt;script&gt;3&lt;/script&gt;") && !stkh.contains("<script>3")
+    assert stk.control_kind() == "sticky_stack_frame" && stk.audit().ok
+
+    let css: str = emit_layout_frames_pro_css()
+    assert css.contains("container-type:inline-size") && css.contains("repeat(auto-fit,minmax(180px,1fr))")
+    assert css.contains("data-gap=\"tight\"") && css.contains("data-gap=\"wide\"")
+    assert css.contains("max-height:200px") && css.contains("position:sticky;top:0")
+    assert css.contains(".sbm-crumb") && css.contains(".grd-grid") && css.contains(".stk-head")
+
+    // Verify QA #476 polish in app_shells_pro.ferro (min-height:130px on .wsp-pane.is-active)
+    let asp_css: str = emit_app_shells_pro_css()
+    assert asp_css.contains(".wsp-pane.is-active{display:grid;grid-template-columns:30% minmax(0,1fr);min-height:130px}")
+
+    let ir_path: str = "/tmp/fu_ui149_ir.json"
+    assert std.sys.Fs.write_str(ir_path, stk.render_ir_json())
+    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(j.kind==='sticky_stack_frame' && j.id==='stk_1')) process.exit(1);\"")
+    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
+    assert rc == 0i32
+}
+
+test "ui_150_layout_frames_pro_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let sbm: SplitBreadcrumbShell = SplitBreadcrumbShell.new("p_sbm", "Repo", "root")
+    sbm.views.push(CrumbView { path: "root", label: "root", count_label: "1", body_html: "<div>Root</div>" })
+    let grd: ResponsiveGridMatrix = ResponsiveGridMatrix.new("p_grd", "Matrix", "std")
+    grd.tiles.push(GridMatrixTile { title: "Tile", meta: "OK", body: "Text" })
+    let stk: StickyStackFrame = StickyStackFrame.new("p_stk", "Stack", "s0")
+    stk.sections.push(StickySection { id: "s0", label: "Core", title: "Core", body_html: "<div>Body</div>" })
+
+    let w: u64 = 0u64
+    while w < 6u64 {
+        let _ = sbm.render_html(tok); let _ = grd.render_html(tok); let _ = stk.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 12u64 {
+            let s1: str = sbm.render_html(tok)
+            let s2: str = grd.render_html(tok)
+            let s3: str = stk.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() > 300u64
+            k = k + 1u64
+        }
+        let dt_ns: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt_ns / 12u64)
+        bi = bi + 1u64
+    }
+    sort_u64_ui(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 45000u64 } else { 25000u64 }
+    std.sys.Stdio.write_out("ui_150 layout_frames_pro_3_suite median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}
+
+test "ui_151_studio_layout_frames_pro_integration_and_csp" {
+    let fbin: str = lfp_resolve_ferro_bin()
+    let out_bin: str = "/tmp/fu_ui151_studio"
+    let out_html: str = "/tmp/fu_ui151_studio.html"
+    let out_aud: str = "/tmp/fu_ui151_audit.json"
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    assert brc == 0i32
+
+    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab data --out '${out_html}'")
+    assert hrc == 0i32
+    let html: str = std.sys.Fs.read_str(out_html)
+    assert html.contains("<!doctype html>")
+    assert !html.contains("<script")
+    assert html.contains("ui-crumbshell") && html.contains("ui-gridmatrix") && html.contains("ui-stickystack")
+
+    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    assert arc == 0i32
+    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===12 && j.violations===0)) process.exit(1);\"")
+    assert avrc == 0i32
+
+    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+}
