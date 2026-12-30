@@ -295,6 +295,14 @@ priv fn st_build_data_suite(tokens: ThemeTokens) -> AppShellTemplate {
     tgr.rows.push(ToggleColRow { name: "ferro-charts", size_txt: "48 KB", latency_txt: "64 us", status_txt: "30 SVGs" })
     b.add_center_node(tgr.to_custom_node(tokens))
 
+    // Bounded Sticky-Header Table + Comfortable | Compact Density (StickyToolbarTableFrame)
+    let stt: StickyToolbarTableFrame = StickyToolbarTableFrame.new("dt_stktbl", "StickyToolbarTableFrame — Release Matrix", false, "4 repositories verified · 0 violations")
+    stt.rows.push(StickyTableRow { name: "ferro-ui", scope: "60 primitives", size_txt: "139 KB", state: "176/176 PASS" })
+    stt.rows.push(StickyTableRow { name: "ferro-plugger", scope: "3-tier bridge", size_txt: "24 KB", state: "62/62 PASS" })
+    stt.rows.push(StickyTableRow { name: "ferro-charts", scope: "30 SVG charts", size_txt: "48 KB", state: "64 us" })
+    stt.rows.push(StickyTableRow { name: "ferro-js", scope: "Expr VM", size_txt: "52 KB", state: "209 ns" })
+    b.add_center_node(stt.to_custom_node(tokens))
+
     // Right pane: Categorized PropertyGrid inside docked InspectorPanel
     let pg: PropertyGrid = PropertyGrid.new("st_pg_insp")
     let g_id: Vec<PropertyItem> = Vec.new()
@@ -971,6 +979,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
         let bgl: HeaderBannerStageFrame = HeaderBannerStageFrame.new("st_bannerstage", "HeaderBannerStageFrame — Contextual Flow Banner", "All 12 Studio views verified under strict CSP (script-src 'none') with 0 audit violations.", "<strong>Settings Stage</strong><p style=\"margin:6px 0 0\">Dismissing the inline banner smoothly reclaims vertical flow and reveals the quiet Restore Banner control in the header.</p>")
         let bgl_n: UiNode = bgl.to_custom_node(tokens)
         ui_push_node(mut st_sh.split.center, mut bgl_n)
+        let din: DockableInspectorSplit = DockableInspectorSplit.new("st_dockinsp", "DockableInspectorSplit — Resizable-Preset Inspector", "md", "<strong>Configuration Canvas</strong><p style=\"margin:6px 0 0\">Switch the docked Spec Inspector between Narrow (176px), Medium (240px), and Wide (320px) presets cleanly in layout flow.</p>")
+        din.specs.push(InspectorSpecRow { key: "Primitives", val: "60 total" })
+        din.specs.push(InspectorSpecRow { key: "ControlBase", val: "56 B" })
+        din.specs.push(InspectorSpecRow { key: "Workbench", val: "139 KB" })
+        let din_n: UiNode = din.to_custom_node(tokens)
+        ui_push_node(mut st_sh.split.center, mut din_n)
         ui_push_node(mut st_sh.split.center, mut afb_n)
         return st_sh
     }
@@ -1114,6 +1128,12 @@ priv fn st_build_tab_shell(tab: str, genui_proto: str, tokens: ThemeTokens) -> A
     qdr.panes.push(QuadrantPane { id: "q3", title: "Workbench", meta: "139 KB", body_html: "Standalone native macOS arm64 binary locked at +0 B growth." })
     let qdr_n: UiNode = qdr.to_custom_node(tokens)
     ui_push_node(mut wb.split.center, mut qdr_n)
+    let olc: SplitOutlineCanvasFrame = SplitOutlineCanvasFrame.new("wb_outcanvas", "SplitOutlineCanvasFrame — Architecture Spec", "arch")
+    olc.sections.push(OutlineSection { id: "arch", label: "Architecture", body_html: "<strong>60 Framing &amp; Layout Primitives</strong><p style=\"margin:6px 0 0\">100% pure Ferro, zero vtables, zero inline scripts, and strictly collision-free CSS prefixes across 20 modules.</p>" })
+    olc.sections.push(OutlineSection { id: "tokens", label: "Tokens", body_html: "<strong>Design Token Cascade</strong><p style=\"margin:6px 0 0\">6 WCAG 2.1 AA themes powered by 56 B ControlBase and container queries.</p>" })
+    olc.sections.push(OutlineSection { id: "gates", label: "Gates", body_html: "<strong>Hard Verification Gates</strong><p style=\"margin:6px 0 0\">176/176 deterministic tests, 0 audit violations, and 139,264 B standalone workbench.</p>" })
+    let olc_n: UiNode = olc.to_custom_node(tokens)
+    ui_push_node(mut wb.split.center, mut olc_n)
     wb
 }
 
@@ -1224,6 +1244,7 @@ priv fn st_build_html(theme_id: str, density_name: str, os_name: str, titlebar_m
     out.push(emit_layout_milestone_css())
     out.push(emit_workspace_grids_css())
     out.push(emit_pro_workspace_css())
+    out.push(emit_enterprise_frames_css())
     let t_f: ThemeTokens = resolve_theme_by_id("ferro"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro\"]", mut t_f)
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light"); push_theme_css_vars(mut out, "[data-ferro-theme=\"ferro-light\"]", mut t_fl)
     let t_ob: ThemeTokens = resolve_theme_by_id("obsidian"); push_theme_css_vars(mut out, "[data-ferro-theme=\"obsidian\"]", mut t_ob)

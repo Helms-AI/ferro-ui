@@ -1,0 +1,207 @@
+// Ferro UI — Iteration #35a Enterprise Frames (MILESTONE 60 Primitives! 100% Pure Ferro, Zero JS, Zero libm).
+// Segregated module: DockableInspectorSplit, StickyToolbarTableFrame, SplitOutlineCanvasFrame.
+namespace ui;
+
+// ============================================================================
+// 1. DockableInspectorSplit (Resizable-Preset Narrow|Medium|Wide Split)
+// ============================================================================
+
+pub struct InspectorSpecRow {
+    pub key: str,
+    pub val: str,
+}
+
+pub struct DockableInspectorSplit {
+    pub base: ControlBase,
+    pub title: str,
+    pub width_preset: str,
+    pub main_html: str,
+    pub specs: Vec<InspectorSpecRow>,
+}
+
+@noinline
+pub fn DockableInspectorSplit.new(id: str, title: str, width_preset: str, main_html: str) -> DockableInspectorSplit {
+    DockableInspectorSplit { base: ControlBase.default(id), title: title, width_preset: width_preset, main_html: main_html, specs: Vec.new() }
+}
+
+@noinline
+priv fn ef_render_dockinsp_html(mut din: DockableInspectorSplit) -> str {
+    let wp: str = if din.width_preset == "sm" || din.width_preset == "lg" { din.width_preset } else { "md" }
+    let cls: str = if wp == "sm" { "ui-dockinsp w-sm" } else if wp == "lg" { "ui-dockinsp w-lg" } else { "ui-dockinsp w-md" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut din.base)
+    out.push("><div class=\"din-hdr\"><span class=\"din-title\">"); push_html_esc(mut out, din.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Inspector width\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if wp == "sm" { out.push(" active") }
+    out.push("\" data-din-w=\"sm\" aria-pressed=\""); out.push(if wp == "sm" { "true" } else { "false" }); out.push("\">Narrow</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if wp == "md" { out.push(" active") }
+    out.push("\" data-din-w=\"md\" aria-pressed=\""); out.push(if wp == "md" { "true" } else { "false" }); out.push("\">Medium</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if wp == "lg" { out.push(" active") }
+    out.push("\" data-din-w=\"lg\" aria-pressed=\""); out.push(if wp == "lg" { "true" } else { "false" }); out.push("\">Wide</button>")
+    out.push("</div></div><div class=\"din-body\"><div class=\"din-main\">"); out.push(din.main_html)
+    out.push("</div><aside class=\"din-insp\"><div class=\"din-ihdr\">Spec Inspector</div><div class=\"din-rows\">")
+    let i: u64 = 0u64
+    while i < din.specs.len() {
+        out.push("<div class=\"din-row\"><span class=\"din-k\">"); push_html_esc(mut out, din.specs[i].key)
+        out.push("</span><span class=\"din-v dg-num\">"); push_html_esc(mut out, din.specs[i].val); out.push("</span></div>")
+        i = i + 1u64
+    }
+    out.push("</div></aside></div></section>")
+    out
+}
+
+impl DockableInspectorSplit {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DockableInspectorSplit = self; ef_render_dockinsp_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DockInspector: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DockableInspectorSplit = self; let o: str = "{\"kind\":\"dockable_inspector_split\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "specs", x.specs.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DockableInspectorSplit {
+    fn control_kind(self) -> str { "dockable_inspector_split" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DockableInspectorSplit = self; UiNode.Custom { kind: "dockable_inspector_split", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ef_render_dockinsp_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 2. StickyToolbarTableFrame (Bounded Sticky-Header Table + Density Switcher)
+// ============================================================================
+
+pub struct StickyTableRow {
+    pub name: str,
+    pub scope: str,
+    pub size_txt: str,
+    pub state: str,
+}
+
+pub struct StickyToolbarTableFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub compact: bool,
+    pub footer_text: str,
+    pub rows: Vec<StickyTableRow>,
+}
+
+@noinline
+pub fn StickyToolbarTableFrame.new(id: str, title: str, compact: bool, footer_text: str) -> StickyToolbarTableFrame {
+    StickyToolbarTableFrame { base: ControlBase.default(id), title: title, compact: compact, footer_text: footer_text, rows: Vec.new() }
+}
+
+@noinline
+priv fn ef_render_stktbl_html(mut stt: StickyToolbarTableFrame) -> str {
+    let cls: str = if stt.compact { "ui-stktbl is-compact" } else { "ui-stktbl" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut stt.base)
+    out.push("><div class=\"stt-hdr\"><span class=\"stt-title\">"); push_html_esc(mut out, stt.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Table row density\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if !stt.compact { out.push(" active") }
+    out.push("\" data-stt-den=\"comf\" aria-pressed=\""); out.push(if !stt.compact { "true" } else { "false" }); out.push("\">Comfortable</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if stt.compact { out.push(" active") }
+    out.push("\" data-stt-den=\"comp\" aria-pressed=\""); out.push(if stt.compact { "true" } else { "false" }); out.push("\">Compact</button>")
+    out.push("</div></div><div class=\"stt-wrap\"><table class=\"stt-tbl\"><thead><tr><th>Target</th><th>Scope</th><th>Size</th><th>State</th></tr></thead><tbody>")
+    let i: u64 = 0u64
+    while i < stt.rows.len() {
+        out.push("<tr><td class=\"stt-name\">"); push_html_esc(mut out, stt.rows[i].name)
+        out.push("</td><td>"); push_html_esc(mut out, stt.rows[i].scope)
+        out.push("</td><td class=\"dg-num\">"); push_html_esc(mut out, stt.rows[i].size_txt)
+        out.push("</td><td class=\"dg-num\">"); push_html_esc(mut out, stt.rows[i].state); out.push("</td></tr>")
+        i = i + 1u64
+    }
+    out.push("</tbody></table></div><div class=\"stt-foot dg-num\">"); push_html_esc(mut out, stt.footer_text)
+    out.push("</div></section>")
+    out
+}
+
+impl StickyToolbarTableFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: StickyToolbarTableFrame = self; ef_render_stktbl_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "StickyTable: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: StickyToolbarTableFrame = self; let o: str = "{\"kind\":\"sticky_toolbar_table_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for StickyToolbarTableFrame {
+    fn control_kind(self) -> str { "sticky_toolbar_table_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: StickyToolbarTableFrame = self; UiNode.Custom { kind: "sticky_toolbar_table_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ef_render_stktbl_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 3. SplitOutlineCanvasFrame (Distraction-Free Outline Toggle + Jump Sections)
+// ============================================================================
+
+pub struct OutlineSection {
+    pub id: str,
+    pub label: str,
+    pub body_html: str,
+}
+
+pub struct SplitOutlineCanvasFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_sec: str,
+    pub sections: Vec<OutlineSection>,
+}
+
+@noinline
+pub fn SplitOutlineCanvasFrame.new(id: str, title: str, active_sec: str) -> SplitOutlineCanvasFrame {
+    SplitOutlineCanvasFrame { base: ControlBase.default(id), title: title, active_sec: active_sec, sections: Vec.new() }
+}
+
+@noinline
+priv fn ef_render_outcanvas_html(mut olc: SplitOutlineCanvasFrame) -> str {
+    let asec: str = if olc.active_sec.len() == 0u64 && olc.sections.len() > 0u64 { olc.sections[0u64].id } else { olc.active_sec }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-outcanvas", mut olc.base)
+    out.push("><div class=\"olc-hdr\"><span class=\"olc-title\">"); push_html_esc(mut out, olc.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Outline rail toggle\"><button type=\"button\" class=\"sb-tog active\" data-olc-tog=\"1\" aria-pressed=\"true\">Outline</button></div></div><div class=\"olc-body\"><nav class=\"olc-rail\" role=\"tablist\" aria-label=\"Document outline\">")
+    let i: u64 = 0u64
+    while i < olc.sections.len() {
+        let act: bool = olc.sections[i].id == asec
+        out.push("<button type=\"button\" class=\"olc-item"); if act { out.push(" active") }
+        out.push("\" data-olc-sec=\""); push_html_esc(mut out, olc.sections[i].id)
+        out.push("\" aria-selected=\""); out.push(if act { "true" } else { "false" })
+        out.push("\">"); push_html_esc(mut out, olc.sections[i].label); out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</nav><div class=\"olc-canvas\">")
+    let j: u64 = 0u64
+    while j < olc.sections.len() {
+        let act: bool = olc.sections[j].id == asec
+        out.push("<div class=\"olc-sec"); if act { out.push(" is-active") }
+        out.push("\" data-olc-sec=\""); push_html_esc(mut out, olc.sections[j].id); out.push("\"")
+        if !act { out.push(" hidden") }
+        out.push(">"); out.push(olc.sections[j].body_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl SplitOutlineCanvasFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitOutlineCanvasFrame = self; ef_render_outcanvas_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "OutlineCanvas: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitOutlineCanvasFrame = self; let o: str = "{\"kind\":\"split_outline_canvas_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "sections", x.sections.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitOutlineCanvasFrame {
+    fn control_kind(self) -> str { "split_outline_canvas_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitOutlineCanvasFrame = self; UiNode.Custom { kind: "split_outline_canvas_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ef_render_outcanvas_html(mut x), fallback_text: x.render_tui(t) } }
+}
+
+// ============================================================================
+// 4. Scoped Precision Stylesheet (Enterprise Frames Suite)
+// ============================================================================
+
+@noinline
+pub fn emit_enterprise_frames_css() -> str {
+    let s: str = ""
+    s.push(".ui-dockinsp{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.din-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.din-title{font-weight:600;font-size:12.5px}.din-body{display:grid;grid-template-columns:minmax(0,1fr) 240px;min-height:136px}.ui-dockinsp.w-sm .din-body{grid-template-columns:minmax(0,1fr) 176px}.ui-dockinsp.w-md .din-body{grid-template-columns:minmax(0,1fr) 240px}.ui-dockinsp.w-lg .din-body{grid-template-columns:minmax(0,1fr) 320px}.din-main{padding:12px 14px;font-size:12.5px;color:var(--ui-text-secondary);min-width:0}.din-insp{background:var(--ui-bg-elevated);border-left:1px solid var(--ui-border-subtle);display:flex;flex-direction:column;min-width:0}.din-ihdr{padding:6px 10px;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ui-text-muted);border-bottom:1px solid var(--ui-border-subtle)}.din-rows{display:flex;flex-direction:column}.din-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-top:1px solid color-mix(in srgb,var(--ui-border-subtle) 60%,transparent);font-size:12px}.din-row:first-child{border-top:0}.din-k{color:var(--ui-text-secondary);min-width:0;overflow-wrap:anywhere}.din-v{color:var(--ui-text-primary);white-space:nowrap}@container (max-width:640px){.din-body{grid-template-columns:1fr!important}.din-insp{border-left:0;border-top:1px solid var(--ui-border-subtle)}}")
+    s.push(".ui-stktbl{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.stt-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.stt-title{font-weight:600;font-size:12.5px}.stt-wrap{max-height:184px;overflow-y:auto;overflow-x:auto}.stt-tbl{width:100%;border-collapse:collapse;font-size:12.5px}.stt-tbl th,.stt-tbl td{padding:9px 12px;text-align:left;border-bottom:1px solid color-mix(in srgb,var(--ui-border-subtle) 65%,transparent);min-width:0;overflow-wrap:anywhere}.stt-tbl th{position:sticky;top:0;z-index:1;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--ui-text-muted);background:var(--ui-bg-elevated)}.stt-tbl tbody tr:last-child td{border-bottom:0}.stt-name{font-weight:600}.ui-stktbl.is-compact .stt-tbl th,.ui-stktbl.is-compact .stt-tbl td{padding:5px 10px;font-size:11.5px}.stt-foot{padding:7px 12px;font-size:11.5px;color:var(--ui-text-muted);background:var(--ui-bg-elevated);border-top:1px solid var(--ui-border-subtle)}")
+    s.push(".ui-outcanvas{container-type:inline-size;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.olc-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--ui-bg-elevated);border-bottom:1px solid var(--ui-border-subtle)}.olc-title{font-weight:600;font-size:12.5px}.olc-body{display:grid;grid-template-columns:172px minmax(0,1fr);min-height:144px}.olc-rail{display:flex;flex-direction:column;gap:4px;padding:8px;background:var(--ui-bg-elevated);border-right:1px solid var(--ui-border-subtle)}.olc-rail[hidden]{display:none}.olc-item{width:100%;padding:6px 9px;border:1px solid transparent;border-radius:var(--ui-radius-sm);background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer;text-align:left}.olc-item:hover{background:var(--ui-bg-surface);color:var(--ui-text-primary)}.olc-item.active{background:var(--ui-bg-surface);color:var(--ui-text-primary);border-color:var(--ui-border-subtle);box-shadow:inset 2px 0 0 var(--ui-accent)}.olc-canvas{padding:12px 14px;min-width:0;font-size:12.5px;color:var(--ui-text-secondary)}.olc-sec{display:none}.olc-sec.is-active{display:block}.olc-sec[hidden]{display:none}.ui-outcanvas.is-focus .olc-body{grid-template-columns:1fr}.ui-outcanvas.is-focus .olc-rail{display:none}@container (max-width:640px){.olc-body{grid-template-columns:1fr}.olc-rail{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--ui-border-subtle)}.olc-item{width:auto}}")
+    s
+}
