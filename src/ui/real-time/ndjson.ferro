@@ -1,0 +1,116 @@
+// Ferro UI — NDJSON Streaming Transport (`NdjsonStreamTransport`).
+// Line-delimited JSON framing for chunked HTTP responses, ACP pipes & CLI streams.
+namespace ui;
+
+pub fn ndjson_encode_frame(frame: RealtimeFrame) -> str {
+    let out: str = frame.to_json()
+    out.push("\n")
+    out
+}
+
+@noinline
+pub fn ndjson_parse_chunk(raw: str) -> Vec<RealtimeFrame> {
+    let out: Vec<RealtimeFrame> = Vec.new()
+    let lines: Vec<str> = extract_jsonl_frames(raw)
+    let i: u64 = 0u64
+    while i < lines.len() {
+        match parse_realtime_frame_json(lines[i]) {
+            .Ok(f) => { out.push(f) },
+            .Err(_) => {},
+        }
+        i = i + 1u64
+    }
+    out
+}
+
+pub struct NdjsonStreamTransport {
+    pub endpoint: str,
+    pub conn_state: RealtimeState,
+    pub topics: Vec<str>,
+    pub next_seq: u64,
+    pub wire_buffer: str,
+    pub inbox: Vec<RealtimeFrame>,
+}
+
+pub fn NdjsonStreamTransport.new() -> NdjsonStreamTransport {
+    NdjsonStreamTransport {
+        endpoint: "",
+        conn_state: RealtimeState.Disconnected,
+        topics: Vec.new(),
+        next_seq: 1u64,
+        wire_buffer: "",
+        inbox: Vec.new(),
+    }
+}
+
+impl RealtimeTransport for NdjsonStreamTransport {
+    fn transport_id(self) -> str { "ndjson" }
+    fn protocol_kind(self) -> RealtimeProtocolKind { RealtimeProtocolKind.Ndjson }
+    fn is_bidirectional(self) -> bool { true }
+    fn state(self) -> RealtimeState { self.conn_state }
+
+    fn connect(mut self, endpoint: str) -> Result<bool, str> {
+        if endpoint.trim().len() == 0u64 {
+            return Result<bool, str>.Err("E_NDJSON_EMPTY_ENDPOINT")
+        }
+        self.endpoint = endpoint
+        self.conn_state = RealtimeState.Connected
+        Result<bool, str>.Ok(true)
+    }
+
+    fn subscribe(mut self, topic: str) -> Result<bool, str> {
+        if topic.trim().len() == 0u64 {
+            return Result<bool, str>.Err("E_RT_EMPTY_TOPIC")
+        }
+        self.topics.push(topic)
+        Result<bool, str>.Ok(true)
+    }
+
+    fn publish(mut self, frame_in: RealtimeFrame) -> Result<u64, str> {
+        let frame: RealtimeFrame = frame_in
+        if self.conn_state != RealtimeState.Connected {
+            return Result<u64, str>.Err("E_RT_NOT_CONNECTED")
+        }
+        if frame.topic.trim().len() == 0u64 {
+            return Result<u64, str>.Err("E_RT_EMPTY_TOPIC")
+        }
+        let seq: u64 = self.next_seq
+        self.next_seq = self.next_seq + 1u64
+        frame.seq = seq
+        if frame.id.len() == 0u64 {
+            let fid: str = "ndj_"
+            fid.push_u64(seq)
+            frame.id = fid
+        }
+        let line: str = ndjson_encode_frame(frame)
+        self.wire_buffer.push(line.clone())
+        let parsed: Vec<RealtimeFrame> = ndjson_parse_chunk(line)
+        let i: u64 = 0u64
+        while i < parsed.len() {
+            if self.topics.len() == 0u64 {
+                self.inbox.push(parsed[i].clone())
+            } else {
+                let ti: u64 = 0u64
+                while ti < self.topics.len() {
+                    if rt_topic_matches(self.topics[ti], parsed[i].topic) {
+                        self.inbox.push(parsed[i].clone())
+                        break
+                    }
+                    ti = ti + 1u64
+                }
+            }
+            i = i + 1u64
+        }
+        Result<u64, str>.Ok(seq)
+    }
+
+    fn poll_frames(mut self) -> Vec<RealtimeFrame> {
+        let out: Vec<RealtimeFrame> = self.inbox
+        self.inbox = Vec.new()
+        out
+    }
+
+    fn close(mut self) {
+        self.conn_state = RealtimeState.Closed
+    }
+}

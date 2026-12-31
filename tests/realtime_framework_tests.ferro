@@ -1,0 +1,98 @@
+// Ferro UI — Pluggable Real-Time Framework (`@ferro/real-time@1`) Tests.
+namespace ui.tests;
+
+test "realtime_01_tck_in_memory_sse_websocket_ndjson" {
+    match run_realtime_tck(InMemoryRealtimeTransport.new()) {
+        .Ok(n) => { assert n == 5u32 },
+        .Err(_) => { assert false },
+    }
+    match run_realtime_tck(SseTransport.new()) {
+        .Ok(n) => { assert n == 5u32 },
+        .Err(_) => { assert false },
+    }
+    match run_realtime_tck(WebSocketTransport.new()) {
+        .Ok(n) => { assert n == 5u32 },
+        .Err(_) => { assert false },
+    }
+    match run_realtime_tck(NdjsonStreamTransport.new()) {
+        .Ok(n) => { assert n == 5u32 },
+        .Err(_) => { assert false },
+    }
+}
+
+test "realtime_02_sse_headers_encode_parse_and_resume" {
+    let hdr: str = sse_response_headers()
+    assert hdr.contains("text/event-stream")
+    assert hdr.contains("no-cache")
+
+    let f: RealtimeFrame = RealtimeFrame.new("sse_42", 42u64, "chat.stream", "genui.frame", "{\"delta\":\"hello\"}")
+    let wire: str = sse_encode_frame(f)
+    assert wire.contains("id: sse_42\n")
+    assert wire.contains("event: genui.frame\n")
+    assert wire.contains("data: ")
+
+    let raw: str = ""
+    raw.push(sse_encode_heartbeat())
+    raw.push(wire)
+    let parsed: Vec<RealtimeFrame> = sse_parse_chunk(raw)
+    assert parsed.len() == 1u64
+    assert parsed[0u64].id == "sse_42"
+    assert parsed[0u64].topic == "chat.stream"
+    assert parsed[0u64].event_type == "genui.frame"
+}
+
+test "realtime_03_websocket_rfc6455_accept_and_masked_codec" {
+    // Official RFC 6455 Section 4.2.2 test vector
+    let accept: str = ws_compute_accept_key("dGhlIHNhbXBsZSBub25jZQ==")
+    assert accept == "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
+
+    let upg: str = ws_upgrade_response("dGhlIHNhbXBsZSBub25jZQ==")
+    assert upg.contains("101 Switching Protocols")
+    assert upg.contains("Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=")
+
+    // Unmasked server-to-client text frame round-trip
+    let enc: Vec<u8> = ws_encode_text_frame("{\"hello\":\"ferro\"}")
+    match ws_decode_frame(enc) {
+        .Ok(d) => {
+            assert d.fin
+            assert d.opcode == 1u8
+            assert !d.masked
+            assert d.payload == "{\"hello\":\"ferro\"}"
+        },
+        .Err(_) => { assert false },
+    }
+
+    // Masked client-to-server frame ("Hi" with mask [0x37, 0xfa, 0x21, 0x3d])
+    let mf: Vec<u8> = Vec.new()
+    mf.push(129u8) // FIN + text
+    mf.push(130u8) // MASK=1 + len=2
+    mf.push(55u8); mf.push(250u8); mf.push(33u8); mf.push(61u8)
+    mf.push(72u8 ^ 55u8)  // 'H'
+    mf.push(105u8 ^ 250u8) // 'i'
+    match ws_decode_frame(mf) {
+        .Ok(d2) => {
+            assert d2.masked
+            assert d2.payload == "Hi"
+        },
+        .Err(_) => { assert false },
+    }
+}
+
+test "realtime_04_broker_routing_replay_and_dead_letters" {
+    let broker: RealtimeBroker = RealtimeBroker.new()
+    broker.subscribe("sub_chat", "chat.*")
+
+    let s1: u64 = broker.publish(RealtimeFrame.new("id_1", 0u64, "chat.stream", "chunk", "{\"t\":1}"))
+    let s2: u64 = broker.publish(RealtimeFrame.new("id_2", 0u64, "chat.stream", "done", "{\"t\":2}"))
+    let s3: u64 = broker.publish(RealtimeFrame.new("id_3", 0u64, "orphan.topic", "msg", "{}"))
+    assert s1 == 1u64
+    assert s2 == 2u64
+    assert s3 == 3u64
+    assert broker.dead_letters.len() == 1u64
+    assert broker.dead_letters[0u64].reason == "E_RT_NO_SUBSCRIBER"
+
+    let replayed: Vec<RealtimeFrame> = broker.replay_since("id_1", "chat.*")
+    assert replayed.len() == 1u64
+    assert replayed[0u64].id == "id_2"
+    assert broker.tap_log.len() == 3u64
+}

@@ -10,8 +10,48 @@ impl UiRenderer for HtmlCssRenderer {
     fn render_shell(self, shell: AppShellTemplate, tokens: ThemeTokens) -> str {
         let s: AppShellTemplate = shell
         let t: ThemeTokens = tokens
-        render_shell_mode(0u8, mut s, mut t, self.dir)
+        let raw: str = render_shell_mode(0u8, mut s, mut t, self.dir)
+        inject_js_runtime_bootstrap(raw, BrowserDomJsRuntime.new(), "/api/realtime/sse", "sse")
     }
+}
+
+pub fn render_shell_with_runtime<R: UiJsRuntime>(
+    shell: AppShellTemplate,
+    tokens: ThemeTokens,
+    dir: TextDir,
+    rt: R,
+    realtime_endpoint: str,
+    transport_kind: str,
+) -> str {
+    let s: AppShellTemplate = shell
+    let t: ThemeTokens = tokens
+    let raw: str = render_shell_mode(0u8, mut s, mut t, dir)
+    inject_js_runtime_bootstrap(raw, rt, realtime_endpoint, transport_kind)
+}
+
+@noinline
+pub fn inject_js_runtime_bootstrap<R: UiJsRuntime>(
+    html: str,
+    rt: R,
+    realtime_endpoint: str,
+    transport_kind: str,
+) -> str {
+    let boot: str = rt.emit_client_bootstrap(realtime_endpoint, transport_kind)
+    if boot.len() == 0u64 { return html }
+    let close_tag: str = "</body>"
+    let idx: u64 = html.find(close_tag)
+    if idx >= html.len() {
+        let out: str = html
+        out.push(boot)
+        return out
+    }
+    let out: str = ""
+    let i: u64 = 0u64
+    while i < idx { out.push_byte(html.byte(i)); i = i + 1u64 }
+    out.push(boot)
+    let j: u64 = idx
+    while j < html.len() { out.push_byte(html.byte(j)); j = j + 1u64 }
+    out
 }
 
 // =========================================================================

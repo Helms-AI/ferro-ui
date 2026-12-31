@@ -1,0 +1,323 @@
+// Ferro UI — Pluggable Real-Time Framework (`@ferro/real-time@1`).
+// Zero-vtable RealtimeTransport trait, typed RealtimeFrame envelope, Pub-Sub Broker,
+// content-based topic router, wire tap, reconnect policy, and dead-letter sink.
+namespace ui;
+
+pub fn realtime_contract_id() -> str { "@ferro/real-time@1" }
+
+@derive(Copy, Eq)
+pub enum RealtimeProtocolKind {
+    Sse,
+    WebSocket,
+    Ndjson,
+    LongPoll,
+    InMemory,
+}
+
+@derive(Copy, Eq)
+pub enum RealtimeState {
+    Disconnected,
+    Connecting,
+    Connected,
+    Reconnecting,
+    Closed,
+}
+
+pub fn realtime_protocol_str(k: RealtimeProtocolKind) -> str {
+    match k {
+        .Sse => "sse",
+        .WebSocket => "ws",
+        .Ndjson => "ndjson",
+        .LongPoll => "long-poll",
+        .InMemory => "in-memory",
+    }
+}
+
+pub fn realtime_state_str(s: RealtimeState) -> str {
+    match s {
+        .Disconnected => "disconnected",
+        .Connecting => "connecting",
+        .Connected => "connected",
+        .Reconnecting => "reconnecting",
+        .Closed => "closed",
+    }
+}
+
+pub struct RealtimeFrame {
+    pub id: str,
+    pub seq: u64,
+    pub channel: str,
+    pub topic: str,
+    pub event_type: str,
+    pub corr_id: str,
+    pub payload_json: str,
+    pub timestamp_ms: u64,
+}
+
+@noinline
+pub fn RealtimeFrame.new(
+    id: str,
+    seq: u64,
+    topic: str,
+    event_type: str,
+    payload_json: str,
+) -> RealtimeFrame {
+    RealtimeFrame {
+        id: id,
+        seq: seq,
+        channel: "default",
+        topic: topic,
+        event_type: event_type,
+        corr_id: id,
+        payload_json: payload_json,
+        timestamp_ms: 0u64,
+    }
+}
+
+impl RealtimeFrame {
+    @noinline
+    fn to_json(self) -> str {
+        let out: str = "{\"id\":\""
+        push_ui_json_esc(mut out, self.id)
+        out.push("\",\"seq\":")
+        out.push_u64(self.seq)
+        out.push(",\"channel\":\"")
+        push_ui_json_esc(mut out, self.channel)
+        out.push("\",\"topic\":\"")
+        push_ui_json_esc(mut out, self.topic)
+        out.push("\",\"event_type\":\"")
+        push_ui_json_esc(mut out, self.event_type)
+        out.push("\",\"corr_id\":\"")
+        push_ui_json_esc(mut out, self.corr_id)
+        out.push("\",\"timestamp_ms\":")
+        out.push_u64(self.timestamp_ms)
+        out.push(",\"payload\":")
+        let pl: str = self.payload_json.trim()
+        if pl.len() > 0u64 && (pl.byte(0u64) == 123u8 || pl.byte(0u64) == 91u8 || pl.byte(0u64) == 34u8 || pl == "true" || pl == "false" || pl == "null") {
+            out.push(pl)
+        } else {
+            out.push("\"")
+            push_ui_json_esc(mut out, pl)
+            out.push("\"")
+        }
+        out.push("}")
+        out
+    }
+}
+
+@noinline
+priv fn rt_parse_u64_key(json: str, key: str) -> u64 {
+    let pos: i64 = genui_find_key_val(json, key, 0u64, json.len())
+    if pos < 0i64 { return 0u64 }
+    let i: u64 = pos.to_u64()
+    let n: u64 = json.len()
+    let acc: u64 = 0u64
+    while i < n {
+        let b: u8 = json.byte(i)
+        if b >= 48u8 && b <= 57u8 {
+            acc = acc * 10u64 + (b - 48u8).to_u64()
+            i = i + 1u64
+        } else { break }
+    }
+    acc
+}
+
+@noinline
+pub fn parse_realtime_frame_json(raw: str) -> Result<RealtimeFrame, str> {
+    let s: str = raw.trim()
+    let n: u64 = s.len()
+    if n < 2u64 || s.byte(0u64) != 123u8 || s.byte(n - 1u64) != 125u8 {
+        return Result<RealtimeFrame, str>.Err("E_RT_MALFORMED_JSON")
+    }
+    let id: str = genui_get_str(s, "id", 0u64, n)
+    let topic: str = genui_get_str(s, "topic", 0u64, n)
+    if topic.len() == 0u64 {
+        return Result<RealtimeFrame, str>.Err("E_RT_EMPTY_TOPIC")
+    }
+    let ch: str = genui_get_str(s, "channel", 0u64, n)
+    let et: str = genui_get_str(s, "event_type", 0u64, n)
+    let corr: str = genui_get_str(s, "corr_id", 0u64, n)
+    let seq: u64 = rt_parse_u64_key(s, "seq")
+    let ts: u64 = rt_parse_u64_key(s, "timestamp_ms")
+    let pl_pos: i64 = genui_find_key_val(s, "payload", 0u64, n)
+    let payload: str = if pl_pos >= 0i64 {
+        let lo: u64 = pl_pos.to_u64()
+        let hi: u64 = genui_skip_val(s, lo, n)
+        genui_slice(s, lo, hi)
+    } else {
+        "{}"
+    }
+    Result<RealtimeFrame, str>.Ok(RealtimeFrame {
+        id: id,
+        seq: seq,
+        channel: if ch.len() > 0u64 { ch } else { "default" },
+        topic: topic,
+        event_type: if et.len() > 0u64 { et } else { "message" },
+        corr_id: corr,
+        payload_json: payload,
+        timestamp_ms: ts,
+    })
+}
+
+pub struct ReconnectPolicy {
+    pub initial_delay_ms: u32,
+    pub max_delay_ms: u32,
+    pub max_retries: u32,
+    pub last_event_id: str,
+}
+
+pub fn ReconnectPolicy.default() -> ReconnectPolicy {
+    ReconnectPolicy {
+        initial_delay_ms: 250u32,
+        max_delay_ms: 8000u32,
+        max_retries: 8u32,
+        last_event_id: "",
+    }
+}
+
+impl ReconnectPolicy {
+    fn next_delay_ms(self, attempt: u32) -> u32 {
+        let d: u32 = self.initial_delay_ms
+        let i: u32 = 0u32
+        while i < attempt && d < self.max_delay_ms {
+            d = d * 2u32
+            i = i + 1u32
+        }
+        if d > self.max_delay_ms { self.max_delay_ms } else { d }
+    }
+}
+
+pub struct RealtimeDeadLetter {
+    pub frame_id: str,
+    pub topic: str,
+    pub reason: str,
+}
+
+pub trait RealtimeTransport {
+    fn transport_id(self) -> str
+    fn protocol_kind(self) -> RealtimeProtocolKind
+    fn is_bidirectional(self) -> bool
+    fn state(self) -> RealtimeState
+    fn connect(mut self, endpoint: str) -> Result<bool, str>
+    fn subscribe(mut self, topic: str) -> Result<bool, str>
+    fn publish(mut self, frame: RealtimeFrame) -> Result<u64, str>
+    fn poll_frames(mut self) -> Vec<RealtimeFrame>
+    fn close(mut self)
+}
+
+@noinline
+pub fn rt_topic_matches(pattern: str, topic: str) -> bool {
+    if pattern == "*" || pattern == topic { return true }
+    let pn: u64 = pattern.len()
+    if pn >= 2u64 && pattern.byte(pn - 1u64) == 42u8 {
+        let prefix: str = genui_slice(pattern, 0u64, pn - 1u64)
+        return topic.starts_with(prefix)
+    }
+    false
+}
+
+pub struct RealtimeSubscription {
+    pub subscriber_id: str,
+    pub topic_pattern: str,
+}
+
+pub struct RealtimeBroker {
+    pub next_seq: u64,
+    pub subscriptions: Vec<RealtimeSubscription>,
+    pub history: Vec<RealtimeFrame>,
+    pub tap_log: Vec<str>,
+    pub dead_letters: Vec<RealtimeDeadLetter>,
+    pub max_history: u64,
+}
+
+pub fn RealtimeBroker.new() -> RealtimeBroker {
+    RealtimeBroker {
+        next_seq: 1u64,
+        subscriptions: Vec.new(),
+        history: Vec.new(),
+        tap_log: Vec.new(),
+        dead_letters: Vec.new(),
+        max_history: 256u64,
+    }
+}
+
+impl RealtimeBroker {
+    @noinline
+    fn subscribe(mut self, subscriber_id: str, topic_pattern: str) {
+        self.subscriptions.push(RealtimeSubscription {
+            subscriber_id: subscriber_id,
+            topic_pattern: topic_pattern,
+        })
+    }
+
+    @noinline
+    fn publish(mut self, frame_in: RealtimeFrame) -> u64 {
+        let frame: RealtimeFrame = frame_in
+        if frame.topic.trim().len() == 0u64 {
+            self.dead_letters.push(RealtimeDeadLetter {
+                frame_id: frame.id.clone(),
+                topic: frame.topic.clone(),
+                reason: "E_RT_EMPTY_TOPIC",
+            })
+            return 0u64
+        }
+        let assigned: u64 = self.next_seq
+        self.next_seq = self.next_seq + 1u64
+        frame.seq = assigned
+        if frame.id.len() == 0u64 {
+            let fid: str = "rt_"
+            fid.push_u64(assigned)
+            frame.id = fid
+        }
+        let matched: u64 = 0u64
+        let i: u64 = 0u64
+        while i < self.subscriptions.len() {
+            if rt_topic_matches(self.subscriptions[i].topic_pattern, frame.topic) {
+                matched = matched + 1u64
+            }
+            i = i + 1u64
+        }
+        let tap: str = ""
+        tap.push_u64(assigned)
+        tap.push("|")
+        tap.push(frame.topic)
+        tap.push("|")
+        tap.push(frame.event_type)
+        self.tap_log.push(tap)
+        if matched == 0u64 {
+            self.dead_letters.push(RealtimeDeadLetter {
+                frame_id: frame.id.clone(),
+                topic: frame.topic.clone(),
+                reason: "E_RT_NO_SUBSCRIBER",
+            })
+        }
+        if self.history.len() >= self.max_history {
+            let trimmed: Vec<RealtimeFrame> = Vec.new()
+            let hi: u64 = 1u64
+            while hi < self.history.len() {
+                trimmed.push(self.history[hi].clone())
+                hi = hi + 1u64
+            }
+            self.history = trimmed
+        }
+        self.history.push(frame)
+        assigned
+    }
+
+    @noinline
+    fn replay_since(self, last_event_id: str, topic_pattern: str) -> Vec<RealtimeFrame> {
+        let out: Vec<RealtimeFrame> = Vec.new()
+        let seen: bool = last_event_id.len() == 0u64
+        let i: u64 = 0u64
+        while i < self.history.len() {
+            let f: RealtimeFrame = self.history[i]
+            if !seen {
+                if f.id == last_event_id { seen = true }
+            } else if rt_topic_matches(topic_pattern, f.topic) {
+                out.push(f)
+            }
+            i = i + 1u64
+        }
+        out
+    }
+}

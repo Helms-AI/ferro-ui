@@ -1,0 +1,43 @@
+// Ferro UI — Executable Conformance TCK for `@ferro/real-time@1`.
+namespace ui;
+
+@noinline
+pub fn run_realtime_tck<T: RealtimeTransport>(tr: T) -> Result<u32, str> {
+    if tr.transport_id().len() == 0u64 {
+        return Result<u32, str>.Err("realtime TCK: empty transport_id")
+    }
+    match tr.connect("local://tck") {
+        .Ok(_) => {},
+        .Err(e) => { return Result<u32, str>.Err(e) },
+    }
+    if tr.state() != RealtimeState.Connected {
+        return Result<u32, str>.Err("realtime TCK: expected Connected after connect")
+    }
+    match tr.subscribe("chat.*") {
+        .Ok(_) => {},
+        .Err(e) => { return Result<u32, str>.Err(e) },
+    }
+    let s1: u64 = match tr.publish(RealtimeFrame.new("tck_1", 0u64, "chat.stream", "genui.frame", "{\"ok\":true}")) {
+        .Ok(s) => s,
+        .Err(e) => { return Result<u32, str>.Err(e) },
+    }
+    let s2: u64 = match tr.publish(RealtimeFrame.new("tck_2", 0u64, "other.topic", "ignored", "{\"skip\":true}")) {
+        .Ok(s) => s,
+        .Err(e) => { return Result<u32, str>.Err(e) },
+    }
+    if s2 <= s1 {
+        return Result<u32, str>.Err("realtime TCK: sequence numbers must strictly increase")
+    }
+    let got: Vec<RealtimeFrame> = tr.poll_frames()
+    if got.len() != 1u64 {
+        return Result<u32, str>.Err("realtime TCK: topic filter failed")
+    }
+    if got[0u64].topic != "chat.stream" {
+        return Result<u32, str>.Err("realtime TCK: unexpected topic delivered")
+    }
+    tr.close()
+    if tr.state() != RealtimeState.Closed {
+        return Result<u32, str>.Err("realtime TCK: expected Closed after close")
+    }
+    Result<u32, str>.Ok(5u32)
+}

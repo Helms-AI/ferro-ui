@@ -1,0 +1,147 @@
+// Ferro UI — GenUI Catalog & JSON Schema Pluggable DocFormatEmitters.
+namespace ui;
+
+@derive(Copy)
+pub struct GenUiCatalogDocEmitter { pub tag: u8 }
+pub fn GenUiCatalogDocEmitter.new() -> GenUiCatalogDocEmitter { GenUiCatalogDocEmitter { tag: 1u8 } }
+
+@noinline
+priv fn cat_emit_component_json(comp: DocComponent) -> str {
+    let out: str = "{\"id\":\""
+    push_ui_json_esc(mut out, comp.id)
+    out.push("\",\"name\":\"")
+    push_ui_json_esc(mut out, comp.name)
+    out.push("\",\"tier\":\"")
+    push_ui_json_esc(mut out, atomic_tier_str(comp.tier))
+    out.push("\",\"rank\":")
+    out.push_u64(atomic_tier_rank(comp.tier).to_u64())
+    out.push(",\"domain\":\"")
+    push_ui_json_esc(mut out, comp.domain)
+    out.push("\",\"control_kind\":\"")
+    push_ui_json_esc(mut out, comp.control_kind)
+    out.push("\",\"slot\":\"")
+    push_ui_json_esc(mut out, comp.slot_name)
+    out.push("\",\"source_path\":\"")
+    push_ui_json_esc(mut out, comp.source_path)
+    out.push("\",\"summary\":\"")
+    push_ui_json_esc(mut out, comp.summary)
+    out.push("\",\"sha256\":\"")
+    push_ui_json_esc(mut out, comp.content_hash)
+    out.push("\",\"props\":[")
+    let pi: u64 = 0u64
+    while pi < comp.props.len() {
+        if pi > 0u64 { out.push(",") }
+        out.push("{\"name\":\"")
+        push_ui_json_esc(mut out, comp.props[pi].name)
+        out.push("\",\"type\":\"")
+        push_ui_json_esc(mut out, comp.props[pi].type_name)
+        out.push("\",\"doc\":\"")
+        push_ui_json_esc(mut out, comp.props[pi].doc)
+        out.push("\"}")
+        pi = pi + 1u64
+    }
+    out.push("],\"depends_on\":[")
+    let di: u64 = 0u64
+    while di < comp.depends_on.len() {
+        if di > 0u64 { out.push(",") }
+        out.push("\"")
+        push_ui_json_esc(mut out, comp.depends_on[di])
+        out.push("\"")
+        di = di + 1u64
+    }
+    out.push("]}")
+    out
+}
+
+impl DocFormatEmitter for GenUiCatalogDocEmitter {
+    fn format_id(self) -> str { "genui-catalog/v1" }
+    fn file_extension(self) -> str { "json" }
+
+    fn emit_component(self, comp: DocComponent) -> str {
+        cat_emit_component_json(comp)
+    }
+
+    @noinline
+    fn emit_bundle(self, bundle: DocBundle) -> Vec<DocEmittedFile> {
+        let out: str = "{\"schema_version\":1,\"format\":\"genui-catalog/v1\",\"title\":\""
+        push_ui_json_esc(mut out, bundle.title)
+        out.push("\",\"version\":\"")
+        push_ui_json_esc(mut out, bundle.version)
+        out.push("\",\"counts\":{\"total\":")
+        out.push_u64(bundle.components.len())
+        out.push(",\"atoms\":"); out.push_u64(bundle.count_by_tier(AtomicTier.Atom))
+        out.push(",\"molecules\":"); out.push_u64(bundle.count_by_tier(AtomicTier.Molecule))
+        out.push(",\"organisms\":"); out.push_u64(bundle.count_by_tier(AtomicTier.Organism))
+        out.push(",\"templates\":"); out.push_u64(bundle.count_by_tier(AtomicTier.Template))
+        out.push(",\"pages\":"); out.push_u64(bundle.count_by_tier(AtomicTier.Page))
+        out.push("},\"composition_policy\":\"upward-only\",\"components\":[")
+        let i: u64 = 0u64
+        while i < bundle.components.len() {
+            if i > 0u64 { out.push(",") }
+            out.push(cat_emit_component_json(bundle.components[i].clone()))
+            i = i + 1u64
+        }
+        out.push("]}\n")
+        let files: Vec<DocEmittedFile> = Vec.new()
+        files.push(DocEmittedFile { rel_path: "catalog.json", content: out })
+        files
+    }
+}
+
+@derive(Copy)
+pub struct JsonSchemaDocEmitter { pub tag: u8 }
+pub fn JsonSchemaDocEmitter.new() -> JsonSchemaDocEmitter { JsonSchemaDocEmitter { tag: 1u8 } }
+
+@noinline
+priv fn js_schema_component(comp: DocComponent) -> str {
+    let out: str = "{\"type\":\"object\",\"title\":\""
+    push_ui_json_esc(mut out, comp.name)
+    out.push("\",\"description\":\"")
+    push_ui_json_esc(mut out, comp.summary)
+    out.push("\",\"properties\":{")
+    let pi: u64 = 0u64
+    while pi < comp.props.len() {
+        if pi > 0u64 { out.push(",") }
+        out.push("\"")
+        push_ui_json_esc(mut out, comp.props[pi].name)
+        out.push("\":{\"type\":\"string\",\"x-ferro-type\":\"")
+        push_ui_json_esc(mut out, comp.props[pi].type_name)
+        out.push("\"}")
+        pi = pi + 1u64
+    }
+    out.push("}}")
+    out
+}
+
+impl DocFormatEmitter for JsonSchemaDocEmitter {
+    fn format_id(self) -> str { "json-schema/v1" }
+    fn file_extension(self) -> str { "json" }
+
+    fn emit_component(self, comp: DocComponent) -> str {
+        js_schema_component(comp)
+    }
+
+    @noinline
+    fn emit_bundle(self, bundle: DocBundle) -> Vec<DocEmittedFile> {
+        let out: str = "{\""
+        out.push_byte(36u8)
+        out.push("schema\":\"https://json-schema.org/draft/2020-12/schema\",\"title\":\"")
+        push_ui_json_esc(mut out, bundle.title)
+        out.push("\",\"")
+        out.push_byte(36u8)
+        out.push("defs\":{")
+        let i: u64 = 0u64
+        while i < bundle.components.len() {
+            if i > 0u64 { out.push(",") }
+            out.push("\"")
+            push_ui_json_esc(mut out, bundle.components[i].name)
+            out.push("\":")
+            out.push(js_schema_component(bundle.components[i].clone()))
+            i = i + 1u64
+        }
+        out.push("}}\n")
+        let files: Vec<DocEmittedFile> = Vec.new()
+        files.push(DocEmittedFile { rel_path: "schema.json", content: out })
+        files
+    }
+}

@@ -506,7 +506,7 @@ pub fn genui_export_catalog_json(protocol_id: str, catalog_id: str, mut reg: Ext
 // ---- Protocol-Agnostic Materializer + Reactive /path Resolver + Cycle & Anti-AI-Slop Firewall ----
 
 @noinline
-priv fn genui_resolve_bound(bv: GenUiBoundValue, mut data: Vec<GenUiDataEntry>) -> str {
+pub fn genui_resolve_bound(bv: GenUiBoundValue, mut data: Vec<GenUiDataEntry>) -> str {
     match bv {
         .Literal(s) => s,
         .Path(p) => {
