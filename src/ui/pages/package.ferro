@@ -1,7 +1,7 @@
 /// `ui.pages`: standalone Atomic Design route views implementing `UiPage`.
 Package {
     name: "ui.pages"
-    version: "0.7.0"
+    version: "0.7.1"
     caps: []
     deps: [
         Dep { name: "ui.core" }

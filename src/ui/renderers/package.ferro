@@ -1,7 +1,7 @@
 /// `ui.renderers`: pluggable renderers (`html-css`, `tui-ansi`, `swiftui-ir`) and token-only stylesheets.
 Package {
     name: "ui.renderers"
-    version: "0.7.0"
+    version: "0.7.1"
     caps: []
     deps: [
         Dep { name: "ui.core" }

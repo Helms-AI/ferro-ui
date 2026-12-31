@@ -74,6 +74,8 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
         self.trailingSlot = trailingSlot
     }
 
+    @State private var slashListHeight: CGFloat = 0
+
     private var isInputDisabled: Bool {
         guard let disabledReason else { return false }
         return !disabledReason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -88,18 +90,17 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
     }
 
     private var editorMinHeight: CGFloat {
+        if !isCompact {
+            return 34
+        }
         if isExpanded || hasDrawerContent {
             return 64
         }
-        return isCompact ? 46 : 36
+        return 46
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if !matchedSlashCommands.isEmpty {
-                slashSuggestions
-            }
-
             if !attachments.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
@@ -198,9 +199,57 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
                 .fill(tokens.borderSubtleColor)
                 .frame(height: 1)
         }
+        .overlay(alignment: .topLeading) {
+            if !matchedSlashCommands.isEmpty {
+                slashSuggestions
+                    .frame(maxWidth: 480, alignment: .leading)
+                    .padding(.horizontal, 10)
+                    .alignmentGuide(.top) { dimensions in
+                        dimensions[.bottom] + 6
+                    }
+                    .zIndex(20)
+            }
+        }
+        .zIndex(matchedSlashCommands.isEmpty ? 0 : 20)
+        .onChange(of: matchedSlashCommands.count) { _, _ in
+            slashListHeight = 0
+        }
     }
 
     private var slashSuggestions: some View {
+        let maxPopoverHeight: CGFloat = 160
+        let estimatedHeight = min(CGFloat(matchedSlashCommands.count) * 28 + 10, maxPopoverHeight)
+        let resolvedHeight = min(slashListHeight > 0 ? slashListHeight : estimatedHeight, maxPopoverHeight)
+
+        return ScrollView {
+            slashCommandList
+                .background(
+                    GeometryReader { proxy in
+                        Color.clear.preference(
+                            key: FerroSlashListHeightKey.self,
+                            value: proxy.size.height
+                        )
+                    }
+                )
+        }
+        .frame(height: resolvedHeight)
+        .onPreferenceChange(FerroSlashListHeightKey.self) { height in
+            if height > 0, abs(slashListHeight - height) > 0.5 {
+                slashListHeight = height
+            }
+        }
+        .background(tokens.bgElevatedColor)
+        .overlay(
+            RoundedRectangle(cornerRadius: tokens.cornerRadius)
+                .stroke(tokens.borderStrongColor, lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+        .shadow(color: Color.black.opacity(tokens.isDark ? 0.36 : 0.14), radius: 8, x: 0, y: -2)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Slash command suggestions")
+    }
+
+    private var slashCommandList: some View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(matchedSlashCommands) { cmd in
                 Button {
@@ -230,12 +279,7 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
             }
         }
         .padding(4)
-        .background(tokens.bgElevatedColor)
-        .overlay(
-            RoundedRectangle(cornerRadius: tokens.cornerRadius)
-                .stroke(tokens.borderStrongColor, lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder
@@ -411,5 +455,13 @@ where LeadingControls == EmptyView, TrailingControls == EmptyView {
             leadingSlot: { EmptyView() },
             trailingSlot: { EmptyView() }
         )
+    }
+}
+
+private struct FerroSlashListHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
     }
 }
