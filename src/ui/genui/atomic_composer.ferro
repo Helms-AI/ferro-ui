@@ -217,15 +217,15 @@ priv fn doc_to_snake(name: str) -> str {
 
 @noinline
 priv fn ac_build_catalog_preview_html(comp: DocComponent, label: str) -> str {
-    let out: str = "<div class=\"ui-gen-cat\" data-tier=\""
+    let out: str = "<div class=\"ui-gen-cat\" style=\"padding:12px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);display:flex;flex-direction:column;gap:4px\" data-tier=\""
     out.push(atomic_tier_str(comp.tier))
     out.push("\" data-comp=\"")
     push_html_esc(mut out, comp.name)
-    out.push("\"><span class=\"ui-badge ui-badge-cat\">")
-    out.push(atomic_tier_str(comp.tier))
-    out.push("</span> <strong>")
+    out.push("\"><div style=\"display:flex;align-items:center;gap:8px\"><strong style=\"color:var(--ui-text-primary);font-size:13px\">")
     push_html_esc(mut out, if label.len() > 0u64 { label } else { comp.name })
-    out.push("</strong> <span class=\"ui-help\">")
+    out.push("</strong><span class=\"ui-badge ui-badge-cat\">")
+    out.push(atomic_tier_str(comp.tier))
+    out.push("</span></div><span class=\"ui-help\">")
     push_html_esc(mut out, comp.summary)
     out.push("</span></div>")
     out
@@ -316,7 +316,7 @@ pub fn genui_materialize_atomic(
     b.with_theme(tokens.id)
     b.add_center_node(node)
     let sh: AppShellTemplate = b.build()
-    let html: str = HtmlCssRenderer.new().render_shell(sh.clone(), tokens.clone())
+    let html: str = render_shell_with_runtime(sh.clone(), tokens.clone(), TextDir.Ltr, InlineExprJsRuntime.new(), "", "")
     let tui: str = TuiAnsiRenderer.new().render_shell(sh.clone(), tokens.clone())
     let ir: str = SwiftUiIrRenderer.new().render_shell(sh, tokens)
     let code: str = genui_emit_ferro_source(surf, target_tier, domain, struct_name)
@@ -340,6 +340,17 @@ pub fn replay_generate_atomic_frames(
     protocol_id: str,
     model: str,
 ) -> Vec<str> {
+    replay_compose_selected_frames(level, prompt, protocol_id, model, Vec.new())
+}
+
+@noinline
+pub fn replay_compose_selected_frames(
+    level: AtomicTier,
+    prompt: str,
+    protocol_id: str,
+    model: str,
+    selected_kinds: Vec<str>,
+) -> Vec<str> {
     let frames: Vec<str> = Vec.new()
     let esc_p: str = ""
     push_ui_json_esc(mut esc_p, if prompt.trim().len() > 0u64 { prompt.trim() } else { "Generated Ferro Component" })
@@ -348,7 +359,19 @@ pub fn replay_generate_atomic_frames(
     let lvl_s: str = atomic_tier_str(level)
 
     if protocol_id.contains("openui") {
-        frames.push("{\"type\":\"component\",\"surface\":\"pg_surf\",\"id\":\"pg_root\",\"kind\":\"Column\",\"children\":[\"pg_hdr\",\"pg_meta\",\"pg_btn\"]}")
+        let kids: str = "\"pg_hdr\",\"pg_meta\""
+        let si: u64 = 0u64
+        while si < selected_kinds.len() && si < 8u64 {
+            kids.push(",\"pg_c")
+            kids.push_u64(si)
+            kids.push("\"")
+            si = si + 1u64
+        }
+        kids.push(",\"pg_btn\"")
+        let root_f: str = "{\"type\":\"component\",\"surface\":\"pg_surf\",\"id\":\"pg_root\",\"kind\":\"Column\",\"children\":["
+        root_f.push(kids)
+        root_f.push("]}")
+        frames.push(root_f)
         let f1: str = "{\"type\":\"component\",\"surface\":\"pg_surf\",\"id\":\"pg_hdr\",\"kind\":\"Text\",\"text\":\""
         f1.push(esc_p); f1.push("\",\"props\":{\"variant\":\"heading\"}}")
         frames.push(f1)
@@ -357,19 +380,62 @@ pub fn replay_generate_atomic_frames(
         f2.push("\",\"text\":{\"bind\":\"/pg/status\"},\"props\":{\"detail\":\"level: ")
         f2.push(lvl_s); f2.push(" · model: "); f2.push(esc_m); f2.push("\"}}")
         frames.push(f2)
+        let ci: u64 = 0u64
+        while ci < selected_kinds.len() && ci < 8u64 {
+            let ek: str = ""
+            push_ui_json_esc(mut ek, selected_kinds[ci])
+            let fc: str = "{\"type\":\"component\",\"surface\":\"pg_surf\",\"id\":\"pg_c"
+            fc.push_u64(ci)
+            fc.push("\",\"kind\":\"")
+            fc.push(ek)
+            fc.push("\",\"label\":\"")
+            fc.push(ek)
+            fc.push("\",\"text\":\"")
+            fc.push(ek)
+            fc.push("\"}")
+            frames.push(fc)
+            ci = ci + 1u64
+        }
         frames.push("{\"type\":\"component\",\"surface\":\"pg_surf\",\"id\":\"pg_btn\",\"kind\":\"Button\",\"label\":\"Promote to Palette\",\"action\":\"promote_component\",\"props\":{\"tone\":\"primary\"}}")
         let f4: str = "{\"type\":\"state\",\"surface\":\"pg_surf\",\"path\":\"/pg/status\",\"value\":\"Ready ("
         f4.push(lvl_s); f4.push(")\"}")
         frames.push(f4)
         frames.push("{\"type\":\"render\",\"surface\":\"pg_surf\",\"root\":\"pg_root\"}")
     } else {
-        let su: str = "{\"surfaceUpdate\":{\"surfaceId\":\"pg_surf\",\"components\":[{\"id\":\"pg_root\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"pg_hdr\",\"pg_meta\",\"pg_btn\"]}}}},{\"id\":\"pg_hdr\",\"component\":{\"Text\":{\"text\":{\"literalString\":\""
+        let kids: str = "\"pg_hdr\",\"pg_meta\""
+        let si: u64 = 0u64
+        while si < selected_kinds.len() && si < 8u64 {
+            kids.push(",\"pg_c")
+            kids.push_u64(si)
+            kids.push("\"")
+            si = si + 1u64
+        }
+        kids.push(",\"pg_btn\"")
+        let su: str = "{\"surfaceUpdate\":{\"surfaceId\":\"pg_surf\",\"components\":[{\"id\":\"pg_root\",\"component\":{\"Column\":{\"children\":{\"explicitList\":["
+        su.push(kids)
+        su.push("]}}}},{\"id\":\"pg_hdr\",\"component\":{\"Text\":{\"text\":{\"literalString\":\"")
         su.push(esc_p)
         su.push("\"},\"variant\":\"heading\"}}},{\"id\":\"pg_meta\",\"component\":{\"MetricCard\":{\"label\":{\"literalString\":\"Generated ")
         su.push(lvl_s)
         su.push("\"},\"text\":{\"path\":\"/pg/status\"},\"detail\":\"model: ")
         su.push(esc_m)
-        su.push(" · @ferro/genui@1\"}}},{\"id\":\"pg_btn\",\"component\":{\"Button\":{\"label\":{\"literalString\":\"Promote to Palette\"},\"action\":\"promote_component\",\"tone\":\"primary\"}}}]}}")
+        su.push(" · @ferro/genui@1\"}}}")
+        let ci: u64 = 0u64
+        while ci < selected_kinds.len() && ci < 8u64 {
+            let ek: str = ""
+            push_ui_json_esc(mut ek, selected_kinds[ci])
+            su.push(",{\"id\":\"pg_c")
+            su.push_u64(ci)
+            su.push("\",\"component\":{\"")
+            su.push(ek)
+            su.push("\":{\"label\":{\"literalString\":\"")
+            su.push(ek)
+            su.push("\"},\"text\":{\"literalString\":\"")
+            su.push(ek)
+            su.push("\"}}}}")
+            ci = ci + 1u64
+        }
+        su.push(",{\"id\":\"pg_btn\",\"component\":{\"Button\":{\"label\":{\"literalString\":\"Promote to Palette\"},\"action\":\"promote_component\",\"tone\":\"primary\"}}}]}}")
         frames.push(su)
         let dm: str = "{\"dataModelUpdate\":{\"surfaceId\":\"pg_surf\",\"contents\":[{\"key\":\"/pg/status\",\"valueString\":\"Ready ("
         dm.push(lvl_s)

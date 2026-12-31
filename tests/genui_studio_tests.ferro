@@ -55,10 +55,21 @@ test "genui_studio_02_five_tier_composition_upward_guard_and_codegen" {
         ExtensionRegistry.new(),
     )
     assert ok_res.ok
-    assert ok_res.preview_html.contains("data-ferro-runtime=\"browser-dom\"")
+    assert ok_res.preview_html.contains("<!doctype html>")
+    assert !ok_res.preview_html.contains("EventSource")
+    assert ok_res.preview_html.contains("TelemetryPage")
     assert ok_res.preview_ir.contains("\"renderer\":\"swiftui-ir\"")
     assert ok_res.ferro_source.contains("pub struct TelemetryPage")
     assert ok_res.ferro_source.contains("impl CustomControl for TelemetryPage")
+
+    // Selected lower-tier components are composed into the generated surface
+    let picked: Vec<str> = Vec.new()
+    picked.push("UiButton")
+    picked.push("SplitterHandle")
+    let sel_frames: Vec<str> = replay_compose_selected_frames(AtomicTier.Organism, "Split Action Bar", "a2ui/0.9", "replay-v1", picked)
+    assert sel_frames.len() >= 2u64
+    assert sel_frames[0u64].contains("UiButton")
+    assert sel_frames[0u64].contains("SplitterHandle")
 
     // Promote into session palette so higher tiers can discover it
     palette.promote(SessionComponentEntry {
