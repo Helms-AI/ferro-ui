@@ -1,7 +1,7 @@
 /// `ui.atoms`: single-component-per-file Atomic Design atoms.
 Package {
     name: "ui.atoms"
-    version: "0.6.1"
+    version: "0.6.2"
     caps: []
     deps: [
         Dep { name: "ui.core" }

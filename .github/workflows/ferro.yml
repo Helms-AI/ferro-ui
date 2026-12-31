@@ -12,12 +12,12 @@ permissions:
 
 jobs:
   ferro:
-    uses: Helms-AI/ferro-workflows/.github/workflows/ferro-ci-lib.yml@v1.2.0
+    uses: Helms-AI/ferro-workflows/.github/workflows/ferro-ci-lib.yml@v1.3.1
     with:
-      ferro-version: "0.3.0"
+      ferro-version: "0.4.2"
       deps: "Helms-AI/ferro-theme@v0.3.1"
       atomic-guard: true
       architect-version: "0.5.0"
       version-file: src/ui/core/version.ferro
       pure-ferro-dirs: src tests
-      workflows-ref: v1.2.0
+      workflows-ref: v1.3.1
