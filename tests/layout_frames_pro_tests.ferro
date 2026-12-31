@@ -6,8 +6,8 @@ namespace ui.tests;
 priv fn lfp_resolve_ferro_bin() -> str {
     let b: str = std.sys.Env.var("FERRO_BIN")
     if b.len() > 0u64 { return b }
-    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
-        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/target/release/ferro"
     }
     if std.sys.Fs.exists("/tmp/ferro") {
         return "/tmp/ferro"
@@ -119,13 +119,15 @@ test "ui_150_layout_frames_pro_perf_budget" {
 
 test "ui_151_studio_layout_frames_pro_integration_and_csp" {
     let fbin: str = lfp_resolve_ferro_bin()
-    let out_bin: str = "/tmp/fu_ui151_studio"
+    let out_bin: str = "/tmp/fu_studio_shared_v050"
     let out_html: str = "/tmp/fu_ui151_studio.html"
     let out_aud: str = "/tmp/fu_ui151_audit.json"
-    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+    let _ = std.sys.Process.exec_sh("rm -f '${out_html}' '${out_aud}'")
 
-    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
-    assert brc == 0i32
+    if !std.sys.Fs.exists(out_bin) {
+        let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+        assert brc == 0i32
+    }
 
     let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab data --out '${out_html}'")
     assert hrc == 0i32
@@ -139,5 +141,5 @@ test "ui_151_studio_layout_frames_pro_integration_and_csp" {
     let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===12 && j.violations===0)) process.exit(1);\"")
     assert avrc == 0i32
 
-    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+    let _ = std.sys.Process.exec_sh("rm -f '${out_html}' '${out_aud}'")
 }

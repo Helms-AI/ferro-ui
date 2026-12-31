@@ -1,0 +1,110 @@
+// Ferro UI — FilterableDataExplorer (organisms/composites).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ExplorerItem {
+    pub name: str,
+    pub category: str,
+    pub mem: str,
+    pub p50: str,
+    pub status: str,
+}
+
+pub struct FilterableDataExplorer {
+    pub base: ControlBase,
+    pub initial_query: str,
+    pub initial_category: str,
+    pub rows: Vec<ExplorerItem>,
+}
+
+@noinline
+pub fn FilterableDataExplorer.new(id: str, initial_query: str, initial_category: str) -> FilterableDataExplorer {
+    FilterableDataExplorer { base: ControlBase.default(id), initial_query: initial_query, initial_category: initial_category, rows: Vec.new() }
+}
+
+@noinline
+priv fn comp_explorer_match_count(mut ex: FilterableDataExplorer, q: str, cat: str) -> u64 {
+    let n: u64 = 0u64
+    let i: u64 = 0u64
+    while i < ex.rows.len() {
+        let q_ok: bool = q.len() == 0u64 || comp_contains_ci(ex.rows[i].name, q) || comp_contains_ci(ex.rows[i].category, q)
+        let c_ok: bool = cat.len() == 0u64 || cat == "all" || comp_contains_ci(ex.rows[i].category, cat)
+        if q_ok && c_ok { n = n + 1u64 }
+        i = i + 1u64
+    }
+    n
+}
+
+@noinline
+priv fn comp_render_explorer_html(mut ex: FilterableDataExplorer) -> str {
+    let bus: ControlFeedBus = ControlFeedBus.new()
+    bus.publish("explorer.query", ex.initial_query)
+    bus.publish("explorer.cat", ex.initial_category)
+    let q: str = bus.read("explorer.query", "")
+    let cat: str = bus.read("explorer.cat", "all")
+    let total: u64 = ex.rows.len()
+    let matched: u64 = comp_explorer_match_count(mut ex, q, cat)
+
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-comp-card ui-comp-explorer", mut ex.base)
+    out.push(" data-feed-scope=\""); push_html_esc(mut out, ex.base.id); out.push("\">")
+    out.push("<div class=\"comp-hdr\"><div><div class=\"comp-title\">Filterable Data Explorer</div><div class=\"comp-sub\">Nested Search + Category + Chips feeding DataGrid</div></div>")
+    out.push("<span class=\"dg-badge tone-info\"")
+    push_feed_in_attrs(mut out, "explorer.query", FeedOp.BindBadge)
+    out.push(" data-total-rows=\""); out.push_u64(total); out.push("\">")
+    out.push_u64(matched); out.push(" of "); out.push_u64(total); out.push(" matching</span></div>")
+
+    // Producers: Search TextField + Category Select + Quick Filter Chips
+    out.push("<div class=\"comp-bar\"><div class=\"ui-tf-box comp-search\"><span class=\"ui-tf-ic\">")
+    push_inline_icon_svg(mut out, "search")
+    out.push("</span><input class=\"ui-tf-in\" type=\"search\" aria-label=\"Filter components\" placeholder=\"Filter components…\" value=\"")
+    push_html_esc(mut out, q); out.push("\"")
+    push_feed_out_attr(mut out, "explorer.query")
+    out.push(" /></div><select class=\"ui-select comp-cat\" aria-label=\"Category\"")
+    push_feed_out_attr(mut out, "explorer.cat")
+    out.push("><option value=\"all\">All Categories</option><option value=\"Data\">Data Mgmt</option><option value=\"Hierarchy\">Hierarchy</option><option value=\"Charts\">Charts</option></select>")
+    out.push("<div class=\"comp-chips\"><button type=\"button\" class=\"ui-chip\" data-feed-out=\"explorer.query\" data-feed-value=\"ferro\">ferro</button><button type=\"button\" class=\"ui-chip\" data-feed-out=\"explorer.query\" data-feed-value=\"\">Clear</button></div></div>")
+
+    // Consumer: DataGrid rows with data-feed-in="explorer.query" data-feed-op="filter"
+    out.push("<div class=\"ui-dg\" role=\"grid\"")
+    push_feed_in_attrs(mut out, "explorer.query", FeedOp.FilterRows)
+    out.push("><div class=\"dg-hdr\" role=\"row\" style=\"grid-template-columns:1.6fr 1fr 80px 88px 84px\"><div class=\"dg-th\">Component</div><div class=\"dg-th\">Category</div><div class=\"dg-th dg-align-r\">Memory</div><div class=\"dg-th dg-align-r\">p50</div><div class=\"dg-th\">Status</div></div><div class=\"dg-body\">")
+    let i: u64 = 0u64
+    while i < total {
+        let q_ok: bool = q.len() == 0u64 || comp_contains_ci(ex.rows[i].name, q) || comp_contains_ci(ex.rows[i].category, q)
+        let c_ok: bool = cat.len() == 0u64 || cat == "all" || comp_contains_ci(ex.rows[i].category, cat)
+        out.push("<div class=\"dg-row")
+        if !(q_ok && c_ok) { out.push(" is-hidden") }
+        out.push("\" role=\"row\" data-row-text=\""); push_html_esc(mut out, ex.rows[i].name); out.push(" "); push_html_esc(mut out, ex.rows[i].category)
+        out.push("\" style=\"grid-template-columns:1.6fr 1fr 80px 88px 84px\"><div class=\"dg-cell\"><span class=\"dg-mono\">")
+        push_html_esc(mut out, ex.rows[i].name); out.push("</span></div><div class=\"dg-cell\">")
+        push_html_esc(mut out, ex.rows[i].category); out.push("</div><div class=\"dg-cell dg-num dg-align-r\">")
+        push_html_esc(mut out, ex.rows[i].mem); out.push("</div><div class=\"dg-cell dg-num dg-align-r\">")
+        push_html_esc(mut out, ex.rows[i].p50); out.push("</div><div class=\"dg-cell\"><span class=\"dg-badge tone-success\">")
+        push_html_esc(mut out, ex.rows[i].status); out.push("</span></div></div>")
+        i = i + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl FilterableDataExplorer {
+    @noinline fn add_row(mut self, name: str, category: str, mem: str, p50: str, status: str) {
+        self.rows.push(ExplorerItem { name: name, category: category, mem: mem, p50: p50, status: status })
+    }
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: FilterableDataExplorer = self; comp_render_explorer_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str {
+        let x: FilterableDataExplorer = self
+        let m: u64 = comp_explorer_match_count(mut x, x.initial_query, x.initial_category)
+        let o: str = "FilterableDataExplorer: "; o.push_u64(m); o.push(" of "); o.push_u64(x.rows.len()); o.push(" matching"); o
+    }
+    @noinline fn render_ir_json(self) -> str { let x: FilterableDataExplorer = self; let o: str = "{\"kind\":\"filterable_data_explorer\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for FilterableDataExplorer {
+    fn control_kind(self) -> str { "filterable_data_explorer" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: FilterableDataExplorer = self; UiNode.Custom { kind: "filterable_data_explorer", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: comp_render_explorer_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,46 @@
+// Ferro UI — OtpCodeInput (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct OtpCodeInput {
+    pub base: ControlBase,
+    pub title: str,
+    pub sample_code: str,
+}
+
+@noinline
+pub fn OtpCodeInput.new(id: str, title: str, sample_code: str) -> OtpCodeInput {
+    OtpCodeInput { base: ControlBase.default(id), title: title, sample_code: sample_code }
+}
+
+@noinline
+priv fn inp_render_otp_html(mut otp: OtpCodeInput) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-otp", mut otp.base)
+    out.push(" data-otp-sample=\""); push_html_esc(mut out, otp.sample_code)
+    out.push("\"><div class=\"otp-hdr\"><span class=\"otp-title\">"); push_html_esc(mut out, otp.title)
+    out.push("</span><span class=\"otp-stat dg-num\" data-otp-stat>6 / 6 verified</span></div><div class=\"otp-body\"><div class=\"otp-slots\" role=\"group\" aria-label=\"Verification code\">")
+    out.push("<span class=\"otp-slot dg-num\" data-otp-i=\"0\">4</span>")
+    out.push("<span class=\"otp-slot dg-num\" data-otp-i=\"1\">8</span>")
+    out.push("<span class=\"otp-slot dg-num\" data-otp-i=\"2\">2</span>")
+    out.push("<span class=\"otp-slot dg-num\" data-otp-i=\"3\">9</span>")
+    out.push("<span class=\"otp-slot dg-num\" data-otp-i=\"4\">1</span>")
+    out.push("<span class=\"otp-slot dg-num active\" data-otp-i=\"5\">6</span>")
+    out.push("</div><div class=\"otp-acts\"><button type=\"button\" class=\"ui-btn sz-xs\" data-otp-act=\"fill\">Fill Sample</button>")
+    out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-otp-act=\"clear\">Clear</button></div></div></section>")
+    out
+}
+
+impl OtpCodeInput {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: OtpCodeInput = self; inp_render_otp_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "OtpCodeInput: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: OtpCodeInput = self; let o: str = "{\"kind\":\"otp_code_input\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for OtpCodeInput {
+    fn control_kind(self) -> str { "otp_code_input" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: OtpCodeInput = self; UiNode.Custom { kind: "otp_code_input", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: inp_render_otp_html(mut x), fallback_text: x.render_tui(t) } }
+}

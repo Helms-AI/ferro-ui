@@ -1,0 +1,60 @@
+// Ferro UI — CardGroupColumnsFrame (molecules/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ColGroupCard {
+    pub title: str,
+    pub meta: str,
+    pub body: str,
+}
+
+pub struct CardGroupColumnsFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub align: str,
+    pub cards: Vec<ColGroupCard>,
+}
+
+@noinline
+pub fn CardGroupColumnsFrame.new(id: str, title: str, align: str) -> CardGroupColumnsFrame {
+    CardGroupColumnsFrame { base: ControlBase.default(id), title: title, align: align, cards: Vec.new() }
+}
+
+@noinline
+priv fn mf_render_colframe_html(mut cgd: CardGroupColumnsFrame) -> str {
+    let al: str = if cgd.align == "start" { "start" } else { "stretch" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-colframe", mut cgd.base)
+    out.push(" data-align=\""); out.push(al)
+    out.push("\"><div class=\"cgd-hdr\"><span class=\"cgd-title\">"); push_html_esc(mut out, cgd.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Card alignment\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if al == "stretch" { out.push(" active") }
+    out.push("\" data-cgd-align=\"stretch\" aria-pressed=\""); out.push(if al == "stretch" { "true" } else { "false" }); out.push("\">Equal Height</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if al == "start" { out.push(" active") }
+    out.push("\" data-cgd-align=\"start\" aria-pressed=\""); out.push(if al == "start" { "true" } else { "false" }); out.push("\">Natural Fit</button>")
+    out.push("</div></div><div class=\"cgd-grid\">")
+    let i: u64 = 0u64
+    while i < cgd.cards.len() {
+        out.push("<article class=\"cgd-card\"><div class=\"cgd-chdr\"><span class=\"cgd-ctitle\">")
+        push_html_esc(mut out, cgd.cards[i].title); out.push("</span><span class=\"cgd-cmeta dg-num\">")
+        push_html_esc(mut out, cgd.cards[i].meta); out.push("</span></div><p class=\"cgd-cbody\">")
+        push_html_esc(mut out, cgd.cards[i].body); out.push("</p></article>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl CardGroupColumnsFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: CardGroupColumnsFrame = self; mf_render_colframe_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "CardGroupCols: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: CardGroupColumnsFrame = self; let o: str = "{\"kind\":\"card_group_columns_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "cards", x.cards.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for CardGroupColumnsFrame {
+    fn control_kind(self) -> str { "card_group_columns_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: CardGroupColumnsFrame = self; UiNode.Custom { kind: "card_group_columns_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: mf_render_colframe_html(mut x), fallback_text: x.render_tui(t) } }
+}

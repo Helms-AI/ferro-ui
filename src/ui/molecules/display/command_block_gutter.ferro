@@ -1,0 +1,56 @@
+// Ferro UI — CommandBlockGutter Generic Molecule (molecules/display, Audit C105).
+// State glyph, exit code, duration, and keycap hint gutter.
+namespace ui;
+
+pub struct CommandBlockGutter {
+    pub base: ControlBase,
+    pub state: StateGlyphKind,
+    pub exit_code: i32,
+    pub duration_ms: u64,
+    pub key_hint: str,
+}
+
+@noinline
+pub fn CommandBlockGutter.new(id: str, state: StateGlyphKind, exit_code: i32, duration_ms: u64, key_hint: str) -> CommandBlockGutter {
+    CommandBlockGutter { base: ControlBase.default(id), state: state, exit_code: exit_code, duration_ms: duration_ms, key_hint: key_hint }
+}
+
+@noinline
+priv fn cbg_render_html(mut x: CommandBlockGutter, t: ThemeTokens) -> str {
+    let sg: StateGlyph = StateGlyph.new("cbg_sg", x.state, "cmd")
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-cmd-gutter", mut x.base)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id); out.push("\">")
+    out.push(sg.render_html(t))
+    out.push("<span class=\"ui-cbg-exit\">exit ")
+    if x.exit_code < 0i32 { out.push("-"); out.push_u64((0i32 - x.exit_code).to_u64()) } else { out.push_u64(x.exit_code.to_u64()) }
+    out.push("</span><span class=\"ui-cbg-dur\">"); out.push_u64(x.duration_ms); out.push(" ms</span>")
+    if x.key_hint.len() > 0u64 { out.push("<kbd class=\"ui-kbd\">"); push_html_esc(mut out, x.key_hint); out.push("</kbd>") }
+    out.push("</div>")
+    out
+}
+
+impl CommandBlockGutter {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: CommandBlockGutter = self; cbg_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let sg: StateGlyph = StateGlyph.new("cbg_sg", self.state, "cmd")
+        let out: str = sg.render_tui(t)
+        out.push(" ("); out.push_u64(self.duration_ms); out.push(" ms)"); out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: CommandBlockGutter = self
+        let out: str = "{\"kind\":\"command_block_gutter\""
+        ir_kv(mut out, "id", x.base.id); ir_ku(mut out, "duration_ms", x.duration_ms); ir_kv(mut out, "key_hint", x.key_hint)
+        push_control_base_ir(mut out, mut x.base); out.push("}"); out
+    }
+}
+
+impl CustomControl for CommandBlockGutter {
+    fn control_kind(self) -> str { "command_block_gutter" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: CommandBlockGutter = self
+        UiNode.Custom { kind: "command_block_gutter", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: cbg_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

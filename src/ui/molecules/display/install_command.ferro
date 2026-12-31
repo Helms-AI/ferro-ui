@@ -1,0 +1,57 @@
+// Ferro UI — InstallCommand (molecules/display).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct InstallCommand {
+    pub base: ControlBase,
+    pub command: str,
+    pub copy_label: str,
+    pub copied: bool,
+    pub failed: bool,
+    pub action_id: str,
+}
+
+@noinline
+pub fn InstallCommand.new(id: str, command: str, copy_label: str, copied: bool, failed: bool, action_id: str) -> InstallCommand {
+    InstallCommand { base: ControlBase.default(id), command: command, copy_label: copy_label, copied: copied, failed: failed, action_id: action_id }
+}
+
+@noinline
+priv fn dsi_render_ic_html(mut ic: InstallCommand) -> str {
+    let state: str = if ic.failed { "manual" } else if ic.copied { "copied" } else { "idle" }
+    let btn_lbl: str = if ic.failed { "Select" } else if ic.copied { "Copied" } else if ic.copy_label.len() > 0u64 { ic.copy_label } else { "Copy" }
+    let code_id: str = ic.base.id; code_id.push("-code")
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-install-cmd", mut ic.base)
+    out.push(" data-state=\""); out.push(state)
+    out.push("\"><code class=\"ic-code\" id=\""); push_html_esc(mut out, code_id)
+    out.push("\">"); push_html_esc(mut out, ic.command)
+    out.push("</code><button type=\"button\" class=\"ui-btn ui-install-btn\" data-state=\""); out.push(state)
+    out.push("\" data-copy=\""); push_html_esc(mut out, code_id)
+    if ic.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, ic.action_id) }
+    out.push("\">"); push_html_esc(mut out, btn_lbl); out.push("</button></div>")
+    out
+}
+
+impl InstallCommand {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: InstallCommand = self; dsi_render_ic_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.command; o }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"install_command\""
+        ir_kv(mut out, "id", self.base.id)
+        ir_kv(mut out, "command", self.command)
+        ir_kv(mut out, "copy_label", self.copy_label)
+        dsi_kb(mut out, "copied", self.copied)
+        dsi_kb(mut out, "failed", self.failed)
+        ir_kv(mut out, "action_id", self.action_id)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for InstallCommand {
+    fn control_kind(self) -> str { "install_command" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: InstallCommand = self; UiNode.Custom { kind: "install_command", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsi_render_ic_html(mut x), fallback_text: x.render_tui(t) } }
+}

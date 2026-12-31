@@ -1,0 +1,16 @@
+// Ferro UI — toggle.
+namespace ui;
+
+pub struct UiToggle {
+    pub flags: ControlFlags,
+    pub id: str,
+    pub label: str,
+    pub checked: bool,
+    pub action_id: str,
+    pub protected_lock: bool,
+}
+
+@noinline
+pub fn UiToggle.new(id: str, label: str, checked: bool, action_id: str) -> UiToggle {
+    UiToggle { flags: ControlFlags.empty(), id: id, label: label, checked: checked, action_id: action_id, protected_lock: false }
+}

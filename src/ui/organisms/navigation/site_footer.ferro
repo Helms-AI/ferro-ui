@@ -1,0 +1,78 @@
+// Ferro UI — SiteFooter (organisms/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct FooterLink {
+    pub label: str,
+    pub href: str,
+    pub action_id: str,
+}
+
+pub struct SiteFooter {
+    pub base: ControlBase,
+    pub brand_name: str,
+    pub note: str,
+    pub links: Vec<FooterLink>,
+    pub copyright: str,
+}
+
+@noinline
+pub fn SiteFooter.new(id: str, brand_name: str, note: str, copyright: str) -> SiteFooter {
+    SiteFooter { base: ControlBase.default(id), brand_name: brand_name, note: note, links: Vec.new(), copyright: copyright }
+}
+
+@noinline
+priv fn dsl_render_ftr_html(mut sf: SiteFooter) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "footer", "ui-site-ftr", mut sf.base)
+    out.push("><div class=\"sf-brand\"><strong>"); push_html_esc(mut out, sf.brand_name); out.push("</strong>")
+    if sf.note.len() > 0u64 { out.push("<span class=\"sf-note\">"); push_html_esc(mut out, sf.note); out.push("</span>") }
+    out.push("</div><nav class=\"sf-links\" aria-label=\"Footer\">")
+    let i: u64 = 0u64
+    while i < sf.links.len() {
+        let l: FooterLink = sf.links[i]
+        out.push("<a class=\"sf-link\" href=\""); push_html_esc(mut out, l.href); out.push("\"")
+        if l.action_id.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, l.action_id); out.push("\"") }
+        out.push(">"); push_html_esc(mut out, l.label); out.push("</a>")
+        i = i + 1u64
+    }
+    out.push("</nav><div class=\"sf-copy\">"); push_html_esc(mut out, sf.copyright); out.push("</div></footer>")
+    out
+}
+
+@noinline
+priv fn dsl_render_ftr_ir(mut sf: SiteFooter) -> str {
+    let out: str = "{\"kind\":\"site_footer\""
+    ir_kv(mut out, "id", sf.base.id)
+    ir_kv(mut out, "brand_name", sf.brand_name)
+    ir_kv(mut out, "note", sf.note)
+    ir_kv(mut out, "copyright", sf.copyright)
+    out.push(",\"links\":[")
+    let i: u64 = 0u64
+    while i < sf.links.len() {
+        if i > 0u64 { out.push(",") }
+        let l: FooterLink = sf.links[i]
+        out.push("{\"label\":\""); push_ui_json_esc(mut out, l.label); out.push("\"")
+        ir_kv(mut out, "href", l.href); ir_kv(mut out, "action_id", l.action_id); out.push("}")
+        i = i + 1u64
+    }
+    out.push("]}")
+    out
+}
+
+impl SiteFooter {
+    @noinline fn add_link(mut self, label: str, href: str, action_id: str) {
+        self.links.push(FooterLink { label: label, href: href, action_id: action_id })
+    }
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SiteFooter = self; dsl_render_ftr_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.brand_name; o.push(" · "); o.push(self.copyright); o }
+    @noinline fn render_ir_json(self) -> str { let x: SiteFooter = self; dsl_render_ftr_ir(mut x) }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SiteFooter {
+    fn control_kind(self) -> str { "site_footer" }
+    fn slot_name(self) -> str { "status.bar" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SiteFooter = self; UiNode.Custom { kind: "site_footer", id: x.base.id, slot: "status.bar", props_json: x.render_ir_json(), fallback_html: dsl_render_ftr_html(mut x), fallback_text: x.render_tui(t) } }
+}

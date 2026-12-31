@@ -1,0 +1,65 @@
+// Ferro UI — SplitOutlineCanvasFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct OutlineSection {
+    pub id: str,
+    pub label: str,
+    pub body_html: str,
+}
+
+pub struct SplitOutlineCanvasFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_sec: str,
+    pub sections: Vec<OutlineSection>,
+}
+
+@noinline
+pub fn SplitOutlineCanvasFrame.new(id: str, title: str, active_sec: str) -> SplitOutlineCanvasFrame {
+    SplitOutlineCanvasFrame { base: ControlBase.default(id), title: title, active_sec: active_sec, sections: Vec.new() }
+}
+
+@noinline
+priv fn ef_render_outcanvas_html(mut olc: SplitOutlineCanvasFrame) -> str {
+    let asec: str = if olc.active_sec.len() == 0u64 && olc.sections.len() > 0u64 { olc.sections[0u64].id } else { olc.active_sec }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-outcanvas", mut olc.base)
+    out.push("><div class=\"olc-hdr\"><span class=\"olc-title\">"); push_html_esc(mut out, olc.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Outline rail toggle\"><button type=\"button\" class=\"sb-tog active\" data-olc-tog=\"1\" aria-pressed=\"true\">Outline</button></div></div><div class=\"olc-body\"><nav class=\"olc-rail\" role=\"tablist\" aria-label=\"Document outline\">")
+    let i: u64 = 0u64
+    while i < olc.sections.len() {
+        let act: bool = olc.sections[i].id == asec
+        out.push("<button type=\"button\" class=\"olc-item"); if act { out.push(" active") }
+        out.push("\" data-olc-sec=\""); push_html_esc(mut out, olc.sections[i].id)
+        out.push("\" aria-selected=\""); out.push(if act { "true" } else { "false" })
+        out.push("\">"); push_html_esc(mut out, olc.sections[i].label); out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</nav><div class=\"olc-canvas\">")
+    let j: u64 = 0u64
+    while j < olc.sections.len() {
+        let act: bool = olc.sections[j].id == asec
+        out.push("<div class=\"olc-sec"); if act { out.push(" is-active") }
+        out.push("\" data-olc-sec=\""); push_html_esc(mut out, olc.sections[j].id); out.push("\"")
+        if !act { out.push(" hidden") }
+        out.push(">"); out.push(olc.sections[j].body_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl SplitOutlineCanvasFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitOutlineCanvasFrame = self; ef_render_outcanvas_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "OutlineCanvas: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitOutlineCanvasFrame = self; let o: str = "{\"kind\":\"split_outline_canvas_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "sections", x.sections.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitOutlineCanvasFrame {
+    fn control_kind(self) -> str { "split_outline_canvas_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitOutlineCanvasFrame = self; UiNode.Custom { kind: "split_outline_canvas_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ef_render_outcanvas_html(mut x), fallback_text: x.render_tui(t) } }
+}

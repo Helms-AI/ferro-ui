@@ -1,0 +1,62 @@
+// Ferro UI — DiagramFlowCanvas (organisms/diagrams).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DiagramFlowCanvas {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn DiagramFlowCanvas.new(id: str, title: str) -> DiagramFlowCanvas {
+    DiagramFlowCanvas { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn dfw_push_node(mut h: str, id: str, title: str, stat: str, detail: str, active: bool) {
+    h.push("<button type=\"button\" class=\"dfw-node")
+    if active { h.push(" active") }
+    h.push("\" data-dfw-id=\""); h.push(id); h.push("\" data-dfw-title=\""); h.push(title)
+    h.push("\" data-dfw-stat=\""); h.push(stat); h.push("\" data-dfw-detail=\""); h.push(detail)
+    h.push("\" aria-pressed=\""); if active { h.push("true") } else { h.push("false") }
+    h.push("\"><span class=\"dfw-nt\">"); h.push(title); h.push("</span><span class=\"dfw-ns\">")
+    h.push(stat); h.push("</span></button>")
+}
+
+@noinline
+priv fn db_render_diagram_html(mut dfw: DiagramFlowCanvas) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-diagram", mut dfw.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, dfw.title); h.push("\">")
+    db_hdr(mut h, "dfw-hdr", "dfw-title", dfw.title)
+    h.push("<div class=\"dfw-hdr-r\"><span class=\"dfw-sel\" data-dfw-sel>TypeCheck · 0.8 ms</span>")
+    h.push("<div class=\"dfw-lays\" role=\"group\" aria-label=\"Flow orientation\">")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-dfw-lay=\"lr\" aria-pressed=\"true\">Horizontal</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-dfw-lay=\"tb\" aria-pressed=\"false\">Vertical</button>")
+    h.push("</div></div></div>")
+    h.push("<div class=\"dfw-stage\" data-dfw-stage>")
+    dfw_push_node(mut h, "0", "Lexer", "0.3 ms", "Lexer · Tokenizes UTF-8 Ferro source into zero-copy token spans in 0.3 ms.", false)
+    h.push("<span class=\"dfw-conn\" aria-hidden=\"true\">→</span>")
+    dfw_push_node(mut h, "1", "TypeCheck", "0.8 ms", "TypeCheck · Verifies zero-vtable trait bounds and strict static types in 0.8 ms.", true)
+    h.push("<span class=\"dfw-conn\" aria-hidden=\"true\">→</span>")
+    dfw_push_node(mut h, "2", "LLVM IR", "1.4 ms", "LLVM IR · Emits deterministic target IR verified for 0-byte 3-stage parity in 1.4 ms.", false)
+    h.push("<span class=\"dfw-conn\" aria-hidden=\"true\">→</span>")
+    dfw_push_node(mut h, "3", "Native Bin", "2.1 ms", "Native Bin · Links Mach-O/ELF64/COFF/wasm32 executables with zero runtime bloat in 2.1 ms.", false)
+    h.push("</div>")
+    h.push("<div class=\"dfw-foot\" data-dfw-detail>TypeCheck · Verifies zero-vtable trait bounds and strict static types in 0.8 ms.</div></section>")
+    h
+}
+
+impl DiagramFlowCanvas {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DiagramFlowCanvas = self; db_render_diagram_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DiagramFlowCanvas: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DiagramFlowCanvas = self; let o: str = "{\"kind\":\"diagram_flow_canvas\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "nodes", 4u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DiagramFlowCanvas {
+    fn control_kind(self) -> str { "diagram_flow_canvas" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DiagramFlowCanvas = self; UiNode.Custom { kind: "diagram_flow_canvas", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: db_render_diagram_html(mut x), fallback_text: x.render_tui(t) } }
+}

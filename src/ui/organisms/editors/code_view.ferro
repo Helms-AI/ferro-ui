@@ -1,0 +1,65 @@
+// Ferro UI — CodeView (organisms/editors).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CodeView {
+    pub base: ControlBase,
+    pub title: str,
+    pub language: str,
+    pub code: str,
+    pub show_line_numbers: bool,
+    pub highlight_line: u32,
+    pub copyable: bool,
+}
+
+@noinline
+pub fn CodeView.new(id: str, title: str, language: str, code: str, show_line_numbers: bool, highlight_line: u32, copyable: bool) -> CodeView {
+    CodeView { base: ControlBase.default(id), title: title, language: language, code: code, show_line_numbers: show_line_numbers, highlight_line: highlight_line, copyable: copyable }
+}
+
+@noinline
+priv fn ie_render_code_html(mut cv: CodeView) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-codeview", mut cv.base)
+    out.push("><div class=\"ui-cv-hdr\"><div class=\"ui-cv-t\">"); push_inline_icon_svg(mut out, "code")
+    out.push("<span>"); push_html_esc(mut out, cv.title); out.push("</span></div><div class=\"ui-cv-r\">")
+    if cv.language.len() > 0u64 { out.push("<span class=\"ui-badge ui-badge-cat\">"); push_html_esc(mut out, cv.language); out.push("</span>") }
+    if cv.copyable { out.push("<button type=\"button\" class=\"ui-btn sz-xs\">"); push_inline_icon_svg(mut out, "copy"); out.push("Copy</button>") }
+    out.push("</div></div><pre class=\"ui-cv-pre\"><code>")
+    let n: u64 = cv.code.len()
+    let pos: u64 = 0u64
+    let ln: u32 = 1u32
+    while pos <= n {
+        let eol: u64 = pos
+        while eol < n && cv.code.byte(eol) != 10u8 { eol = eol + 1u64 }
+        out.push("<span class=\"ui-cv-ln")
+        if cv.highlight_line > 0u32 && ln == cv.highlight_line { out.push(" is-hl") }
+        out.push("\">")
+        if cv.show_line_numbers { out.push("<span class=\"ui-cv-g\">"); out.push_u64(ln.to_u64()); out.push("</span>") }
+        out.push("<span class=\"ui-cv-tx\">")
+        let seg: str = ""
+        let k: u64 = pos
+        while k < eol { seg.push_byte(cv.code.byte(k)); k = k + 1u64 }
+        push_html_esc(mut out, seg)
+        out.push("</span></span>")
+        if eol >= n { break }
+        pos = eol + 1u64
+        ln = ln + 1u32
+    }
+    out.push("</code></pre></div>")
+    out
+}
+
+impl CodeView {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let c: CodeView = self; ie_render_code_html(mut c) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { self.code }
+    @noinline fn render_ir_json(self) -> str { let c: CodeView = self; let o: str = "{\"kind\":\"code_view\""; ir_kv(mut o, "id", c.base.id); ir_kv(mut o, "language", c.language); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for CodeView {
+    fn control_kind(self) -> str { "code_view" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let c: CodeView = self; UiNode.Custom { kind: "code_view", id: c.base.id, slot: "center.main", props_json: c.render_ir_json(), fallback_html: ie_render_code_html(mut c), fallback_text: c.render_tui(t) } }
+}

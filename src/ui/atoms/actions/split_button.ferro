@@ -1,0 +1,43 @@
+// Ferro UI — SplitButton (atoms/actions).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SplitButton {
+    pub base: ControlBase,
+    pub label: str,
+    pub action_id: str,
+    pub tone: ButtonTone,
+    pub menu_items: Vec<str>,
+}
+
+@noinline
+pub fn SplitButton.new(id: str, label: str, action_id: str, tone: ButtonTone) -> SplitButton {
+    SplitButton { base: ControlBase.default(id), label: label, action_id: action_id, tone: tone, menu_items: Vec.new() }
+}
+
+@noinline
+priv fn ee_render_splitbtn_html(mut sb: SplitButton) -> str {
+    let bcls: str = match sb.tone { .Primary => "ui-btn ui-btn-primary", .Ghost => "ui-btn ui-btn-ghost", _ => "ui-btn" }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-splitbtn", mut sb.base)
+    out.push("><button type=\"button\" class=\""); out.push(bcls); out.push(" sb-main\" data-action=\"")
+    push_html_esc(mut out, sb.action_id); out.push("\">"); push_html_esc(mut out, sb.label)
+    out.push("</button><button type=\"button\" class=\""); out.push(bcls)
+    out.push(" sb-caret\" aria-haspopup=\"menu\" aria-label=\"More options\">")
+    push_inline_icon_svg(mut out, "chevron-down"); out.push("</button></div>")
+    out
+}
+
+impl SplitButton {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: SplitButton = self; ee_render_splitbtn_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let o: str = "["; o.push(self.label); o.push(" | v]"); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitButton = self; let o: str = "{\"kind\":\"split_button\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "label", x.label); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitButton {
+    fn control_kind(self) -> str { "split_button" }
+    fn slot_name(self) -> str { "inline" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitButton = self; UiNode.Custom { kind: "split_button", id: x.base.id, slot: "inline", props_json: x.render_ir_json(), fallback_html: ee_render_splitbtn_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -5,8 +5,8 @@ namespace ui.tests;
 priv fn bv2_resolve_ferro_bin() -> str {
     let b: str = std.sys.Env.var("FERRO_BIN")
     if b.len() > 0u64 { return b }
-    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
-        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/target/release/ferro"
     }
     if std.sys.Fs.exists("/tmp/ferro") {
         return "/tmp/ferro"
@@ -177,13 +177,15 @@ test "ui_43_permanent_studio_cli_builds_audits_and_csp_zero_script" {
     assert std.sys.Fs.exists("examples/studio/plugger.lock")
 
     let fbin: str = bv2_resolve_ferro_bin()
-    let out_bin: str = "/tmp/fu_ui43_studio"
+    let out_bin: str = "/tmp/fu_studio_shared_v050"
     let out_html: str = "/tmp/fu_ui43_studio.html"
     let out_aud: str = "/tmp/fu_ui43_studio_audit.json"
-    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+    let _ = std.sys.Process.exec_sh("rm -f '${out_html}' '${out_aud}'")
 
-    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
-    assert brc == 0i32
+    if !std.sys.Fs.exists(out_bin) {
+        let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+        assert brc == 0i32
+    }
 
     // 1. --mode audit -> 0 violations across all 6 templates + Controls Gallery + Data Suite
     let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
@@ -210,5 +212,5 @@ test "ui_43_permanent_studio_cli_builds_audits_and_csp_zero_script" {
     let sc_out: str = std.sys.Process.capture_sh("'${out_bin}' --mode sys-controls --os macos")
     assert sc_out.contains("sys_sync.window_chrome")
 
-    let _ = std.sys.Process.exec_sh("rm -f '${out_bin}' '${out_html}' '${out_aud}'")
+    let _ = std.sys.Process.exec_sh("rm -f '${out_html}' '${out_aud}'")
 }

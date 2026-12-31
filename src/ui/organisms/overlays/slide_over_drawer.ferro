@@ -1,0 +1,70 @@
+// Ferro UI — SlideOverDrawer (organisms/overlays).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DrawerSection {
+    pub heading: str,
+    pub detail: str,
+    pub meta: str,
+}
+
+pub struct SlideOverDrawer {
+    pub base: ControlBase,
+    pub title: str,
+    pub subtitle: str,
+    pub trigger_label: str,
+    pub open: bool,
+    pub sections: Vec<DrawerSection>,
+    pub primary_action: str,
+    pub secondary_action: str,
+}
+
+@noinline
+pub fn SlideOverDrawer.new(id: str, title: str, subtitle: str, trigger_label: str, open: bool, primary_action: str, secondary_action: str) -> SlideOverDrawer {
+    SlideOverDrawer { base: ControlBase.default(id), title: title, subtitle: subtitle, trigger_label: trigger_label, open: open, sections: Vec.new(), primary_action: primary_action, secondary_action: secondary_action }
+}
+
+@noinline
+priv fn op_render_drawer_html(mut dr: SlideOverDrawer) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-drawer-wrap", mut dr.base)
+    out.push("><div class=\"drw-stage\"><div class=\"drw-stage-copy\"><div class=\"drw-stage-k\">Contextual Drawer</div><div class=\"drw-stage-t\">Right-docked detail inspector that claims layout flow without occluding sibling panes.</div><button type=\"button\" class=\"ui-btn sz-sm\" data-drawer-open=\"")
+    push_html_esc(mut out, dr.base.id); out.push("\" data-action=\"drawer_open\">"); push_html_esc(mut out, dr.trigger_label)
+    out.push("</button></div></div><aside class=\"ui-drawer"); if dr.open { out.push(" is-open") }
+    out.push("\" role=\"dialog\" aria-label=\""); push_html_esc(mut out, dr.title)
+    out.push("\"><div class=\"drw-hdr\"><div class=\"drw-hdr-t\"><div class=\"drw-title\">"); push_html_esc(mut out, dr.title)
+    out.push("</div><div class=\"drw-sub\">"); push_html_esc(mut out, dr.subtitle)
+    out.push("</div></div><button type=\"button\" class=\"ui-btn sz-xs drw-close\" data-drawer-close=\""); push_html_esc(mut out, dr.base.id)
+    out.push("\" aria-label=\"Close drawer\">×</button></div><div class=\"drw-body\">")
+    let i: u64 = 0u64
+    while i < dr.sections.len() {
+        out.push("<div class=\"drw-sec\"><div class=\"drw-sec-top\"><span class=\"drw-sec-h\">"); push_html_esc(mut out, dr.sections[i].heading)
+        out.push("</span><span class=\"drw-sec-m dg-num\">"); push_html_esc(mut out, dr.sections[i].meta)
+        out.push("</span></div><div class=\"drw-sec-d\">"); push_html_esc(mut out, dr.sections[i].detail); out.push("</div></div>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"drw-ftr\">")
+    if dr.secondary_action.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn sz-sm\" data-drawer-close=\""); push_html_esc(mut out, dr.base.id)
+        out.push("\">"); push_html_esc(mut out, dr.secondary_action); out.push("</button>")
+    }
+    if dr.primary_action.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn ui-btn-primary sz-sm\" data-action=\"drawer_confirm\">"); push_html_esc(mut out, dr.primary_action); out.push("</button>")
+    }
+    out.push("</div></aside></section>")
+    out
+}
+
+impl SlideOverDrawer {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SlideOverDrawer = self; op_render_drawer_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "Drawer: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SlideOverDrawer = self; let o: str = "{\"kind\":\"slide_over_drawer\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SlideOverDrawer {
+    fn control_kind(self) -> str { "slide_over_drawer" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SlideOverDrawer = self; UiNode.Custom { kind: "slide_over_drawer", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: op_render_drawer_html(mut x), fallback_text: x.render_tui(t) } }
+}

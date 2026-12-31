@@ -1,0 +1,62 @@
+// Ferro UI — ResizableCardDeck (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DeckCardItem {
+    pub title: str,
+    pub tag: str,
+    pub body: str,
+}
+
+pub struct ResizableCardDeck {
+    pub base: ControlBase,
+    pub title: str,
+    pub cols: u32,
+    pub cards: Vec<DeckCardItem>,
+}
+
+@noinline
+pub fn ResizableCardDeck.new(id: str, title: str, cols: u32) -> ResizableCardDeck {
+    ResizableCardDeck { base: ControlBase.default(id), title: title, cols: cols, cards: Vec.new() }
+}
+
+@noinline
+priv fn wl_render_carddeck_html(mut cd: ResizableCardDeck) -> str {
+    let c: u32 = if cd.cols == 1u32 || cd.cols == 2u32 { cd.cols } else { 3u32 }
+    let gcls: str = if c == 1u32 { "cd-grid cd-cols-1" } else if c == 2u32 { "cd-grid cd-cols-2" } else { "cd-grid cd-cols-3" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-carddeck", mut cd.base)
+    out.push("><div class=\"cd-hdr\"><span class=\"cd-title\">"); push_html_esc(mut out, cd.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Deck density\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if c == 3u32 { out.push(" active") }
+    out.push("\" data-cd-cols=\"3\" aria-pressed=\""); out.push(if c == 3u32 { "true" } else { "false" }); out.push("\">3 Col</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if c == 2u32 { out.push(" active") }
+    out.push("\" data-cd-cols=\"2\" aria-pressed=\""); out.push(if c == 2u32 { "true" } else { "false" }); out.push("\">2 Col</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if c == 1u32 { out.push(" active") }
+    out.push("\" data-cd-cols=\"1\" aria-pressed=\""); out.push(if c == 1u32 { "true" } else { "false" }); out.push("\">List</button>")
+    out.push("</div></div><div class=\""); out.push(gcls); out.push("\">")
+    let i: u64 = 0u64
+    while i < cd.cards.len() {
+        out.push("<article class=\"cd-card\"><div class=\"cd-chdr\"><span class=\"cd-ctitle\">")
+        push_html_esc(mut out, cd.cards[i].title); out.push("</span><span class=\"cd-ctag dg-num\">")
+        push_html_esc(mut out, cd.cards[i].tag); out.push("</span></div><p class=\"cd-cbody\">")
+        push_html_esc(mut out, cd.cards[i].body); out.push("</p></article>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl ResizableCardDeck {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ResizableCardDeck = self; wl_render_carddeck_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ResizableCardDeck: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ResizableCardDeck = self; let o: str = "{\"kind\":\"resizable_card_deck\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "cards", x.cards.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ResizableCardDeck {
+    fn control_kind(self) -> str { "resizable_card_deck" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ResizableCardDeck = self; UiNode.Custom { kind: "resizable_card_deck", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wl_render_carddeck_html(mut x), fallback_text: x.render_tui(t) } }
+}

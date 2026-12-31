@@ -1,0 +1,53 @@
+// Ferro UI — StatDeck (molecules/display).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct StatDeckItem {
+    pub label: str,
+    pub value: str,
+    pub delta: str,
+    pub delta_tone: ControlTone,
+    pub footer: str,
+}
+
+pub struct StatDeck {
+    pub base: ControlBase,
+    pub items: Vec<StatDeckItem>,
+}
+
+@noinline
+pub fn StatDeck.new(id: str) -> StatDeck {
+    StatDeck { base: ControlBase.default(id), items: Vec.new() }
+}
+
+@noinline
+priv fn wf_render_statdeck_html(mut sd: StatDeck) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-statdeck", mut sd.base)
+    out.push("><div class=\"sd-grid\">")
+    let i: u64 = 0u64
+    while i < sd.items.len() {
+        out.push("<article class=\"sd-card\"><div class=\"sd-top\"><span class=\"sd-lbl\">"); push_html_esc(mut out, sd.items[i].label)
+        out.push("</span><span class=\"sd-delta dg-num tone-"); out.push(control_tone_str(sd.items[i].delta_tone))
+        out.push("\">"); push_html_esc(mut out, sd.items[i].delta)
+        out.push("</span></div><div class=\"sd-val dg-num\">"); push_html_esc(mut out, sd.items[i].value)
+        out.push("</div><div class=\"sd-ftr\">"); push_html_esc(mut out, sd.items[i].footer); out.push("</div></article>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl StatDeck {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: StatDeck = self; wf_render_statdeck_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "StatDeck("; o.push_u64(self.items.len()); o.push(" KPIs)"); o }
+    @noinline fn render_ir_json(self) -> str { let x: StatDeck = self; let o: str = "{\"kind\":\"stat_deck\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", x.items.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for StatDeck {
+    fn control_kind(self) -> str { "stat_deck" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: StatDeck = self; UiNode.Custom { kind: "stat_deck", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wf_render_statdeck_html(mut x), fallback_text: x.render_tui(t) } }
+}

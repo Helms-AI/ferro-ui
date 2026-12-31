@@ -1,0 +1,104 @@
+// Ferro UI — ProjectCard (molecules/display).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ProjectCard {
+    pub base: ControlBase,
+    pub project_id: str,
+    pub name: str,
+    pub description: str,
+    pub updated_at: str,
+    pub language: str,
+    pub meta_tag: str,
+    pub href: str,
+    pub link_label: str,
+    pub action_id: str,
+}
+
+@noinline
+pub fn ProjectCard.new(
+
+    id: str,
+
+    project_id: str,
+
+    name: str,
+
+    description: str,
+
+    updated_at: str,
+
+    language: str,
+
+    meta_tag: str,
+
+    href: str,
+
+    link_label: str,
+
+    action_id: str,
+
+) -> ProjectCard {
+    ProjectCard {
+        base: ControlBase.default(id),
+        project_id: project_id,
+        name: name,
+        description: description,
+        updated_at: updated_at,
+        language: language,
+        meta_tag: meta_tag,
+        href: href,
+        link_label: link_label,
+        action_id: action_id,
+    }
+}
+
+@noinline
+priv fn dsi_render_pc_html(mut pc: ProjectCard) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "article", "ui-proj-card", mut pc.base)
+    out.push(" data-project=\""); push_html_esc(mut out, pc.project_id)
+    out.push("\"><div class=\"pc-top-rail\" aria-hidden=\"true\"></div><div class=\"pc-hdr\"><span class=\"pc-name\">")
+    push_html_esc(mut out, pc.name); out.push("</span>")
+    if pc.updated_at.len() > 0u64 { out.push("<span class=\"pc-date\">"); push_html_esc(mut out, pc.updated_at); out.push("</span>") }
+    out.push("</div><p class=\"pc-desc\">"); push_html_esc(mut out, pc.description); out.push("</p><div class=\"pc-ftr\"><div class=\"pc-tags\">")
+    if pc.language.len() > 0u64 { out.push("<span class=\"ui-kind-chip tone-info\">"); push_html_esc(mut out, pc.language); out.push("</span>") }
+    if pc.meta_tag.len() > 0u64 { out.push("<span class=\"ui-kind-chip tone-neutral\">"); push_html_esc(mut out, pc.meta_tag); out.push("</span>") }
+    out.push("</div>")
+    if pc.link_label.len() > 0u64 {
+        let ltag: str = if pc.href.len() > 0u64 { "a" } else { "button" }
+        out.push("<"); out.push(ltag); out.push(" class=\"ui-btn sz-sm\"")
+        if pc.href.len() > 0u64 { out.push(" href=\""); push_html_esc(mut out, pc.href); out.push("\"") } else { out.push(" type=\"button\"") }
+        if pc.action_id.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, pc.action_id); out.push("\"") }
+        out.push(">"); push_html_esc(mut out, pc.link_label); out.push("</"); out.push(ltag); out.push(">")
+    }
+    out.push("</div></article>")
+    out
+}
+
+impl ProjectCard {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ProjectCard = self; dsi_render_pc_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.name; o.push(" - "); o.push(self.description); o }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"project_card\""
+        ir_kv(mut out, "id", self.base.id)
+        ir_kv(mut out, "project_id", self.project_id)
+        ir_kv(mut out, "name", self.name)
+        ir_kv(mut out, "description", self.description)
+        ir_kv(mut out, "updated_at", self.updated_at)
+        ir_kv(mut out, "language", self.language)
+        ir_kv(mut out, "meta_tag", self.meta_tag)
+        ir_kv(mut out, "href", self.href)
+        ir_kv(mut out, "link_label", self.link_label)
+        ir_kv(mut out, "action_id", self.action_id)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ProjectCard {
+    fn control_kind(self) -> str { "project_card" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ProjectCard = self; UiNode.Custom { kind: "project_card", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsi_render_pc_html(mut x), fallback_text: x.render_tui(t) } }
+}

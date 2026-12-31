@@ -1,0 +1,42 @@
+// Ferro UI — MaskedTextField (atoms/inputs).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct MaskedTextField {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn MaskedTextField.new(id: str, title: str) -> MaskedTextField {
+    MaskedTextField { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn inp_render_masked_html(mut msk: MaskedTextField) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-masked", mut msk.base)
+    out.push("><div class=\"msk-hdr\"><span class=\"msk-title\">"); push_html_esc(mut out, msk.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Mask format\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-msk-fmt=\"phone\" aria-pressed=\"true\">Phone</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-msk-fmt=\"card\" aria-pressed=\"false\">Card</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-msk-fmt=\"iso\" aria-pressed=\"false\">ISO Date</button>")
+    out.push("</div></div><div class=\"msk-body\"><div class=\"msk-row\"><span class=\"msk-lbl\">Pattern</span><code class=\"msk-pat\" data-msk-pat>(###) ###-####</code></div>")
+    out.push("<div class=\"msk-input dg-num\" data-msk-val>(415) 555-0198</div>")
+    out.push("<div class=\"msk-ok\" data-msk-ok>Valid · 10/10 digits</div></div></section>")
+    out
+}
+
+impl MaskedTextField {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: MaskedTextField = self; inp_render_masked_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let o: str = "MaskedTextField: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: MaskedTextField = self; let o: str = "{\"kind\":\"masked_text_field\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for MaskedTextField {
+    fn control_kind(self) -> str { "masked_text_field" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: MaskedTextField = self; UiNode.Custom { kind: "masked_text_field", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: inp_render_masked_html(mut x), fallback_text: x.render_tui(t) } }
+}

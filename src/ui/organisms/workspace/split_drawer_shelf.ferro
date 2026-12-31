@@ -1,0 +1,54 @@
+// Ferro UI — SplitDrawerShelf (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SplitDrawerShelf {
+    pub base: ControlBase,
+    pub title: str,
+    pub dock: str,
+    pub open: bool,
+    pub stage_html: str,
+    pub shelf_html: str,
+}
+
+@noinline
+pub fn SplitDrawerShelf.new(id: str, title: str, dock: str, open: bool, stage_html: str, shelf_html: str) -> SplitDrawerShelf {
+    SplitDrawerShelf { base: ControlBase.default(id), title: title, dock: dock, open: open, stage_html: stage_html, shelf_html: shelf_html }
+}
+
+@noinline
+priv fn lc_render_shelf_html(mut sh: SplitDrawerShelf) -> str {
+    let dk: str = if sh.dock == "right" || sh.dock == "left" { sh.dock } else { "bottom" }
+    let cls: str = if sh.open { "ui-shelf is-shelf-open" } else { "ui-shelf" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut sh.base)
+    out.push(" data-dock=\""); out.push(dk)
+    out.push("\"><div class=\"shf-hdr\"><span class=\"shf-title\">"); push_html_esc(mut out, sh.title)
+    out.push("</span><div class=\"shf-ctrls\"><div class=\"sb-group\" role=\"group\" aria-label=\"Shelf dock edge\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if dk == "bottom" { out.push(" active") }
+    out.push("\" data-sh-dock=\"bottom\" aria-pressed=\""); out.push(if dk == "bottom" { "true" } else { "false" }); out.push("\">Bottom</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if dk == "right" { out.push(" active") }
+    out.push("\" data-sh-dock=\"right\" aria-pressed=\""); out.push(if dk == "right" { "true" } else { "false" }); out.push("\">Right</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if dk == "left" { out.push(" active") }
+    out.push("\" data-sh-dock=\"left\" aria-pressed=\""); out.push(if dk == "left" { "true" } else { "false" }); out.push("\">Left</button>")
+    out.push("</div><button type=\"button\" class=\"ui-btn sz-xs"); if sh.open { out.push(" active") }
+    out.push("\" data-sh-toggle aria-expanded=\""); out.push(if sh.open { "true" } else { "false" })
+    out.push("\">Shelf</button></div></div><div class=\"shf-body\"><div class=\"shf-stage\">"); out.push(sh.stage_html)
+    out.push("</div><aside class=\"shf-pane\"><div class=\"shf-phdr\">Utility Shelf</div><div class=\"shf-pbody\">")
+    out.push(sh.shelf_html); out.push("</div></aside></div></section>")
+    out
+}
+
+impl SplitDrawerShelf {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitDrawerShelf = self; lc_render_shelf_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SplitDrawerShelf: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitDrawerShelf = self; let o: str = "{\"kind\":\"split_drawer_shelf\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "dock", x.dock); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitDrawerShelf {
+    fn control_kind(self) -> str { "split_drawer_shelf" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitDrawerShelf = self; UiNode.Custom { kind: "split_drawer_shelf", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lc_render_shelf_html(mut x), fallback_text: x.render_tui(t) } }
+}

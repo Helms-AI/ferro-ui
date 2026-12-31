@@ -1,0 +1,77 @@
+// Ferro UI — MultiColumnComboBox (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct MultiColRow {
+    pub id: str,
+    pub cat: str,
+    pub name: str,
+    pub target: str,
+    pub latency: str,
+    pub status: str,
+}
+
+pub struct MultiColumnComboBox {
+    pub base: ControlBase,
+    pub title: str,
+    pub rows: Vec<MultiColRow>,
+}
+
+@noinline
+pub fn MultiColumnComboBox.new(id: str, title: str) -> MultiColumnComboBox {
+    MultiColumnComboBox { base: ControlBase.default(id), title: title, rows: Vec.new() }
+}
+
+@noinline
+priv fn sel_render_mcolcombo_html(mut mcc: MultiColumnComboBox) -> str {
+    let n: u64 = mcc.rows.len()
+    let init_name: str = if n > 0u64 { mcc.rows[0u64].name } else { "None" }
+    let init_meta: str = if n > 0u64 {
+        let m: str = ""; m.push(mcc.rows[0u64].target); m.push(" · "); m.push(mcc.rows[0u64].latency); m
+    } else { "" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-mcolcombo", mut mcc.base)
+    out.push("><div class=\"mcc-hdr\"><span class=\"mcc-title\">"); push_html_esc(mut out, mcc.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Provider filter\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-mcc-flt=\"all\" aria-pressed=\"true\">All</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-mcc-flt=\"desktop\" aria-pressed=\"false\">Desktop</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-mcc-flt=\"edge\" aria-pressed=\"false\">Edge</button>")
+    out.push("</div></div><div class=\"mcc-sel\"><span class=\"mcc-slbl\">Selected</span><span class=\"mcc-sval\" data-mcc-val>")
+    push_html_esc(mut out, init_name)
+    out.push("</span><span class=\"mcc-smeta dg-num\" data-mcc-meta>"); push_html_esc(mut out, init_meta)
+    out.push("</span></div><div class=\"mcc-tbl\"><div class=\"mcc-head\"><span>Provider</span><span>Target</span><span>P95 Latency</span><span>Status</span></div>")
+    let i: u64 = 0u64
+    while i < n {
+        let act: bool = i == 0u64
+        let cat: str = if mcc.rows[i].cat == "edge" { "edge" } else { "desktop" }
+        let meta_v: str = ""; meta_v.push(mcc.rows[i].target); meta_v.push(" · "); meta_v.push(mcc.rows[i].latency)
+        out.push("<button type=\"button\" class=\"mcc-row"); if act { out.push(" active") }
+        out.push("\" data-mcc-id=\""); push_html_esc(mut out, mcc.rows[i].id)
+        out.push("\" data-mcc-cat=\""); out.push(cat)
+        out.push("\" data-mcc-name=\""); push_html_esc(mut out, mcc.rows[i].name)
+        out.push("\" data-mcc-meta=\""); push_html_esc(mut out, meta_v)
+        out.push("\" aria-pressed=\""); out.push(if act { "true" } else { "false" })
+        out.push("\"><span class=\"mcc-name\">"); push_html_esc(mut out, mcc.rows[i].name)
+        out.push("</span><span class=\"mcc-col\">"); push_html_esc(mut out, mcc.rows[i].target)
+        out.push("</span><span class=\"mcc-col dg-num\">"); push_html_esc(mut out, mcc.rows[i].latency)
+        out.push("</span><span class=\"mcc-st\">"); push_html_esc(mut out, mcc.rows[i].status)
+        out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl MultiColumnComboBox {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: MultiColumnComboBox = self; sel_render_mcolcombo_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "MultiColumnComboBox: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: MultiColumnComboBox = self; let o: str = "{\"kind\":\"multi_column_combo_box\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for MultiColumnComboBox {
+    fn control_kind(self) -> str { "multi_column_combo_box" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: MultiColumnComboBox = self; UiNode.Custom { kind: "multi_column_combo_box", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: sel_render_mcolcombo_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,122 @@
+// Ferro UI — AgentStage (organisms/genui).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct AgentRosterEntry {
+    pub id: str,
+    pub name: str,
+    pub state: StatusLightState,
+    pub state_label: str,
+    pub color_hex: str,
+    pub action_id: str,
+}
+
+pub struct AgentStage {
+    pub base: ControlBase,
+    pub title: str,
+    pub agents: Vec<AgentRosterEntry>,
+    pub last_event: str,
+    pub dispatch_log: Vec<str>,
+    pub tall: bool,
+    pub action_id: str,
+}
+
+@noinline
+pub fn AgentStage.new(id: str, title: str, tall: bool, action_id: str) -> AgentStage {
+    AgentStage { base: ControlBase.default(id), title: title, agents: Vec.new(), last_event: "", dispatch_log: Vec.new(), tall: tall, action_id: action_id }
+}
+
+@noinline
+priv fn dsl_render_stage_html(mut ast: AgentStage) -> str {
+    let live_cnt: u64 = 0u64
+    let i: u64 = 0u64
+    while i < ast.agents.len() {
+        let is_lv: bool = match ast.agents[i].state { .Live => true, _ => false }
+        if is_lv { live_cnt = live_cnt + 1u64 }
+        i = i + 1u64
+    }
+    let cls: str = if ast.tall { "ui-agent-stage is-tall" } else { "ui-agent-stage" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut ast.base)
+    if ast.action_id.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, ast.action_id); out.push("\"") }
+    out.push("><div class=\"as-stage\"><div class=\"as-poster\"><div class=\"as-title\">"); push_html_esc(mut out, ast.title)
+    out.push("</div><div class=\"as-summary\">"); out.push_u64(ast.agents.len()); out.push(" ready · "); out.push_u64(live_cnt); out.push(" live</div></div></div><div class=\"as-roster\" role=\"group\" aria-label=\"")
+    push_html_esc(mut out, ast.title); out.push("\">")
+    let ai: u64 = 0u64
+    while ai < ast.agents.len() {
+        let ag: AgentRosterEntry = ast.agents[ai]
+        let st: str = status_light_state_str(ag.state)
+        let word: str = if ag.state_label.len() > 0u64 { ag.state_label } else { st }
+        out.push("<button type=\"button\" class=\"as-cell\" data-agent=\""); push_html_esc(mut out, ag.id)
+        out.push("\" data-state=\""); out.push(st)
+        if ag.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, ag.action_id) }
+        out.push("\"><i class=\"sl-led\" aria-hidden=\"true\"")
+        if ag.color_hex.len() > 0u64 { out.push(" style=\"background:"); push_html_esc(mut out, ag.color_hex); out.push("\"") }
+        out.push("></i><span class=\"as-name\">"); push_html_esc(mut out, ag.name)
+        out.push("</span><b class=\"sl-word\">"); push_html_esc(mut out, word); out.push("</b></button>")
+        ai = ai + 1u64
+    }
+    out.push("</div>")
+    if ast.dispatch_log.len() > 0u64 {
+        out.push("<ul class=\"as-log\" role=\"list\">")
+        let li: u64 = 0u64
+        while li < ast.dispatch_log.len() {
+            out.push("<li class=\"as-log-item\">"); push_html_esc(mut out, ast.dispatch_log[li]); out.push("</li>")
+            li = li + 1u64
+        }
+        out.push("</ul>")
+    }
+    out.push("</section>")
+    out
+}
+
+@noinline
+priv fn dsl_render_stage_ir(mut ast: AgentStage) -> str {
+    let out: str = "{\"kind\":\"agent_stage\""
+    ir_kv(mut out, "id", ast.base.id)
+    ir_kv(mut out, "title", ast.title)
+    ir_kv(mut out, "last_event", ast.last_event)
+    dsl_kb(mut out, "tall", ast.tall)
+    ir_kv(mut out, "action_id", ast.action_id)
+    out.push(",\"agents\":[")
+    let ai: u64 = 0u64
+    while ai < ast.agents.len() {
+        if ai > 0u64 { out.push(",") }
+        let ag: AgentRosterEntry = ast.agents[ai]
+        out.push("{\"id\":\""); push_ui_json_esc(mut out, ag.id); out.push("\"")
+        ir_kv(mut out, "name", ag.name)
+        ir_kv(mut out, "state", status_light_state_str(ag.state))
+        ir_kv(mut out, "state_label", ag.state_label)
+        ir_kv(mut out, "color_hex", ag.color_hex)
+        ir_kv(mut out, "action_id", ag.action_id)
+        out.push("}")
+        ai = ai + 1u64
+    }
+    out.push("],\"dispatch_log\":[")
+    let li: u64 = 0u64
+    while li < ast.dispatch_log.len() {
+        if li > 0u64 { out.push(",") }
+        out.push("\""); push_ui_json_esc(mut out, ast.dispatch_log[li]); out.push("\"")
+        li = li + 1u64
+    }
+    out.push("]}")
+    out
+}
+
+impl AgentStage {
+    @noinline fn add_agent(mut self, id: str, name: str, state: StatusLightState, state_label: str, color_hex: str, action_id: str) {
+        self.agents.push(AgentRosterEntry { id: id, name: name, state: state, state_label: state_label, color_hex: color_hex, action_id: action_id })
+    }
+    @noinline fn add_log(mut self, line: str) { self.dispatch_log.push(line) }
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: AgentStage = self; dsl_render_stage_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.title; o.push(": "); o.push_u64(self.agents.len()); o.push(" ready"); o }
+    @noinline fn render_ir_json(self) -> str { let x: AgentStage = self; dsl_render_stage_ir(mut x) }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for AgentStage {
+    fn control_kind(self) -> str { "agent_stage" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: AgentStage = self; UiNode.Custom { kind: "agent_stage", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsl_render_stage_html(mut x), fallback_text: x.render_tui(t) } }
+}

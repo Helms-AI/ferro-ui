@@ -1,0 +1,297 @@
+// Ferro UI — v0.5.0 Atomic Design, Standalone @ferro/theme@2, AtomThemeOverride,
+// 12 Foundational Atoms, 20 Precision Components, 4 New Templates & 9 Standalone Pages TDD Suite.
+// 100% Pure Ferro, Zero Vtables, Zero JS, Zero Vendor Names.
+namespace ui.tests;
+
+struct ExternalCustomBrandTheme { pub tag: u8 }
+impl ThemeProvider for ExternalCustomBrandTheme {
+    fn theme_id(self) -> str { "external-custom-brand" }
+    fn tokens(self) -> ThemeTokens {
+        let t: ThemeTokens = resolve_theme_by_id("cobalt")
+        t.id = "external-custom-brand"
+        t.name = "External Custom Brand"
+        t
+    }
+}
+
+test "ui_252_atom_theme_override_and_external_theme_provider" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 1. External custom ThemeProvider plugs in cleanly without org branding in ferro-ui
+    let ext_rep: ThemeTckReport = run_theme_tck(ExternalCustomBrandTheme { tag: 1u8 })
+    assert ext_rep.ok && ext_rep.theme_id == "external-custom-brand"
+
+    // 2. ControlBase AtomThemeOverride fluent setters + HTML inline CSS + IR JSON + WCAG audit
+    let btn: UiButton = UiButton.primary("ov_btn", "Deploy", "deploy_now")
+    btn.base.with_bg(Rgb { r: 15u8, g: 23u8, b: 42u8 })
+    btn.base.with_fg(Rgb { r: 248u8, g: 250u8, b: 252u8 })
+    btn.base.with_border_color(Rgb { r: 56u8, g: 189u8, b: 248u8 })
+    btn.base.with_accent(Rgb { r: 220u8, g: 38u8, b: 38u8 })
+    btn.base.with_radius(6u32)
+    btn.base.with_border_width(2u32)
+    btn.base.with_padding(14u32, 8u32)
+    btn.base.with_font_size(13u32)
+    btn.base.with_font_weight(600u32)
+    btn.base.with_focus_ring(3u32)
+
+    let html_attrs: str = ""
+    push_control_base_attrs(mut html_attrs, mut btn.base)
+    assert html_attrs.contains("--ui-atom-bg:#0f172a")
+    assert html_attrs.contains("--ui-atom-fg:#f8fafc")
+    assert html_attrs.contains("--ui-atom-radius:6px")
+    assert html_attrs.contains("padding:8px 14px")
+
+    let ir: str = "{\"kind\":\"button\""
+    push_control_base_ir(mut ir, mut btn.base)
+    ir.push("}")
+    assert ir.contains("\"theme_override\"") && ir.contains("\"radius_px\":6") && ir.contains("\"font_weight\":600")
+
+    let v_ok: UiAuditVisitor = UiAuditVisitor.new()
+    audit_control_base_theme(mut btn.base, tok, mut v_ok)
+    assert v_ok.violations.len() == 0u64
+
+    // 3. Adversarial low-contrast AtomThemeOverride MUST fail audit rule A010
+    let bad_base: ControlBase = ControlBase.default("bad_ov")
+    bad_base.with_bg(Rgb { r: 20u8, g: 20u8, b: 20u8 })
+    bad_base.with_fg(Rgb { r: 30u8, g: 30u8, b: 30u8 })
+    let v_bad: UiAuditVisitor = UiAuditVisitor.new()
+    audit_control_base_theme(mut bad_base, tok, mut v_bad)
+    assert v_bad.violations.len() == 1u64 && v_bad.violations[0u64].rule == "A010"
+}
+
+test "ui_253_twelve_foundational_atoms_theme_parameterized" {
+    let tok: ThemeTokens = resolve_theme_by_id("paper")
+
+    let ib: IconButton = IconButton.new("a_ib", "search", "Search", "do_search")
+    let lb: LinkButton = LinkButton.new("a_lb", "Docs", "https://ferro-lang.dev", true)
+    let tb: ToggleButton = ToggleButton.new("a_tb", "Bold", true, "toggle_bold")
+    let hd: Heading = Heading.new("a_hd", "Atomic UI", 2u8)
+    let ct: CodeText = CodeText.new("a_ct", "ferro check --json .")
+    let lbl: Label = Label.new("a_lbl", "Email", "email_in", true)
+    let rb: RadioButton = RadioButton.new("a_rb", "mode", "fast", "Fast Mode", true)
+    let cs: ColorSwatch = ColorSwatch.new("a_cs", tok.accent, "Paper Blue", true)
+    let di: DotIndicator = DotIndicator.new("a_di", "Healthy", ControlTone.Success, true)
+    let av: Avatar = Avatar.new("a_av", "RL", "Ryan L", 32u32)
+    let sp: Spacer = Spacer.new("a_sp", 16u32, false)
+    let sf: Surface = Surface.new("a_sf", "<p>Body</p>", "Body")
+
+    assert ib.render_html(tok).contains("ui-icon-btn") && ib.render_tui(tok).contains("Search")
+    assert lb.render_html(tok).contains("noopener noreferrer") && lb.render_ir_json().contains("link_button")
+    assert tb.render_html(tok).contains("aria-pressed=\"true\"")
+    assert hd.render_html(tok).contains("<h2") && hd.render_html(tok).contains("Atomic UI")
+    assert ct.render_html(tok).contains("ui-code-text") && ct.render_tui(tok).contains("ferro check")
+    assert lbl.render_html(tok).contains("for=\"email_in\"") && lbl.render_html(tok).contains("ui-req")
+    assert rb.render_html(tok).contains("type=\"radio\"") && rb.render_html(tok).contains("checked")
+    assert cs.render_html(tok).contains("ui-color-swatch") && cs.render_html(tok).contains("#1d4ed8")
+    assert di.render_html(tok).contains("ui-dot-ind") && di.render_html(tok).contains("Healthy")
+    assert av.render_html(tok).contains("ui-avatar") && av.render_html(tok).contains("RL")
+    assert sp.render_html(tok).contains("height:16px")
+    assert sf.render_html(tok).contains("ui-surface") && sf.render_html(tok).contains("<p>Body</p>")
+}
+
+test "ui_254_twenty_precision_components_and_host_templates" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    // 10 Precision Atoms
+    let tc: TelemetryCell = TelemetryCell.new("p_tc", "RSS", "14.2", "MB")
+    let sg: StateGlyph = StateGlyph.new("p_sg", StateGlyphKind.Run, "Running")
+    let mds: MonoDiffStat = MonoDiffStat.new("p_mds", 42u32, 7u32)
+    let mtp: MiddleTruncatePath = MiddleTruncatePath.new("p_mtp", "src/ui/organisms/workspace/dockable_panel_container.ferro", 28u32)
+    let ra: RulerAxis = RulerAxis.new("p_ra", 100u32, 25u32, "ms")
+    let bc: ByteCell = ByteCell.new("p_bc", 171u8, "header", true)
+    let hc: HunkCell = HunkCell.new("p_hc", 0u32, HunkStatus.Current)
+    let rtb: ReserveTickBar = ReserveTickBar.new("p_rtb", 64u32, 80u32, "Context")
+    let eth: EdgeTabHandle = EdgeTabHandle.new("p_eth", "Terminal", "bottom", true)
+    let zli: ZoneLockIndicator = ZoneLockIndicator.new("p_zli", "Pinned to bottom dock", "bottom")
+
+    assert tc.render_html(tok).contains("14.2") && sg.render_html(tok).contains("◐")
+    assert mds.render_html(tok).contains("+42") && mds.render_html(tok).contains("−7")
+    assert mtp.render_html(tok).contains("...") && mtp.render_html(tok).contains(".ferro") && ra.render_html(tok).contains("100ms")
+    assert bc.render_html(tok).contains("AB") && hc.render_html(tok).contains("data-status=\"current\"")
+    assert rtb.render_html(tok).contains("aria-valuenow=\"64\"") && eth.render_html(tok).contains("Terminal")
+    assert zli.render_html(tok).contains("Pinned to bottom dock") && zli.audit_control().len() == 0u64
+
+    // 7 Precision Molecules
+    let stb: StudioTitleBar = StudioTitleBar.new("p_stb", "Ferro Studio", "v0.5.0", "Ready")
+    let ntb: NestedTabBar = NestedTabBar.new("p_ntb", true)
+    ntb.tabs.push(NestedTabItem { id: "t1", label: "Ledger", count: 12u32, active: true })
+    ntb.tabs.push(NestedTabItem { id: "t2", label: "Diff", count: 3u32, active: false })
+    let cpr: ContextPressureRibbon = ContextPressureRibbon.new("p_cpr", 62u32, 80u32, "62% used")
+    let cbg: CommandBlockGutter = CommandBlockGutter.new("p_cbg", StateGlyphKind.Pass, 0i32, 18u64, "Cmd+R")
+    let cks: CheckpointScrubber = CheckpointScrubber.new("p_cks", 2u32, 5u32, 18u32, 4u32)
+    let qbg: QuotaBurnGauge = QuotaBurnGauge.new("p_qbg", "Daily Quota", "42%", 42u32, 50u32)
+    let clr: ChordLegendRail = ChordLegendRail.new("p_clr")
+    clr.items.push(ChordLegendItem { chord: "Cmd+K", action: "Command Palette" })
+
+    assert stb.render_html(tok).contains("ui-studio-titlebar") && ntb.render_html(tok).contains("↗")
+    assert cpr.render_html(tok).contains("ui-ctx-pressure") && cbg.render_html(tok).contains("exit 0")
+    assert cks.render_html(tok).contains("Checkpoint 2 / 5") && qbg.render_html(tok).contains("42%")
+    assert clr.render_html(tok).contains("Cmd+K")
+
+    // 1 Workspace Organism + 2 Host Templates
+    let dpc: DockablePanelContainer = DockablePanelContainer.new("p_dpc", "Terminal", "bottom", 900u32, 240u32, "<pre>ok</pre>")
+    dpc.policy.locked = true
+    dpc.policy.lock_reason = "Dock locked to bottom"
+    dpc.merged_tabs.push(NestedTabItem { id: "m1", label: "Logs", count: 4u32, active: true })
+    dpc.merged_tabs.push(NestedTabItem { id: "m2", label: "Trace", count: 1u32, active: false })
+    let dpch: str = dpc.render_html(tok)
+    assert dpch.contains("data-size-class=\"wide\"") && dpch.contains("ui-zone-lock") && dpch.contains("ui-nested-tabbar")
+    assert dpc.audit_control().len() == 0u64
+
+    let ckh: Result<AppShellTemplate, str> = CockpitHostTemplate.new("Cockpit", CockpitOverlayMode.MidCentered).build_shell(tok)
+    match ckh { .Ok(s) => { assert audit_app_shell(s).ok }, .Err(_) => { assert false } }
+    let mwh: Result<AppShellTemplate, str> = MultiWindowHostTemplate.new("MultiWindow", 2u32).build_shell(tok)
+    match mwh { .Ok(s) => { assert audit_app_shell(s).ok }, .Err(_) => { assert false } }
+}
+
+test "ui_255_new_templates_and_all_nine_standalone_pages" {
+    let tok: ThemeTokens = resolve_theme_by_id("cobalt")
+
+    // 2 New Templates
+    match ConsoleMonitorTemplate.new("Console Monitor").build_shell(tok) {
+        .Ok(s) => { assert audit_app_shell(s).ok },
+        .Err(_) => { assert false },
+    }
+    match CatalogExplorerTemplate.new("Catalog Explorer").build_shell(tok) {
+        .Ok(s) => { assert audit_app_shell(s).ok },
+        .Err(_) => { assert false },
+    }
+
+    // All 9 Standalone Pages via render_page_pipeline
+    let r1: Result<PagePipelineResult, str> = render_page_pipeline(WorkbenchPage.new("Workbench", "ferro-ui"), FerroTheme.new(), ComfortableDensity.new(), HtmlCssRenderer.new())
+    let r2: Result<PagePipelineResult, str> = render_page_pipeline(DashboardPage.new("Dashboard"), CobaltTheme.new(), CompactDensity.new(), HtmlCssRenderer.new())
+    let r3: Result<PagePipelineResult, str> = render_page_pipeline(SettingsPage.new("Settings"), PaperTheme.new(), ComfortableDensity.new(), HtmlCssRenderer.new())
+    let r4: Result<PagePipelineResult, str> = render_page_pipeline(AssistantPage.new("Assistant", "a2ui"), FerroTheme.new(), ComfortableDensity.new(), HtmlCssRenderer.new())
+    let r5: Result<PagePipelineResult, str> = render_page_pipeline(WizardPage.new("Wizard", 1u32, 3u32), FerroLightTheme.new(), ComfortableDensity.new(), HtmlCssRenderer.new())
+    let r6: Result<PagePipelineResult, str> = render_page_pipeline(MasterDetailPage.new("Inspector"), ObsidianTheme.new(), ComfortableDensity.new(), HtmlCssRenderer.new())
+    let r7: Result<PagePipelineResult, str> = render_page_pipeline(ControlsGalleryPage.new("Gallery"), CobaltLightTheme.new(), ComfortableDensity.new(), HtmlCssRenderer.new())
+    let r8: Result<PagePipelineResult, str> = render_page_pipeline(ThemeWorkbenchPage.new("Themes"), HighContrastTheme.new(), ComfortableDensity.new(), HtmlCssRenderer.new())
+    let r9: Result<PagePipelineResult, str> = render_page_pipeline(DesignSpecimenPage.new("Specimen"), FerroTheme.new(), ComfortableDensity.new(), HtmlCssRenderer.new())
+
+    match r1 { .Ok(p) => { assert p.page_id == "workbench" && p.audit.ok && p.rendered.contains("<!doctype html>") }, .Err(_) => { assert false } }
+    match r2 { .Ok(p) => { assert p.page_id == "dashboard" && p.audit.ok && p.theme_id == "cobalt" }, .Err(_) => { assert false } }
+    match r3 { .Ok(p) => { assert p.page_id == "settings" && p.audit.ok && p.theme_id == "paper" }, .Err(_) => { assert false } }
+    match r4 { .Ok(p) => { assert p.page_id == "assistant" && p.audit.ok }, .Err(_) => { assert false } }
+    match r5 { .Ok(p) => { assert p.page_id == "wizard" && p.audit.ok }, .Err(_) => { assert false } }
+    match r6 { .Ok(p) => { assert p.page_id == "master-detail" && p.audit.ok }, .Err(_) => { assert false } }
+    match r7 { .Ok(p) => { assert p.page_id == "controls-gallery" && p.audit.ok }, .Err(_) => { assert false } }
+    match r8 { .Ok(p) => { assert p.page_id == "theme-workbench" && p.audit.ok }, .Err(_) => { assert false } }
+    match r9 { .Ok(p) => { assert p.page_id == "design-specimen" && p.audit.ok }, .Err(_) => { assert false } }
+}
+
+priv fn count_root_tag_style_attrs(html: str) -> u64 {
+    let n: u64 = html.len()
+    let end: u64 = 0u64
+    while end < n && html.byte(end) != 62u8 {
+        end = end + 1u64
+    }
+    let count: u64 = 0u64
+    let i: u64 = 0u64
+    while i + 7u64 <= end {
+        if html.byte(i) == 32u8 && html.byte(i + 1u64) == 115u8 && html.byte(i + 2u64) == 116u8 &&
+           html.byte(i + 3u64) == 121u8 && html.byte(i + 4u64) == 108u8 && html.byte(i + 5u64) == 101u8 &&
+           html.byte(i + 6u64) == 61u8 && html.byte(i + 7u64) == 34u8 {
+            count = count + 1u64
+        }
+        i = i + 1u64
+    }
+    count
+}
+
+test "ui_256_single_merged_root_style_attribute_and_brand_neutral_settings" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    let hc: HunkCell = HunkCell.new("hc_s", 1u32, HunkStatus.Pass)
+    hc.base.with_radius(4u32); hc.base.style.max_width_px = 320u32
+    let hc_h: str = hc.render_html(tok)
+    assert count_root_tag_style_attrs(hc_h) == 1u64
+    assert hc_h.contains("max-width:320px;") && hc_h.contains("--ui-atom-radius:4px;") && hc_h.contains("background:")
+
+    let sg: StateGlyph = StateGlyph.new("sg_s", StateGlyphKind.Run, "Running")
+    sg.base.with_radius(4u32)
+    let sg_h: str = sg.render_html(tok)
+    assert count_root_tag_style_attrs(sg_h) == 1u64
+    assert sg_h.contains("--ui-atom-radius:4px;") && sg_h.contains("color:")
+
+    let zl: ZoneLockIndicator = ZoneLockIndicator.new("zl_s", "Locked", "center")
+    zl.base.with_radius(4u32)
+    let zl_h: str = zl.render_html(tok)
+    assert count_root_tag_style_attrs(zl_h) == 1u64
+    assert zl_h.contains("--ui-atom-radius:4px;") && zl_h.contains("color:")
+
+    let sn: SignalNode = SignalNode.new("sn_s", true, "Live", 12u32, "act")
+    sn.base.with_radius(4u32)
+    let sn_h: str = sn.render_html(tok)
+    assert count_root_tag_style_attrs(sn_h) == 1u64
+    assert sn_h.contains("--ui-atom-radius:4px;") && sn_h.contains("--sn-sz:12px;")
+
+    let bm: BrandMark = BrandMark.new("bm_s", "ferro", "Ferro", 20u32, true, "act")
+    bm.base.with_radius(4u32)
+    let bm_h: str = bm.render_html(tok)
+    assert count_root_tag_style_attrs(bm_h) == 1u64
+    assert bm_h.contains("--ui-atom-radius:4px;") && bm_h.contains("--bm-sz:20px;")
+
+    let av: Avatar = Avatar.new("av_s", "RK", "Ryan", 32u32)
+    av.base.with_radius(4u32)
+    let av_h: str = av.render_html(tok)
+    assert count_root_tag_style_attrs(av_h) == 1u64
+    assert av_h.contains("--ui-atom-radius:4px;") && av_h.contains("width:32px;height:32px;")
+
+    let sp: Spacer = Spacer.new("sp_s", 16u32, true)
+    sp.base.with_radius(4u32)
+    let sp_h: str = sp.render_html(tok)
+    assert count_root_tag_style_attrs(sp_h) == 1u64
+    assert sp_h.contains("--ui-atom-radius:4px;") && sp_h.contains("width:16px;flex:0 0 auto;")
+
+    let fl: FlexStack = FlexStack.hstack("fl_s", GapScale.Md)
+    fl.base.with_radius(4u32)
+    let fl_h: str = fl.render_html(tok)
+    assert count_root_tag_style_attrs(fl_h) == 1u64
+    assert fl_h.contains("--ui-atom-radius:4px;") && fl_h.contains("gap:")
+
+    let cf: ClusterFlow = ClusterFlow.new("cf_s", GapScale.Sm, FlexAlign.Center)
+    cf.base.with_radius(4u32)
+    let cf_h: str = cf.render_html(tok)
+    assert count_root_tag_style_attrs(cf_h) == 1u64
+    assert cf_h.contains("--ui-atom-radius:4px;") && cf_h.contains("gap:")
+
+    let rv: RevealBlock = RevealBlock.new("rv_s", 2u32, true, "H", "", "Body", "")
+    rv.base.with_radius(4u32)
+    let rv_h: str = rv.render_html(tok)
+    assert count_root_tag_style_attrs(rv_h) == 1u64
+    assert rv_h.contains("--ui-atom-radius:4px;") && rv_h.contains("--ui-reveal-i:2;")
+
+    let sa: ScrollArea = ScrollArea.new("sa_s", 240u32, ScrollAxis.Vertical, "", "body")
+    sa.base.with_radius(4u32)
+    let sa_h: str = sa.render_html(tok)
+    assert count_root_tag_style_attrs(sa_h) == 1u64
+    assert sa_h.contains("--ui-atom-radius:4px;") && sa_h.contains("max-height:240px;")
+
+    let rg: ResponsiveGrid = ResponsiveGrid.new("rg_s", 3u32, 0u32, GapScale.Md)
+    rg.base.with_radius(4u32)
+    let rg_h: str = rg.render_html(tok)
+    assert count_root_tag_style_attrs(rg_h) == 1u64
+    assert rg_h.contains("--ui-atom-radius:4px;") && rg_h.contains("grid-template-columns:")
+
+    let bg: BentoGrid = BentoGrid.new("bg_s", 4u32, GapScale.Md)
+    bg.base.with_radius(4u32)
+    let bg_h: str = bg.render_html(tok)
+    assert count_root_tag_style_attrs(bg_h) == 1u64
+    assert bg_h.contains("--ui-atom-radius:4px;") && bg_h.contains("grid-template-columns:")
+
+    let rs: ResizableSplitPane = ResizableSplitPane.new("rs_s", 240u32, 160u32, 400u32, "L", "R")
+    rs.base.with_radius(4u32)
+    let rs_h: str = rs.render_html(tok)
+    assert count_root_tag_style_attrs(rs_h) == 1u64
+    assert rs_h.contains("--ui-atom-radius:4px;") && rs_h.contains("grid-template-columns:240px 6px 1fr;")
+
+    // SettingsTemplate must use brand-neutral default workspace name
+    let st_res: Result<AppShellTemplate, str> = SettingsTemplate.new("Settings").build_shell(tok)
+    match st_res {
+        .Ok(sh) => {
+            let html: str = HtmlCssRenderer.new().render_shell(sh, tok)
+            assert html.contains("Ferro Studio") && !html.contains("Helms Studio")
+        },
+        .Err(_) => { assert false },
+    }
+}

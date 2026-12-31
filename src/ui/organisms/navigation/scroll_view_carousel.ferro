@@ -1,0 +1,58 @@
+// Ferro UI — ScrollViewCarousel (organisms/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ScrollViewCarousel {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn ScrollViewCarousel.new(id: str, title: str) -> ScrollViewCarousel {
+    ScrollViewCarousel { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn svc_push_slide(mut h: str, idx: str, tag: str, heading: str, body: str, stat: str, hid: bool) {
+    h.push("<article class=\"svc-slide\" data-svc-slide=\""); h.push(idx); h.push("\"")
+    if hid { h.push(" hidden") }
+    h.push("><div class=\"svc-stag\">"); h.push(tag); h.push("</div><h4 class=\"svc-sh\">")
+    h.push(heading); h.push("</h4><p class=\"svc-sb\">"); h.push(body)
+    h.push("</p><div class=\"svc-sf\">"); h.push(stat); h.push("</div></article>")
+}
+
+@noinline
+priv fn nc_render_scrollcar_html(mut svc: ScrollViewCarousel) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-scrollcar", mut svc.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, svc.title)
+    h.push("\" data-svc-cur=\"0\" data-svc-total=\"3\">")
+    nc_hdr(mut h, "svc-hdr", "svc-title", svc.title)
+    h.push("<div class=\"svc-ctrls\"><button type=\"button\" class=\"svc-nav\" data-svc-dir=\"-1\" aria-label=\"Previous slide\">Prev</button>")
+    h.push("<span class=\"svc-pos\" data-svc-pos>1 / 3</span>")
+    h.push("<button type=\"button\" class=\"svc-nav\" data-svc-dir=\"1\" aria-label=\"Next slide\">Next</button></div></div>")
+    h.push("<div class=\"svc-stage\">")
+    svc_push_slide(mut h, "0", "CORE ABI", "Zero-Vtable Native ABI", "Every control embeds a 56-byte ControlBase value type compiled directly to native Mach-O, ELF64, COFF, or wasm32 with zero dynamic dispatch.", "155 KB workbench · < 5 us render p50", false)
+    svc_push_slide(mut h, "1", "HOST BRIDGE", "6-Tier SHA-256 Signed Bridge", "Modular progressive enhancement tiers sealed with FIPS 180-4 SHA-256 digests and verified before load under strict CSP.", "6 independent tiers · 0 leaked globals", true)
+    svc_push_slide(mut h, "2", "DATA VISUALIZATION", "37 Pure-Ferro SVG Charts", "Deterministic server-rendered SVG charts covering Cartesian, statistical, financial, and hierarchical topologies with zero runtime dependencies.", "Zero libm · Zero runtime scripts", true)
+    h.push("</div><div class=\"svc-dots\" role=\"group\" aria-label=\"Slide indicators\">")
+    h.push("<button type=\"button\" class=\"svc-dot active\" data-svc-i=\"0\" aria-pressed=\"true\" aria-label=\"Slide 1\"></button>")
+    h.push("<button type=\"button\" class=\"svc-dot\" data-svc-i=\"1\" aria-pressed=\"false\" aria-label=\"Slide 2\"></button>")
+    h.push("<button type=\"button\" class=\"svc-dot\" data-svc-i=\"2\" aria-pressed=\"false\" aria-label=\"Slide 3\"></button>")
+    h.push("</div></section>")
+    h
+}
+
+impl ScrollViewCarousel {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ScrollViewCarousel = self; nc_render_scrollcar_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ScrollViewCarousel: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ScrollViewCarousel = self; let o: str = "{\"kind\":\"scroll_view_carousel\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "slides", 3u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ScrollViewCarousel {
+    fn control_kind(self) -> str { "scroll_view_carousel" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ScrollViewCarousel = self; UiNode.Custom { kind: "scroll_view_carousel", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: nc_render_scrollcar_html(mut x), fallback_text: x.render_tui(t) } }
+}

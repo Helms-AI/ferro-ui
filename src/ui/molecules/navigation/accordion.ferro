@@ -1,0 +1,86 @@
+// Ferro UI — Accordion (molecules/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct AccordionSection {
+    pub id: str,
+    pub title: str,
+    pub subtitle: str,
+    pub icon: str,
+    pub badge: str,
+    pub body: str,
+    pub open: bool,
+}
+
+pub struct Accordion {
+    pub base: ControlBase,
+    pub sections: Vec<AccordionSection>,
+}
+
+@noinline
+pub fn Accordion.new(id: str) -> Accordion {
+    Accordion { base: ControlBase.default(id), sections: Vec.new() }
+}
+
+@noinline
+priv fn no_render_acc_html(mut acc: Accordion) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-acc", mut acc.base)
+    out.push(">")
+    let i: u64 = 0u64
+    while i < acc.sections.len() {
+        out.push("<details class=\"ui-acc-sec\" id=\""); push_html_esc(mut out, acc.sections[i].id); out.push("\"")
+        if acc.sections[i].open { out.push(" open") }
+        out.push("><summary class=\"ui-acc-sum\"><div class=\"ui-acc-l\">")
+        if acc.sections[i].icon.len() > 0u64 { push_inline_icon_svg(mut out, acc.sections[i].icon) }
+        out.push("<span class=\"ui-acc-title\">"); push_html_esc(mut out, acc.sections[i].title); out.push("</span>")
+        if acc.sections[i].subtitle.len() > 0u64 { out.push("<span class=\"ui-acc-sub\">"); push_html_esc(mut out, acc.sections[i].subtitle); out.push("</span>") }
+        out.push("</div><div class=\"ui-acc-r\">")
+        if acc.sections[i].badge.len() > 0u64 { out.push("<span class=\"ui-badge ui-badge-cat\">"); push_html_esc(mut out, acc.sections[i].badge); out.push("</span>") }
+        out.push("<span class=\"ui-acc-chev\">"); push_inline_icon_svg(mut out, "chevron-right"); out.push("</span></div></summary><div class=\"ui-acc-body\">")
+        push_html_esc(mut out, acc.sections[i].body); out.push("</div></details>")
+        i = i + 1u64
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn no_render_acc_tui(mut acc: Accordion) -> str {
+    let out: str = ""
+    let i: u64 = 0u64
+    while i < acc.sections.len() {
+        out.push(if acc.sections[i].open { "▾ " } else { "▸ " })
+        out.push(acc.sections[i].title); out.push("\n")
+        if acc.sections[i].open { out.push("  "); out.push(acc.sections[i].body); out.push("\n") }
+        i = i + 1u64
+    }
+    out
+}
+
+@noinline
+priv fn no_render_acc_ir(mut acc: Accordion) -> str {
+    let out: str = "{\"kind\":\"accordion\""
+    ir_kv(mut out, "id", acc.base.id)
+    push_control_base_ir(mut out, mut acc.base)
+    ir_ku(mut out, "sections", acc.sections.len())
+    out.push("}")
+    out
+}
+
+impl Accordion {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let a: Accordion = self; no_render_acc_html(mut a) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let a: Accordion = self; no_render_acc_tui(mut a) }
+    @noinline fn render_ir_json(self) -> str { let a: Accordion = self; no_render_acc_ir(mut a) }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for Accordion {
+    fn control_kind(self) -> str { "accordion" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, _t: ThemeTokens) -> UiNode {
+        let a: Accordion = self
+        UiNode.Custom { kind: "accordion", id: a.base.id, slot: "center.main", props_json: no_render_acc_ir(mut a), fallback_html: no_render_acc_html(mut a), fallback_text: no_render_acc_tui(mut a) }
+    }
+}

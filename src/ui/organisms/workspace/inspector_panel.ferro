@@ -1,0 +1,15 @@
+// Ferro UI — inspector_panel.
+namespace ui;
+
+pub struct InspectorPanel {
+    pub flags: ControlFlags,
+    pub title: str,
+    pub visible: bool,
+    pub dock: DockPosition,
+    pub sections: Vec<UiNode>,
+}
+
+@noinline
+pub fn InspectorPanel.new(title: str, visible: bool, dock: DockPosition, sections: Vec<UiNode>) -> InspectorPanel {
+    InspectorPanel { flags: ControlFlags.empty(), title: title, visible: visible, dock: dock, sections: sections }
+}

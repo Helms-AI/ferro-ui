@@ -1,0 +1,75 @@
+// Ferro UI — NestedTabBar Generic Molecule (molecules/navigation, Audit C113).
+// 24px pane tabs with plain muted counts, ⌄ overflow, and quiet ↗ tear-off.
+namespace ui;
+
+pub struct NestedTabItem {
+    pub id: str,
+    pub label: str,
+    pub count: u32,
+    pub active: bool,
+}
+
+pub struct NestedTabBar {
+    pub base: ControlBase,
+    pub tabs: Vec<NestedTabItem>,
+    pub allow_tear_off: bool,
+}
+
+@noinline
+pub fn NestedTabBar.new(id: str, allow_tear_off: bool) -> NestedTabBar {
+    NestedTabBar { base: ControlBase.default(id), tabs: Vec.new(), allow_tear_off: allow_tear_off }
+}
+
+@noinline
+priv fn ntb_render_html(mut x: NestedTabBar, t: ThemeTokens) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "nav", "ui-nested-tabbar", mut x.base)
+    out.push(" role=\"tablist\" data-theme=\""); push_html_esc(mut out, t.id); out.push("\">")
+    let i: u64 = 0u64
+    while i < x.tabs.len() {
+        let tab: NestedTabItem = x.tabs[i]
+        out.push("<button type=\"button\" role=\"tab\" class=\"ui-ntb-tab")
+        if tab.active { out.push(" active") }
+        out.push("\" aria-selected=\""); out.push(if tab.active { "true" } else { "false" })
+        out.push("\" data-tab-id=\""); push_html_esc(mut out, tab.id)
+        out.push("\"><span>"); push_html_esc(mut out, tab.label); out.push("</span>")
+        if tab.count > 0u32 { out.push("<span class=\"ui-ntb-cnt\"> "); out.push_u64(tab.count.to_u64()); out.push("</span>") }
+        out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("<span class=\"ui-ntb-acts\"><button type=\"button\" class=\"ui-ntb-ovf\" aria-label=\"More tabs\">⌄</button>")
+    if x.allow_tear_off { out.push("<button type=\"button\" class=\"ui-ntb-tear\" aria-label=\"Tear off pane\">↗</button>") }
+    out.push("</span></nav>")
+    out
+}
+
+impl NestedTabBar {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: NestedTabBar = self; ntb_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let out: str = ""
+        push_ansi_fg(mut out, t.text_secondary)
+        let i: u64 = 0u64
+        while i < self.tabs.len() {
+            if i > 0u64 { out.push(" | ") }
+            out.push(self.tabs[i].label)
+            i = i + 1u64
+        }
+        out.push("\x1b[0m"); out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: NestedTabBar = self
+        let out: str = "{\"kind\":\"nested_tab_bar\""
+        ir_kv(mut out, "id", x.base.id); ir_ku(mut out, "tab_count", x.tabs.len()); ir_kb(mut out, "allow_tear_off", x.allow_tear_off)
+        push_control_base_ir(mut out, mut x.base); out.push("}"); out
+    }
+}
+
+impl CustomControl for NestedTabBar {
+    fn control_kind(self) -> str { "nested_tab_bar" }
+    fn slot_name(self) -> str { "toolbar.leading" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: NestedTabBar = self
+        UiNode.Custom { kind: "nested_tab_bar", id: x.base.id, slot: "toolbar.leading", props_json: x.render_ir_json(), fallback_html: ntb_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

@@ -1,0 +1,47 @@
+// Ferro UI — Chip (atoms/indicators).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct Chip {
+    pub base: ControlBase,
+    pub label: str,
+    pub icon: str,
+    pub tone: ControlTone,
+    pub removable: bool,
+    pub selected: bool,
+}
+
+@noinline
+pub fn Chip.new(id: str, label: str, icon: str, tone: ControlTone, removable: bool, selected: bool) -> Chip {
+    Chip { base: ControlBase.default(id), label: label, icon: icon, tone: tone, removable: removable, selected: selected }
+}
+
+@noinline
+priv fn no_render_chip_html(mut ch: Chip) -> str {
+    let cls: str = if ch.selected { "ui-chip is-selected" } else { "ui-chip" }
+    let out: str = ""
+    emit_control_base_open(mut out, "span", cls, mut ch.base)
+    out.push(">")
+    if ch.icon.len() > 0u64 { push_inline_icon_svg(mut out, ch.icon) }
+    out.push("<span>"); push_html_esc(mut out, ch.label); out.push("</span>")
+    if ch.removable { out.push("<span class=\"ui-chip-x\" aria-hidden=\"true\">"); push_inline_icon_svg(mut out, "close"); out.push("</span>") }
+    out.push("</span>")
+    out
+}
+
+impl Chip {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let c: Chip = self; no_render_chip_html(mut c) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let out: str = "("; out.push(self.label); out.push(")"); out }
+    @noinline fn render_ir_json(self) -> str { let out: str = "{\"kind\":\"chip\""; ir_kv(mut out, "id", self.base.id); ir_kv(mut out, "label", self.label); out.push("}"); out }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for Chip {
+    fn control_kind(self) -> str { "chip" }
+    fn slot_name(self) -> str { "inline" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let c: Chip = self
+        UiNode.Custom { kind: "chip", id: c.base.id, slot: "inline", props_json: c.render_ir_json(), fallback_html: no_render_chip_html(mut c), fallback_text: c.render_tui(t) }
+    }
+}

@@ -1,0 +1,80 @@
+// Ferro UI — LogViewer (organisms/data).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum LogLevel { Debug, Info, Warn, Error }
+
+pub struct LogEntry {
+    pub ts: str,
+    pub level: LogLevel,
+    pub source: str,
+    pub message: str,
+}
+
+pub struct LogViewer {
+    pub base: ControlBase,
+    pub title: str,
+    pub entries: Vec<LogEntry>,
+}
+
+@noinline
+pub fn LogViewer.new(id: str, title: str) -> LogViewer {
+    LogViewer { base: ControlBase.default(id), title: title, entries: Vec.new() }
+}
+
+@noinline
+priv fn ee_log_lvl_cls(lv: LogLevel) -> str {
+    match lv { .Debug => "lv-dbg", .Info => "lv-info", .Warn => "lv-warn", .Error => "lv-err" }
+}
+
+@noinline
+priv fn ee_log_lvl_lbl(lv: LogLevel) -> str {
+    match lv { .Debug => "DEBUG", .Info => "INFO", .Warn => "WARN", .Error => "ERROR" }
+}
+
+@noinline
+priv fn ee_render_logview_html(mut lv: LogViewer) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-logview", mut lv.base)
+    out.push(" role=\"log\" aria-label=\""); push_html_esc(mut out, lv.title)
+    out.push("\"><div class=\"lv-hdr\"><span>"); push_html_esc(mut out, lv.title)
+    out.push("</span><span class=\"dg-num\">"); out.push_u64(lv.entries.len()); out.push(" events</span></div><div class=\"lv-body\">")
+    let i: u64 = 0u64
+    while i < lv.entries.len() {
+        out.push("<div class=\"lv-row\"><span class=\"lv-ts\">"); push_html_esc(mut out, lv.entries[i].ts)
+        out.push("</span><span class=\"lv-lvl "); out.push(ee_log_lvl_cls(lv.entries[i].level)); out.push("\">")
+        out.push(ee_log_lvl_lbl(lv.entries[i].level)); out.push("</span><span class=\"lv-src\">")
+        push_html_esc(mut out, lv.entries[i].source); out.push("</span><span class=\"lv-msg\">")
+        push_html_esc(mut out, lv.entries[i].message); out.push("</span></div>")
+        i = i + 1u64
+    }
+    out.push("</div></div>")
+    out
+}
+
+@noinline
+priv fn ee_render_logview_tui(mut lv: LogViewer) -> str {
+    let out: str = ""
+    let i: u64 = 0u64
+    while i < lv.entries.len() {
+        out.push(lv.entries[i].ts); out.push(" ["); out.push(ee_log_lvl_lbl(lv.entries[i].level)); out.push("] ")
+        out.push(lv.entries[i].message); out.push("\n")
+        i = i + 1u64
+    }
+    out
+}
+
+impl LogViewer {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: LogViewer = self; ee_render_logview_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let x: LogViewer = self; ee_render_logview_tui(mut x) }
+    @noinline fn render_ir_json(self) -> str { let x: LogViewer = self; let o: str = "{\"kind\":\"log_viewer\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "entries", x.entries.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for LogViewer {
+    fn control_kind(self) -> str { "log_viewer" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: LogViewer = self; UiNode.Custom { kind: "log_viewer", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ee_render_logview_html(mut x), fallback_text: x.render_tui(t) } }
+}

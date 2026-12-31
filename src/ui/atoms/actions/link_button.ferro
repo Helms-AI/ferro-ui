@@ -1,0 +1,60 @@
+// Ferro UI — LinkButton Atom (atoms/actions).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens + AtomThemeOverride Parameterized.
+namespace ui;
+
+pub struct LinkButton {
+    pub base: ControlBase,
+    pub label: str,
+    pub href: str,
+    pub external: bool,
+}
+
+@noinline
+pub fn LinkButton.new(id: str, label: str, href: str, external: bool) -> LinkButton {
+    LinkButton { base: ControlBase.default(id), label: label, href: href, external: external }
+}
+
+@noinline
+priv fn lb_render_html(mut x: LinkButton, t: ThemeTokens) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "a", "ui-link-btn", mut x.base)
+    out.push(" href=\""); push_html_esc(mut out, x.href)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id); out.push("\"")
+    if x.external { out.push(" target=\"_blank\" rel=\"noopener noreferrer\"") }
+    out.push(">"); push_html_esc(mut out, x.label); out.push("</a>")
+    out
+}
+
+impl LinkButton {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: LinkButton = self; lb_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_accent(t, self.base.theme)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.label); out.push(" ("); out.push(self.href); out.push(")\x1b[0m")
+        out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: LinkButton = self
+        let out: str = "{\"kind\":\"link_button\""
+        ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "label", x.label); ir_kv(mut out, "href", x.href)
+        ir_kb(mut out, "external", x.external)
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}"); out
+    }
+}
+
+impl CustomControl for LinkButton {
+    fn control_kind(self) -> str { "link_button" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        let x: LinkButton = self
+        audit_control_base(mut x.base, x.label, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: LinkButton = self
+        UiNode.Custom { kind: "link_button", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lb_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

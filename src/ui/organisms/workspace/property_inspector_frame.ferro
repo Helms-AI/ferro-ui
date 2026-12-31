@@ -1,0 +1,72 @@
+// Ferro UI — PropertyInspectorFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct PropField {
+    pub key: str,
+    pub value: str,
+}
+
+pub struct PropCategory {
+    pub id: str,
+    pub title: str,
+    pub fields: Vec<PropField>,
+}
+
+pub struct PropertyInspectorFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_cat: str,
+    pub groups: Vec<PropCategory>,
+}
+
+@noinline
+pub fn PropertyInspectorFrame.new(id: str, title: str, active_cat: str) -> PropertyInspectorFrame {
+    PropertyInspectorFrame { base: ControlBase.default(id), title: title, active_cat: active_cat, groups: Vec.new() }
+}
+
+@noinline
+priv fn stf_render_propgrid_html(mut pif: PropertyInspectorFrame) -> str {
+    let cat: str = if pif.active_cat.len() == 0u64 { "all" } else { pif.active_cat }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-propgrid", mut pif.base)
+    out.push("><div class=\"pif-hdr\"><span class=\"pif-title\">"); push_html_esc(mut out, pif.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Property categories\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if cat == "all" { out.push(" active") }
+    out.push("\" data-pg-cat=\"all\" aria-pressed=\""); out.push(if cat == "all" { "true" } else { "false" }); out.push("\">All</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if cat == "layout" { out.push(" active") }
+    out.push("\" data-pg-cat=\"layout\" aria-pressed=\""); out.push(if cat == "layout" { "true" } else { "false" }); out.push("\">Layout</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if cat == "style" { out.push(" active") }
+    out.push("\" data-pg-cat=\"style\" aria-pressed=\""); out.push(if cat == "style" { "true" } else { "false" }); out.push("\">Style</button>")
+    out.push("</div></div><div class=\"pif-body\">")
+    let i: u64 = 0u64
+    while i < pif.groups.len() {
+        out.push("<details class=\"pg-group\" data-pg-group=\""); push_html_esc(mut out, pif.groups[i].id)
+        out.push("\" open><summary class=\"pif-gsum\"><span class=\"pif-chev\" aria-hidden=\"true\">▸</span><span>")
+        push_html_esc(mut out, pif.groups[i].title); out.push("</span></summary><div class=\"pif-rows\">")
+        let j: u64 = 0u64
+        while j < pif.groups[i].fields.len() {
+            out.push("<div class=\"pif-row\"><span class=\"pif-k\">"); push_html_esc(mut out, pif.groups[i].fields[j].key)
+            out.push("</span><span class=\"pif-v dg-num\">"); push_html_esc(mut out, pif.groups[i].fields[j].value); out.push("</span></div>")
+            j = j + 1u64
+        }
+        out.push("</div></details>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl PropertyInspectorFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: PropertyInspectorFrame = self; stf_render_propgrid_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "PropertyInspector: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: PropertyInspectorFrame = self; let o: str = "{\"kind\":\"property_inspector_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "groups", x.groups.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for PropertyInspectorFrame {
+    fn control_kind(self) -> str { "property_inspector_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: PropertyInspectorFrame = self; UiNode.Custom { kind: "property_inspector_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: stf_render_propgrid_html(mut x), fallback_text: x.render_tui(t) } }
+}

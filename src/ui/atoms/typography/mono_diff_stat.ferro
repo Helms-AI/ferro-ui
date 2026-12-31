@@ -1,0 +1,52 @@
+// Ferro UI — MonoDiffStat Precision Atom (atoms/typography).
+// Tabular +N / -M delta with zero pill border.
+namespace ui;
+
+pub struct MonoDiffStat {
+    pub base: ControlBase,
+    pub added: u32,
+    pub removed: u32,
+}
+
+@noinline
+pub fn MonoDiffStat.new(id: str, added: u32, removed: u32) -> MonoDiffStat {
+    MonoDiffStat { base: ControlBase.default(id), added: added, removed: removed }
+}
+
+@noinline
+priv fn mds_render_html(mut x: MonoDiffStat, t: ThemeTokens) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "span", "ui-mono-diff-stat", mut x.base)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><span class=\"ui-mds-add\" style=\"color:"); push_rgb_hex(mut out, t.success)
+    out.push("\">+"); out.push_u64(x.added.to_u64())
+    out.push("</span> <span class=\"ui-mds-del\" style=\"color:"); push_rgb_hex(mut out, t.danger)
+    out.push("\">−"); out.push_u64(x.removed.to_u64()); out.push("</span></span>")
+    out
+}
+
+impl MonoDiffStat {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: MonoDiffStat = self; mds_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let out: str = ""
+        push_ansi_fg(mut out, t.success); out.push("+"); out.push_u64(self.added.to_u64()); out.push("\x1b[0m ")
+        push_ansi_fg(mut out, t.danger); out.push("-"); out.push_u64(self.removed.to_u64()); out.push("\x1b[0m")
+        out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: MonoDiffStat = self
+        let out: str = "{\"kind\":\"mono_diff_stat\""
+        ir_kv(mut out, "id", x.base.id); ir_ku(mut out, "added", x.added.to_u64()); ir_ku(mut out, "removed", x.removed.to_u64())
+        push_control_base_ir(mut out, mut x.base); out.push("}"); out
+    }
+}
+
+impl CustomControl for MonoDiffStat {
+    fn control_kind(self) -> str { "mono_diff_stat" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: MonoDiffStat = self
+        UiNode.Custom { kind: "mono_diff_stat", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: mds_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

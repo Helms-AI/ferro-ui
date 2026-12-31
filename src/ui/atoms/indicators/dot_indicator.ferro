@@ -1,0 +1,70 @@
+// Ferro UI — DotIndicator Atom (atoms/indicators).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens + AtomThemeOverride Parameterized.
+namespace ui;
+
+pub struct DotIndicator {
+    pub base: ControlBase,
+    pub label: str,
+    pub pulsing: bool,
+}
+
+@noinline
+pub fn DotIndicator.new(id: str, label: str, tone: ControlTone, pulsing: bool) -> DotIndicator {
+    let b: ControlBase = ControlBase.default(id)
+    b.style = b.style.with_tone(tone)
+    b.with_aria_label(label)
+    DotIndicator { base: b, label: label, pulsing: pulsing }
+}
+
+@noinline
+priv fn di_tone_rgb(t: ThemeTokens, tone: ControlTone) -> Rgb {
+    match tone {
+        .Neutral => t.text_muted,
+        .Accent => t.accent,
+        .Success => t.success,
+        .Warning => t.warning,
+        .Danger => t.danger,
+        .Info => t.info,
+    }
+}
+
+@noinline
+priv fn di_render_html(mut x: DotIndicator, t: ThemeTokens) -> str {
+    let col: Rgb = resolve_atom_accent(t, x.base.theme)
+    let eff: Rgb = if x.base.theme.has_accent { col } else { di_tone_rgb(t, x.base.style.tone()) }
+    let out: str = ""
+    let cls: str = if x.pulsing { "ui-dot-ind is-pulsing" } else { "ui-dot-ind" }
+    emit_control_base_open(mut out, "span", cls, mut x.base)
+    out.push(" role=\"status\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><span class=\"ui-dot\" style=\"background:"); push_rgb_hex(mut out, eff)
+    out.push("\"></span><span class=\"ui-dot-lbl\">"); push_html_esc(mut out, x.label); out.push("</span></span>")
+    out
+}
+
+impl DotIndicator {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: DotIndicator = self; di_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let eff: Rgb = di_tone_rgb(t, self.base.style.tone())
+        let out: str = ""
+        push_ansi_fg(mut out, eff)
+        out.push("● "); out.push(self.label); out.push("\x1b[0m")
+        out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: DotIndicator = self
+        let out: str = "{\"kind\":\"dot_indicator\""
+        ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "label", x.label); ir_kb(mut out, "pulsing", x.pulsing)
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}"); out
+    }
+}
+
+impl CustomControl for DotIndicator {
+    fn control_kind(self) -> str { "dot_indicator" }
+    fn slot_name(self) -> str { "status.bar" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: DotIndicator = self
+        UiNode.Custom { kind: "dot_indicator", id: x.base.id, slot: "status.bar", props_json: x.render_ir_json(), fallback_html: di_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

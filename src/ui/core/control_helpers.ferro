@@ -1,0 +1,332 @@
+// Ferro UI — Shared Control Helper Primitives (Tier 0 Core).
+namespace ui;
+
+// Shared helper from src/ui/controls/composites.ferro
+@noinline
+priv fn comp_contains_ci(hay: str, needle: str) -> bool {
+    let hn: u64 = hay.len()
+    let nn: u64 = needle.len()
+    if nn == 0u64 { return true }
+    if nn > hn { return false }
+    let i: u64 = 0u64
+    let lim: u64 = hn - nn
+    while i <= lim {
+        let ok: bool = true
+        let j: u64 = 0u64
+        while j < nn {
+            let hb: u8 = hay.byte(i + j)
+            let nb: u8 = needle.byte(j)
+            let hl: u8 = if hb >= 65u8 && hb <= 90u8 { hb + 32u8 } else { hb }
+            let nl: u8 = if nb >= 65u8 && nb <= 90u8 { nb + 32u8 } else { nb }
+            if hl != nl { ok = false; break }
+            j = j + 1u64
+        }
+        if ok { return true }
+        i = i + 1u64
+    }
+    false
+}
+
+// Shared helper from src/ui/controls/data_mgmt.ferro
+@noinline
+priv fn dm_push_commas_u64(mut out: str, n: u64) {
+    let raw: str = ""
+    raw.push_u64(n)
+    let len: u64 = raw.len()
+    let i: u64 = 0u64
+    while i < len {
+        if i > 0u64 && ((len - i) % 3u64) == 0u64 {
+            out.push_byte(44u8)
+        }
+        out.push_byte(raw.byte(i))
+        i = i + 1u64
+    }
+}
+
+// Shared helper from src/ui/controls/data_mgmt.ferro
+@noinline
+priv fn dm_str_cmp(a: str, b: str) -> i32 {
+    let na: u64 = a.len()
+    let nb: u64 = b.len()
+    let mn: u64 = if na < nb { na } else { nb }
+    let i: u64 = 0u64
+    while i < mn {
+        let ba: u8 = a.byte(i)
+        let bb: u8 = b.byte(i)
+        if ba < bb { return -1i32 }
+        if ba > bb { return 1i32 }
+        i = i + 1u64
+    }
+    if na < nb { return -1i32 }
+    if na > nb { return 1i32 }
+    0i32
+}
+
+// Shared helper from src/ui/controls/data_mgmt.ferro
+@noinline
+priv fn dm_ascii_lower_contains(hay: str, needle: str) -> bool {
+    let hn: u64 = hay.len()
+    let nn: u64 = needle.len()
+    if nn == 0u64 { return true }
+    if nn > hn { return false }
+    let i: u64 = 0u64
+    let limit: u64 = hn - nn
+    while i <= limit {
+        let ok: bool = true
+        let j: u64 = 0u64
+        while j < nn {
+            let hb: u8 = hay.byte(i + j)
+            let nb: u8 = needle.byte(j)
+            let hl: u8 = if hb >= 65u8 && hb <= 90u8 { hb + 32u8 } else { hb }
+            let nl: u8 = if nb >= 65u8 && nb <= 90u8 { nb + 32u8 } else { nb }
+            if hl != nl { ok = false; break }
+            j = j + 1u64
+        }
+        if ok { return true }
+        i = i + 1u64
+    }
+    false
+}
+
+// Shared helper from src/ui/controls/data_mgmt.ferro
+@noinline
+priv fn dm_push_csv_field(mut out: str, s: str) {
+    let n: u64 = s.len()
+    let needs_q: bool = false
+    let i: u64 = 0u64
+    while i < n {
+        let b: u8 = s.byte(i)
+        if b == 44u8 || b == 34u8 || b == 10u8 || b == 13u8 {
+            needs_q = true
+            break
+        }
+        i = i + 1u64
+    }
+    if !needs_q {
+        out.push(s)
+        return ()
+    }
+    out.push_byte(34u8)
+    let j: u64 = 0u64
+    while j < n {
+        let b: u8 = s.byte(j)
+        if b == 34u8 { out.push("\"\"") } else { out.push_byte(b) }
+        j = j + 1u64
+    }
+    out.push_byte(34u8)
+}
+
+// Shared helper from src/ui/controls/data_mgmt.ferro
+@noinline
+priv fn dm_parse_pct_u32(s: str) -> u32 {
+    let n: u64 = s.len()
+    let acc: u32 = 0u32
+    let i: u64 = 0u64
+    while i < n {
+        let b: u8 = s.byte(i)
+        if b >= 48u8 && b <= 57u8 {
+            acc = acc * 10u32 + (b - 48u8).to_u32()
+            if acc > 100u32 { return 100u32 }
+        } else {
+            break
+        }
+        i = i + 1u64
+    }
+    acc
+}
+
+// Shared helper from src/ui/controls/dev_productivity.ferro
+@noinline
+priv fn dp_count_words(s: str) -> u64 {
+    let n: u64 = s.len()
+    let words: u64 = 0u64
+    let in_w: bool = false
+    let i: u64 = 0u64
+    while i < n {
+        let b: u8 = s.byte(i)
+        let sp: bool = b == 32u8 || b == 10u8 || b == 9u8 || b == 13u8
+        if !sp && !in_w { words = words + 1u64; in_w = true }
+        else if sp { in_w = false }
+        i = i + 1u64
+    }
+    words
+}
+
+// Shared helper from src/ui/controls/ds_atoms.ferro
+@noinline
+priv fn dsa_kb(mut out: str, k: str, v: bool) {
+    out.push(",\""); out.push(k); out.push("\":"); out.push(if v { "true" } else { "false" })
+}
+
+// Shared helper from src/ui/controls/ds_identity.ferro
+@noinline
+priv fn dsi_kb(mut out: str, k: str, v: bool) {
+    out.push(",\""); out.push(k); out.push("\":"); out.push(if v { "true" } else { "false" })
+}
+
+// Shared helper from src/ui/controls/ds_layout.ferro
+@noinline
+priv fn dsl_kb(mut out: str, k: str, v: bool) {
+    out.push(",\""); out.push(k); out.push("\":"); out.push(if v { "true" } else { "false" })
+}
+
+// Shared helper from src/ui/controls/ds_layout.ferro
+@noinline
+priv fn dsl_push_unit_frac(mut out: str, pct: u32) {
+    let clamped: u32 = if pct > 100u32 { 100u32 } else { pct }
+    if clamped == 100u32 { out.push("1.00"); return () }
+    out.push("0.")
+    if clamped < 10u32 { out.push("0") }
+    out.push_u64(clamped.to_u64())
+}
+
+// Shared helper from src/ui/controls/enterprise_diagrams_boards.ferro
+@noinline
+priv fn db_hdr(mut h: str, cls: str, tcls: str, title: str) {
+    h.push("<div class=\""); h.push(cls); h.push("\"><span class=\""); h.push(tcls); h.push("\">")
+    push_html_esc(mut h, title); h.push("</span>")
+}
+
+// Shared helper from src/ui/controls/enterprise_documents_media.ferro
+@noinline
+priv fn dm_hdr(mut h: str, cls: str, tcls: str, title: str) {
+    h.push("<div class=\""); h.push(cls); h.push("\"><span class=\""); h.push(tcls); h.push("\">")
+    push_html_esc(mut h, title); h.push("</span>")
+}
+
+// Shared helper from src/ui/controls/enterprise_nav_chrome.ferro
+@noinline
+priv fn nc_hdr(mut h: str, cls: str, tcls: str, title: str) {
+    h.push("<div class=\""); h.push(cls); h.push("\"><span class=\""); h.push(tcls); h.push("\">")
+    push_html_esc(mut h, title); h.push("</span>")
+}
+
+// Shared helper from src/ui/controls/enterprise_overlays_feedback.ferro
+@noinline
+priv fn of_hdr(mut h: str, cls: str, tcls: str, title: str) {
+    h.push("<div class=\""); h.push(cls); h.push("\"><span class=\""); h.push(tcls); h.push("\">")
+    push_html_esc(mut h, title); h.push("</span>")
+}
+
+// Shared helper from src/ui/controls/genui_studio.ferro
+@noinline
+priv fn gs_push_safe_inline_md(mut out: str, s: str) {
+    let n: u64 = s.len()
+    let i: u64 = 0u64
+    while i < n {
+        let b: u8 = s.byte(i)
+        if b == 96u8 {
+            let j: u64 = i + 1u64
+            while j < n && s.byte(j) != 96u8 { j = j + 1u64 }
+            if j < n {
+                out.push("<code>")
+                let seg: str = ""
+                let k: u64 = i + 1u64
+                while k < j { seg.push_byte(s.byte(k)); k = k + 1u64 }
+                push_html_esc(mut out, seg); out.push("</code>")
+                i = j + 1u64
+                continue
+            }
+        }
+        if b == 42u8 && i + 1u64 < n && s.byte(i + 1u64) == 42u8 {
+            let j: u64 = i + 2u64
+            while j + 1u64 < n && !(s.byte(j) == 42u8 && s.byte(j + 1u64) == 42u8) { j = j + 1u64 }
+            if j + 1u64 < n {
+                out.push("<strong>")
+                let seg: str = ""
+                let k: u64 = i + 2u64
+                while k < j { seg.push_byte(s.byte(k)); k = k + 1u64 }
+                push_html_esc(mut out, seg); out.push("</strong>")
+                i = j + 2u64
+                continue
+            }
+        }
+        if b == 60u8 { out.push("&lt;") }
+        else if b == 62u8 { out.push("&gt;") }
+        else if b == 38u8 { out.push("&amp;") }
+        else if b == 34u8 { out.push("&quot;") }
+        else if b == 39u8 { out.push("&#39;") }
+        else if b == 10u8 { out.push("<br />") }
+        else { out.push_byte(b) }
+        i = i + 1u64
+    }
+}
+
+// Shared helper from src/ui/controls/inputs_editors.ferro
+@noinline
+priv fn ie_push_i32(mut out: str, v: i32) {
+    if v < 0i32 {
+        out.push_byte(45u8)
+        let mag: u64 = (0i64 - v.to_i64()).to_u64()
+        out.push_u64(mag)
+    } else {
+        out.push_u64(v.to_u64())
+    }
+}
+
+// Shared helper from src/ui/controls/inputs_editors.ferro
+@noinline
+priv fn ie_audit_label_placeholder(id: str, label: str, placeholder: str, mut v: UiAuditVisitor) {
+    if label.trim().len() == 0u64 {
+        v.push_violation("A003", id, "form input missing persistent visible label")
+    }
+    if placeholder.len() > 40u64 {
+        v.push_violation("A003", id, "form input placeholder exceeds 40-char conciseness budget")
+    }
+}
+
+// Shared helper from src/ui/controls/inputs_editors.ferro
+@noinline
+priv fn ie_push_field_meta(mut out: str, err: str, help: str, cur_len: u64, max_chars: u32) {
+    if err.len() == 0u64 && help.len() == 0u64 && max_chars == 0u32 { return () }
+    out.push("<div class=\"ui-field-meta\"><span>")
+    if err.len() > 0u64 {
+        out.push("<span class=\"ui-field-err\">"); push_html_esc(mut out, err); out.push("</span>")
+    } else if help.len() > 0u64 {
+        push_html_esc(mut out, help)
+    }
+    out.push("</span>")
+    if max_chars > 0u32 {
+        out.push("<span class=\"ui-field-cnt\">"); out.push_u64(cur_len); out.push(" / ")
+        out.push_u64(max_chars.to_u64()); out.push("</span>")
+    }
+    out.push("</div>")
+}
+
+// Shared helper from src/ui/controls/nav_overlays.ferro
+@noinline
+priv fn no_banner_tone_str(t: BannerTone) -> str {
+    match t { .Info => "info", .Success => "success", .Warning => "warning", .Danger => "danger" }
+}
+
+// Shared helper from src/ui/controls/nav_overlays.ferro
+@noinline
+priv fn no_banner_icon(t: BannerTone) -> str {
+    match t { .Info => "info", .Success => "check", .Warning => "warning", .Danger => "error" }
+}
+
+// Shared helper from src/ui/controls/nav_overlays.ferro
+@noinline
+pub fn push_kbd_keycaps_html(mut out: str, keys: str) {
+    let n: u64 = keys.len()
+    if n == 0u64 { return () }
+    out.push("<span class=\"ui-kbd-grp\">")
+    let pos: u64 = 0u64
+    let count: u64 = 0u64
+    while pos < n {
+        let sep: u64 = pos
+        while sep < n && keys.byte(sep) != 43u8 { sep = sep + 1u64 }
+        if sep > pos {
+            if count > 0u64 { out.push("<span class=\"ui-kbd-plus\" aria-hidden=\"true\">+</span>") }
+            out.push("<kbd class=\"ui-kbd-key\">")
+            let k: u64 = pos
+            let seg: str = ""
+            while k < sep { seg.push_byte(keys.byte(k)); k = k + 1u64 }
+            push_html_esc(mut out, seg)
+            out.push("</kbd>")
+            count = count + 1u64
+        }
+        pos = sep + 1u64
+    }
+    out.push("</span>")
+}

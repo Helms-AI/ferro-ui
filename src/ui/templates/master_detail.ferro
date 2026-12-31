@@ -1,0 +1,44 @@
+// Ferro UI — MasterDetailTemplate (@ferro/template@1).
+namespace ui;
+
+pub struct MasterDetailTemplate {
+    pub title: str,
+}
+
+pub fn MasterDetailTemplate.new(title: str) -> MasterDetailTemplate {
+    MasterDetailTemplate { title: title }
+}
+
+impl UiTemplate for MasterDetailTemplate {
+    fn template_id(self) -> str { "master-detail" }
+
+    fn build_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str> {
+        if self.title.trim().len() == 0u64 { return Result<AppShellTemplate, str>.Err("MasterDetailTemplate requires non-empty title") }
+        let b: AppShellBuilder = AppShellBuilder.new(self.title)
+        b.with_theme(tokens.id)
+        b.with_sidebar_width(220u32)
+        b.with_min_center_width(500u32)
+
+        let nav: Vec<SidebarNavItem> = Vec.new()
+        nav.push(SidebarNavItem { id: "md_all", label: "All Providers", active: true })
+        nav.push(SidebarNavItem { id: "md_sys", label: "System Controls", active: false })
+        b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Catalog", items: nav, footer: Vec.new() }))
+
+        let rows: Vec<ListRow> = Vec.new()
+        rows.push(tmpl_make_row("md_1", "shell_macos_swiftui", "Native SwiftUI + NDJSON bridge", "Signed", "macOS", "sel_1", "Select", true))
+        rows.push(tmpl_make_row("md_2", "shell_linux_webkitgtk", "GTK3/WebKitGTK native host", "Signed", "Linux", "sel_2", "Select", false))
+        rows.push(tmpl_make_row("md_3", "shell_web_wasm32", "Freestanding browser host", "Signed", "Web", "sel_3", "Select", false))
+        let cols: Vec<str> = Vec.new()
+        cols.push("Provider"); cols.push("Target")
+        b.add_center_node(UiNode.DataTable(DataTable.new("md_list", cols, rows)))
+
+        b.with_inspector_visible("Selected Provider", true)
+        b.with_inspector_dock(DockPosition.Right)
+        b.add_inspector_node(UiNode.MetricCard(MetricCard.new("Contract", "@ferro/shell@1", "SHA-256 lockfile verified")))
+        b.add_inspector_node(UiNode.Progress(UiProgress.new("md_cov", "Conformance TCK", 6u32, 6u32, ProgressStyle.Linear, "6 / 6 checks passing")))
+        let b_bind: UiButton = UiButton.primary("md_bind", "Bind Provider", "bind_provider")
+        b_bind.base.with_leading_icon("check")
+        b.add_inspector_node(UiNode.Button(b_bind))
+        Result<AppShellTemplate, str>.Ok(b.build())
+    }
+}

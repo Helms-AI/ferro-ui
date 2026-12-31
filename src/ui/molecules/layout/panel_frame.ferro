@@ -1,0 +1,54 @@
+// Ferro UI — PanelFrame (molecules/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct PanelFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub subtitle: str,
+    pub action_label: str,
+    pub action_id: str,
+    pub max_height_px: u32,
+    pub body_html: str,
+    pub footer_text: str,
+}
+
+@noinline
+pub fn PanelFrame.new(id: str, title: str, subtitle: str, action_label: str, action_id: str, max_height_px: u32, body_html: str, footer_text: str) -> PanelFrame {
+    PanelFrame { base: ControlBase.default(id), title: title, subtitle: subtitle, action_label: action_label, action_id: action_id, max_height_px: max_height_px, body_html: body_html, footer_text: footer_text }
+}
+
+@noinline
+priv fn af_render_pframe_html(mut pf: PanelFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-pframe", mut pf.base)
+    out.push("><div class=\"pf-hdr\"><div class=\"pf-hdr-t\"><span class=\"pf-t\">"); push_html_esc(mut out, pf.title); out.push("</span>")
+    if pf.subtitle.len() > 0u64 { out.push("<span class=\"pf-s\">"); push_html_esc(mut out, pf.subtitle); out.push("</span>") }
+    out.push("</div>")
+    if pf.action_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-action=\""); push_html_esc(mut out, pf.action_id)
+        out.push("\">"); push_html_esc(mut out, pf.action_label); out.push("</button>")
+    }
+    out.push("</div><div class=\"pf-body\"")
+    if pf.max_height_px > 0u32 { out.push(" style=\"max-height:"); out.push_u64(pf.max_height_px.to_u64()); out.push("px\"") }
+    out.push(">"); out.push(pf.body_html); out.push("</div>")
+    if pf.footer_text.len() > 0u64 {
+        out.push("<div class=\"pf-ftr\">"); push_html_esc(mut out, pf.footer_text); out.push("</div>")
+    }
+    out.push("</section>")
+    out
+}
+
+impl PanelFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: PanelFrame = self; af_render_pframe_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "PanelFrame: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: PanelFrame = self; let o: str = "{\"kind\":\"panel_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for PanelFrame {
+    fn control_kind(self) -> str { "panel_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: PanelFrame = self; UiNode.Custom { kind: "panel_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: af_render_pframe_html(mut x), fallback_text: x.render_tui(t) } }
+}

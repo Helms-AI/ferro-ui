@@ -1,0 +1,41 @@
+// Ferro UI — TimePicker (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct TimePicker {
+    pub base: ControlBase,
+    pub label: str,
+    pub value_hm: str,
+    pub use_24h: bool,
+}
+
+@noinline
+pub fn TimePicker.new(id: str, label: str, value_hm: str, use_24h: bool) -> TimePicker {
+    TimePicker { base: ControlBase.default(id), label: label, value_hm: value_hm, use_24h: use_24h }
+}
+
+@noinline
+priv fn ie_render_time_html(mut tp: TimePicker) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-field ui-time", mut tp.base)
+    out.push("><label class=\"ui-label\" for=\"tm_"); push_html_esc(mut out, tp.base.id); out.push("\">")
+    push_html_esc(mut out, tp.label); out.push("</label><div class=\"ui-tf-box\"><span class=\"ui-tf-ic\">")
+    push_inline_icon_svg(mut out, "clock"); out.push("</span><input class=\"ui-tf-in\" id=\"tm_")
+    push_html_esc(mut out, tp.base.id); out.push("\" type=\"time\" value=\""); push_html_esc(mut out, tp.value_hm)
+    out.push("\" /><span class=\"ui-ctrl-suffix\">"); out.push(if tp.use_24h { "24h" } else { "12h" }); out.push("</span></div></div>")
+    out
+}
+
+impl TimePicker {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let p: TimePicker = self; ie_render_time_html(mut p) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.label; o.push(": "); o.push(self.value_hm); o }
+    @noinline fn render_ir_json(self) -> str { let p: TimePicker = self; let o: str = "{\"kind\":\"time_picker\""; ir_kv(mut o, "id", p.base.id); ir_kv(mut o, "value", p.value_hm); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; ie_audit_label_placeholder(self.base.id, self.label, "", mut v); v.finish() }
+}
+
+impl CustomControl for TimePicker {
+    fn control_kind(self) -> str { "time_picker" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let p: TimePicker = self; UiNode.Custom { kind: "time_picker", id: p.base.id, slot: "center.main", props_json: p.render_ir_json(), fallback_html: ie_render_time_html(mut p), fallback_text: p.render_tui(t) } }
+}

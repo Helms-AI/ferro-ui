@@ -1,0 +1,78 @@
+// Ferro UI — ThemeTokenWorkshop (organisms/composites).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ThemeTokenWorkshop {
+    pub base: ControlBase,
+    pub accent_hex: str,
+    pub accent_rgb: Rgb,
+    pub radius_px: u32,
+    pub density: str,
+}
+
+@noinline
+pub fn ThemeTokenWorkshop.new(id: str, accent_hex: str, accent_rgb: Rgb, radius_px: u32, density: str) -> ThemeTokenWorkshop {
+    ThemeTokenWorkshop { base: ControlBase.default(id), accent_hex: accent_hex, accent_rgb: accent_rgb, radius_px: radius_px, density: density }
+}
+
+@noinline
+priv fn comp_render_workshop_html(mut tw: ThemeTokenWorkshop, bg: Rgb) -> str {
+    let bus: ControlFeedBus = ControlFeedBus.new()
+    bus.publish("token.accent", tw.accent_hex)
+    let r_str: str = ""; r_str.push_u64(tw.radius_px.to_u64())
+    bus.publish("token.radius", r_str)
+    bus.publish("token.density", tw.density)
+
+    let ratio_x100: u64 = wcag_contrast_x100(tw.accent_rgb, bg)
+    let whole: u64 = ratio_x100 / 100u64
+    let frac: u64 = (ratio_x100 % 100u64) / 10u64
+    let grade: str = if ratio_x100 >= 700u64 { "AAA Pass" } else if ratio_x100 >= 450u64 { "AA Pass" } else { "Low Contrast" }
+    let gcls: str = if ratio_x100 >= 450u64 { "tone-success" } else if ratio_x100 >= 300u64 { "tone-warning" } else { "tone-danger" }
+
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-comp-card ui-comp-workshop", mut tw.base)
+    out.push(" data-feed-scope=\""); push_html_esc(mut out, tw.base.id); out.push("\">")
+    out.push("<div class=\"comp-hdr\"><div><div class=\"comp-title\">Theme Token Workshop</div><div class=\"comp-sub\">Swatches + Radius + Density feeding live Card &amp; CSS</div></div>")
+    out.push("<span class=\"dg-badge "); out.push(gcls); out.push("\">"); out.push_u64(whole); out.push("."); out.push_u64(frac); out.push(":1 · "); out.push(grade); out.push("</span></div>")
+
+    out.push("<div class=\"comp-2col\"><div class=\"comp-ctrl-col\"><div class=\"ui-label\">Accent Swatch</div><div class=\"ui-cpk-swatches\">")
+    out.push("<button type=\"button\" class=\"ui-cpk-sw\" style=\"background:#3b82f6\" data-feed-out=\"token.accent\" data-feed-value=\"#3b82f6\" aria-label=\"Blue\"></button>")
+    out.push("<button type=\"button\" class=\"ui-cpk-sw\" style=\"background:#dc2626\" data-feed-out=\"token.accent\" data-feed-value=\"#dc2626\" aria-label=\"Crimson\"></button>")
+    out.push("<button type=\"button\" class=\"ui-cpk-sw\" style=\"background:#10b981\" data-feed-out=\"token.accent\" data-feed-value=\"#10b981\" aria-label=\"Emerald\"></button>")
+    out.push("<button type=\"button\" class=\"ui-cpk-sw\" style=\"background:#f59e0b\" data-feed-out=\"token.accent\" data-feed-value=\"#f59e0b\" aria-label=\"Amber\"></button>")
+    out.push("</div><div class=\"ui-field\"><label class=\"ui-label\">Border Radius (<span class=\"dg-num\"")
+    push_feed_in_attrs(mut out, "token.radius", FeedOp.BindText)
+    out.push(">"); out.push_u64(tw.radius_px.to_u64()); out.push("px</span>)</label><input type=\"range\" min=\"2\" max=\"14\" value=\"")
+    out.push_u64(tw.radius_px.to_u64()); out.push("\"")
+    push_feed_out_attr(mut out, "token.radius")
+    out.push(" /></div><div class=\"ui-segmented\" role=\"radiogroup\" aria-label=\"Density\">")
+    out.push("<button type=\"button\" class=\"ui-seg\" data-feed-out=\"token.density\" data-feed-value=\"compact\">Compact</button>")
+    out.push("<button type=\"button\" class=\"ui-seg active\" data-feed-out=\"token.density\" data-feed-value=\"comfortable\">Comfy</button>")
+    out.push("<button type=\"button\" class=\"ui-seg\" data-feed-out=\"token.density\" data-feed-value=\"touch\">Touch</button>")
+    out.push("</div></div>")
+
+    // Consumers: Live Preview Card + Live CSS CodeView
+    out.push("<div class=\"comp-prev-col\"><article class=\"ui-card\"")
+    push_feed_in_attrs(mut out, "token.accent", FeedOp.BindAccent)
+    out.push(" style=\"border:2px solid "); push_html_esc(mut out, tw.accent_hex); out.push(";border-radius:"); out.push_u64(tw.radius_px.to_u64()); out.push("px;box-shadow:var(--ui-shadow-sm)\">")
+    out.push("<div class=\"ui-card-title\""); push_feed_in_attrs(mut out, "token.radius", FeedOp.BindRadius)
+    out.push(">Live Preview Card</div><div class=\"ui-card-sub\">Inherits accent &amp; radius live</div></article>")
+    out.push("<pre class=\"ui-tc-pre\""); push_feed_in_attrs(mut out, "token.accent", FeedOp.BindText)
+    out.push(">:root { --ui-accent: "); push_html_esc(mut out, tw.accent_hex)
+    out.push("; --ui-radius-md: "); out.push_u64(tw.radius_px.to_u64()); out.push("px; }</pre></div></div></section>")
+    out
+}
+
+impl ThemeTokenWorkshop {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ThemeTokenWorkshop = self; comp_render_workshop_html(mut x, t.bg_surface) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ThemeTokenWorkshop: "; o.push(self.accent_hex); o.push(" r="); o.push_u64(self.radius_px.to_u64()); o }
+    @noinline fn render_ir_json(self) -> str { let x: ThemeTokenWorkshop = self; let o: str = "{\"kind\":\"theme_token_workshop\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "accent", x.accent_hex); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ThemeTokenWorkshop {
+    fn control_kind(self) -> str { "theme_token_workshop" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ThemeTokenWorkshop = self; UiNode.Custom { kind: "theme_token_workshop", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: comp_render_workshop_html(mut x, t.bg_surface), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,68 @@
+// Ferro UI — MdiWorkspace (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ToolWindow {
+    pub id: str,
+    pub title: str,
+    pub left_px: u32,
+    pub top_px: u32,
+    pub width_px: u32,
+    pub z_index: u32,
+    pub focused: bool,
+    pub body_html: str,
+}
+
+pub struct MdiWorkspace {
+    pub base: ControlBase,
+    pub title: str,
+    pub height_px: u32,
+    pub windows: Vec<ToolWindow>,
+}
+
+@noinline
+pub fn MdiWorkspace.new(id: str, title: str, height_px: u32) -> MdiWorkspace {
+    MdiWorkspace { base: ControlBase.default(id), title: title, height_px: height_px, windows: Vec.new() }
+}
+
+@noinline
+priv fn adv_render_mdi_html(mut mdi: MdiWorkspace) -> str {
+    let h: u32 = if mdi.height_px < 180u32 { 240u32 } else { mdi.height_px }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-mdi", mut mdi.base)
+    out.push("><div class=\"mdi-bar\"><span class=\"mdi-title\">"); push_html_esc(mut out, mdi.title)
+    out.push("</span><span class=\"mdi-cnt dg-num\">"); out.push_u64(mdi.windows.len()); out.push(" windows</span></div><div class=\"mdi-canvas\" style=\"min-height:")
+    out.push_u64(h.to_u64()); out.push("px\">")
+    let i: u64 = 0u64
+    while i < mdi.windows.len() {
+        out.push("<article class=\"mdi-win"); if mdi.windows[i].focused { out.push(" is-focused") }
+        out.push("\" data-mdi-win=\""); push_html_esc(mut out, mdi.windows[i].id)
+        out.push("\" style=\"left:"); out.push_u64(mdi.windows[i].left_px.to_u64())
+        out.push("px;top:"); out.push_u64(mdi.windows[i].top_px.to_u64())
+        out.push("px;width:"); out.push_u64(mdi.windows[i].width_px.to_u64())
+        out.push("px;z-index:"); out.push_u64(mdi.windows[i].z_index.to_u64())
+        out.push("\"><div class=\"mdi-hdr\" data-mdi-drag=\""); push_html_esc(mut out, mdi.windows[i].id)
+        out.push("\"><span class=\"mdi-wt\">"); push_html_esc(mut out, mdi.windows[i].title)
+        out.push("</span><div class=\"mdi-wacts\"><button type=\"button\" class=\"mdi-wbtn\" data-mdi-min=\"")
+        push_html_esc(mut out, mdi.windows[i].id); out.push("\" aria-label=\"Minimize window\">−</button><button type=\"button\" class=\"mdi-wbtn\" data-mdi-close=\"")
+        push_html_esc(mut out, mdi.windows[i].id); out.push("\" aria-label=\"Close window\">×</button></div></div><div class=\"mdi-body\">")
+        out.push(mdi.windows[i].body_html); out.push("</div></article>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl MdiWorkspace {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: MdiWorkspace = self; adv_render_mdi_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "MdiWorkspace: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: MdiWorkspace = self; let o: str = "{\"kind\":\"mdi_workspace\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "windows", x.windows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for MdiWorkspace {
+    fn control_kind(self) -> str { "mdi_workspace" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: MdiWorkspace = self; UiNode.Custom { kind: "mdi_workspace", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: adv_render_mdi_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,65 @@
+// Ferro UI — ResponsiveDrawerHost (organisms/overlays).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DrawerNavItem {
+    pub id: str,
+    pub label: str,
+    pub active: bool,
+    pub view_html: str,
+}
+
+pub struct ResponsiveDrawerHost {
+    pub base: ControlBase,
+    pub title: str,
+    pub drawer_open: bool,
+    pub items: Vec<DrawerNavItem>,
+}
+
+@noinline
+pub fn ResponsiveDrawerHost.new(id: str, title: str, drawer_open: bool) -> ResponsiveDrawerHost {
+    ResponsiveDrawerHost { base: ControlBase.default(id), title: title, drawer_open: drawer_open, items: Vec.new() }
+}
+
+@noinline
+priv fn es_render_rdrawer_html(mut rd: ResponsiveDrawerHost) -> str {
+    let cls: str = if rd.drawer_open { "ui-rdrawer is-drawer-open" } else { "ui-rdrawer" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut rd.base)
+    out.push("><div class=\"rd-hdr\"><button type=\"button\" class=\"ui-btn sz-xs rd-mbtn\" data-rd-toggle=\"")
+    push_html_esc(mut out, rd.base.id); out.push("\" aria-expanded=\"")
+    out.push(if rd.drawer_open { "true" } else { "false" }); out.push("\">Menu</button><span class=\"rd-title\">")
+    push_html_esc(mut out, rd.title); out.push("</span></div><div class=\"rd-body\"><nav class=\"rd-nav\" aria-label=\"Drawer navigation\">")
+    let i: u64 = 0u64
+    while i < rd.items.len() {
+        out.push("<button type=\"button\" class=\"rd-item"); if rd.items[i].active { out.push(" is-active") }
+        out.push("\" data-rd-item=\""); push_html_esc(mut out, rd.items[i].id)
+        out.push("\">"); push_html_esc(mut out, rd.items[i].label); out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</nav><div class=\"rd-scrim\" data-rd-close=\""); push_html_esc(mut out, rd.base.id); out.push("\"></div><div class=\"rd-stage\">")
+    let j: u64 = 0u64
+    while j < rd.items.len() {
+        out.push("<div class=\"rd-view"); if rd.items[j].active { out.push(" is-active") }
+        out.push("\" data-rd-view=\""); push_html_esc(mut out, rd.items[j].id); out.push("\"")
+        if !rd.items[j].active { out.push(" hidden") }
+        out.push(">"); out.push(rd.items[j].view_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl ResponsiveDrawerHost {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ResponsiveDrawerHost = self; es_render_rdrawer_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ResponsiveDrawerHost: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ResponsiveDrawerHost = self; let o: str = "{\"kind\":\"responsive_drawer_host\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", x.items.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ResponsiveDrawerHost {
+    fn control_kind(self) -> str { "responsive_drawer_host" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ResponsiveDrawerHost = self; UiNode.Custom { kind: "responsive_drawer_host", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: es_render_rdrawer_html(mut x), fallback_text: x.render_tui(t) } }
+}

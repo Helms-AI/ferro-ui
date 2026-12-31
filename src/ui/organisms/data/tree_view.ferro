@@ -1,0 +1,182 @@
+// Ferro UI — TreeView (organisms/data).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct TreeNode {
+    pub id: str,
+    pub label: str,
+    pub icon: str,
+    pub badge: str,
+    pub depth: u16,
+    pub has_children: bool,
+    pub expanded: bool,
+    pub selected: bool,
+    pub disabled: bool,
+}
+
+pub struct TreeView {
+    pub base: ControlBase,
+    pub title: str,
+    pub nodes: Vec<TreeNode>,
+    pub show_guides: bool,
+}
+
+@noinline
+pub fn TreeView.new(id: str, title: str) -> TreeView {
+    TreeView { base: ControlBase.default(id), title: title, nodes: Vec.new(), show_guides: true }
+}
+
+@noinline
+priv fn dm_render_treeview_html(mut tv: TreeView) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-tv", mut tv.base)
+    out.push(" role=\"tree\" aria-label=\""); push_html_esc(mut out, tv.title); out.push("\">")
+    if tv.title.len() > 0u64 {
+        out.push("<div class=\"tv-hdr\">"); push_html_esc(mut out, tv.title); out.push("</div>")
+    }
+    let i: u64 = 0u64
+    while i < tv.nodes.len() {
+        let d: u64 = tv.nodes[i].depth.to_u64()
+        out.push("<div class=\"tv-item")
+        if tv.nodes[i].selected { out.push(" is-selected") }
+        if tv.nodes[i].disabled { out.push(" is-disabled") }
+        out.push("\" role=\"treeitem\" data-node-id=\""); push_html_esc(mut out, tv.nodes[i].id)
+        out.push("\" aria-level=\""); out.push_u64(d + 1u64)
+        if tv.nodes[i].has_children {
+            out.push("\" aria-expanded=\""); out.push(if tv.nodes[i].expanded { "true" } else { "false" })
+        }
+        if tv.nodes[i].selected { out.push("\" aria-selected=\"true") }
+        if tv.nodes[i].disabled { out.push("\" aria-disabled=\"true") }
+        out.push("\">")
+
+        // Flat indent guides
+        let gi: u64 = 0u64
+        while gi < d {
+            if tv.show_guides { out.push("<span class=\"tv-guide\" aria-hidden=\"true\"></span>") }
+            else { out.push("<span class=\"tv-spacer\" aria-hidden=\"true\"></span>") }
+            gi = gi + 1u64
+        }
+
+        // Disclosure chevron
+        out.push("<span class=\"tv-chev\">")
+        if tv.nodes[i].has_children {
+            push_inline_icon_svg(mut out, if tv.nodes[i].expanded { "chevron-down" } else { "chevron-right" })
+        }
+        out.push("</span>")
+
+        // Canonical icon
+        if tv.nodes[i].icon.len() > 0u64 {
+            out.push("<span class=\"tv-ic\">")
+            push_inline_icon_svg(mut out, tv.nodes[i].icon)
+            out.push("</span>")
+        }
+
+        out.push("<span class=\"tv-lbl\">"); push_html_esc(mut out, tv.nodes[i].label); out.push("</span>")
+        if tv.nodes[i].badge.len() > 0u64 {
+            out.push("<span class=\"tv-badge\">"); push_html_esc(mut out, tv.nodes[i].badge); out.push("</span>")
+        }
+        out.push("</div>")
+        i = i + 1u64
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn dm_render_treeview_tui(mut tv: TreeView) -> str {
+    let out: str = ""
+    if tv.title.len() > 0u64 {
+        out.push("\x1b[1m"); out.push(tv.title); out.push("\x1b[0m\n")
+    }
+    let n: u64 = tv.nodes.len()
+    let i: u64 = 0u64
+    while i < n {
+        let d: u64 = tv.nodes[i].depth.to_u64()
+        let gi: u64 = 0u64
+        while gi + 1u64 < d { out.push("│ "); gi = gi + 1u64 }
+        if d > 0u64 {
+            let is_last: bool = (i + 1u64 == n) || (tv.nodes[i + 1u64].depth < tv.nodes[i].depth)
+            out.push(if is_last { "└─" } else { "├─" })
+        }
+        if tv.nodes[i].selected { out.push("\x1b[7m") }
+        out.push(if tv.nodes[i].has_children { if tv.nodes[i].expanded { "▾ " } else { "▸ " } } else { "  " })
+        out.push(tv.nodes[i].label)
+        if tv.nodes[i].badge.len() > 0u64 { out.push(" ["); out.push(tv.nodes[i].badge); out.push("]") }
+        if tv.nodes[i].selected { out.push("\x1b[0m") }
+        out.push("\n")
+        i = i + 1u64
+    }
+    out
+}
+
+@noinline
+priv fn dm_render_treeview_ir(mut tv: TreeView) -> str {
+    let out: str = "{\"kind\":\"tree_view\""
+    ir_kv(mut out, "id", tv.base.id)
+    ir_kv(mut out, "title", tv.title)
+    push_control_base_ir(mut out, mut tv.base)
+    out.push(",\"nodes\":[")
+    let i: u64 = 0u64
+    while i < tv.nodes.len() {
+        if i > 0u64 { out.push(",") }
+        out.push("{\"id\":\""); push_ui_json_esc(mut out, tv.nodes[i].id)
+        out.push("\",\"label\":\""); push_ui_json_esc(mut out, tv.nodes[i].label)
+        out.push("\",\"icon\":\""); push_ui_json_esc(mut out, tv.nodes[i].icon)
+        out.push("\",\"depth\":"); out.push_u64(tv.nodes[i].depth.to_u64())
+        out.push(",\"expanded\":"); out.push(if tv.nodes[i].expanded { "true" } else { "false" })
+        out.push(",\"selected\":"); out.push(if tv.nodes[i].selected { "true" } else { "false" })
+        out.push("}")
+        i = i + 1u64
+    }
+    out.push("]}")
+    out
+}
+
+@noinline
+priv fn dm_audit_treeview(mut tv: TreeView) -> UiAuditReport {
+    let v: UiAuditVisitor = UiAuditVisitor.new()
+    v.nodes_visited = 1u64 + tv.nodes.len()
+    audit_control_base(mut tv.base, tv.title, mut v)
+    v.finish()
+}
+
+impl TreeView {
+    @noinline
+    fn render_html(self, _tokens: ThemeTokens) -> str {
+        let tv: TreeView = self
+        dm_render_treeview_html(mut tv)
+    }
+    @noinline
+    fn render_tui(self, _tokens: ThemeTokens) -> str {
+        let tv: TreeView = self
+        dm_render_treeview_tui(mut tv)
+    }
+    @noinline
+    fn render_ir_json(self) -> str {
+        let tv: TreeView = self
+        dm_render_treeview_ir(mut tv)
+    }
+    @noinline
+    fn audit(self) -> UiAuditReport {
+        let tv: TreeView = self
+        dm_audit_treeview(mut tv)
+    }
+}
+
+impl CustomControl for TreeView {
+    fn control_kind(self) -> str { "tree_view" }
+    fn slot_name(self) -> str { "sidebar.main" }
+    @noinline
+    fn audit_control(self) -> Vec<UiAuditViolation> {
+        let tv: TreeView = self
+        dm_audit_treeview(mut tv).violations
+    }
+    @noinline
+    fn to_custom_node(self, _tokens: ThemeTokens) -> UiNode {
+        let tv: TreeView = self
+        let html: str = dm_render_treeview_html(mut tv)
+        let tui: str = dm_render_treeview_tui(mut tv)
+        let ir: str = dm_render_treeview_ir(mut tv)
+        UiNode.Custom { kind: "tree_view", id: tv.base.id, slot: "sidebar.main", props_json: ir, fallback_html: html, fallback_text: tui }
+    }
+}

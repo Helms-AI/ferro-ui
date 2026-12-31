@@ -1,0 +1,272 @@
+// Ferro UI — Deterministic Pure-Ferro Specimen & Bridge Helper (Zero Vtables).
+// Composes @ferro/theme@1, @ferro/ui-control@1, and @ferro/ui-bridge@1 across all 18 generic controls.
+namespace ui;
+
+pub struct DsSpecimenBundle {
+    pub schema_version: u32,
+    pub theme_id: str,
+    pub bridge_contract: str,
+    pub control_contract: str,
+    pub theme_contract: str,
+    pub control_ids: Vec<str>,
+    pub unknown_ids: Vec<str>,
+    pub html: str,
+    pub swiftui_ir_json: str,
+    pub audit_ok: bool,
+    pub violation_count: u64,
+}
+
+@noinline
+pub fn ds_catalog_ids() -> Vec<str> {
+    let ids: Vec<str> = Vec.new()
+    ids.push("segmented_control")
+    ids.push("status_light")
+    ids.push("install_command")
+    ids.push("inline_confirm")
+    ids.push("site_header")
+    ids.push("site_footer")
+    ids.push("project_card")
+    ids.push("kind_chip")
+    ids.push("section_label")
+    ids.push("signal_node")
+    ids.push("route_marker")
+    ids.push("brand_mark")
+    ids.push("product_mark")
+    ids.push("fingerprint_badge")
+    ids.push("envelope_card")
+    ids.push("agent_stage")
+    ids.push("reveal_block")
+    ids.push("stat_counter")
+    ids
+}
+
+@noinline
+pub fn emit_ds_controls_css() -> str {
+    let out: str = ""
+    out.push(emit_ds_atoms_css())
+    out.push(emit_ds_identity_css())
+    out.push(emit_ds_layout_css())
+    out
+}
+
+@noinline
+priv fn dss_inject_css(html: str, extra_css: str) -> str {
+    let marker: str = "</style>"
+    let pos: u64 = html.find(marker)
+    if pos >= html.len() { return html }
+    let out: str = ""
+    let i: u64 = 0u64
+    while i < pos { out.push_byte(html.byte(i)); i = i + 1u64 }
+    out.push(extra_css)
+    while i < html.len() { out.push_byte(html.byte(i)); i = i + 1u64 }
+    out
+}
+
+@noinline
+pub fn register_ds_specimen_control(mut reg: ExtensionRegistry, catalog_id: str, priority: i32, tokens: ThemeTokens) -> Result<Vec<UiAuditViolation>, str> {
+    if catalog_id == "segmented_control" {
+        let seg: SegmentedControl = SegmentedControl.new("spec_seg", "View filter", "all", "specimen_filter")
+        seg.add_option("all", "All", 4u32, true)
+        seg.add_option("live", "Live", 1u32, true)
+        return Result<Vec<UiAuditViolation>, str>.Ok(register_custom_control(mut reg, seg, priority, tokens))
+    }
+    if catalog_id == "status_light" {
+        let sl: StatusLight = StatusLight.new("spec_sl", "stream", StatusLightState.Live, "live", "specimen_status")
+        return Result<Vec<UiAuditViolation>, str>.Ok(register_custom_control(mut reg, sl, priority, tokens))
+    }
+    if catalog_id == "install_command" {
+        let ic: InstallCommand = InstallCommand.new("spec_ic", "ferro pkg add ui-kit", "Copy", false, false, "specimen_copy")
+        return Result<Vec<UiAuditViolation>, str>.Ok(register_custom_control(mut reg, ic, priority, tokens))
+    }
+    if catalog_id == "inline_confirm" {
+        let cf: InlineConfirm = InlineConfirm.new("spec_cf", "Restart", "Restart service?", "Restart", "Cancel", false, true, "specimen_confirm_open", "specimen_confirm_run", "specimen_confirm_cancel")
+        return Result<Vec<UiAuditViolation>, str>.Ok(register_custom_control(mut reg, cf, priority, tokens))
+    }
+    if catalog_id == "site_header" {
+        let sh: SiteHeader = SiteHeader.new("spec_hdr", "Specimen", "/", "Theme", tokens.id, "specimen_theme", "Search", "Cmd+K", "specimen_search", 35u32)
+        sh.add_nav("sn_home", "Overview", "/", true, "specimen_nav_home")
+        sh.add_nav("sn_comp", "Controls", "/controls", false, "specimen_nav_controls")
+        sh.add_station("st_1", "Tokens", 35u32, true, "specimen_station_1")
+        return Result<Vec<UiAuditViolation>, str>.Ok(register_custom_control(mut reg, sh, priority, tokens))
+    }
+    if catalog_id == "site_footer" {
+        let sf: SiteFooter = SiteFooter.new("spec_ftr", "Specimen", "Token-driven preview", "2026 Specimen")
+        sf.add_link("Docs", "/docs", "specimen_docs")
+        return Result<Vec<UiAuditViolation>, str>.Ok(register_custom_control(mut reg, sf, priority, tokens))
+    }
+    if catalog_id == "project_card" {
+        let pc: ProjectCard = ProjectCard.new("spec_pc", "sample-lib", "sample-lib", "Generic token-styled project card specimen.", "2026-12-30", "Ferro", "Library", "/sample", "Open", "specimen_open_project")
+        return Result<Vec<UiAuditViolation>, str>.Ok(register_custom_control(mut reg, pc, priority, tokens))
+    }
+    if catalog_id == "kind_chip" {
+        let kc: KindChip = KindChip.new("spec_kc", "release", KindChipTone.Success, "specimen_kind")
+        return Result<Vec<UiAuditViolation>, str>.Ok(register_custom_control(mut reg, kc, priority, tokens))
+    }
+    if catalog_id == "section_label" {
+        let slb: SectionLabel = SectionLabel.new("spec_sec", "01", "Catalog", "sec-catalog", "//")
+        return Result<Vec<UiAuditViolation>, str>.Ok(register_custom_control(mut reg, slb, priority, tokens))
+    }
+    if catalog_id == "signal_node" {
+        let sn: SignalNode = SignalNode.new("spec_node", true, "Active signal", 10u32, "specimen_node")
+        return Result<Vec<UiAuditViolation>, str>.Ok(register_custom_control(mut reg, sn, priority, tokens))
+    }
+    if catalog_id == "route_marker" {
+        let rm: RouteMarker = RouteMarker.new("spec_rm", "Action needed", "actionable", ControlTone.Warning, true, "specimen_route")
+        return Result<Vec<UiAuditViolation>, str>.Ok(register_custom_control(mut reg, rm, priority, tokens))
+    }
+    if catalog_id == "brand_mark" {
+        let bm: BrandMark = BrandMark.new("spec_bm", "ferro", "Ferro", 24u32, true, "specimen_brand")
+        return Result<Vec<UiAuditViolation>, str>.Ok(register_custom_control(mut reg, bm, priority, tokens))
+    }
+    if catalog_id == "product_mark" {
+        let pm: ProductMark = ProductMark.new("spec_pm", "Specimen", 28u32, 3u32, true, "/", "specimen_product")
+        return Result<Vec<UiAuditViolation>, str>.Ok(register_custom_control(mut reg, pm, priority, tokens))
+    }
+    if catalog_id == "fingerprint_badge" {
+        let fp: FingerprintBadge = FingerprintBadge.new("spec_fp", "Verify key", "Check each word with the requester", "2026-12-30T10:00Z", "2026-12-30T10:15Z", "cli approve <words>", "specimen_fp_copy")
+        fp.add_word("amber"); fp.add_word("cedar"); fp.add_word("flint"); fp.add_word("harbor")
+        return Result<Vec<UiAuditViolation>, str>.Ok(register_custom_control(mut reg, fp, priority, tokens))
+    }
+    if catalog_id == "envelope_card" {
+        let ev: EnvelopeCard = EnvelopeCard.new("spec_ev", "env-1", "sender-a", "sess-1", "Needs answer", ControlTone.Warning, "10:00", "", "Status check", "Confirm contrast checks passed.", 1u32, true, false, false, "specimen_env_select", "specimen_env_reply", "specimen_env_react")
+        return Result<Vec<UiAuditViolation>, str>.Ok(register_custom_control(mut reg, ev, priority, tokens))
+    }
+    if catalog_id == "agent_stage" {
+        let ast: AgentStage = AgentStage.new("spec_stage", "Active Workers", false, "specimen_stage")
+        ast.add_agent("w1", "worker-1", StatusLightState.Live, "live", "", "specimen_wave_1")
+        ast.add_agent("w2", "worker-2", StatusLightState.Idle, "idle", "", "specimen_wave_2")
+        ast.add_log("10:00 worker-1 ready")
+        return Result<Vec<UiAuditViolation>, str>.Ok(register_custom_control(mut reg, ast, priority, tokens))
+    }
+    if catalog_id == "reveal_block" {
+        let rv: RevealBlock = RevealBlock.new("spec_rv", 0u32, true, "Overview", "", "Token-driven block specimen.", "specimen_reveal")
+        return Result<Vec<UiAuditViolation>, str>.Ok(register_custom_control(mut reg, rv, priority, tokens))
+    }
+    if catalog_id == "stat_counter" {
+        let sc: StatCounter = StatCounter.new("spec_sc", "18", 18u64, "Controls", "items", "specimen_stat")
+        return Result<Vec<UiAuditViolation>, str>.Ok(register_custom_control(mut reg, sc, priority, tokens))
+    }
+    Result<Vec<UiAuditViolation>, str>.Err("E_UNKNOWN_CONTROL_ID")
+}
+
+@noinline
+pub fn render_ds_specimen(title: str, tokens: ThemeTokens, catalog_ids: Vec<str>) -> DsSpecimenBundle {
+    let reg: ExtensionRegistry = ExtensionRegistry.new()
+    let registered: Vec<str> = Vec.new()
+    let unknown: Vec<str> = Vec.new()
+    let i: u64 = 0u64
+    while i < catalog_ids.len() {
+        let cid: str = catalog_ids[i]
+        let pri: i32 = (catalog_ids.len() - i).to_i32()
+        let res: Result<Vec<UiAuditViolation>, str> = register_ds_specimen_control(mut reg, cid, pri, tokens)
+        match res {
+            .Ok(_) => { registered.push(cid) },
+            .Err(_) => { unknown.push(cid) },
+        }
+        i = i + 1u64
+    }
+
+    let center_nodes: Vec<UiNode> = reg.resolve_slot("center.main")
+    let leading_nodes: Vec<UiNode> = reg.resolve_slot("toolbar.leading")
+    let trailing_nodes: Vec<UiNode> = reg.resolve_slot("toolbar.trailing")
+    let status_nodes: Vec<UiNode> = reg.resolve_slot("status.bar")
+    let merged_center: Vec<UiNode> = Vec.new()
+    let li: u64 = 0u64
+    while li < leading_nodes.len() { merged_center.push(leading_nodes[li]); li = li + 1u64 }
+    let ci: u64 = 0u64
+    while ci < center_nodes.len() { merged_center.push(center_nodes[ci]); ci = ci + 1u64 }
+    let ti: u64 = 0u64
+    while ti < trailing_nodes.len() { merged_center.push(trailing_nodes[ti]); ti = ti + 1u64 }
+
+    let shell: AppShellTemplate = AppShellTemplate {
+        title: title,
+        theme_id: tokens.id,
+        toolbars: Vec.new(),
+        split: SplitPane { sidebar_width: 0u32, min_center_width: 520u32, sidebar: Vec.new(), center: merged_center },
+        inspector: InspectorPanel { flags: ControlFlags.empty(), title: "", visible: false, dock: DockPosition.Right, sections: Vec.new() },
+        modal: ModalDialog.closed(),
+        status_bar: status_nodes,
+    }
+    let audit_rep: UiAuditReport = audit_app_shell(shell)
+    let raw_html: str = HtmlCssRenderer.new().render_shell(shell, tokens)
+    let full_html: str = dss_inject_css(raw_html, emit_ds_controls_css())
+    let ir_json: str = SwiftUiIrRenderer.new().render_shell(shell, tokens)
+
+    DsSpecimenBundle {
+        schema_version: 1u32,
+        theme_id: tokens.id,
+        bridge_contract: ui_bridge_contract_id(),
+        control_contract: ui_control_contract_id(),
+        theme_contract: ui_theme_contract_id(),
+        control_ids: registered,
+        unknown_ids: unknown,
+        html: full_html,
+        swiftui_ir_json: ir_json,
+        audit_ok: audit_rep.ok,
+        violation_count: audit_rep.violations.len(),
+    }
+}
+
+@noinline
+pub fn dispatch_ds_bridge_patch(event_json: str, tokens: ThemeTokens, catalog_id: str) -> Result<UiBridgePatch, str> {
+    let ev_res: Result<UiBridgeEvent, str> = parse_ui_bridge_event(event_json)
+    match ev_res {
+        .Err(e) => Result<UiBridgePatch, str>.Err(e),
+        .Ok(ev) => {
+            let reg: ExtensionRegistry = ExtensionRegistry.new()
+            let r: Result<Vec<UiAuditViolation>, str> = register_ds_specimen_control(mut reg, catalog_id, 1i32, tokens)
+            match r {
+                .Err(e) => Result<UiBridgePatch, str>.Err(e),
+                .Ok(_) => {
+                    let frag: str = ""
+                    let slots: Vec<str> = Vec.new()
+                    let vis: UiAuditVisitor = UiAuditVisitor.new()
+                    let tok: ThemeTokens = tokens
+                    let nodes: Vec<UiNode> = reg.nodes
+                    emit_nodes(0u8, mut frag, mut nodes, mut tok, mut slots, mut vis)
+                    Result<UiBridgePatch, str>.Ok(UiBridgePatch {
+                        schema_version: 1u32,
+                        corr_id: ev.corr_id,
+                        target_id: ev.target_id,
+                        html_fragment: frag,
+                    })
+                },
+            }
+        },
+    }
+}
+
+// ---- DesignSpecimenPage (Tier 5 Page implementing UiPage) ----
+
+pub struct DesignSpecimenPage {
+    pub title: str,
+}
+
+@noinline
+pub fn DesignSpecimenPage.new(title: str) -> DesignSpecimenPage {
+    DesignSpecimenPage { title: title }
+}
+
+impl UiPage for DesignSpecimenPage {
+    fn page_id(self) -> str { "design-specimen" }
+    fn page_title(self) -> str { self.title }
+
+    @noinline
+    fn build_page_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str> {
+        if self.title.len() == 0u64 { return Result<AppShellTemplate, str>.Err("DesignSpecimenPage requires non-empty title") }
+        let b: AppShellBuilder = AppShellBuilder.new(self.title)
+        b.with_theme(tokens.id)
+        b.with_sidebar_width(220u32)
+        b.with_min_center_width(500u32)
+        let reg: ExtensionRegistry = ExtensionRegistry.new()
+        let ids: Vec<str> = ds_catalog_ids()
+        let i: u64 = 0u64
+        while i < ids.len() {
+            let _ = register_ds_specimen_control(mut reg, ids[i], i.to_i32(), tokens)
+            i = i + 1u64
+        }
+        let sh: AppShellTemplate = b.build()
+        apply_extensions_to_shell(mut sh, mut reg)
+        Result<AppShellTemplate, str>.Ok(sh)
+    }
+}

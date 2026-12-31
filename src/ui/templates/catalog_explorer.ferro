@@ -1,0 +1,55 @@
+// Ferro UI — CatalogExplorerTemplate (@ferro/template@1).
+// Reusable sidebar taxonomy + searchable grid + inspector wireframe.
+namespace ui;
+
+pub struct CatalogExplorerTemplate {
+    pub title: str,
+}
+
+@noinline
+pub fn CatalogExplorerTemplate.new(title: str) -> CatalogExplorerTemplate {
+    CatalogExplorerTemplate { title: title }
+}
+
+impl UiTemplate for CatalogExplorerTemplate {
+    fn template_id(self) -> str { "catalog-explorer" }
+    fn template_title(self) -> str { self.title }
+    fn default_slots(self) -> Vec<str> {
+        let s: Vec<str> = Vec.new()
+        s.push("toolbar.leading"); s.push("toolbar.trailing")
+        s.push("sidebar.footer"); s.push("inspector.extra"); s.push("status.bar")
+        s
+    }
+
+    @noinline
+    fn build_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str> {
+        if self.title.len() == 0u64 { return Result<AppShellTemplate, str>.Err("CatalogExplorerTemplate requires non-empty title") }
+        let b: AppShellBuilder = AppShellBuilder.new(self.title)
+        b.with_theme(tokens.id)
+        b.with_sidebar_width(220u32)
+        b.with_min_center_width(500u32)
+
+        let nav: Vec<SidebarNavItem> = Vec.new()
+        nav.push(SidebarNavItem { id: "ce_all", label: "All Entries", active: true })
+        nav.push(SidebarNavItem { id: "ce_atoms", label: "Atoms", active: false })
+        nav.push(SidebarNavItem { id: "ce_mols", label: "Molecules", active: false })
+        nav.push(SidebarNavItem { id: "ce_orgs", label: "Organisms", active: false })
+        b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Taxonomy", items: nav, footer: Vec.new() }))
+
+        let tb_items: Vec<UiNode> = Vec.new()
+        ui_push_text(mut tb_items, self.title, TextVariant.Heading)
+        let btn: UiButton = UiButton.primary("ce_filter", "Apply Filter", "apply_filter")
+        ui_push_button(mut tb_items, mut btn)
+        b.add_toolbar(Toolbar { id: "ce_tb", items: tb_items })
+
+        let rows: Vec<ListRow> = Vec.new()
+        let r1: ListRow = ListRow.new("ce_r1", "atoms/actions/button.ferro", "Tier 1 Atom · ThemeTokens parameterized")
+        r1.badges.push(UiBadge.new("Ready", BadgeKind.Status))
+        rows.push(r1)
+        let cols: Vec<str> = Vec.new()
+        cols.push("Entry"); cols.push("Status")
+        b.add_center_node(UiNode.DataTable(DataTable.new("ce_tbl", cols, rows)))
+        b.add_status_node(UiNode.Badge(UiBadge.new("Catalog", BadgeKind.Category)))
+        Result<AppShellTemplate, str>.Ok(b.build())
+    }
+}

@@ -1,0 +1,43 @@
+// Ferro UI — DualFooterSplitDialog (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DualFooterSplitDialog {
+    pub base: ControlBase,
+    pub title: str,
+    pub status_msg: str,
+    pub rail_html: str,
+    pub form_html: str,
+}
+
+@noinline
+pub fn DualFooterSplitDialog.new(id: str, title: str, status_msg: str, rail_html: str, form_html: str) -> DualFooterSplitDialog {
+    DualFooterSplitDialog { base: ControlBase.default(id), title: title, status_msg: status_msg, rail_html: rail_html, form_html: form_html }
+}
+
+@noinline
+priv fn ws_render_dualdlg_html(mut dfd: DualFooterSplitDialog) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-dualdlg", mut dfd.base)
+    out.push("><div class=\"dfd-hdr\"><span class=\"dfd-title\">"); push_html_esc(mut out, dfd.title)
+    out.push("</span></div><div class=\"dfd-body\"><aside class=\"dfd-rail\">"); out.push(dfd.rail_html)
+    out.push("</aside><div class=\"dfd-form\">"); out.push(dfd.form_html)
+    out.push("</div></div><div class=\"dfd-foot\"><span class=\"dfd-msg dg-num\" data-dfd-msg>")
+    push_html_esc(mut out, dfd.status_msg)
+    out.push("</span><div class=\"dfd-acts\"><button type=\"button\" class=\"ui-btn sz-xs\" data-dfd-act=\"reset\">Reset</button><button type=\"button\" class=\"ui-btn sz-xs\" data-dfd-act=\"validate\">Validate</button></div></div></section>")
+    out
+}
+
+impl DualFooterSplitDialog {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DualFooterSplitDialog = self; ws_render_dualdlg_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DualFooterDlg: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DualFooterSplitDialog = self; let o: str = "{\"kind\":\"dual_footer_split_dialog\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DualFooterSplitDialog {
+    fn control_kind(self) -> str { "dual_footer_split_dialog" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DualFooterSplitDialog = self; UiNode.Custom { kind: "dual_footer_split_dialog", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ws_render_dualdlg_html(mut x), fallback_text: x.render_tui(t) } }
+}

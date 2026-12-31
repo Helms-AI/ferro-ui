@@ -1,0 +1,76 @@
+// Ferro UI — MediaPlayerControl (organisms/editors).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct MediaPlayerControl {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn MediaPlayerControl.new(id: str, title: str) -> MediaPlayerControl {
+    MediaPlayerControl { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn mpl_push_bar(mut h: str, x: str, y: str, bh: str, fill: str) {
+    h.push("<rect x=\""); h.push(x); h.push("\" y=\""); h.push(y)
+    h.push("\" width=\"10\" height=\""); h.push(bh); h.push("\" rx=\"3\" fill=\""); h.push(fill); h.push("\"/>")
+}
+
+@noinline
+priv fn dm_render_mediaplay_html(mut mpl: MediaPlayerControl) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-mediaplay", mut mpl.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, mpl.title)
+    h.push("\" data-mpl-playing=\"0\" data-mpl-muted=\"0\" data-mpl-spd=\"1x\">")
+    dm_hdr(mut h, "mpl-hdr", "mpl-title", mpl.title)
+    h.push("<div class=\"mpl-hdr-r\"><span class=\"mpl-stat\" data-mpl-stat>Paused · 1x</span>")
+    h.push("<code class=\"mpl-time\" data-mpl-time>00:42 / 03:20</code></div></div>")
+    h.push("<div class=\"mpl-stage\" data-mpl-stage>")
+    h.push("<svg class=\"mpl-wave\" viewBox=\"0 0 480 76\" role=\"img\" aria-label=\"Audio waveform visualizer\">")
+    mpl_push_bar(mut h, "16", "28", "20", "#EF4444"); mpl_push_bar(mut h, "34", "18", "40", "#EF4444")
+    mpl_push_bar(mut h, "52", "12", "52", "#EF4444"); mpl_push_bar(mut h, "70", "22", "32", "#EF4444")
+    mpl_push_bar(mut h, "88", "14", "48", "#EF4444"); mpl_push_bar(mut h, "106", "26", "24", "#EF4444")
+    mpl_push_bar(mut h, "124", "10", "56", "#38BDF8"); mpl_push_bar(mut h, "142", "20", "36", "#38BDF8")
+    mpl_push_bar(mut h, "160", "16", "44", "#38BDF8"); mpl_push_bar(mut h, "178", "24", "28", "#38BDF8")
+    mpl_push_bar(mut h, "196", "12", "52", "#38BDF8"); mpl_push_bar(mut h, "214", "22", "32", "#38BDF8")
+    mpl_push_bar(mut h, "232", "18", "40", "#64748B"); mpl_push_bar(mut h, "250", "8", "60", "#64748B")
+    mpl_push_bar(mut h, "268", "20", "36", "#64748B"); mpl_push_bar(mut h, "286", "14", "48", "#64748B")
+    mpl_push_bar(mut h, "304", "26", "24", "#64748B"); mpl_push_bar(mut h, "322", "16", "44", "#64748B")
+    mpl_push_bar(mut h, "340", "10", "56", "#64748B"); mpl_push_bar(mut h, "358", "22", "32", "#64748B")
+    mpl_push_bar(mut h, "376", "18", "40", "#64748B"); mpl_push_bar(mut h, "394", "14", "48", "#64748B")
+    mpl_push_bar(mut h, "412", "24", "28", "#64748B"); mpl_push_bar(mut h, "430", "18", "40", "#64748B")
+    mpl_push_bar(mut h, "448", "28", "20", "#64748B")
+    h.push("</svg></div>")
+    h.push("<div class=\"mpl-track\" role=\"progressbar\" aria-label=\"Playback progress\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-valuenow=\"21\">")
+    h.push("<div class=\"mpl-fill\" data-mpl-bar style=\"width:21%\"></div></div>")
+    h.push("<div class=\"mpl-ctrl\"><div class=\"mpl-trans\">")
+    h.push("<button type=\"button\" class=\"mpl-btn\" data-mpl-play aria-pressed=\"false\">Play</button>")
+    h.push("<button type=\"button\" class=\"mpl-btn\" data-mpl-mute aria-pressed=\"false\">Mute</button>")
+    h.push("</div><div class=\"mpl-spds\" role=\"group\" aria-label=\"Playback speed\">")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-mpl-spd=\"1x\" aria-pressed=\"true\">1x</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-mpl-spd=\"1.5x\" aria-pressed=\"false\">1.5x</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-mpl-spd=\"2x\" aria-pressed=\"false\">2x</button>")
+    h.push("</div></div>")
+    h.push("<div class=\"mpl-chaps\" role=\"group\" aria-label=\"Chapters\">")
+    h.push("<button type=\"button\" class=\"mpl-ch active\" data-mpl-t=\"00:00\" data-mpl-pct=\"0\" data-mpl-lbl=\"Intro\" aria-pressed=\"true\">00:00 Intro</button>")
+    h.push("<button type=\"button\" class=\"mpl-ch\" data-mpl-t=\"01:24\" data-mpl-pct=\"42\" data-mpl-lbl=\"Self-Host\" aria-pressed=\"false\">01:24 Self-Host</button>")
+    h.push("<button type=\"button\" class=\"mpl-ch\" data-mpl-t=\"02:48\" data-mpl-pct=\"84\" data-mpl-lbl=\"Benchmarks\" aria-pressed=\"false\">02:48 Benchmarks</button>")
+    h.push("</div></section>")
+    h
+}
+
+impl MediaPlayerControl {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: MediaPlayerControl = self; dm_render_mediaplay_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "MediaPlayerControl: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: MediaPlayerControl = self; let o: str = "{\"kind\":\"media_player_control\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "chapters", 3u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for MediaPlayerControl {
+    fn control_kind(self) -> str { "media_player_control" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: MediaPlayerControl = self; UiNode.Custom { kind: "media_player_control", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dm_render_mediaplay_html(mut x), fallback_text: x.render_tui(t) } }
+}

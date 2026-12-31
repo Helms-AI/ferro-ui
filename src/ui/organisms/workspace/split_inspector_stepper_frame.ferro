@@ -1,0 +1,66 @@
+// Ferro UI — SplitInspectorStepperFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct InspectorStepItem {
+    pub id: str,
+    pub label: str,
+    pub body_html: str,
+}
+
+pub struct SplitInspectorStepperFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub steps: Vec<InspectorStepItem>,
+}
+
+@noinline
+pub fn SplitInspectorStepperFrame.new(id: str, title: str) -> SplitInspectorStepperFrame {
+    SplitInspectorStepperFrame { base: ControlBase.default(id), title: title, steps: Vec.new() }
+}
+
+@noinline
+priv fn m78_render_instep_html(mut isp: SplitInspectorStepperFrame) -> str {
+    let n: u64 = isp.steps.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-instep", mut isp.base)
+    out.push("><div class=\"isp-hdr\"><span class=\"isp-title\">"); push_html_esc(mut out, isp.title)
+    out.push("</span><span class=\"isp-ind dg-num\" data-isp-ind>Step 1 of "); out.push_u64(n); out.push("</span></div>")
+    out.push("<div class=\"isp-body\"><div class=\"isp-rail\" role=\"group\" aria-label=\"Configuration steps\">")
+    let i: u64 = 0u64
+    while i < n {
+        let act: bool = i == 0u64
+        out.push("<button type=\"button\" class=\"isp-step"); if act { out.push(" active") }
+        out.push("\" data-isp-step=\""); push_html_esc(mut out, isp.steps[i].id)
+        out.push("\" aria-pressed=\""); out.push(if act { "true" } else { "false" })
+        out.push("\"><span class=\"isp-num dg-num\">"); out.push_u64(i + 1u64)
+        out.push("</span><span class=\"isp-slbl\">"); push_html_esc(mut out, isp.steps[i].label)
+        out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"isp-stage\">")
+    let j: u64 = 0u64
+    while j < n {
+        out.push("<div class=\"isp-pane\" data-isp-pane=\""); push_html_esc(mut out, isp.steps[j].id); out.push("\"")
+        if j > 0u64 { out.push(" hidden") }
+        out.push(">"); out.push(isp.steps[j].body_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div><div class=\"isp-foot\"><button type=\"button\" class=\"ui-btn sz-xs isp-nav\" data-isp-nav=\"prev\" disabled>Previous</button>")
+    out.push("<button type=\"button\" class=\"ui-btn sz-xs isp-nav\" data-isp-nav=\"next\">Next</button></div></section>")
+    out
+}
+
+impl SplitInspectorStepperFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitInspectorStepperFrame = self; m78_render_instep_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "InspectorStepper: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitInspectorStepperFrame = self; let o: str = "{\"kind\":\"split_inspector_stepper_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "steps", x.steps.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitInspectorStepperFrame {
+    fn control_kind(self) -> str { "split_inspector_stepper_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitInspectorStepperFrame = self; UiNode.Custom { kind: "split_inspector_stepper_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m78_render_instep_html(mut x), fallback_text: x.render_tui(t) } }
+}

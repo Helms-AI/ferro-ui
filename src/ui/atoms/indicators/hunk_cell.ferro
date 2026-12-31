@@ -1,0 +1,64 @@
+// Ferro UI — HunkCell Precision Atom (atoms/indicators).
+// Individual review progress cell (pass / current / deferred / pending).
+namespace ui;
+
+@derive(Copy)
+pub enum HunkStatus { Pass, Current, Deferred, Pending }
+
+pub struct HunkCell {
+    pub base: ControlBase,
+    pub index: u32,
+    pub status: HunkStatus,
+}
+
+@noinline
+pub fn HunkCell.new(id: str, index: u32, status: HunkStatus) -> HunkCell {
+    HunkCell { base: ControlBase.default(id), index: index, status: status }
+}
+
+@noinline
+priv fn hc_status_str(s: HunkStatus) -> str {
+    match s { .Pass => "pass", .Current => "current", .Deferred => "deferred", .Pending => "pending" }
+}
+
+@noinline
+priv fn hc_status_rgb(t: ThemeTokens, s: HunkStatus) -> Rgb {
+    match s { .Pass => t.success, .Current => t.accent, .Deferred => t.warning, .Pending => t.border_subtle }
+}
+
+@noinline
+priv fn hc_render_html(mut x: HunkCell, t: ThemeTokens) -> str {
+    let col: Rgb = hc_status_rgb(t, x.status)
+    let st: str = "background:"; push_rgb_hex(mut st, col); st.push(";")
+    let out: str = ""
+    emit_control_base_open_styled(mut out, "span", "ui-hunk-cell", mut x.base, st)
+    out.push(" data-hunk=\""); out.push_u64(x.index.to_u64())
+    out.push("\" data-status=\""); out.push(hc_status_str(x.status))
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"></span>")
+    out
+}
+
+impl HunkCell {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: HunkCell = self; hc_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let out: str = ""
+        push_ansi_fg(mut out, hc_status_rgb(t, self.status)); out.push("▪\x1b[0m"); out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: HunkCell = self
+        let out: str = "{\"kind\":\"hunk_cell\""
+        ir_kv(mut out, "id", x.base.id); ir_ku(mut out, "index", x.index.to_u64()); ir_kv(mut out, "status", hc_status_str(x.status))
+        push_control_base_ir(mut out, mut x.base); out.push("}"); out
+    }
+}
+
+impl CustomControl for HunkCell {
+    fn control_kind(self) -> str { "hunk_cell" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: HunkCell = self
+        UiNode.Custom { kind: "hunk_cell", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: hc_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

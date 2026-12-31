@@ -1,0 +1,21 @@
+// Ferro UI — HtmlCssRenderer (@ferro/renderer@1).
+namespace ui;
+
+pub struct HtmlCssRenderer { pub tag: u8, pub dir: TextDir }
+pub fn HtmlCssRenderer.new() -> HtmlCssRenderer { HtmlCssRenderer { tag: 1u8, dir: TextDir.Ltr } }
+pub fn HtmlCssRenderer.with_dir(dir: TextDir) -> HtmlCssRenderer { HtmlCssRenderer { tag: 1u8, dir: dir } }
+
+impl UiRenderer for HtmlCssRenderer {
+    fn renderer_id(self) -> str { "html-css" }
+    fn render_shell(self, shell: AppShellTemplate, tokens: ThemeTokens) -> str {
+        let s: AppShellTemplate = shell
+        let t: ThemeTokens = tokens
+        render_shell_mode(0u8, mut s, mut t, self.dir)
+    }
+}
+
+// =========================================================================
+// 2. TuiAnsiRenderer ("tui-ansi")
+// =========================================================================
+
+@derive(Copy)

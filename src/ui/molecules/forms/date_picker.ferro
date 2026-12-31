@@ -1,0 +1,58 @@
+// Ferro UI — DatePicker (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DatePicker {
+    pub base: ControlBase,
+    pub label: str,
+    pub value_iso: str,
+    pub min_iso: str,
+    pub max_iso: str,
+    pub show_calendar_preview: bool,
+}
+
+@noinline
+pub fn DatePicker.new(id: str, label: str, value_iso: str, min_iso: str, max_iso: str, show_calendar_preview: bool) -> DatePicker {
+    DatePicker { base: ControlBase.default(id), label: label, value_iso: value_iso, min_iso: min_iso, max_iso: max_iso, show_calendar_preview: show_calendar_preview }
+}
+
+@noinline
+priv fn ie_render_date_html(mut dp: DatePicker) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-field ui-date", mut dp.base)
+    out.push("><label class=\"ui-label\" for=\"dt_"); push_html_esc(mut out, dp.base.id); out.push("\">")
+    push_html_esc(mut out, dp.label); out.push("</label><div class=\"ui-tf-box\"><span class=\"ui-tf-ic\">")
+    push_inline_icon_svg(mut out, "calendar"); out.push("</span><input class=\"ui-tf-in\" id=\"dt_")
+    push_html_esc(mut out, dp.base.id); out.push("\" type=\"date\" value=\""); push_html_esc(mut out, dp.value_iso)
+    if dp.min_iso.len() > 0u64 { out.push("\" min=\""); push_html_esc(mut out, dp.min_iso) }
+    if dp.max_iso.len() > 0u64 { out.push("\" max=\""); push_html_esc(mut out, dp.max_iso) }
+    out.push("\" /></div>")
+    if dp.show_calendar_preview {
+        out.push("<div class=\"ui-cal-grid\" role=\"grid\" aria-label=\"Calendar preview\">")
+        out.push("<span class=\"ui-cal-dow\">Su</span><span class=\"ui-cal-dow\">Mo</span><span class=\"ui-cal-dow\">Tu</span><span class=\"ui-cal-dow\">We</span><span class=\"ui-cal-dow\">Th</span><span class=\"ui-cal-dow\">Fr</span><span class=\"ui-cal-dow\">Sa</span>")
+        let d: u64 = 24u64
+        while d <= 30u64 {
+            out.push("<span class=\"ui-cal-day")
+            if d == 29u64 { out.push(" is-selected is-today") }
+            out.push("\">"); out.push_u64(d); out.push("</span>")
+            d = d + 1u64
+        }
+        out.push("</div>")
+    }
+    out.push("</div>")
+    out
+}
+
+impl DatePicker {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let d: DatePicker = self; ie_render_date_html(mut d) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.label; o.push(": "); o.push(self.value_iso); o }
+    @noinline fn render_ir_json(self) -> str { let d: DatePicker = self; let o: str = "{\"kind\":\"date_picker\""; ir_kv(mut o, "id", d.base.id); ir_kv(mut o, "value", d.value_iso); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; ie_audit_label_placeholder(self.base.id, self.label, "", mut v); v.finish() }
+}
+
+impl CustomControl for DatePicker {
+    fn control_kind(self) -> str { "date_picker" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let d: DatePicker = self; UiNode.Custom { kind: "date_picker", id: d.base.id, slot: "center.main", props_json: d.render_ir_json(), fallback_html: ie_render_date_html(mut d), fallback_text: d.render_tui(t) } }
+}

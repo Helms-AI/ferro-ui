@@ -1,0 +1,62 @@
+// Ferro UI — DualPaneComparisonMatrix (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CmpMatrixRow {
+    pub metric: str,
+    pub staging: str,
+    pub prod: str,
+    pub edge: str,
+    pub same: bool,
+}
+
+pub struct DualPaneComparisonMatrix {
+    pub base: ControlBase,
+    pub title: str,
+    pub rows: Vec<CmpMatrixRow>,
+}
+
+@noinline
+pub fn DualPaneComparisonMatrix.new(id: str, title: str) -> DualPaneComparisonMatrix {
+    DualPaneComparisonMatrix { base: ControlBase.default(id), title: title, rows: Vec.new() }
+}
+
+@noinline
+priv fn m78_render_cmpmat_html(mut cmm: DualPaneComparisonMatrix) -> str {
+    let n: u64 = cmm.rows.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-cmpmat", mut cmm.base)
+    out.push("><div class=\"cmm-hdr\"><span class=\"cmm-title\">"); push_html_esc(mut out, cmm.title)
+    out.push("</span><div class=\"cmm-ctrls\"><div class=\"sb-group\" role=\"group\" aria-label=\"Comparison filter\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-cmm-diff=\"all\" aria-pressed=\"true\">All Rows</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-cmm-diff=\"diff\" aria-pressed=\"false\">Diffs Only</button>")
+    out.push("</div><span class=\"cmm-cnt dg-num\" data-cmm-cnt>"); out.push_u64(n); out.push(" rows</span></div></div>")
+    out.push("<div class=\"cmm-tbl\"><div class=\"cmm-head\"><span>Metric</span><span>Staging</span><span>Production</span><span>Edge</span></div>")
+    let i: u64 = 0u64
+    while i < n {
+        let rcls: str = if cmm.rows[i].same { "cmm-row is-same" } else { "cmm-row is-diff" }
+        out.push("<div class=\""); out.push(rcls)
+        out.push("\"><span class=\"cmm-metric\">"); push_html_esc(mut out, cmm.rows[i].metric)
+        out.push("</span><span class=\"cmm-val dg-num\">"); push_html_esc(mut out, cmm.rows[i].staging)
+        out.push("</span><span class=\"cmm-val dg-num\">"); push_html_esc(mut out, cmm.rows[i].prod)
+        out.push("</span><span class=\"cmm-val dg-num\">"); push_html_esc(mut out, cmm.rows[i].edge)
+        out.push("</span></div>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl DualPaneComparisonMatrix {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DualPaneComparisonMatrix = self; m78_render_cmpmat_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ComparisonMatrix: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DualPaneComparisonMatrix = self; let o: str = "{\"kind\":\"dual_pane_comparison_matrix\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DualPaneComparisonMatrix {
+    fn control_kind(self) -> str { "dual_pane_comparison_matrix" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DualPaneComparisonMatrix = self; UiNode.Custom { kind: "dual_pane_comparison_matrix", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m78_render_cmpmat_html(mut x), fallback_text: x.render_tui(t) } }
+}

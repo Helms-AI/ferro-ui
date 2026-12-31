@@ -1,0 +1,68 @@
+// Ferro UI — SplitFilterFeedFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct FilterFeedItem {
+    pub title: str,
+    pub cat: str,
+    pub meta: str,
+    pub summary: str,
+}
+
+pub struct SplitFilterFeedFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_cat: str,
+    pub items: Vec<FilterFeedItem>,
+}
+
+@noinline
+pub fn SplitFilterFeedFrame.new(id: str, title: str, active_cat: str) -> SplitFilterFeedFrame {
+    SplitFilterFeedFrame { base: ControlBase.default(id), title: title, active_cat: active_cat, items: Vec.new() }
+}
+
+@noinline
+priv fn pw_render_filterfeed_html(mut dsh: SplitFilterFeedFrame) -> str {
+    let cat: str = if dsh.active_cat == "ui" || dsh.active_cat == "bridge" || dsh.active_cat == "charts" { dsh.active_cat } else { "all" }
+    let n: u64 = dsh.items.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-filterfeed", mut dsh.base)
+    out.push("><div class=\"dsh-hdr\"><span class=\"dsh-title\">"); push_html_esc(mut out, dsh.title)
+    out.push("</span><span class=\"dsh-cnt dg-num\" data-dsh-cnt>"); out.push_u64(n); out.push(" items</span></div><div class=\"dsh-body\"><div class=\"dsh-rail\" role=\"group\" aria-label=\"Feed facets\">")
+    out.push("<button type=\"button\" class=\"dsh-cat"); if cat == "all" { out.push(" active") }
+    out.push("\" data-dsh-cat=\"all\" aria-pressed=\""); out.push(if cat == "all" { "true" } else { "false" }); out.push("\">All</button>")
+    out.push("<button type=\"button\" class=\"dsh-cat"); if cat == "ui" { out.push(" active") }
+    out.push("\" data-dsh-cat=\"ui\" aria-pressed=\""); out.push(if cat == "ui" { "true" } else { "false" }); out.push("\">UI</button>")
+    out.push("<button type=\"button\" class=\"dsh-cat"); if cat == "bridge" { out.push(" active") }
+    out.push("\" data-dsh-cat=\"bridge\" aria-pressed=\""); out.push(if cat == "bridge" { "true" } else { "false" }); out.push("\">Bridge</button>")
+    out.push("<button type=\"button\" class=\"dsh-cat"); if cat == "charts" { out.push(" active") }
+    out.push("\" data-dsh-cat=\"charts\" aria-pressed=\""); out.push(if cat == "charts" { "true" } else { "false" }); out.push("\">Charts</button>")
+    out.push("</div><div class=\"dsh-feed\">")
+    let i: u64 = 0u64
+    while i < n {
+        let vis: bool = cat == "all" || dsh.items[i].cat == cat
+        out.push("<article class=\"dsh-item\" data-dsh-cat=\""); push_html_esc(mut out, dsh.items[i].cat); out.push("\"")
+        if !vis { out.push(" hidden") }
+        out.push("><div class=\"dsh-ihdr\"><span class=\"dsh-ititle\">"); push_html_esc(mut out, dsh.items[i].title)
+        out.push("</span><span class=\"dsh-imeta dg-num\">"); push_html_esc(mut out, dsh.items[i].meta)
+        out.push("</span></div><p class=\"dsh-isum\">"); push_html_esc(mut out, dsh.items[i].summary)
+        out.push("</p></article>")
+        i = i + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl SplitFilterFeedFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitFilterFeedFrame = self; pw_render_filterfeed_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "FilterFeed: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitFilterFeedFrame = self; let o: str = "{\"kind\":\"split_filter_feed_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", x.items.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitFilterFeedFrame {
+    fn control_kind(self) -> str { "split_filter_feed_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitFilterFeedFrame = self; UiNode.Custom { kind: "split_filter_feed_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pw_render_filterfeed_html(mut x), fallback_text: x.render_tui(t) } }
+}

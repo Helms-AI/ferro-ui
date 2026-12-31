@@ -1,0 +1,79 @@
+// Ferro UI — ComparisonMatrix (organisms/data).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ComparisonRow {
+    pub feature: str,
+    pub cells: Vec<str>,
+}
+
+pub struct ComparisonMatrix {
+    pub base: ControlBase,
+    pub title: str,
+    pub subtitle: str,
+    pub columns: Vec<str>,
+    pub recommended_col: u32,
+    pub rows: Vec<ComparisonRow>,
+}
+
+@noinline
+pub fn ComparisonMatrix.new(id: str, title: str, subtitle: str, recommended_col: u32) -> ComparisonMatrix {
+    ComparisonMatrix { base: ControlBase.default(id), title: title, subtitle: subtitle, columns: Vec.new(), recommended_col: recommended_col, rows: Vec.new() }
+}
+
+@noinline
+priv fn op_render_cmatrix_html(mut cm: ComparisonMatrix) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-cmatrix", mut cm.base)
+    out.push("><div class=\"cm-hdr\"><div><div class=\"cm-title\">"); push_html_esc(mut out, cm.title)
+    out.push("</div><div class=\"cm-sub\">"); push_html_esc(mut out, cm.subtitle)
+    out.push("</div></div></div><div class=\"cm-wrap\"><table class=\"cm-tbl\"><thead><tr><th class=\"cm-feat-h\">Capability</th>")
+    let c: u64 = 0u64
+    while c < cm.columns.len() {
+        let is_rec: bool = c == cm.recommended_col.to_u64()
+        out.push("<th class=\"cm-col-h"); if is_rec { out.push(" cm-rec") }
+        out.push("\"><span>"); push_html_esc(mut out, cm.columns[c]); out.push("</span>")
+        if is_rec { out.push("<span class=\"cm-rec-tag\">Recommended</span>") }
+        out.push("</th>")
+        c = c + 1u64
+    }
+    out.push("</tr></thead><tbody>")
+    let r: u64 = 0u64
+    while r < cm.rows.len() {
+        out.push("<tr><td class=\"cm-feat\">"); push_html_esc(mut out, cm.rows[r].feature); out.push("</td>")
+        let j: u64 = 0u64
+        while j < cm.rows[r].cells.len() {
+            let is_rec: bool = j == cm.recommended_col.to_u64()
+            let v: str = cm.rows[r].cells[j]
+            out.push("<td class=\"cm-cell dg-num"); if is_rec { out.push(" cm-rec") }
+            out.push("\">")
+            if v == "yes" || v == "✓" {
+                out.push("<span class=\"cm-yes\" aria-label=\"Supported\">✓</span>")
+            } else if v == "no" || v == "-" || v == "—" {
+                out.push("<span class=\"cm-no\" aria-label=\"Not supported\">—</span>")
+            } else {
+                push_html_esc(mut out, v)
+            }
+            out.push("</td>")
+            j = j + 1u64
+        }
+        out.push("</tr>")
+        r = r + 1u64
+    }
+    out.push("</tbody></table></div></section>")
+    out
+}
+
+impl ComparisonMatrix {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ComparisonMatrix = self; op_render_cmatrix_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.title; o.push(" ("); o.push_u64(self.rows.len()); o.push(" rows)"); o }
+    @noinline fn render_ir_json(self) -> str { let x: ComparisonMatrix = self; let o: str = "{\"kind\":\"comparison_matrix\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "columns", x.columns.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ComparisonMatrix {
+    fn control_kind(self) -> str { "comparison_matrix" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ComparisonMatrix = self; UiNode.Custom { kind: "comparison_matrix", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: op_render_cmatrix_html(mut x), fallback_text: x.render_tui(t) } }
+}

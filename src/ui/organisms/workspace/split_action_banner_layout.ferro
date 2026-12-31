@@ -1,0 +1,44 @@
+// Ferro UI — SplitActionBannerLayout (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SplitActionBannerLayout {
+    pub base: ControlBase,
+    pub title: str,
+    pub notice_text: str,
+    pub left_html: str,
+    pub right_html: str,
+}
+
+@noinline
+pub fn SplitActionBannerLayout.new(id: str, title: str, notice_text: str, left_html: str, right_html: str) -> SplitActionBannerLayout {
+    SplitActionBannerLayout { base: ControlBase.default(id), title: title, notice_text: notice_text, left_html: left_html, right_html: right_html }
+}
+
+@noinline
+priv fn pc_render_actban_html(mut abn: SplitActionBannerLayout) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-actban", mut abn.base)
+    out.push("><div class=\"abn-hdr\"><span class=\"abn-title\">"); push_html_esc(mut out, abn.title)
+    out.push("</span><button type=\"button\" class=\"ui-btn sz-xs\" data-abn-show=\"1\" hidden>Restore</button></div>")
+    out.push("<div class=\"abn-bar\"><span class=\"abn-msg\">"); push_html_esc(mut out, abn.notice_text)
+    out.push("</span><button type=\"button\" class=\"ui-btn sz-xs\" data-abn-hide=\"1\">Dismiss</button></div>")
+    out.push("<div class=\"abn-cols\"><div class=\"abn-col\">"); out.push(abn.left_html)
+    out.push("</div><div class=\"abn-col\">"); out.push(abn.right_html)
+    out.push("</div></div></section>")
+    out
+}
+
+impl SplitActionBannerLayout {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitActionBannerLayout = self; pc_render_actban_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ActionBanner: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitActionBannerLayout = self; let o: str = "{\"kind\":\"split_action_banner_layout\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitActionBannerLayout {
+    fn control_kind(self) -> str { "split_action_banner_layout" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitActionBannerLayout = self; UiNode.Custom { kind: "split_action_banner_layout", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pc_render_actban_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,53 @@
+// Ferro UI — RouteMarker (atoms/indicators).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct RouteMarker {
+    pub base: ControlBase,
+    pub label: str,
+    pub priority: str,
+    pub tone: ControlTone,
+    pub needs_reply: bool,
+    pub action_id: str,
+}
+
+@noinline
+pub fn RouteMarker.new(id: str, label: str, priority: str, tone: ControlTone, needs_reply: bool, action_id: str) -> RouteMarker {
+    RouteMarker { base: ControlBase.default(id), label: label, priority: priority, tone: tone, needs_reply: needs_reply, action_id: action_id }
+}
+
+@noinline
+priv fn dsa_render_marker_html(mut rm: RouteMarker) -> str {
+    let cls: str = "ui-route-marker tone-"; cls.push(control_tone_str(rm.tone))
+    if rm.needs_reply { cls.push(" is-needs-reply") }
+    let out: str = ""
+    emit_control_base_open(mut out, "span", cls, mut rm.base)
+    out.push(" data-priority=\""); push_html_esc(mut out, rm.priority)
+    out.push("\" data-needs-reply=\""); out.push(if rm.needs_reply { "true" } else { "false" })
+    if rm.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, rm.action_id) }
+    out.push("\">"); push_html_esc(mut out, rm.label); out.push("</span>")
+    out
+}
+
+impl RouteMarker {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: RouteMarker = self; dsa_render_marker_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let o: str = "["; o.push(self.label); o.push("]"); o }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"route_marker\""
+        ir_kv(mut out, "id", self.base.id)
+        ir_kv(mut out, "label", self.label)
+        ir_kv(mut out, "priority", self.priority)
+        ir_kv(mut out, "tone", control_tone_str(self.tone))
+        dsa_kb(mut out, "needs_reply", self.needs_reply)
+        ir_kv(mut out, "action_id", self.action_id)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for RouteMarker {
+    fn control_kind(self) -> str { "route_marker" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: RouteMarker = self; UiNode.Custom { kind: "route_marker", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsa_render_marker_html(mut x), fallback_text: x.render_tui(t) } }
+}

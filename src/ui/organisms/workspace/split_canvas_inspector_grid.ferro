@@ -1,0 +1,52 @@
+// Ferro UI — SplitCanvasInspectorGrid (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SplitCanvasInspectorGrid {
+    pub base: ControlBase,
+    pub title: str,
+    pub bp: str,
+    pub preview_html: str,
+}
+
+@noinline
+pub fn SplitCanvasInspectorGrid.new(id: str, title: str, bp: str, preview_html: str) -> SplitCanvasInspectorGrid {
+    SplitCanvasInspectorGrid { base: ControlBase.default(id), title: title, bp: bp, preview_html: preview_html }
+}
+
+@noinline
+priv fn m81_render_cvinsp_html(mut cvi: SplitCanvasInspectorGrid) -> str {
+    let is_tab: bool = cvi.bp == "tab"
+    let is_mob: bool = cvi.bp == "mob"
+    let is_desk: bool = !is_tab && !is_mob
+    let bcls: str = if is_tab { "ui-cvinsp bp-tab" } else if is_mob { "ui-cvinsp bp-mob" } else { "ui-cvinsp bp-desk" }
+    let dim_txt: str = if is_tab { "768px · Tablet" } else if is_mob { "375px · Mobile" } else { "1280px · Desktop" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", bcls, mut cvi.base)
+    out.push("><div class=\"cvi-hdr\"><span class=\"cvi-title\">"); push_html_esc(mut out, cvi.title)
+    out.push("</span><div class=\"cvi-ctrls\"><div class=\"sb-group\" role=\"group\" aria-label=\"Viewport breakpoint\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_desk { out.push(" active") }
+    out.push("\" data-cvi-bp=\"desk\" aria-pressed=\""); out.push(if is_desk { "true" } else { "false" }); out.push("\">Desktop</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_tab { out.push(" active") }
+    out.push("\" data-cvi-bp=\"tab\" aria-pressed=\""); out.push(if is_tab { "true" } else { "false" }); out.push("\">Tablet</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_mob { out.push(" active") }
+    out.push("\" data-cvi-bp=\"mob\" aria-pressed=\""); out.push(if is_mob { "true" } else { "false" }); out.push("\">Mobile</button>")
+    out.push("</div><span class=\"cvi-dim dg-num\" data-cvi-dim>"); out.push(dim_txt)
+    out.push("</span></div></div><div class=\"cvi-stage\"><div class=\"cvi-frame\">")
+    out.push(cvi.preview_html); out.push("</div></div></section>")
+    out
+}
+
+impl SplitCanvasInspectorGrid {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitCanvasInspectorGrid = self; m81_render_cvinsp_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "CanvasInspector: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitCanvasInspectorGrid = self; let o: str = "{\"kind\":\"split_canvas_inspector_grid\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "bp", x.bp); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitCanvasInspectorGrid {
+    fn control_kind(self) -> str { "split_canvas_inspector_grid" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitCanvasInspectorGrid = self; UiNode.Custom { kind: "split_canvas_inspector_grid", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m81_render_cvinsp_html(mut x), fallback_text: x.render_tui(t) } }
+}

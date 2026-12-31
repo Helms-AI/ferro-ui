@@ -1,0 +1,21 @@
+// Ferro UI — modal_dialog.
+namespace ui;
+
+pub struct ModalDialog {
+    pub flags: ControlFlags,
+    pub id: str,
+    pub title: str,
+    pub open: bool,
+    pub body: Vec<UiNode>,
+    pub actions: Vec<UiButton>,
+}
+
+@noinline
+pub fn ModalDialog.closed() -> ModalDialog {
+    ModalDialog { flags: ControlFlags.empty(), id: "", title: "", open: false, body: Vec.new(), actions: Vec.new() }
+}
+
+@noinline
+pub fn ModalDialog.open_dialog(id: str, title: str, body: Vec<UiNode>, actions: Vec<UiButton>) -> ModalDialog {
+    ModalDialog { flags: ControlFlags.empty(), id: id, title: title, open: true, body: body, actions: actions }
+}

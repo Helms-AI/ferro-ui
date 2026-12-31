@@ -1,0 +1,41 @@
+// Ferro UI — Spinner (atoms/indicators).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct Spinner {
+    pub base: ControlBase,
+    pub label: str,
+}
+
+@noinline
+pub fn Spinner.new(id: str, label: str) -> Spinner {
+    Spinner { base: ControlBase.default(id), label: label }
+}
+
+@noinline
+priv fn no_render_spinner_html(mut sp: Spinner) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "span", "ui-spinner", mut sp.base)
+    out.push(" role=\"status\" aria-label=\""); push_html_esc(mut out, if sp.label.len() > 0u64 { sp.label } else { "Loading" })
+    out.push("\"><span class=\"ui-spin-ring\" aria-hidden=\"true\"></span>")
+    if sp.label.len() > 0u64 { out.push("<span>"); push_html_esc(mut out, sp.label); out.push("</span>") }
+    out.push("</span>")
+    out
+}
+
+impl Spinner {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let s: Spinner = self; no_render_spinner_html(mut s) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let out: str = "⠋ "; out.push(self.label); out }
+    @noinline fn render_ir_json(self) -> str { let out: str = "{\"kind\":\"spinner\""; ir_kv(mut out, "id", self.base.id); ir_kv(mut out, "label", self.label); out.push("}"); out }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for Spinner {
+    fn control_kind(self) -> str { "spinner" }
+    fn slot_name(self) -> str { "inline" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let s: Spinner = self
+        UiNode.Custom { kind: "spinner", id: s.base.id, slot: "inline", props_json: s.render_ir_json(), fallback_html: no_render_spinner_html(mut s), fallback_text: s.render_tui(t) }
+    }
+}

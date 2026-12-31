@@ -1,0 +1,23 @@
+// Ferro UI — picker.
+namespace ui;
+
+pub struct PickerOption {
+    pub value: str,
+    pub label: str,
+}
+
+pub struct UiPicker {
+    pub flags: ControlFlags,
+    pub id: str,
+    pub label: str,
+    pub selected: str,
+    pub options: Vec<PickerOption>,
+    pub action_id: str,
+    pub disabled: bool,
+    pub segmented: bool,
+}
+
+@noinline
+pub fn UiPicker.new(id: str, label: str, selected: str, options: Vec<PickerOption>, action_id: str, segmented: bool) -> UiPicker {
+    UiPicker { flags: ControlFlags.empty(), id: id, label: label, selected: selected, options: options, action_id: action_id, disabled: false, segmented: segmented }
+}

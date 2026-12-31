@@ -1,0 +1,47 @@
+// Ferro UI — FooterDrawerFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct FooterDrawerFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub status_text: str,
+    pub open: bool,
+    pub stage_html: str,
+    pub tray_html: str,
+}
+
+@noinline
+pub fn FooterDrawerFrame.new(id: str, title: str, status_text: str, open: bool, stage_html: str, tray_html: str) -> FooterDrawerFrame {
+    FooterDrawerFrame { base: ControlBase.default(id), title: title, status_text: status_text, open: open, stage_html: stage_html, tray_html: tray_html }
+}
+
+@noinline
+priv fn lm_render_footdrawer_html(mut fdr: FooterDrawerFrame) -> str {
+    let cls: str = if fdr.open { "ui-footdrawer is-open" } else { "ui-footdrawer" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut fdr.base)
+    out.push("><div class=\"fdr-hdr\"><span class=\"fdr-title\">"); push_html_esc(mut out, fdr.title)
+    out.push("</span></div><div class=\"fdr-stage\">"); out.push(fdr.stage_html)
+    out.push("</div><div class=\"fdr-bar\"><span class=\"fdr-stat dg-num\">"); push_html_esc(mut out, fdr.status_text)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Diagnostics tray\"><button type=\"button\" class=\"sb-tog")
+    if fdr.open { out.push(" active") }
+    out.push("\" data-fdr-toggle aria-expanded=\""); out.push(if fdr.open { "true" } else { "false" })
+    out.push("\">Diagnostics</button></div></div><div class=\"fdr-tray\">"); out.push(fdr.tray_html)
+    out.push("</div></section>")
+    out
+}
+
+impl FooterDrawerFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: FooterDrawerFrame = self; lm_render_footdrawer_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "FooterDrawer: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: FooterDrawerFrame = self; let o: str = "{\"kind\":\"footer_drawer_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for FooterDrawerFrame {
+    fn control_kind(self) -> str { "footer_drawer_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: FooterDrawerFrame = self; UiNode.Custom { kind: "footer_drawer_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lm_render_footdrawer_html(mut x), fallback_text: x.render_tui(t) } }
+}

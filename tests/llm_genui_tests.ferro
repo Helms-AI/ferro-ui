@@ -4,8 +4,8 @@ namespace ui.tests;
 priv fn lg_resolve_ferro_bin() -> str {
     let b: str = std.sys.Env.var("FERRO_BIN")
     if b.len() > 0u64 { return b }
-    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
-        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/target/release/ferro"
     }
     if std.sys.Fs.exists("/tmp/ferro") {
         return "/tmp/ferro"

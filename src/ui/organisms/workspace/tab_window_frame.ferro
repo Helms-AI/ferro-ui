@@ -1,0 +1,85 @@
+// Ferro UI — TabWindowFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct TabWellItem {
+    pub id: str,
+    pub title: str,
+    pub pinned: bool,
+    pub dirty: bool,
+    pub active: bool,
+    pub body_html: str,
+}
+
+pub struct TabWindowFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub split_open: bool,
+    pub primary_tabs: Vec<TabWellItem>,
+    pub secondary_tabs: Vec<TabWellItem>,
+}
+
+@noinline
+pub fn TabWindowFrame.new(id: str, title: str, split_open: bool) -> TabWindowFrame {
+    TabWindowFrame { base: ControlBase.default(id), title: title, split_open: split_open, primary_tabs: Vec.new(), secondary_tabs: Vec.new() }
+}
+
+@noinline
+priv fn ps_push_well(mut out: str, well_name: str, mut tabs: Vec<TabWellItem>) {
+    out.push("<div class=\"tw-well\" data-tw-well=\""); out.push(well_name); out.push("\"><div class=\"tw-tbar\" role=\"tablist\">")
+    let i: u64 = 0u64
+    while i < tabs.len() {
+        out.push("<div class=\"tw-tab"); if tabs[i].active { out.push(" is-active") }
+        out.push("\" role=\"tab\" aria-selected=\""); out.push(if tabs[i].active { "true" } else { "false" })
+        out.push("\" data-tw-tab=\""); push_html_esc(mut out, tabs[i].id); out.push("\">")
+        if tabs[i].pinned { out.push("<span class=\"tw-pin\" aria-label=\"Pinned\">▪</span>") }
+        if tabs[i].dirty { out.push("<span class=\"tw-dirty\" aria-label=\"Unsaved\">•</span>") }
+        out.push("<span class=\"tw-lbl\">"); push_html_esc(mut out, tabs[i].title); out.push("</span>")
+        if !tabs[i].pinned {
+            out.push("<button type=\"button\" class=\"tw-x\" data-tw-close=\""); push_html_esc(mut out, tabs[i].id)
+            out.push("\" aria-label=\"Close tab\">×</button>")
+        }
+        out.push("</div>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"tw-body\">")
+    let j: u64 = 0u64
+    while j < tabs.len() {
+        out.push("<div class=\"tw-pane"); if tabs[j].active { out.push(" is-active") }
+        out.push("\" data-tw-pane=\""); push_html_esc(mut out, tabs[j].id); out.push("\"")
+        if !tabs[j].active { out.push(" hidden") }
+        out.push(">"); out.push(tabs[j].body_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div>")
+}
+
+@noinline
+priv fn ps_render_tabwin_html(mut tw: TabWindowFrame) -> str {
+    let cls: str = if tw.split_open { "ui-tabwin is-split" } else { "ui-tabwin" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut tw.base)
+    out.push("><div class=\"tw-hdr\"><span class=\"tw-title\">"); push_html_esc(mut out, tw.title)
+    out.push("</span><button type=\"button\" class=\"ui-btn sz-xs\" data-tw-split=\""); push_html_esc(mut out, tw.base.id)
+    out.push("\" aria-pressed=\""); out.push(if tw.split_open { "true" } else { "false" })
+    out.push("\">"); out.push(if tw.split_open { "Unsplit" } else { "Split Well" })
+    out.push("</button></div><div class=\"tw-wells\">")
+    ps_push_well(mut out, "primary", mut tw.primary_tabs)
+    ps_push_well(mut out, "secondary", mut tw.secondary_tabs)
+    out.push("</div></section>")
+    out
+}
+
+impl TabWindowFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TabWindowFrame = self; ps_render_tabwin_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "TabWindowFrame: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: TabWindowFrame = self; let o: str = "{\"kind\":\"tab_window_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "primary", x.primary_tabs.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TabWindowFrame {
+    fn control_kind(self) -> str { "tab_window_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TabWindowFrame = self; UiNode.Custom { kind: "tab_window_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ps_render_tabwin_html(mut x), fallback_text: x.render_tui(t) } }
+}

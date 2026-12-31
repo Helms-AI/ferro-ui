@@ -1,0 +1,62 @@
+// Ferro UI — ScrollSpyLayout (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SpySection {
+    pub id: str,
+    pub title: str,
+    pub summary: str,
+    pub active: bool,
+    pub body_html: str,
+}
+
+pub struct ScrollSpyLayout {
+    pub base: ControlBase,
+    pub rail_title: str,
+    pub sections: Vec<SpySection>,
+}
+
+@noinline
+pub fn ScrollSpyLayout.new(id: str, rail_title: str) -> ScrollSpyLayout {
+    ScrollSpyLayout { base: ControlBase.default(id), rail_title: rail_title, sections: Vec.new() }
+}
+
+@noinline
+priv fn ps_render_scrollspy_html(mut ss: ScrollSpyLayout) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-scrollspy", mut ss.base)
+    out.push("><div class=\"ss-grid\"><nav class=\"ss-rail\" aria-label=\"Table of contents\"><div class=\"ss-rhdr\">")
+    push_html_esc(mut out, ss.rail_title); out.push("</div><div class=\"ss-links\">")
+    let i: u64 = 0u64
+    while i < ss.sections.len() {
+        out.push("<button type=\"button\" class=\"ss-link"); if ss.sections[i].active { out.push(" is-active") }
+        out.push("\" data-spy-link=\""); push_html_esc(mut out, ss.sections[i].id)
+        out.push("\">"); push_html_esc(mut out, ss.sections[i].title); out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</div></nav><div class=\"ss-body\">")
+    let j: u64 = 0u64
+    while j < ss.sections.len() {
+        out.push("<article class=\"ss-sec\" data-spy-sec=\""); push_html_esc(mut out, ss.sections[j].id)
+        out.push("\"><div class=\"ss-shdr\"><span class=\"ss-st\">"); push_html_esc(mut out, ss.sections[j].title)
+        out.push("</span><span class=\"ss-sm\">"); push_html_esc(mut out, ss.sections[j].summary)
+        out.push("</span></div><div class=\"ss-sb\">"); out.push(ss.sections[j].body_html); out.push("</div></article>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl ScrollSpyLayout {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ScrollSpyLayout = self; ps_render_scrollspy_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ScrollSpy: "; o.push(self.rail_title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ScrollSpyLayout = self; let o: str = "{\"kind\":\"scroll_spy_layout\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "sections", x.sections.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ScrollSpyLayout {
+    fn control_kind(self) -> str { "scroll_spy_layout" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ScrollSpyLayout = self; UiNode.Custom { kind: "scroll_spy_layout", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ps_render_scrollspy_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,65 @@
+// Ferro UI — ToolbarBandFrame (molecules/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ToolbarBandRow {
+    pub title: str,
+    pub kind: str,
+    pub meta: str,
+}
+
+pub struct ToolbarBandFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub filters_open: bool,
+    pub active_scope: str,
+    pub rows: Vec<ToolbarBandRow>,
+}
+
+@noinline
+pub fn ToolbarBandFrame.new(id: str, title: str, filters_open: bool, active_scope: str) -> ToolbarBandFrame {
+    ToolbarBandFrame { base: ControlBase.default(id), title: title, filters_open: filters_open, active_scope: active_scope, rows: Vec.new() }
+}
+
+@noinline
+priv fn lp_render_toolband_html(mut tb: ToolbarBandFrame) -> str {
+    let sc: str = if tb.active_scope.len() == 0u64 { "all" } else { tb.active_scope }
+    let cls: str = if tb.filters_open { "ui-toolband is-filters-open" } else { "ui-toolband" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut tb.base)
+    out.push("><div class=\"tb-bar1\"><span class=\"tb-title\">"); push_html_esc(mut out, tb.title)
+    out.push("</span><button type=\"button\" class=\"ui-btn sz-xs"); if tb.filters_open { out.push(" active") }
+    out.push("\" data-tb-filter aria-expanded=\""); out.push(if tb.filters_open { "true" } else { "false" })
+    out.push("\">Filters</button></div><div class=\"tb-bar2\"><span class=\"tb-flbl\">Scope</span><div class=\"sb-group\" role=\"group\" aria-label=\"Scope filter\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if sc == "all" { out.push(" active") }
+    out.push("\" data-tb-scope=\"all\" aria-pressed=\""); out.push(if sc == "all" { "true" } else { "false" }); out.push("\">All</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if sc == "active" { out.push(" active") }
+    out.push("\" data-tb-scope=\"active\" aria-pressed=\""); out.push(if sc == "active" { "true" } else { "false" }); out.push("\">Active</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if sc == "pinned" { out.push(" active") }
+    out.push("\" data-tb-scope=\"pinned\" aria-pressed=\""); out.push(if sc == "pinned" { "true" } else { "false" }); out.push("\">Pinned</button>")
+    out.push("</div></div><div class=\"tb-body\">")
+    let i: u64 = 0u64
+    while i < tb.rows.len() {
+        out.push("<div class=\"tb-row\" data-tb-kind=\""); push_html_esc(mut out, tb.rows[i].kind)
+        out.push("\"><span class=\"tb-rtitle\">"); push_html_esc(mut out, tb.rows[i].title)
+        out.push("</span><span class=\"tb-rmeta dg-num\">"); push_html_esc(mut out, tb.rows[i].meta)
+        out.push("</span></div>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl ToolbarBandFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ToolbarBandFrame = self; lp_render_toolband_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ToolbarBand: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ToolbarBandFrame = self; let o: str = "{\"kind\":\"toolbar_band_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ToolbarBandFrame {
+    fn control_kind(self) -> str { "toolbar_band_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ToolbarBandFrame = self; UiNode.Custom { kind: "toolbar_band_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lp_render_toolband_html(mut x), fallback_text: x.render_tui(t) } }
+}

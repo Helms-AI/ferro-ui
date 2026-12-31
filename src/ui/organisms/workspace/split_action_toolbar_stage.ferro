@@ -1,0 +1,55 @@
+// Ferro UI — SplitActionToolbarStage (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct PreflightCheckItem {
+    pub label: str,
+    pub ok: bool,
+}
+
+pub struct SplitActionToolbarStage {
+    pub base: ControlBase,
+    pub title: str,
+    pub checks: Vec<PreflightCheckItem>,
+}
+
+@noinline
+pub fn SplitActionToolbarStage.new(id: str, title: str) -> SplitActionToolbarStage {
+    SplitActionToolbarStage { base: ControlBase.default(id), title: title, checks: Vec.new() }
+}
+
+@noinline
+priv fn m93_render_atbstg_html(mut atb: SplitActionToolbarStage) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-atbstg", mut atb.base)
+    out.push("><div class=\"atb-hdr\"><span class=\"atb-title\">"); push_html_esc(mut out, atb.title)
+    out.push("</span><div class=\"atb-ctrls\"><div class=\"sb-group\" role=\"group\" aria-label=\"Target environment\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-atb-env=\"dev\" aria-pressed=\"true\">Dev</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-atb-env=\"stg\" aria-pressed=\"false\">Stg</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-atb-env=\"prod\" aria-pressed=\"false\">Prod</button>")
+    out.push("</div><div class=\"sb-group\" role=\"group\" aria-label=\"Checklist drawer toggle\"><button type=\"button\" class=\"sb-tog active\" data-atb-tog=\"1\" aria-expanded=\"true\"><span class=\"atb-chev\" aria-hidden=\"true\">&#9662;</span> Checklist</button></div></div></div>")
+    out.push("<div class=\"atb-stage\"><span class=\"atb-tlbl\">Active Target</span><span class=\"atb-target dg-num\" data-atb-target>dev · localhost</span></div>")
+    out.push("<div class=\"atb-chk\">")
+    let i: u64 = 0u64
+    while i < atb.checks.len() {
+        out.push("<div class=\"atb-row\"><span class=\"atb-icon\" aria-hidden=\"true\">&#10003;</span><span class=\"atb-lbl\">")
+        push_html_esc(mut out, atb.checks[i].label); out.push("</span></div>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl SplitActionToolbarStage {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitActionToolbarStage = self; m93_render_atbstg_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ActionToolbarStage: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitActionToolbarStage = self; let o: str = "{\"kind\":\"split_action_toolbar_stage\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "checks", x.checks.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitActionToolbarStage {
+    fn control_kind(self) -> str { "split_action_toolbar_stage" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitActionToolbarStage = self; UiNode.Custom { kind: "split_action_toolbar_stage", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m93_render_atbstg_html(mut x), fallback_text: x.render_tui(t) } }
+}

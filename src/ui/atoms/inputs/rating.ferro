@@ -1,0 +1,60 @@
+// Ferro UI — Rating (atoms/inputs).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct Rating {
+    pub base: ControlBase,
+    pub label: str,
+    pub value_x10: u32,
+    pub max_stars: u32,
+    pub review_count: u32,
+}
+
+@noinline
+pub fn Rating.new(id: str, label: str, value_x10: u32, max_stars: u32, review_count: u32) -> Rating {
+    Rating { base: ControlBase.default(id), label: label, value_x10: value_x10, max_stars: max_stars, review_count: review_count }
+}
+
+@noinline
+priv fn ep_render_rating_html(mut rt: Rating) -> str {
+    let whole: u64 = (rt.value_x10 / 10u32).to_u64()
+    let tenths: u64 = (rt.value_x10 % 10u32).to_u64()
+    let mx: u64 = if rt.max_stars == 0u32 { 5u64 } else { rt.max_stars.to_u64() }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-rating", mut rt.base)
+    out.push(" role=\"img\" aria-label=\""); push_html_esc(mut out, rt.label); out.push(": ")
+    out.push_u64(whole); out.push("."); out.push_u64(tenths); out.push(" out of "); out.push_u64(mx)
+    out.push(" stars\"><span class=\"ui-rt-lbl\">"); push_html_esc(mut out, rt.label); out.push("</span><div class=\"ui-rt-stars\">")
+    let i: u64 = 1u64
+    while i <= mx {
+        let thr_full: u64 = i * 10u64
+        let thr_half: u64 = thr_full - 5u64
+        let vx: u64 = rt.value_x10.to_u64()
+        let cls: str = if vx >= thr_full { "ui-star is-full" } else if vx >= thr_half { "ui-star is-half" } else { "ui-star is-empty" }
+        out.push("<span class=\""); out.push(cls); out.push("\" aria-hidden=\"true\">")
+        push_inline_icon_svg(mut out, "star"); out.push("</span>")
+        i = i + 1u64
+    }
+    out.push("</div><span class=\"ui-rt-val dg-num\">"); out.push_u64(whole); out.push("."); out.push_u64(tenths)
+    out.push("</span><span class=\"ui-rt-cnt\">("); out.push_u64(rt.review_count.to_u64()); out.push(")</span></div>")
+    out
+}
+
+impl Rating {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: Rating = self; ep_render_rating_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let o: str = self.label; o.push(": ")
+        o.push_u64((self.value_x10 / 10u32).to_u64()); o.push("."); o.push_u64((self.value_x10 % 10u32).to_u64())
+        o.push("/"); o.push_u64(self.max_stars.to_u64())
+        o
+    }
+    @noinline fn render_ir_json(self) -> str { let x: Rating = self; let o: str = "{\"kind\":\"rating\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "value_x10", x.value_x10.to_u64()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for Rating {
+    fn control_kind(self) -> str { "rating" }
+    fn slot_name(self) -> str { "inline" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: Rating = self; UiNode.Custom { kind: "rating", id: x.base.id, slot: "inline", props_json: x.render_ir_json(), fallback_html: ep_render_rating_html(mut x), fallback_text: x.render_tui(t) } }
+}

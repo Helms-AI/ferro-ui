@@ -1,0 +1,21 @@
+// Ferro UI — MasterDetailPage (Tier 5 Page wiring MasterDetailTemplate).
+namespace ui;
+
+pub struct MasterDetailPage {
+    pub title: str,
+}
+
+@noinline
+pub fn MasterDetailPage.new(title: str) -> MasterDetailPage {
+    MasterDetailPage { title: title }
+}
+
+impl UiPage for MasterDetailPage {
+    fn page_id(self) -> str { "master-detail" }
+    fn page_title(self) -> str { self.title }
+
+    @noinline
+    fn build_page_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str> {
+        MasterDetailTemplate.new(self.title).build_shell(tokens)
+    }
+}

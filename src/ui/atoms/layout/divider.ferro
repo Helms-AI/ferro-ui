@@ -1,0 +1,12 @@
+// Ferro UI — divider.
+namespace ui;
+
+pub struct UiDivider {
+    pub flags: ControlFlags,
+    pub label: str,
+}
+
+@noinline
+pub fn UiDivider.new(label: str) -> UiDivider {
+    UiDivider { flags: ControlFlags.empty(), label: label }
+}

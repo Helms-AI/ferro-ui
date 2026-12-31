@@ -1,0 +1,37 @@
+// Ferro UI — ControlsGalleryPage (Tier 5 Page showcasing Atomic Design tiers).
+namespace ui;
+
+pub struct ControlsGalleryPage {
+    pub title: str,
+}
+
+@noinline
+pub fn ControlsGalleryPage.new(title: str) -> ControlsGalleryPage {
+    ControlsGalleryPage { title: title }
+}
+
+impl UiPage for ControlsGalleryPage {
+    fn page_id(self) -> str { "controls-gallery" }
+    fn page_title(self) -> str { self.title }
+
+    @noinline
+    fn build_page_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str> {
+        let sh: AppShellTemplate = match CatalogExplorerTemplate.new(self.title).build_shell(tokens) {
+            .Ok(s) => s,
+            .Err(e) => { return Result<AppShellTemplate, str>.Err(e) },
+        }
+        let hd: Heading = Heading.new("cg_hd", "Atomic Design Gallery", 2u8)
+        let n1: UiNode = hd.to_custom_node(tokens)
+        ui_push_node(mut sh.split.center, mut n1)
+        let ib: IconButton = IconButton.new("cg_ib", "search", "Search gallery", "search_gallery")
+        let n2: UiNode = ib.to_custom_node(tokens)
+        ui_push_node(mut sh.split.center, mut n2)
+        let sw: ColorSwatch = ColorSwatch.new("cg_sw", tokens.accent, "Active accent", true)
+        let n3: UiNode = sw.to_custom_node(tokens)
+        ui_push_node(mut sh.split.center, mut n3)
+        let di: DotIndicator = DotIndicator.new("cg_di", "Theme Engine Active", ControlTone.Success, true)
+        let n4: UiNode = di.to_custom_node(tokens)
+        ui_push_node(mut sh.split.center, mut n4)
+        Result<AppShellTemplate, str>.Ok(sh)
+    }
+}

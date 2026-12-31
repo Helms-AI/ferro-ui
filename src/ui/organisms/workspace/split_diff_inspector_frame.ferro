@@ -1,0 +1,70 @@
+// Ferro UI — SplitDiffInspectorFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DiffInspLine {
+    pub no: u32,
+    pub sig: str,
+    pub text: str,
+    pub kind: str,
+}
+
+pub struct SplitDiffInspectorFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub unified: bool,
+    pub before: Vec<DiffInspLine>,
+    pub after: Vec<DiffInspLine>,
+}
+
+@noinline
+pub fn SplitDiffInspectorFrame.new(id: str, title: str, unified: bool) -> SplitDiffInspectorFrame {
+    SplitDiffInspectorFrame { base: ControlBase.default(id), title: title, unified: unified, before: Vec.new(), after: Vec.new() }
+}
+
+@noinline
+priv fn df_emit_diff_lines(mut out: str, lines: Vec<DiffInspLine>) {
+    let i: u64 = 0u64
+    while i < lines.len() {
+        let ln: u32 = lines[i].no
+        let kcls: str = if lines[i].kind == "add" { "is-add" } else if lines[i].kind == "del" { "is-del" } else { "is-ctx" }
+        out.push("<div class=\"dif-line "); out.push(kcls)
+        out.push("\"><span class=\"dif-no dg-num\">${ln}</span><span class=\"dif-sig\">")
+        if lines[i].sig == " " { out.push("&nbsp;") } else { push_html_esc(mut out, lines[i].sig) }
+        out.push("</span><span class=\"dif-txt\">"); push_html_esc(mut out, lines[i].text); out.push("</span></div>")
+        i = i + 1u64
+    }
+}
+
+@noinline
+priv fn df_render_diffinsp_html(mut dif: SplitDiffInspectorFrame) -> str {
+    let cls: str = if dif.unified { "ui-diffinsp is-unified" } else { "ui-diffinsp" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut dif.base)
+    out.push("><div class=\"dif-hdr\"><span class=\"dif-title\">"); push_html_esc(mut out, dif.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Diff layout mode\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if !dif.unified { out.push(" active") }
+    out.push("\" data-dif-mode=\"split\" aria-pressed=\""); out.push(if !dif.unified { "true" } else { "false" }); out.push("\">Split</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if dif.unified { out.push(" active") }
+    out.push("\" data-dif-mode=\"unified\" aria-pressed=\""); out.push(if dif.unified { "true" } else { "false" }); out.push("\">Unified</button>")
+    out.push("</div></div><div class=\"dif-panes\"><div class=\"dif-pane dif-before\"><div class=\"dif-phdr\">Before</div>")
+    df_emit_diff_lines(mut out, dif.before)
+    out.push("</div><div class=\"dif-pane dif-after\"><div class=\"dif-phdr\">After</div>")
+    df_emit_diff_lines(mut out, dif.after)
+    out.push("</div></div></section>")
+    out
+}
+
+impl SplitDiffInspectorFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitDiffInspectorFrame = self; df_render_diffinsp_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DiffInspector: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitDiffInspectorFrame = self; let o: str = "{\"kind\":\"split_diff_inspector_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "before", x.before.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitDiffInspectorFrame {
+    fn control_kind(self) -> str { "split_diff_inspector_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitDiffInspectorFrame = self; UiNode.Custom { kind: "split_diff_inspector_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: df_render_diffinsp_html(mut x), fallback_text: x.render_tui(t) } }
+}

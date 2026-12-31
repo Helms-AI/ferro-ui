@@ -1,0 +1,105 @@
+// Ferro UI — PivotTable (organisms/data).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct PivotRow {
+    pub label: str,
+    pub values: Vec<u64>,
+    pub row_total: u64,
+}
+
+pub struct PivotTable {
+    pub base: ControlBase,
+    pub title: str,
+    pub col_headers: Vec<str>,
+    pub rows: Vec<PivotRow>,
+    pub col_totals: Vec<u64>,
+    pub grand_total: u64,
+    pub unit: str,
+    pub max_cell: u64,
+}
+
+@noinline
+pub fn PivotTable.new(id: str, title: str, unit: str, max_cell: u64) -> PivotTable {
+    PivotTable { base: ControlBase.default(id), title: title, col_headers: Vec.new(), rows: Vec.new(), col_totals: Vec.new(), grand_total: 0u64, unit: unit, max_cell: max_cell }
+}
+
+@noinline
+priv fn ee_heat_cls(v: u64, mx: u64) -> str {
+    if mx == 0u64 || v == 0u64 { return "pv-h0" }
+    let pct: u64 = (v * 100u64) / mx
+    if pct >= 80u64 { return "pv-h4" }
+    if pct >= 55u64 { return "pv-h3" }
+    if pct >= 30u64 { return "pv-h2" }
+    "pv-h1"
+}
+
+@noinline
+priv fn ee_render_pivot_html(mut pv: PivotTable) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-pivot", mut pv.base)
+    out.push("><div class=\"pv-hdr\"><span>"); push_html_esc(mut out, pv.title)
+    out.push("</span><span class=\"ui-badge ui-badge-cat\">Pivot Matrix</span></div><table class=\"pv-tbl\"><thead><tr><th>Segment</th>")
+    let ci: u64 = 0u64
+    while ci < pv.col_headers.len() {
+        out.push("<th class=\"dg-align-r\">"); push_html_esc(mut out, pv.col_headers[ci]); out.push("</th>")
+        ci = ci + 1u64
+    }
+    out.push("<th class=\"dg-align-r pv-tot-h\">Total</th></tr></thead><tbody>")
+    let ri: u64 = 0u64
+    while ri < pv.rows.len() {
+        out.push("<tr><td class=\"pv-rlbl\">"); push_html_esc(mut out, pv.rows[ri].label); out.push("</td>")
+        let vj: u64 = 0u64
+        while vj < pv.col_headers.len() {
+            let val: u64 = if vj < pv.rows[ri].values.len() { pv.rows[ri].values[vj] } else { 0u64 }
+            out.push("<td class=\"pv-cell dg-num "); out.push(ee_heat_cls(val, pv.max_cell)); out.push("\">")
+            out.push_u64(val)
+            if pv.unit.len() > 0u64 { out.push(" "); push_html_esc(mut out, pv.unit) }
+            out.push("</td>")
+            vj = vj + 1u64
+        }
+        out.push("<td class=\"pv-rtot dg-num\">"); out.push_u64(pv.rows[ri].row_total)
+        if pv.unit.len() > 0u64 { out.push(" "); push_html_esc(mut out, pv.unit) }
+        out.push("</td></tr>")
+        ri = ri + 1u64
+    }
+    out.push("</tbody><tfoot><tr class=\"pv-ftr\"><td>Total</td>")
+    let ti: u64 = 0u64
+    while ti < pv.col_headers.len() {
+        let ct: u64 = if ti < pv.col_totals.len() { pv.col_totals[ti] } else { 0u64 }
+        out.push("<td class=\"dg-num\">"); out.push_u64(ct)
+        if pv.unit.len() > 0u64 { out.push(" "); push_html_esc(mut out, pv.unit) }
+        out.push("</td>")
+        ti = ti + 1u64
+    }
+    out.push("<td class=\"pv-gtot dg-num\">"); out.push_u64(pv.grand_total)
+    if pv.unit.len() > 0u64 { out.push(" "); push_html_esc(mut out, pv.unit) }
+    out.push("</td></tr></tfoot></table></div>")
+    out
+}
+
+@noinline
+priv fn ee_render_pivot_tui(mut pv: PivotTable) -> str {
+    let out: str = pv.title; out.push("\n")
+    let ri: u64 = 0u64
+    while ri < pv.rows.len() {
+        out.push("  "); out.push(pv.rows[ri].label); out.push(": "); out.push_u64(pv.rows[ri].row_total); out.push("\n")
+        ri = ri + 1u64
+    }
+    out.push("  Grand Total: "); out.push_u64(pv.grand_total); out.push("\n")
+    out
+}
+
+impl PivotTable {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: PivotTable = self; ee_render_pivot_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let x: PivotTable = self; ee_render_pivot_tui(mut x) }
+    @noinline fn render_ir_json(self) -> str { let x: PivotTable = self; let o: str = "{\"kind\":\"pivot_table\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "grand_total", x.grand_total); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for PivotTable {
+    fn control_kind(self) -> str { "pivot_table" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: PivotTable = self; UiNode.Custom { kind: "pivot_table", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ee_render_pivot_html(mut x), fallback_text: x.render_tui(t) } }
+}

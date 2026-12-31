@@ -1,0 +1,64 @@
+// Ferro UI — SignaturePad (organisms/editors).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SignaturePad {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn SignaturePad.new(id: str, title: str) -> SignaturePad {
+    SignaturePad { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn sig_push_ink(mut h: str, hex: str, lbl: str, active: bool) {
+    h.push("<button type=\"button\" class=\"sig-ink")
+    if active { h.push(" active") }
+    h.push("\" data-sig-ink=\""); h.push(hex); h.push("\" aria-pressed=\"")
+    if active { h.push("true") } else { h.push("false") }
+    h.push("\" aria-label=\""); h.push(lbl); h.push("\" style=\"background:"); h.push(hex); h.push("\"></button>")
+}
+
+@noinline
+priv fn dm_render_sigpad_html(mut sig: SignaturePad) -> str {
+    let d_path: str = "M 32 76 C 48 24, 72 22, 66 74 C 62 94, 88 46, 108 54 C 122 60, 114 82, 134 74 C 154 66, 166 36, 186 42 C 198 46, 184 82, 208 76 C 228 70, 244 48, 266 56 C 282 62, 276 78, 304 70 C 328 64, 352 58, 386 62"
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-sigpad", mut sig.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, sig.title); h.push("\">")
+    dm_hdr(mut h, "sig-hdr", "sig-title", sig.title)
+    h.push("<span class=\"sig-stat\" data-sig-stat>Signed · Vector SVG</span></div>")
+    h.push("<div class=\"sig-bar\"><div class=\"sig-inks\" role=\"group\" aria-label=\"Ink color\">")
+    sig_push_ink(mut h, "#EF4444", "Crimson ink", true)
+    sig_push_ink(mut h, "#38BDF8", "Sky ink", false)
+    sig_push_ink(mut h, "#E2E8F0", "Silver ink", false)
+    h.push("</div><div class=\"sig-widths\" role=\"group\" aria-label=\"Stroke width\">")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-sig-w=\"2\" aria-pressed=\"false\">2px</button>")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-sig-w=\"3\" aria-pressed=\"true\">3px</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-sig-w=\"4\" aria-pressed=\"false\">4px</button>")
+    h.push("</div><div class=\"sig-acts\">")
+    h.push("<button type=\"button\" class=\"sig-btn\" data-sig-act=\"sign\">Sign Sample</button>")
+    h.push("<button type=\"button\" class=\"sig-btn\" data-sig-act=\"clear\">Clear</button>")
+    h.push("</div></div>")
+    h.push("<div class=\"sig-frame\"><svg class=\"sig-svg\" viewBox=\"0 0 420 112\" role=\"img\" aria-label=\"Vector signature preview\">")
+    h.push("<line x1=\"20\" y1=\"88\" x2=\"400\" y2=\"88\" stroke=\"currentColor\" stroke-opacity=\"0.22\" stroke-dasharray=\"4 4\" stroke-width=\"1\"/>")
+    h.push("<path data-sig-path d=\""); h.push(d_path); h.push("\" data-sig-d=\""); h.push(d_path)
+    h.push("\" fill=\"none\" stroke=\"#EF4444\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>")
+    h.push("</svg><div class=\"sig-hint\"><span>×</span><span>Authorized vector sign-off baseline</span></div></div></section>")
+    h
+}
+
+impl SignaturePad {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SignaturePad = self; dm_render_sigpad_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SignaturePad: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SignaturePad = self; let o: str = "{\"kind\":\"signature_pad\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "format", "svg"); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SignaturePad {
+    fn control_kind(self) -> str { "signature_pad" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SignaturePad = self; UiNode.Custom { kind: "signature_pad", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dm_render_sigpad_html(mut x), fallback_text: x.render_tui(t) } }
+}

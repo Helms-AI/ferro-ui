@@ -1,0 +1,75 @@
+// Ferro UI — JsonTreeInspector (organisms/data).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct JsonTreeEntry {
+    pub depth: u16,
+    pub key: str,
+    pub val_preview: str,
+    pub kind_cls: str,
+    pub expandable: bool,
+    pub open: bool,
+}
+
+pub struct JsonTreeInspector {
+    pub base: ControlBase,
+    pub title: str,
+    pub entries: Vec<JsonTreeEntry>,
+}
+
+@noinline
+pub fn JsonTreeInspector.new(id: str, title: str) -> JsonTreeInspector {
+    JsonTreeInspector { base: ControlBase.default(id), title: title, entries: Vec.new() }
+}
+
+@noinline
+priv fn ee_render_jsontree_html(mut jt: JsonTreeInspector) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-jsontree", mut jt.base)
+    out.push("><div class=\"jt-hdr\"><span>"); push_html_esc(mut out, jt.title)
+    out.push("</span><span class=\"ui-badge ui-badge-cat\">JSON</span></div><div class=\"jt-body\">")
+    let i: u64 = 0u64
+    while i < jt.entries.len() {
+        let pad: u64 = jt.entries[i].depth.to_u64() * 14u64
+        if jt.entries[i].expandable {
+            out.push("<details class=\"jt-det\" style=\"padding-left:"); out.push_u64(pad); out.push("px\"")
+            if jt.entries[i].open { out.push(" open") }
+            out.push("><summary class=\"jt-sum\"><span class=\"jt-k\">\""); push_html_esc(mut out, jt.entries[i].key)
+            out.push("\"</span>: <span class=\""); push_html_esc(mut out, jt.entries[i].kind_cls); out.push("\">")
+            push_html_esc(mut out, jt.entries[i].val_preview); out.push("</span></summary></details>")
+        } else {
+            out.push("<div class=\"jt-row\" style=\"padding-left:"); out.push_u64(pad); out.push("px\"><span class=\"jt-k\">\"")
+            push_html_esc(mut out, jt.entries[i].key); out.push("\"</span>: <span class=\"")
+            push_html_esc(mut out, jt.entries[i].kind_cls); out.push("\">")
+            push_html_esc(mut out, jt.entries[i].val_preview); out.push("</span></div>")
+        }
+        i = i + 1u64
+    }
+    out.push("</div></div>")
+    out
+}
+
+@noinline
+priv fn ee_render_jsontree_tui(mut jt: JsonTreeInspector) -> str {
+    let out: str = jt.title; out.push("\n")
+    let i: u64 = 0u64
+    while i < jt.entries.len() {
+        out.push("  "); out.push(jt.entries[i].key); out.push(": "); out.push(jt.entries[i].val_preview); out.push("\n")
+        i = i + 1u64
+    }
+    out
+}
+
+impl JsonTreeInspector {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: JsonTreeInspector = self; ee_render_jsontree_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let x: JsonTreeInspector = self; ee_render_jsontree_tui(mut x) }
+    @noinline fn render_ir_json(self) -> str { let x: JsonTreeInspector = self; let o: str = "{\"kind\":\"json_tree_inspector\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "entries", x.entries.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for JsonTreeInspector {
+    fn control_kind(self) -> str { "json_tree_inspector" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: JsonTreeInspector = self; UiNode.Custom { kind: "json_tree_inspector", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ee_render_jsontree_html(mut x), fallback_text: x.render_tui(t) } }
+}

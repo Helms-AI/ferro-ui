@@ -1,0 +1,123 @@
+// Ferro UI — FlexStack (atoms/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum FlexDir { Row, Column }
+
+@derive(Copy)
+pub enum FlexAlign { Start, Center, End, Stretch, Baseline }
+
+@derive(Copy)
+pub enum FlexJustify { Start, Center, End, Between, Around }
+
+@derive(Copy)
+pub enum GapScale { Xs, Sm, Md, Lg, Xl }
+
+@derive(Copy)
+pub enum SplitAxis { Horizontal, Vertical }
+
+@derive(Copy)
+pub enum ContainerWidth { Sm, Md, Lg, Xl }
+
+@derive(Copy)
+pub enum ScrollAxis { Vertical, Horizontal, Both }
+
+@noinline
+priv fn lay_gap_var(g: GapScale) -> str {
+    match g {
+        .Xs => "var(--ui-space-xs)",
+        .Sm => "var(--ui-space-sm)",
+        .Md => "var(--ui-space-md)",
+        .Lg => "var(--ui-space-lg)",
+        .Xl => "var(--ui-space-xl)",
+    }
+}
+
+@noinline
+priv fn lay_align_css(a: FlexAlign) -> str {
+    match a {
+        .Start => "flex-start",
+        .Center => "center",
+        .End => "flex-end",
+        .Stretch => "stretch",
+        .Baseline => "baseline",
+    }
+}
+
+@noinline
+priv fn lay_justify_css(j: FlexJustify) -> str {
+    match j {
+        .Start => "flex-start",
+        .Center => "center",
+        .End => "flex-end",
+        .Between => "space-between",
+        .Around => "space-around",
+    }
+}
+
+pub struct FlexSpacer { pub tag: u8 }
+
+@noinline
+pub fn FlexSpacer.html() -> str {
+    "<div class=\"ui-flex-spacer\" aria-hidden=\"true\"></div>"
+}
+
+pub struct FlexStack {
+    pub base: ControlBase,
+    pub dir: FlexDir,
+    pub align: FlexAlign,
+    pub justify: FlexJustify,
+    pub gap: GapScale,
+    pub wrap: bool,
+    pub items_html: Vec<str>,
+}
+
+@noinline
+pub fn FlexStack.new(id: str, dir: FlexDir, align: FlexAlign, justify: FlexJustify, gap: GapScale, wrap: bool) -> FlexStack {
+    FlexStack { base: ControlBase.default(id), dir: dir, align: align, justify: justify, gap: gap, wrap: wrap, items_html: Vec.new() }
+}
+
+@noinline
+pub fn FlexStack.hstack(id: str, gap: GapScale) -> FlexStack {
+    FlexStack.new(id, FlexDir.Row, FlexAlign.Center, FlexJustify.Start, gap, false)
+}
+
+@noinline
+pub fn FlexStack.vstack(id: str, gap: GapScale) -> FlexStack {
+    FlexStack.new(id, FlexDir.Column, FlexAlign.Stretch, FlexJustify.Start, gap, false)
+}
+
+@noinline
+priv fn lay_render_flex_html(mut fl: FlexStack) -> str {
+    let cls: str = match fl.dir { .Row => "ui-flex fl-row", .Column => "ui-flex fl-col" }
+    let st: str = "gap:"; st.push(lay_gap_var(fl.gap))
+    st.push(";align-items:"); st.push(lay_align_css(fl.align))
+    st.push(";justify-content:"); st.push(lay_justify_css(fl.justify))
+    if fl.wrap { st.push(";flex-wrap:wrap") }
+    st.push(";")
+    let out: str = ""
+    emit_control_base_open_styled(mut out, "div", cls, mut fl.base, st)
+    out.push(">")
+    let i: u64 = 0u64
+    while i < fl.items_html.len() {
+        out.push(fl.items_html[i])
+        i = i + 1u64
+    }
+    out.push("</div>")
+    out
+}
+
+impl FlexStack {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: FlexStack = self; lay_render_flex_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let o: str = "FlexStack("; o.push_u64(self.items_html.len()); o.push(")"); o }
+    @noinline fn render_ir_json(self) -> str { let x: FlexStack = self; let o: str = "{\"kind\":\"flex_stack\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", x.items_html.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for FlexStack {
+    fn control_kind(self) -> str { "flex_stack" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: FlexStack = self; UiNode.Custom { kind: "flex_stack", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lay_render_flex_html(mut x), fallback_text: x.render_tui(t) } }
+}

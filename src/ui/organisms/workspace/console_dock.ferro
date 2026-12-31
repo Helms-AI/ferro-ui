@@ -1,0 +1,69 @@
+// Ferro UI — ConsoleDock (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ConsoleTab {
+    pub id: str,
+    pub label: str,
+    pub count: u32,
+    pub active: bool,
+    pub body_text: str,
+}
+
+pub struct ConsoleDock {
+    pub base: ControlBase,
+    pub collapsed: bool,
+    pub tabs: Vec<ConsoleTab>,
+}
+
+@noinline
+pub fn ConsoleDock.new(id: str, collapsed: bool) -> ConsoleDock {
+    ConsoleDock { base: ControlBase.default(id), collapsed: collapsed, tabs: Vec.new() }
+}
+
+@noinline
+priv fn pf_render_cdock_html(mut cd: ConsoleDock) -> str {
+    let cls: str = if cd.collapsed { "ui-cdock is-collapsed" } else { "ui-cdock" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut cd.base)
+    out.push("><div class=\"cd-bar\" role=\"tablist\"><div class=\"cd-tabs\">")
+    let i: u64 = 0u64
+    while i < cd.tabs.len() {
+        out.push("<button type=\"button\" class=\"cd-tab"); if cd.tabs[i].active { out.push(" is-active") }
+        out.push("\" role=\"tab\" aria-selected=\""); out.push(if cd.tabs[i].active { "true" } else { "false" })
+        out.push("\" data-cdock-tab=\""); push_html_esc(mut out, cd.tabs[i].id); out.push("\">")
+        push_html_esc(mut out, cd.tabs[i].label)
+        if cd.tabs[i].count > 0u32 || cd.tabs[i].id == "problems" {
+            out.push(" ("); out.push_u64(cd.tabs[i].count.to_u64()); out.push(")")
+        }
+        out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</div><button type=\"button\" class=\"cd-tog\" data-cdock-toggle=\""); push_html_esc(mut out, cd.base.id)
+    out.push("\" aria-expanded=\""); out.push(if cd.collapsed { "false" } else { "true" })
+    out.push("\" aria-label=\"Toggle console dock\">▾</button></div><div class=\"cd-body\">")
+    let j: u64 = 0u64
+    while j < cd.tabs.len() {
+        out.push("<pre class=\"cd-pane"); if cd.tabs[j].active { out.push(" is-active") }
+        out.push("\" data-cdock-pane=\""); push_html_esc(mut out, cd.tabs[j].id); out.push("\"")
+        if !cd.tabs[j].active { out.push(" hidden") }
+        out.push(">"); push_html_esc(mut out, cd.tabs[j].body_text); out.push("</pre>")
+        j = j + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl ConsoleDock {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ConsoleDock = self; pf_render_cdock_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ConsoleDock("; o.push_u64(self.tabs.len()); o.push(" tabs)"); o }
+    @noinline fn render_ir_json(self) -> str { let x: ConsoleDock = self; let o: str = "{\"kind\":\"console_dock\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "tabs", x.tabs.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ConsoleDock {
+    fn control_kind(self) -> str { "console_dock" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ConsoleDock = self; UiNode.Custom { kind: "console_dock", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pf_render_cdock_html(mut x), fallback_text: x.render_tui(t) } }
+}

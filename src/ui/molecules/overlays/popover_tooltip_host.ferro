@@ -1,0 +1,49 @@
+// Ferro UI — PopoverTooltipHost (molecules/overlays).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct PopoverTooltipHost {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn PopoverTooltipHost.new(id: str, title: str) -> PopoverTooltipHost {
+    PopoverTooltipHost { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn of_render_popover_html(mut pop: PopoverTooltipHost) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-popoverhost", mut pop.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, pop.title)
+    h.push("\" data-pop-cur-side=\"right\">")
+    of_hdr(mut h, "pop-hdr", "pop-title", pop.title)
+    h.push("<div class=\"pop-sides\" role=\"group\" aria-label=\"Popover placement\">")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-pop-side=\"top\" aria-pressed=\"false\">Top</button>")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-pop-side=\"right\" aria-pressed=\"true\">Right</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-pop-side=\"bottom\" aria-pressed=\"false\">Bottom</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-pop-side=\"left\" aria-pressed=\"false\">Left</button>")
+    h.push("</div></div>")
+    h.push("<div class=\"pop-stage side-right\" data-pop-stage>")
+    h.push("<button type=\"button\" class=\"pop-tog\" data-pop-tog aria-expanded=\"true\">Inspect Contract</button>")
+    h.push("<div class=\"pop-card\" data-pop-card role=\"dialog\" aria-label=\"Contract metadata\">")
+    h.push("<div class=\"pop-chdr\"><code>@ferro/ui-control@1</code><button type=\"button\" class=\"pop-close\" data-pop-close aria-label=\"Close popover\">×</button></div>")
+    h.push("<div class=\"pop-cbody\">56 B ControlBase · zero vtables · strict CSP verified.</div></div></div>")
+    h.push("<div class=\"pop-foot\"><span class=\"pop-stat\" data-pop-stat>Open · Right</span></div></section>")
+    h
+}
+
+impl PopoverTooltipHost {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: PopoverTooltipHost = self; of_render_popover_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "PopoverTooltipHost: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: PopoverTooltipHost = self; let o: str = "{\"kind\":\"popover_tooltip_host\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "side", "right"); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for PopoverTooltipHost {
+    fn control_kind(self) -> str { "popover_tooltip_host" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: PopoverTooltipHost = self; UiNode.Custom { kind: "popover_tooltip_host", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: of_render_popover_html(mut x), fallback_text: x.render_tui(t) } }
+}

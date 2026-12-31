@@ -1,0 +1,73 @@
+// Ferro UI — StatusLight (atoms/indicators).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum StatusLightState { Idle, Live, Busy, Ok, Warn, Err }
+
+pub fn status_light_state_str(s: StatusLightState) -> str {
+    match s { .Idle => "idle", .Live => "live", .Busy => "busy", .Ok => "ok", .Warn => "warn", .Err => "err" }
+}
+
+pub fn parse_status_light_state(s: str) -> StatusLightState {
+    if s == "live" { return StatusLightState.Live }
+    if s == "busy" { return StatusLightState.Busy }
+    if s == "ok" { return StatusLightState.Ok }
+    if s == "warn" { return StatusLightState.Warn }
+    if s == "err" { return StatusLightState.Err }
+    StatusLightState.Idle
+}
+
+pub struct StatusLight {
+    pub base: ControlBase,
+    pub subject: str,
+    pub state: StatusLightState,
+    pub state_label: str,
+    pub action_id: str,
+}
+
+@noinline
+pub fn StatusLight.new(id: str, subject: str, state: StatusLightState, state_label: str, action_id: str) -> StatusLight {
+    StatusLight { base: ControlBase.default(id), subject: subject, state: state, state_label: state_label, action_id: action_id }
+}
+
+@noinline
+priv fn dsa_sl_word(sl: StatusLight) -> str {
+    if sl.state_label.trim().len() > 0u64 { sl.state_label } else { status_light_state_str(sl.state) }
+}
+
+@noinline
+priv fn dsa_render_sl_html(mut sl: StatusLight) -> str {
+    let st: str = status_light_state_str(sl.state)
+    let word: str = dsa_sl_word(sl)
+    let out: str = ""
+    emit_control_base_open(mut out, "span", "ui-status-light", mut sl.base)
+    out.push(" data-state=\""); out.push(st)
+    if sl.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, sl.action_id) }
+    out.push("\">")
+    if sl.subject.len() > 0u64 { out.push("<span class=\"sl-subj\">"); push_html_esc(mut out, sl.subject); out.push("</span> ") }
+    out.push("<i class=\"sl-led\" aria-hidden=\"true\"></i><b class=\"sl-word\">"); push_html_esc(mut out, word); out.push("</b></span>")
+    out
+}
+
+impl StatusLight {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: StatusLight = self; dsa_render_sl_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let o: str = self.subject; if o.len() > 0u64 { o.push(" ") } o.push("["); o.push(dsa_sl_word(self)); o.push("]"); o }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"status_light\""
+        ir_kv(mut out, "id", self.base.id)
+        ir_kv(mut out, "subject", self.subject)
+        ir_kv(mut out, "state", status_light_state_str(self.state))
+        ir_kv(mut out, "state_label", dsa_sl_word(self))
+        ir_kv(mut out, "action_id", self.action_id)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for StatusLight {
+    fn control_kind(self) -> str { "status_light" }
+    fn slot_name(self) -> str { "status.bar" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: StatusLight = self; UiNode.Custom { kind: "status_light", id: x.base.id, slot: "status.bar", props_json: x.render_ir_json(), fallback_html: dsa_render_sl_html(mut x), fallback_text: x.render_tui(t) } }
+}

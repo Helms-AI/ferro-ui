@@ -1,0 +1,62 @@
+// Ferro UI — TagPicker (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct TagOption {
+    pub id: str,
+    pub label: str,
+    pub tone: ControlTone,
+    pub selected: bool,
+}
+
+pub struct TagPicker {
+    pub base: ControlBase,
+    pub label: str,
+    pub placeholder: str,
+    pub tags: Vec<TagOption>,
+}
+
+@noinline
+pub fn TagPicker.new(id: str, label: str, placeholder: str) -> TagPicker {
+    TagPicker { base: ControlBase.default(id), label: label, placeholder: placeholder, tags: Vec.new() }
+}
+
+@noinline
+priv fn ew_render_tagpick_html(mut tp: TagPicker) -> str {
+    let sel_cnt: u64 = 0u64
+    let ci: u64 = 0u64
+    while ci < tp.tags.len() {
+        if tp.tags[ci].selected { sel_cnt = sel_cnt + 1u64 }
+        ci = ci + 1u64
+    }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-tagpick", mut tp.base)
+    out.push("><div class=\"tp-hdr\"><label class=\"tp-lbl\">"); push_html_esc(mut out, tp.label)
+    out.push("</label><span class=\"tp-cnt dg-num\">"); out.push_u64(sel_cnt); out.push(" selected</span></div><div class=\"tp-body\">")
+    let i: u64 = 0u64
+    while i < tp.tags.len() {
+        out.push("<button type=\"button\" class=\"tp-chip"); if tp.tags[i].selected { out.push(" is-selected") }
+        out.push("\" aria-pressed=\""); out.push(if tp.tags[i].selected { "true" } else { "false" })
+        out.push("\" data-feed-out=\"tags.sel\" data-feed-value=\""); push_html_esc(mut out, tp.tags[i].id)
+        out.push("\"><span class=\"tp-dot tone-"); out.push(control_tone_str(tp.tags[i].tone))
+        out.push("\"></span><span>"); push_html_esc(mut out, tp.tags[i].label); out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("<input type=\"text\" class=\"ui-input tp-add\" aria-label=\"Add label\" placeholder=\"")
+    push_html_esc(mut out, tp.placeholder); out.push("\" /></div></section>")
+    out
+}
+
+impl TagPicker {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TagPicker = self; ew_render_tagpick_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.label; o.push(" ("); o.push_u64(self.tags.len()); o.push(" tags)"); o }
+    @noinline fn render_ir_json(self) -> str { let x: TagPicker = self; let o: str = "{\"kind\":\"tag_picker\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "tags", x.tags.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TagPicker {
+    fn control_kind(self) -> str { "tag_picker" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TagPicker = self; UiNode.Custom { kind: "tag_picker", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ew_render_tagpick_html(mut x), fallback_text: x.render_tui(t) } }
+}

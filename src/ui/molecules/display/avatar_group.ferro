@@ -1,0 +1,57 @@
+// Ferro UI — AvatarGroup (molecules/display).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct AvatarItem {
+    pub initials: str,
+    pub name: str,
+    pub tone: ControlTone,
+    pub online: bool,
+}
+
+pub struct AvatarGroup {
+    pub base: ControlBase,
+    pub avatars: Vec<AvatarItem>,
+}
+
+@noinline
+pub fn AvatarGroup.new(id: str) -> AvatarGroup {
+    AvatarGroup { base: ControlBase.default(id), avatars: Vec.new() }
+}
+
+@noinline
+priv fn no_render_avatars_html(mut ag: AvatarGroup) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-avatar-group", mut ag.base)
+    out.push(">")
+    let i: u64 = 0u64
+    while i < ag.avatars.len() {
+        out.push("<span class=\"ui-avatar tone-"); out.push(control_tone_str(ag.avatars[i].tone))
+        if ag.avatars[i].online { out.push(" is-online") }
+        out.push("\" data-tooltip=\""); push_html_esc(mut out, ag.avatars[i].name)
+        out.push("\" aria-label=\""); push_html_esc(mut out, ag.avatars[i].name); out.push("\">")
+        push_html_esc(mut out, ag.avatars[i].initials)
+        if ag.avatars[i].online { out.push("<span class=\"ui-av-dot\" aria-hidden=\"true\"></span>") }
+        out.push("</span>")
+        i = i + 1u64
+    }
+    out.push("</div>")
+    out
+}
+
+impl AvatarGroup {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let a: AvatarGroup = self; no_render_avatars_html(mut a) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { "[avatars]" }
+    @noinline fn render_ir_json(self) -> str { let out: str = "{\"kind\":\"avatar_group\""; ir_kv(mut out, "id", self.base.id); ir_ku(mut out, "count", self.avatars.len()); out.push("}"); out }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for AvatarGroup {
+    fn control_kind(self) -> str { "avatar_group" }
+    fn slot_name(self) -> str { "inline" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let a: AvatarGroup = self
+        UiNode.Custom { kind: "avatar_group", id: a.base.id, slot: "inline", props_json: a.render_ir_json(), fallback_html: no_render_avatars_html(mut a), fallback_text: a.render_tui(t) }
+    }
+}

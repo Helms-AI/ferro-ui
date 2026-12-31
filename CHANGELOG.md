@@ -6,6 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-30
+
+Enterprise Atomic Design Architecture & Standalone `@ferro/theme@2` Integration — strictly 1 component per `.ferro` file across 315 pure-Ferro source files, zero cycles, full `AtomThemeOverride` parameterization on `ControlBase`, 12 new foundational atoms, 2 new reusable templates, 9 standalone `UiPage` views, and mechanical `ferro-architect audit-atomic` CI enforcement.
+
+### Added
+
+- **Standalone Layer 0 Theme Engine (`Helms-AI/ferro-theme@v0.1.0`, `@ferro/theme@2`):**
+  - Wired `../ferro-theme/src/theme` in `workspace.ferro` and deleted legacy inline `theme.ferro`, `themes.ferro`, `theme_tck.ferro`, and `layout_tokens.ferro` — zero duplicated `Rgb`, WCAG, `DensityStrategy`, or `SafeAreaTokens` definitions.
+  - Replaced org-branded built-in presets with 7 brand-neutral themes (`ferro`, `ferro-light`, `obsidian`, `paper`, `cobalt`, `cobalt-light`, `high-contrast`); custom company/org themes plug in cleanly externally via `ThemeProvider` and `ThemePatch`.
+- **Per-Instance Atom Theme Parameterization (`src/ui/core/base.ferro`):**
+  - Extended `ControlBase` with `pub theme: AtomThemeOverride` and fluent helpers (`with_theme_override`, `with_bg`, `with_fg`, `with_border_color`, `with_accent`, `with_radius`, `with_border_width`, `with_padding`, `with_font_size`, `with_font_weight`, `with_focus_ring`).
+  - Emits scoped inline CSS custom-property overrides, serializes `theme_override` into SwiftUI IR JSON, and enforces WCAG 2.1 AA override contrast via `audit_control_base_theme` (`A010`).
+- **12 Foundational Atoms & 20 Precision Components (`src/ui/atoms/`, `src/ui/molecules/`, `src/ui/organisms/workspace/`, `src/ui/templates/`):**
+  - Foundational atoms: `IconButton`, `LinkButton`, `ToggleButton`, `Heading`, `CodeText`, `Label`, `RadioButton`, `ColorSwatch`, `DotIndicator`, `Avatar`, `Spacer`, `Surface`.
+  - Precision atoms: `TelemetryCell`, `StateGlyph`, `MonoDiffStat`, `MiddleTruncatePath`, `RulerAxis`, `ByteCell`, `HunkCell`, `ReserveTickBar`, `EdgeTabHandle`, `ZoneLockIndicator`.
+  - Precision molecules & workspace hosts: `StudioTitleBar`, `NestedTabBar`, `ContextPressureRibbon`, `CommandBlockGutter`, `CheckpointScrubber`, `QuotaBurnGauge`, `ChordLegendRail`, `DockablePanelContainer`, `CockpitHostTemplate`, `MultiWindowHostTemplate`.
+- **2 New Reusable Templates & 9 Standalone Pages (`src/ui/templates/`, `src/ui/pages/`):**
+  - Added `ConsoleMonitorTemplate` (`console_monitor.ferro`) and `CatalogExplorerTemplate` (`catalog_explorer.ferro`).
+  - Added `UiPage` contract + `render_page_pipeline` (`pages/contract.ferro`) and 9 standalone pages (`WorkbenchPage`, `DashboardPage`, `SettingsPage`, `AssistantPage`, `WizardPage`, `MasterDetailPage`, `ControlsGalleryPage`, `ThemeWorkbenchPage`, `DesignSpecimenPage`).
+
+### Changed
+
+- **Strict 1-Component-Per-File Atomic Design Layout:** Reorganized `src/ui/` into `core/`, `atoms/`, `molecules/`, `organisms/`, `templates/`, `pages/`, `sys_controls/`, `genui/`, and `renderers/`, deleting all legacy bundled `controls/`, `containers/`, `layout_milestone_*`, and `templates/catalog.ferro` files.
+- **CI & Governance:** Upgraded `.github/workflows/ferro.yml` to `Helms-AI/ferro-workflows@v1.2.0` (`ferro-version: "0.3.0"`, `deps: "Helms-AI/ferro-theme@v0.1.0"`, `atomic-guard: true`, `architect-version: "0.5.0"`) and synced locked `ferro-hub` rules.
+
 ## [0.4.0] - 2026-12-30
 
 Full Enterprise UI Control Suite & 96 Framing Primitives — 22 control modules, 170 structs, 12 Studio views under strict CSP (`script-src 'none'`, `0` `<script>` tags), `ui_11` standalone workbench at `155,824 B`, and `256/256` pure-Ferro TDD tests passing.

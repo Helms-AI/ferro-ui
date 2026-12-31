@@ -1,0 +1,55 @@
+// Ferro UI — CompareSplitFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CompareSplitFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub unified: bool,
+    pub left_label: str,
+    pub left_meta: str,
+    pub left_html: str,
+    pub right_label: str,
+    pub right_meta: str,
+    pub right_html: str,
+}
+
+@noinline
+pub fn CompareSplitFrame.new(id: str, title: str, unified: bool, left_label: str, left_meta: str, left_html: str, right_label: str, right_meta: str, right_html: str) -> CompareSplitFrame {
+    CompareSplitFrame { base: ControlBase.default(id), title: title, unified: unified, left_label: left_label, left_meta: left_meta, left_html: left_html, right_label: right_label, right_meta: right_meta, right_html: right_html }
+}
+
+@noinline
+priv fn stf_render_cmp_html(mut cmp: CompareSplitFrame) -> str {
+    let cls: str = if cmp.unified { "ui-cmpframe is-unified" } else { "ui-cmpframe" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut cmp.base)
+    out.push("><div class=\"cmp-hdr\"><span class=\"cmp-title\">"); push_html_esc(mut out, cmp.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Compare mode\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if !cmp.unified { out.push(" active") }
+    out.push("\" data-cmp-mode=\"split\" aria-pressed=\""); out.push(if !cmp.unified { "true" } else { "false" }); out.push("\">Side-by-Side</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if cmp.unified { out.push(" active") }
+    out.push("\" data-cmp-mode=\"unified\" aria-pressed=\""); out.push(if cmp.unified { "true" } else { "false" }); out.push("\">Unified</button>")
+    out.push("</div></div><div class=\"cmp-panes\"><article class=\"cmp-pane cmp-a\"><div class=\"cmp-phdr\"><span class=\"cmp-plbl\">")
+    push_html_esc(mut out, cmp.left_label); out.push("</span><span class=\"cmp-pmeta dg-num\">")
+    push_html_esc(mut out, cmp.left_meta); out.push("</span></div><div class=\"cmp-pbody\">"); out.push(cmp.left_html)
+    out.push("</div></article><article class=\"cmp-pane cmp-b\"><div class=\"cmp-phdr\"><span class=\"cmp-plbl\">")
+    push_html_esc(mut out, cmp.right_label); out.push("</span><span class=\"cmp-pmeta is-gain dg-num\">")
+    push_html_esc(mut out, cmp.right_meta); out.push("</span></div><div class=\"cmp-pbody\">"); out.push(cmp.right_html)
+    out.push("</div></article></div></section>")
+    out
+}
+
+impl CompareSplitFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: CompareSplitFrame = self; stf_render_cmp_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "CompareSplit: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: CompareSplitFrame = self; let o: str = "{\"kind\":\"compare_split_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for CompareSplitFrame {
+    fn control_kind(self) -> str { "compare_split_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: CompareSplitFrame = self; UiNode.Custom { kind: "compare_split_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: stf_render_cmp_html(mut x), fallback_text: x.render_tui(t) } }
+}

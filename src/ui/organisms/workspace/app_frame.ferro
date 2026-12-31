@@ -1,0 +1,177 @@
+// Ferro UI — AppFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct TitleBar {
+    pub title: str,
+    pub subtitle: str,
+    pub search_placeholder: str,
+    pub actions: Vec<str>,
+}
+
+pub struct RailItem {
+    pub id: str,
+    pub icon: str,
+    pub label: str,
+    pub active: bool,
+    pub badge_dot: bool,
+}
+
+pub struct ActivityRail {
+    pub items: Vec<RailItem>,
+}
+
+pub struct SidePanel {
+    pub title: str,
+    pub width_px: u32,
+    pub collapsed: bool,
+    pub body_html: str,
+}
+
+pub struct WorkspaceStage {
+    pub min_width_px: u32,
+    pub body_html: str,
+}
+
+pub struct InspectorDock {
+    pub title: str,
+    pub width_px: u32,
+    pub collapsed: bool,
+    pub body_html: str,
+}
+
+pub struct StatusBar {
+    pub left_items: Vec<str>,
+    pub right_items: Vec<str>,
+}
+
+pub struct AppFrame {
+    pub base: ControlBase,
+    pub titlebar: TitleBar,
+    pub rail: ActivityRail,
+    pub side: SidePanel,
+    pub stage: WorkspaceStage,
+    pub inspector: InspectorDock,
+    pub statusbar: StatusBar,
+}
+
+@noinline
+pub fn AppFrame.new(id: str, titlebar: TitleBar, rail: ActivityRail, side: SidePanel, stage: WorkspaceStage, inspector: InspectorDock, statusbar: StatusBar) -> AppFrame {
+    AppFrame { base: ControlBase.default(id), titlebar: titlebar, rail: rail, side: side, stage: stage, inspector: inspector, statusbar: statusbar }
+}
+
+@noinline
+priv fn af_rail_glyph(icon: str) -> str {
+    if icon == "folder" { "▤" }
+    else if icon == "search" { "⌕" }
+    else if icon == "git-branch" { "⎇" }
+    else if icon == "terminal" { "⌘" }
+    else { "◈" }
+}
+
+@noinline
+priv fn af_render_appframe_html(mut af: AppFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-appframe", mut af.base)
+    out.push(" data-app-frame=\""); push_html_esc(mut out, af.base.id); out.push("\">")
+
+    // Zone 1: TitleBar
+    out.push("<header class=\"af-titlebar\"><div class=\"af-tb-l\"><span class=\"ws-dots\" aria-hidden=\"true\"><i></i><i></i><i></i></span><span class=\"af-tb-t\">")
+    push_html_esc(mut out, af.titlebar.title); out.push("</span>")
+    if af.titlebar.subtitle.len() > 0u64 {
+        out.push("<span class=\"af-tb-s\">"); push_html_esc(mut out, af.titlebar.subtitle); out.push("</span>")
+    }
+    out.push("</div>")
+    if af.titlebar.search_placeholder.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"af-cmdk\" data-open-cmdk aria-label=\"Command palette\"><span>")
+        push_html_esc(mut out, af.titlebar.search_placeholder); out.push("</span></button>")
+    }
+    out.push("<div class=\"af-tb-r\">")
+    if af.side.body_html.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn ui-btn-ghost sz-xs\" data-pane-toggle=\"side\" aria-label=\"Toggle side panel\">Sidebar</button>")
+    }
+    if af.inspector.body_html.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn ui-btn-ghost sz-xs\" data-pane-toggle=\"inspector\" aria-label=\"Toggle inspector\">Inspector</button>")
+    }
+    let ai: u64 = 0u64
+    while ai < af.titlebar.actions.len() {
+        out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-action=\"af_act\">"); push_html_esc(mut out, af.titlebar.actions[ai]); out.push("</button>")
+        ai = ai + 1u64
+    }
+    out.push("</div></header><div class=\"af-mid\">")
+
+    // Zone 2: ActivityRail
+    if af.rail.items.len() > 0u64 {
+        out.push("<nav class=\"af-rail\" aria-label=\"Activity rail\">")
+        let ri: u64 = 0u64
+        while ri < af.rail.items.len() {
+            out.push("<button type=\"button\" class=\"af-rail-btn"); if af.rail.items[ri].active { out.push(" is-active") }
+            out.push("\" data-rail-item=\""); push_html_esc(mut out, af.rail.items[ri].id)
+            out.push("\" aria-label=\""); push_html_esc(mut out, af.rail.items[ri].label)
+            out.push("\" title=\""); push_html_esc(mut out, af.rail.items[ri].label)
+            out.push("\"><span>"); out.push(af_rail_glyph(af.rail.items[ri].icon)); out.push("</span>")
+            if af.rail.items[ri].badge_dot { out.push("<i class=\"af-rdot\"></i>") }
+            out.push("</button>")
+            ri = ri + 1u64
+        }
+        out.push("</nav>")
+    }
+
+    // Zone 3: SidePanel (true layout docking)
+    if af.side.body_html.len() > 0u64 {
+        let sw: u32 = if af.side.width_px < 160u32 { 210u32 } else { af.side.width_px }
+        out.push("<aside class=\"af-side"); if af.side.collapsed { out.push(" is-collapsed") }
+        out.push("\" data-pane=\"side\" style=\"width:"); out.push_u64(sw.to_u64()); out.push("px\">")
+        out.push("<div class=\"af-pane-hdr\"><span>"); push_html_esc(mut out, af.side.title)
+        out.push("</span><button type=\"button\" class=\"ui-btn ui-btn-ghost sz-xs\" data-pane-toggle=\"side\" aria-label=\"Collapse side panel\">‹</button></div><div class=\"af-pane-body\">")
+        out.push(af.side.body_html); out.push("</div></aside>")
+    }
+
+    // Zone 4: WorkspaceStage
+    out.push("<main class=\"af-stage\">"); out.push(af.stage.body_html); out.push("</main>")
+
+    // Zone 5: InspectorDock (omitted cleanly when empty)
+    if af.inspector.body_html.len() > 0u64 {
+        let iw: u32 = if af.inspector.width_px < 160u32 { 220u32 } else { af.inspector.width_px }
+        out.push("<aside class=\"af-insp"); if af.inspector.collapsed { out.push(" is-collapsed") }
+        out.push("\" data-pane=\"inspector\" style=\"width:"); out.push_u64(iw.to_u64()); out.push("px\">")
+        out.push("<div class=\"af-pane-hdr\"><span>"); push_html_esc(mut out, af.inspector.title)
+        out.push("</span><button type=\"button\" class=\"ui-btn ui-btn-ghost sz-xs\" data-pane-toggle=\"inspector\" aria-label=\"Collapse inspector\">›</button></div><div class=\"af-pane-body\">")
+        out.push(af.inspector.body_html); out.push("</div></aside>")
+    }
+
+    out.push("</div>")
+
+    // Zone 6: StatusBar
+    if af.statusbar.left_items.len() > 0u64 || af.statusbar.right_items.len() > 0u64 {
+        out.push("<footer class=\"af-statusbar\"><div class=\"af-sb-grp\">")
+        let li: u64 = 0u64
+        while li < af.statusbar.left_items.len() {
+            out.push("<span class=\"af-sb-item\">"); push_html_esc(mut out, af.statusbar.left_items[li]); out.push("</span>")
+            li = li + 1u64
+        }
+        out.push("</div><div class=\"af-sb-grp\">")
+        let rj: u64 = 0u64
+        while rj < af.statusbar.right_items.len() {
+            out.push("<span class=\"af-sb-item\">"); push_html_esc(mut out, af.statusbar.right_items[rj]); out.push("</span>")
+            rj = rj + 1u64
+        }
+        out.push("</div></footer>")
+    }
+    out.push("</section>")
+    out
+}
+
+impl AppFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: AppFrame = self; af_render_appframe_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "AppFrame: "; o.push(self.titlebar.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: AppFrame = self; let o: str = "{\"kind\":\"app_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.titlebar.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for AppFrame {
+    fn control_kind(self) -> str { "app_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: AppFrame = self; UiNode.Custom { kind: "app_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: af_render_appframe_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,32 @@
+// Ferro UI — AssistantPage (Tier 5 Page wiring AssistantTemplate + AI/Voice controls).
+namespace ui;
+
+pub struct AssistantPage {
+    pub title: str,
+    pub protocol: str,
+}
+
+@noinline
+pub fn AssistantPage.new(title: str, protocol: str) -> AssistantPage {
+    AssistantPage { title: title, protocol: protocol }
+}
+
+impl UiPage for AssistantPage {
+    fn page_id(self) -> str { "assistant" }
+    fn page_title(self) -> str { self.title }
+
+    @noinline
+    fn build_page_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str> {
+        let sh: AppShellTemplate = match AssistantTemplate.new(self.title, self.protocol).build_shell(tokens) {
+            .Ok(s) => s,
+            .Err(e) => { return Result<AppShellTemplate, str>.Err(e) },
+        }
+        let aap: AiAssistPromptView = AiAssistPromptView.new("asp_ai", "Guided Prompt Workbench")
+        let n1: UiNode = aap.to_custom_node(tokens)
+        ui_push_node(mut sh.split.center, mut n1)
+        let svi: SpeechVoiceInputBar = SpeechVoiceInputBar.new("asp_voice", "Voice Command Bar")
+        let n2: UiNode = svi.to_custom_node(tokens)
+        ui_push_node(mut sh.split.center, mut n2)
+        Result<AppShellTemplate, str>.Ok(sh)
+    }
+}

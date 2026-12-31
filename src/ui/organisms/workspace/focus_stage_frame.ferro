@@ -1,0 +1,45 @@
+// Ferro UI — FocusStageFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct FocusStageFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub zen: bool,
+    pub main_html: str,
+    pub side_html: str,
+}
+
+@noinline
+pub fn FocusStageFrame.new(id: str, title: str, zen: bool, main_html: str, side_html: str) -> FocusStageFrame {
+    FocusStageFrame { base: ControlBase.default(id), title: title, zen: zen, main_html: main_html, side_html: side_html }
+}
+
+@noinline
+priv fn asp_render_focus_html(mut fsg: FocusStageFrame) -> str {
+    let cls: str = if fsg.zen { "ui-focusstage is-zen" } else { "ui-focusstage" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut fsg.base)
+    out.push("><div class=\"fsg-hdr\"><span class=\"fsg-title\">"); push_html_esc(mut out, fsg.title)
+    out.push("</span><button type=\"button\" class=\"ui-btn sz-xs"); if fsg.zen { out.push(" active") }
+    out.push("\" data-fsg-zen aria-pressed=\""); out.push(if fsg.zen { "true" } else { "false" })
+    out.push("\">Focus Mode</button></div><div class=\"fsg-body\"><div class=\"fsg-main\">")
+    out.push(fsg.main_html)
+    out.push("</div><aside class=\"fsg-side\"><div class=\"fsg-shdr\">Context</div><div class=\"fsg-sbody\">")
+    out.push(fsg.side_html); out.push("</div></aside></div></section>")
+    out
+}
+
+impl FocusStageFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: FocusStageFrame = self; asp_render_focus_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "FocusStage: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: FocusStageFrame = self; let o: str = "{\"kind\":\"focus_stage_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for FocusStageFrame {
+    fn control_kind(self) -> str { "focus_stage_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: FocusStageFrame = self; UiNode.Custom { kind: "focus_stage_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: asp_render_focus_html(mut x), fallback_text: x.render_tui(t) } }
+}

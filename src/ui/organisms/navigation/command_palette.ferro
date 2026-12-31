@@ -1,0 +1,109 @@
+// Ferro UI — CommandPalette (organisms/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CommandItem {
+    pub id: str,
+    pub label: str,
+    pub description: str,
+    pub icon: str,
+    pub shortcut: str,
+    pub selected: bool,
+}
+
+pub struct CommandGroup {
+    pub title: str,
+    pub items: Vec<CommandItem>,
+}
+
+pub struct CommandPalette {
+    pub base: ControlBase,
+    pub placeholder: str,
+    pub query: str,
+    pub groups: Vec<CommandGroup>,
+}
+
+@noinline
+pub fn CommandPalette.new(id: str, placeholder: str, query: str) -> CommandPalette {
+    CommandPalette { base: ControlBase.default(id), placeholder: placeholder, query: query, groups: Vec.new() }
+}
+
+@noinline
+priv fn no_render_cmdpal_html(mut cp: CommandPalette) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-cmdpal el-floating", mut cp.base)
+    out.push(" role=\"dialog\" aria-label=\"Command Palette\"><div class=\"ui-cp-hdr\">")
+    push_inline_icon_svg(mut out, "search")
+    out.push("<input class=\"ui-cp-in\" type=\"search\" role=\"searchbox\" aria-label=\"Filter commands\" placeholder=\"")
+    push_html_esc(mut out, cp.placeholder); out.push("\" value=\""); push_html_esc(mut out, cp.query)
+    out.push("\" />"); push_kbd_keycaps_html(mut out, "Esc"); out.push("</div><div class=\"ui-cp-list\" role=\"listbox\">")
+    let gi: u64 = 0u64
+    while gi < cp.groups.len() {
+        out.push("<div class=\"ui-cp-grp\">"); push_html_esc(mut out, cp.groups[gi].title); out.push("</div>")
+        let ii: u64 = 0u64
+        while ii < cp.groups[gi].items.len() {
+            out.push("<div class=\"ui-cp-item")
+            if cp.groups[gi].items[ii].selected { out.push(" is-selected") }
+            out.push("\" role=\"option\" aria-selected=\""); out.push(if cp.groups[gi].items[ii].selected { "true" } else { "false" })
+            out.push("\"><div class=\"ui-cp-l\">")
+            if cp.groups[gi].items[ii].icon.len() > 0u64 { push_inline_icon_svg(mut out, cp.groups[gi].items[ii].icon) }
+            out.push("<div><div class=\"ui-cp-lbl\">"); push_html_esc(mut out, cp.groups[gi].items[ii].label); out.push("</div>")
+            if cp.groups[gi].items[ii].description.len() > 0u64 { out.push("<div class=\"ui-cp-desc\">"); push_html_esc(mut out, cp.groups[gi].items[ii].description); out.push("</div>") }
+            out.push("</div></div>")
+            if cp.groups[gi].items[ii].shortcut.len() > 0u64 { push_kbd_keycaps_html(mut out, cp.groups[gi].items[ii].shortcut) }
+            out.push("</div>")
+            ii = ii + 1u64
+        }
+        gi = gi + 1u64
+    }
+    out.push("</div></div>")
+    out
+}
+
+@noinline
+priv fn no_render_cmdpal_tui(mut cp: CommandPalette) -> str {
+    let out: str = "> "
+    out.push(if cp.query.len() > 0u64 { cp.query } else { cp.placeholder }); out.push("\n")
+    let gi: u64 = 0u64
+    while gi < cp.groups.len() {
+        out.push("["); out.push(cp.groups[gi].title); out.push("]\n")
+        let ii: u64 = 0u64
+        while ii < cp.groups[gi].items.len() {
+            out.push(if cp.groups[gi].items[ii].selected { " > " } else { "   " })
+            out.push(cp.groups[gi].items[ii].label)
+            if cp.groups[gi].items[ii].shortcut.len() > 0u64 { out.push("  ["); out.push(cp.groups[gi].items[ii].shortcut); out.push("]") }
+            out.push("\n")
+            ii = ii + 1u64
+        }
+        gi = gi + 1u64
+    }
+    out
+}
+
+@noinline
+priv fn no_render_cmdpal_ir(mut cp: CommandPalette) -> str {
+    let out: str = "{\"kind\":\"command_palette\""
+    ir_kv(mut out, "id", cp.base.id)
+    push_control_base_ir(mut out, mut cp.base)
+    ir_kv(mut out, "query", cp.query)
+    ir_ku(mut out, "groups", cp.groups.len())
+    out.push("}")
+    out
+}
+
+impl CommandPalette {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let c: CommandPalette = self; no_render_cmdpal_html(mut c) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let c: CommandPalette = self; no_render_cmdpal_tui(mut c) }
+    @noinline fn render_ir_json(self) -> str { let c: CommandPalette = self; no_render_cmdpal_ir(mut c) }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for CommandPalette {
+    fn control_kind(self) -> str { "command_palette" }
+    fn slot_name(self) -> str { "overlay" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, _t: ThemeTokens) -> UiNode {
+        let c: CommandPalette = self
+        UiNode.Custom { kind: "command_palette", id: c.base.id, slot: "overlay", props_json: no_render_cmdpal_ir(mut c), fallback_html: no_render_cmdpal_html(mut c), fallback_text: no_render_cmdpal_tui(mut c) }
+    }
+}

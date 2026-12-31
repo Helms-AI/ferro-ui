@@ -1,0 +1,55 @@
+// Ferro UI — PagerControl (molecules/display).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct PagerControl {
+    pub base: ControlBase,
+    pub total_items: u32,
+    pub page_size: u32,
+}
+
+@noinline
+pub fn PagerControl.new(id: str, total_items: u32, page_size: u32) -> PagerControl {
+    PagerControl { base: ControlBase.default(id), total_items: total_items, page_size: page_size }
+}
+
+@noinline
+priv fn egs_render_pager_html(mut pgr: PagerControl) -> str {
+    let tot: u32 = pgr.total_items
+    let sz: u32 = pgr.page_size
+    let end_n: u32 = if sz < tot { sz } else { tot }
+    let out: str = ""
+    emit_control_base_open(mut out, "nav", "ui-pager", mut pgr.base)
+    out.push(" aria-label=\"Data pagination\" data-pgr-total=\"${tot}\" data-pgr-size=\"${sz}\" data-pgr-page=\"1\">")
+    out.push("<div class=\"pgr-nav\"><button type=\"button\" class=\"pgr-btn\" data-pgr-go=\"first\" disabled>First</button>")
+    out.push("<button type=\"button\" class=\"pgr-btn\" data-pgr-go=\"prev\" disabled>Prev</button>")
+    out.push("<button type=\"button\" class=\"pgr-btn dg-num active\" data-pgr-go=\"1\" aria-current=\"page\">1</button>")
+    out.push("<button type=\"button\" class=\"pgr-btn dg-num\" data-pgr-go=\"2\">2</button>")
+    out.push("<button type=\"button\" class=\"pgr-btn dg-num\" data-pgr-go=\"3\">3</button>")
+    out.push("<button type=\"button\" class=\"pgr-btn dg-num\" data-pgr-go=\"4\">4</button>")
+    out.push("<button type=\"button\" class=\"pgr-btn\" data-pgr-go=\"next\">Next</button>")
+    out.push("<button type=\"button\" class=\"pgr-btn\" data-pgr-go=\"last\">Last</button></div>")
+    out.push("<div class=\"pgr-right\"><div class=\"sb-group\" role=\"group\" aria-label=\"Page size\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if sz == 10u32 { out.push(" active") }
+    out.push("\" data-pgr-sz=\"10\" aria-pressed=\""); out.push(if sz == 10u32 { "true" } else { "false" }); out.push("\">10</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if sz == 25u32 { out.push(" active") }
+    out.push("\" data-pgr-sz=\"25\" aria-pressed=\""); out.push(if sz == 25u32 { "true" } else { "false" }); out.push("\">25</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if sz == 50u32 { out.push(" active") }
+    out.push("\" data-pgr-sz=\"50\" aria-pressed=\""); out.push(if sz == 50u32 { "true" } else { "false" }); out.push("\">50</button>")
+    out.push("</div><span class=\"pgr-info dg-num\" data-pgr-info>Showing 1–${end_n} of ${tot} items</span></div></nav>")
+    out
+}
+
+impl PagerControl {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: PagerControl = self; egs_render_pager_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { "PagerControl (100 items)" }
+    @noinline fn render_ir_json(self) -> str { let x: PagerControl = self; let o: str = "{\"kind\":\"pager_control\""; ir_kv(mut o, "id", x.base.id); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for PagerControl {
+    fn control_kind(self) -> str { "pager_control" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: PagerControl = self; UiNode.Custom { kind: "pager_control", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: egs_render_pager_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,60 @@
+// Ferro UI — TileGrid (molecules/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct TileGridCard {
+    pub id: str,
+    pub title: str,
+    pub subtitle: str,
+    pub span: u32,
+    pub body_html: str,
+}
+
+pub struct TileGrid {
+    pub base: ControlBase,
+    pub title: str,
+    pub tiles: Vec<TileGridCard>,
+}
+
+@noinline
+pub fn TileGrid.new(id: str, title: str) -> TileGrid {
+    TileGrid { base: ControlBase.default(id), title: title, tiles: Vec.new() }
+}
+
+@noinline
+priv fn ls_render_tilegrid_html(mut tg: TileGrid) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-tilegrid", mut tg.base)
+    out.push(" data-tile-grid=\""); push_html_esc(mut out, tg.base.id)
+    out.push("\"><div class=\"tg-bar\"><span class=\"tg-title\">"); push_html_esc(mut out, tg.title)
+    out.push("</span><span class=\"tg-hint\">Reorder &amp; Resize Tiles</span></div><div class=\"tg-grid\">")
+    let i: u64 = 0u64
+    while i < tg.tiles.len() {
+        let is_2: bool = tg.tiles[i].span >= 2u32
+        out.push("<article class=\"tg-tile"); if is_2 { out.push(" is-span2") }
+        out.push("\" data-tile-card=\""); push_html_esc(mut out, tg.tiles[i].id)
+        out.push("\" data-span=\""); out.push(if is_2 { "2" } else { "1" })
+        out.push("\"><div class=\"tg-thdr\"><div class=\"tg-ht\"><span class=\"tg-t\">"); push_html_esc(mut out, tg.tiles[i].title)
+        out.push("</span><span class=\"tg-s\">"); push_html_esc(mut out, tg.tiles[i].subtitle)
+        out.push("</span></div><div class=\"tg-acts\"><button type=\"button\" class=\"tg-btn\" data-tile-move=\"prev\" aria-label=\"Move tile earlier\">←</button><button type=\"button\" class=\"tg-btn\" data-tile-move=\"next\" aria-label=\"Move tile later\">→</button><button type=\"button\" class=\"tg-btn\" data-tile-span aria-label=\"Toggle tile span\">")
+        out.push(if is_2 { "2×" } else { "1×" })
+        out.push("</button></div></div><div class=\"tg-body\">"); out.push(tg.tiles[i].body_html); out.push("</div></article>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl TileGrid {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TileGrid = self; ls_render_tilegrid_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "TileGrid: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: TileGrid = self; let o: str = "{\"kind\":\"tile_grid\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "tiles", x.tiles.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TileGrid {
+    fn control_kind(self) -> str { "tile_grid" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TileGrid = self; UiNode.Custom { kind: "tile_grid", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ls_render_tilegrid_html(mut x), fallback_text: x.render_tui(t) } }
+}

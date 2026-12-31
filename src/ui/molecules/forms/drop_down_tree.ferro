@@ -1,0 +1,55 @@
+// Ferro UI — DropDownTree (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DropDownTree {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn DropDownTree.new(id: str, title: str) -> DropDownTree {
+    DropDownTree { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn sel_emit_ddt_branch(mut out: str, gid: str, label: str, l1_id: str, l1_txt: str, l1_path: str, l1_act: bool, l2_id: str, l2_txt: str, l2_path: str) {
+    out.push("<button type=\"button\" class=\"ddt-branch\" data-ddt-g=\""); out.push(gid)
+    out.push("\" aria-expanded=\"true\"><span class=\"ddt-chev\" aria-hidden=\"true\">&#9662;</span><span class=\"ddt-glbl\">")
+    push_html_esc(mut out, label)
+    out.push("</span></button><div class=\"ddt-kids\" data-ddt-kids=\""); out.push(gid); out.push("\">")
+    out.push("<button type=\"button\" class=\"ddt-leaf"); if l1_act { out.push(" active") }
+    out.push("\" data-ddt-leaf=\""); out.push(l1_id); out.push("\" data-ddt-path-val=\""); push_html_esc(mut out, l1_path)
+    out.push("\" aria-pressed=\""); out.push(if l1_act { "true" } else { "false" }); out.push("\">"); push_html_esc(mut out, l1_txt); out.push("</button>")
+    out.push("<button type=\"button\" class=\"ddt-leaf\" data-ddt-leaf=\""); out.push(l2_id); out.push("\" data-ddt-path-val=\""); push_html_esc(mut out, l2_path)
+    out.push("\" aria-pressed=\"false\">"); push_html_esc(mut out, l2_txt); out.push("</button></div>")
+}
+
+@noinline
+priv fn sel_render_ddtree_html(mut ddt: DropDownTree) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-ddtree", mut ddt.base)
+    out.push("><div class=\"ddt-hdr\"><span class=\"ddt-title\">"); push_html_esc(mut out, ddt.title)
+    out.push("</span><span class=\"ddt-cnt dg-num\" data-ddt-count>1 selected</span></div>")
+    out.push("<div class=\"ddt-bar\"><span class=\"ddt-plbl\">Path</span><code class=\"ddt-pval\" data-ddt-path>Core / control.ferro</code></div>")
+    out.push("<div class=\"ddt-tree\" role=\"group\" aria-label=\"Module hierarchy\">")
+    sel_emit_ddt_branch(mut out, "core", "Core", "c0", "control.ferro", "Core / control.ferro", true, "c1", "theme.ferro", "Core / theme.ferro")
+    sel_emit_ddt_branch(mut out, "ui", "UI", "u0", "enterprise_grid_suite.ferro", "UI / enterprise_grid_suite.ferro", false, "u1", "enterprise_selectors.ferro", "UI / enterprise_selectors.ferro")
+    sel_emit_ddt_branch(mut out, "bridges", "Bridges", "b0", "tier2a_framing.js", "Bridges / tier2a_framing.js", false, "b1", "tier2c_pro.js", "Bridges / tier2c_pro.js")
+    out.push("</div></section>")
+    out
+}
+
+impl DropDownTree {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DropDownTree = self; sel_render_ddtree_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DropDownTree: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DropDownTree = self; let o: str = "{\"kind\":\"drop_down_tree\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DropDownTree {
+    fn control_kind(self) -> str { "drop_down_tree" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DropDownTree = self; UiNode.Custom { kind: "drop_down_tree", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: sel_render_ddtree_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,78 @@
+// Ferro UI — KanbanSwimlaneFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SwimlaneCard {
+    pub title: str,
+    pub meta: str,
+    pub body: str,
+}
+
+pub struct SwimlaneRow {
+    pub id: str,
+    pub title: str,
+    pub meta: str,
+    pub open: bool,
+    pub cards: Vec<SwimlaneCard>,
+}
+
+pub struct KanbanSwimlaneFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub density: str,
+    pub lanes: Vec<SwimlaneRow>,
+}
+
+@noinline
+pub fn KanbanSwimlaneFrame.new(id: str, title: str, density: str) -> KanbanSwimlaneFrame {
+    KanbanSwimlaneFrame { base: ControlBase.default(id), title: title, density: density, lanes: Vec.new() }
+}
+
+@noinline
+priv fn lc_render_swimlane_html(mut sl: KanbanSwimlaneFrame) -> str {
+    let dn: str = if sl.density == "compact" { "compact" } else { "comf" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-swimlane", mut sl.base)
+    out.push(" data-density=\""); out.push(dn)
+    out.push("\"><div class=\"sl-hdr\"><span class=\"sl-title\">"); push_html_esc(mut out, sl.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Swimlane density\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if dn == "comf" { out.push(" active") }
+    out.push("\" data-sl-density=\"comf\" aria-pressed=\""); out.push(if dn == "comf" { "true" } else { "false" }); out.push("\">Comfortable</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if dn == "compact" { out.push(" active") }
+    out.push("\" data-sl-density=\"compact\" aria-pressed=\""); out.push(if dn == "compact" { "true" } else { "false" }); out.push("\">Compact</button>")
+    out.push("</div></div><div class=\"sl-body\">")
+    let i: u64 = 0u64
+    while i < sl.lanes.len() {
+        out.push("<details class=\"sl-lane\" data-sl-lane=\""); push_html_esc(mut out, sl.lanes[i].id); out.push("\"")
+        if sl.lanes[i].open { out.push(" open") }
+        out.push("><summary class=\"sl-lsum\"><span class=\"sl-chev\" aria-hidden=\"true\">▸</span><span class=\"sl-ltitle\">")
+        push_html_esc(mut out, sl.lanes[i].title); out.push("</span><span class=\"sl-lmeta dg-num\">")
+        push_html_esc(mut out, sl.lanes[i].meta); out.push("</span></summary><div class=\"sl-cards\">")
+        let j: u64 = 0u64
+        while j < sl.lanes[i].cards.len() {
+            out.push("<article class=\"sl-card\"><div class=\"sl-chdr\"><span class=\"sl-ctitle\">")
+            push_html_esc(mut out, sl.lanes[i].cards[j].title); out.push("</span><span class=\"sl-cmeta dg-num\">")
+            push_html_esc(mut out, sl.lanes[i].cards[j].meta); out.push("</span></div><p class=\"sl-cbody\">")
+            push_html_esc(mut out, sl.lanes[i].cards[j].body); out.push("</p></article>")
+            j = j + 1u64
+        }
+        out.push("</div></details>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl KanbanSwimlaneFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: KanbanSwimlaneFrame = self; lc_render_swimlane_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "KanbanSwimlane: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: KanbanSwimlaneFrame = self; let o: str = "{\"kind\":\"kanban_swimlane_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "lanes", x.lanes.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for KanbanSwimlaneFrame {
+    fn control_kind(self) -> str { "kanban_swimlane_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: KanbanSwimlaneFrame = self; UiNode.Custom { kind: "kanban_swimlane_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lc_render_swimlane_html(mut x), fallback_text: x.render_tui(t) } }
+}

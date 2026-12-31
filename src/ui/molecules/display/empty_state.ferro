@@ -1,0 +1,50 @@
+// Ferro UI — EmptyState (molecules/display).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct EmptyState {
+    pub base: ControlBase,
+    pub icon: str,
+    pub title: str,
+    pub description: str,
+    pub cta_label: str,
+    pub cta_action: str,
+}
+
+@noinline
+pub fn EmptyState.new(id: str, icon: str, title: str, description: str, cta_label: str, cta_action: str) -> EmptyState {
+    EmptyState { base: ControlBase.default(id), icon: icon, title: title, description: description, cta_label: cta_label, cta_action: cta_action }
+}
+
+@noinline
+priv fn no_render_empty_html(mut es: EmptyState) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-empty", mut es.base)
+    out.push(">")
+    if es.icon.len() > 0u64 { out.push("<div class=\"ui-empty-ic\">"); push_inline_icon_svg(mut out, es.icon); out.push("</div>") }
+    out.push("<div class=\"ui-empty-title\">"); push_html_esc(mut out, es.title); out.push("</div>")
+    if es.description.len() > 0u64 { out.push("<div class=\"ui-empty-desc\">"); push_html_esc(mut out, es.description); out.push("</div>") }
+    if es.cta_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn\" data-action=\""); push_html_esc(mut out, es.cta_action)
+        out.push("\">"); push_html_esc(mut out, es.cta_label); out.push("</button>")
+    }
+    out.push("</div>")
+    out
+}
+
+impl EmptyState {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let e: EmptyState = self; no_render_empty_html(mut e) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let out: str = self.title; out.push(" — "); out.push(self.description); out }
+    @noinline fn render_ir_json(self) -> str { let e: EmptyState = self; let out: str = "{\"kind\":\"empty_state\""; ir_kv(mut out, "id", e.base.id); ir_kv(mut out, "title", e.title); out.push("}"); out }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for EmptyState {
+    fn control_kind(self) -> str { "empty_state" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let e: EmptyState = self
+        UiNode.Custom { kind: "empty_state", id: e.base.id, slot: "center.main", props_json: e.render_ir_json(), fallback_html: no_render_empty_html(mut e), fallback_text: e.render_tui(t) }
+    }
+}

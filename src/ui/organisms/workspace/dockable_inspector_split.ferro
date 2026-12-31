@@ -1,0 +1,61 @@
+// Ferro UI — DockableInspectorSplit (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct InspectorSpecRow {
+    pub key: str,
+    pub val: str,
+}
+
+pub struct DockableInspectorSplit {
+    pub base: ControlBase,
+    pub title: str,
+    pub width_preset: str,
+    pub main_html: str,
+    pub specs: Vec<InspectorSpecRow>,
+}
+
+@noinline
+pub fn DockableInspectorSplit.new(id: str, title: str, width_preset: str, main_html: str) -> DockableInspectorSplit {
+    DockableInspectorSplit { base: ControlBase.default(id), title: title, width_preset: width_preset, main_html: main_html, specs: Vec.new() }
+}
+
+@noinline
+priv fn ef_render_dockinsp_html(mut din: DockableInspectorSplit) -> str {
+    let wp: str = if din.width_preset == "sm" || din.width_preset == "lg" { din.width_preset } else { "md" }
+    let cls: str = if wp == "sm" { "ui-dockinsp w-sm" } else if wp == "lg" { "ui-dockinsp w-lg" } else { "ui-dockinsp w-md" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut din.base)
+    out.push("><div class=\"din-hdr\"><span class=\"din-title\">"); push_html_esc(mut out, din.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Inspector width\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if wp == "sm" { out.push(" active") }
+    out.push("\" data-din-w=\"sm\" aria-pressed=\""); out.push(if wp == "sm" { "true" } else { "false" }); out.push("\">Narrow</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if wp == "md" { out.push(" active") }
+    out.push("\" data-din-w=\"md\" aria-pressed=\""); out.push(if wp == "md" { "true" } else { "false" }); out.push("\">Medium</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if wp == "lg" { out.push(" active") }
+    out.push("\" data-din-w=\"lg\" aria-pressed=\""); out.push(if wp == "lg" { "true" } else { "false" }); out.push("\">Wide</button>")
+    out.push("</div></div><div class=\"din-body\"><div class=\"din-main\">"); out.push(din.main_html)
+    out.push("</div><aside class=\"din-insp\"><div class=\"din-ihdr\">Spec Inspector</div><div class=\"din-rows\">")
+    let i: u64 = 0u64
+    while i < din.specs.len() {
+        out.push("<div class=\"din-row\"><span class=\"din-k\">"); push_html_esc(mut out, din.specs[i].key)
+        out.push("</span><span class=\"din-v dg-num\">"); push_html_esc(mut out, din.specs[i].val); out.push("</span></div>")
+        i = i + 1u64
+    }
+    out.push("</div></aside></div></section>")
+    out
+}
+
+impl DockableInspectorSplit {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DockableInspectorSplit = self; ef_render_dockinsp_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DockInspector: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DockableInspectorSplit = self; let o: str = "{\"kind\":\"dockable_inspector_split\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "specs", x.specs.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DockableInspectorSplit {
+    fn control_kind(self) -> str { "dockable_inspector_split" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DockableInspectorSplit = self; UiNode.Custom { kind: "dockable_inspector_split", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ef_render_dockinsp_html(mut x), fallback_text: x.render_tui(t) } }
+}

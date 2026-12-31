@@ -1,0 +1,46 @@
+// Ferro UI — MultiWindowHostTemplate (@ferro/template@1).
+// Synchronized OS windows with ↗ tear-off and ↙ Dock actions.
+namespace ui;
+
+pub struct MultiWindowHostTemplate {
+    pub title: str,
+    pub window_count: u32,
+}
+
+@noinline
+pub fn MultiWindowHostTemplate.new(title: str, window_count: u32) -> MultiWindowHostTemplate {
+    MultiWindowHostTemplate { title: title, window_count: if window_count == 0u32 { 1u32 } else { window_count } }
+}
+
+impl UiTemplate for MultiWindowHostTemplate {
+    fn template_id(self) -> str { "multi-window-host" }
+    fn template_title(self) -> str { self.title }
+    fn default_slots(self) -> Vec<str> {
+        let s: Vec<str> = Vec.new()
+        s.push("toolbar.leading"); s.push("toolbar.trailing")
+        s.push("sidebar.footer"); s.push("inspector.extra"); s.push("status.bar")
+        s
+    }
+
+    @noinline
+    fn build_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str> {
+        if self.title.len() == 0u64 { return Result<AppShellTemplate, str>.Err("MultiWindowHostTemplate requires non-empty title") }
+        let b: AppShellBuilder = AppShellBuilder.new(self.title)
+        b.with_theme(tokens.id)
+        b.with_sidebar_width(216u32)
+        b.with_min_center_width(520u32)
+
+        let tb_items: Vec<UiNode> = Vec.new()
+        ui_push_text(mut tb_items, self.title, TextVariant.Heading)
+        let btn_tear: UiButton = UiButton.new("mw_tear", "↗ Tear Off", ButtonTone.Secondary, "window_tear_off")
+        ui_push_button(mut tb_items, mut btn_tear)
+        let btn_dock: UiButton = UiButton.new("mw_dock", "↙ Dock", ButtonTone.Secondary, "window_dock")
+        ui_push_button(mut tb_items, mut btn_dock)
+        b.add_toolbar(Toolbar { id: "mw_tb", items: tb_items })
+
+        let pnl: DockablePanelContainer = DockablePanelContainer.new("mw_main", "Primary Window", "center", 1024u32, 720u32, "<div>Synchronized multi-window workspace host</div>")
+        b.add_center_node(pnl.to_custom_node(tokens))
+        b.add_status_node(UiNode.Badge(UiBadge.new("Multi-Window", BadgeKind.Category)))
+        Result<AppShellTemplate, str>.Ok(b.build())
+    }
+}

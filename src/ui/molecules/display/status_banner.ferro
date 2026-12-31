@@ -1,0 +1,20 @@
+// Ferro UI — status_banner.
+namespace ui;
+
+pub enum BannerTone {
+    Info,
+    Success,
+    Warning,
+    Danger,
+}
+
+pub struct StatusBanner {
+    pub flags: ControlFlags,
+    pub tone: BannerTone,
+    pub message: str,
+}
+
+@noinline
+pub fn StatusBanner.new(tone: BannerTone, message: str) -> StatusBanner {
+    StatusBanner { flags: ControlFlags.empty(), tone: tone, message: message }
+}

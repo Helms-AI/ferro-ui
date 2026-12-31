@@ -1,0 +1,44 @@
+// Ferro UI — SplitActionDrawerWizard (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SplitActionDrawerWizard {
+    pub base: ControlBase,
+    pub title: str,
+    pub summary_html: str,
+    pub impact_html: str,
+}
+
+@noinline
+pub fn SplitActionDrawerWizard.new(id: str, title: str, summary_html: str, impact_html: str) -> SplitActionDrawerWizard {
+    SplitActionDrawerWizard { base: ControlBase.default(id), title: title, summary_html: summary_html, impact_html: impact_html }
+}
+
+@noinline
+priv fn m87_render_adwiz_html(mut adw: SplitActionDrawerWizard) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-adwiz", mut adw.base)
+    out.push("><div class=\"adw-hdr\"><span class=\"adw-title\">"); push_html_esc(mut out, adw.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Impact preview toggle\"><button type=\"button\" class=\"sb-tog\" data-adw-tog=\"1\" aria-expanded=\"false\"><span class=\"adw-chev\" aria-hidden=\"true\">&#9662;</span> Inspect Impact</button></div></div>")
+    out.push("<div class=\"adw-body\">"); out.push(adw.summary_html); out.push("</div>")
+    out.push("<div class=\"adw-drawer\" hidden><div class=\"adw-dhdr\">Impact Preview</div><div class=\"adw-dbody\">")
+    out.push(adw.impact_html); out.push("</div></div>")
+    out.push("<div class=\"adw-foot\"><span class=\"adw-msg\" data-adw-msg>Ready for dry run</span><div class=\"adw-acts\">")
+    out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-adw-run=\"dry\">Dry Run</button>")
+    out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-adw-run=\"exec\">Execute</button></div></div></section>")
+    out
+}
+
+impl SplitActionDrawerWizard {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitActionDrawerWizard = self; m87_render_adwiz_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ActionDrawerWizard: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitActionDrawerWizard = self; let o: str = "{\"kind\":\"split_action_drawer_wizard\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitActionDrawerWizard {
+    fn control_kind(self) -> str { "split_action_drawer_wizard" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitActionDrawerWizard = self; UiNode.Custom { kind: "split_action_drawer_wizard", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m87_render_adwiz_html(mut x), fallback_text: x.render_tui(t) } }
+}

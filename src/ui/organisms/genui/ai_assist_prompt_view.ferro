@@ -1,0 +1,61 @@
+// Ferro UI — AiAssistPromptView (organisms/genui).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct AiAssistPromptView {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn AiAssistPromptView.new(id: str, title: str) -> AiAssistPromptView {
+    AiAssistPromptView { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn aap_push_sug(mut h: str, id: str, lbl: str, prompt: str, resp: str, active: bool) {
+    h.push("<button type=\"button\" class=\"aap-sug")
+    if active { h.push(" active") }
+    h.push("\" data-aap-id=\""); h.push(id); h.push("\" data-aap-prompt=\""); h.push(prompt)
+    h.push("\" data-aap-resp=\""); h.push(resp); h.push("\" aria-pressed=\"")
+    if active { h.push("true") } else { h.push("false") }
+    h.push("\">"); h.push(lbl); h.push("</button>")
+}
+
+@noinline
+priv fn of_render_aiassist_html(mut aap: AiAssistPromptView) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-aiassist", mut aap.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, aap.title)
+    h.push("\" data-aap-cur-mode=\"concise\">")
+    of_hdr(mut h, "aap-hdr", "aap-title", aap.title)
+    h.push("<div class=\"aap-hdr-r\"><span class=\"aap-mout\" data-aap-mode-out>Concise</span>")
+    h.push("<div class=\"aap-modes\" role=\"group\" aria-label=\"Response mode\">")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-aap-mode=\"concise\" aria-pressed=\"true\">Concise</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-aap-mode=\"deep\" aria-pressed=\"false\">Deep</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-aap-mode=\"code\" aria-pressed=\"false\">Code</button>")
+    h.push("</div></div></div>")
+    h.push("<div class=\"aap-body\"><div class=\"aap-sugs\" role=\"group\" aria-label=\"Prompt suggestions\">")
+    aap_push_sug(mut h, "0", "Audit CSP Headers", "Audit Studio HTML for strict CSP compliance", "Verified: 0 inline scripts across 12 Studio templates; SHA-256 bridge tiers sealed.", true)
+    aap_push_sug(mut h, "1", "Explain ABI Layout", "Explain 56-byte ControlBase zero-vtable layout", "ControlBase packs id, style, and state into 56 bytes with monomorphized trait dispatch.", false)
+    aap_push_sug(mut h, "2", "Generate Benchmark", "Generate median render benchmark for Wave P7", "Run 25 batches of 12 renders via std.perf.now_ns(); assert median_ns <= 25000.", false)
+    h.push("</div><div class=\"aap-pout\" data-aap-prompt-out>Audit Studio HTML for strict CSP compliance</div>")
+    h.push("<div class=\"aap-resp\" data-aap-resp-out>Verified: 0 inline scripts across 12 Studio templates; SHA-256 bridge tiers sealed.</div>")
+    h.push("<div class=\"aap-acts\"><button type=\"button\" class=\"aap-btn\" data-aap-act=\"regen\">Regenerate</button>")
+    h.push("<button type=\"button\" class=\"aap-btn\" data-aap-act=\"clear\">Clear</button></div></div></section>")
+    h
+}
+
+impl AiAssistPromptView {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: AiAssistPromptView = self; of_render_aiassist_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "AiAssistPromptView: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: AiAssistPromptView = self; let o: str = "{\"kind\":\"ai_assist_prompt_view\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "suggestions", 3u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for AiAssistPromptView {
+    fn control_kind(self) -> str { "ai_assist_prompt_view" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: AiAssistPromptView = self; UiNode.Custom { kind: "ai_assist_prompt_view", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: of_render_aiassist_html(mut x), fallback_text: x.render_tui(t) } }
+}

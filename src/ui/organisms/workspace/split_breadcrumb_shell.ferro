@@ -1,0 +1,75 @@
+// Ferro UI — SplitBreadcrumbShell (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CrumbView {
+    pub path: str,
+    pub label: str,
+    pub count_label: str,
+    pub body_html: str,
+}
+
+pub struct SplitBreadcrumbShell {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_path: str,
+    pub views: Vec<CrumbView>,
+}
+
+@noinline
+pub fn SplitBreadcrumbShell.new(id: str, title: str, active_path: str) -> SplitBreadcrumbShell {
+    SplitBreadcrumbShell { base: ControlBase.default(id), title: title, active_path: active_path, views: Vec.new() }
+}
+
+@noinline
+priv fn lfp_render_crumbshell_html(mut sbm: SplitBreadcrumbShell) -> str {
+    let ap: str = if sbm.active_path.len() == 0u64 && sbm.views.len() > 0u64 { sbm.views[0u64].path } else { sbm.active_path }
+    let active_cnt: str = ""
+    let ci: u64 = 0u64
+    while ci < sbm.views.len() {
+        if sbm.views[ci].path == ap { active_cnt = sbm.views[ci].count_label }
+        ci = ci + 1u64
+    }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-crumbshell", mut sbm.base)
+    out.push("><div class=\"sbm-bar\"><div class=\"sbm-left\"><span class=\"sbm-title\">"); push_html_esc(mut out, sbm.title)
+    out.push("</span><nav class=\"sbm-trail\" aria-label=\"Directory path\">")
+    let i: u64 = 0u64
+    while i < sbm.views.len() {
+        if i > 0u64 { out.push("<span class=\"sbm-sep\" aria-hidden=\"true\">/</span>") }
+        let act: bool = sbm.views[i].path == ap
+        out.push("<button type=\"button\" class=\"sbm-crumb"); if act { out.push(" active") }
+        out.push("\" data-sbm-path=\""); push_html_esc(mut out, sbm.views[i].path)
+        out.push("\" data-sbm-cnt=\""); push_html_esc(mut out, sbm.views[i].count_label)
+        out.push("\" aria-current=\""); out.push(if act { "page" } else { "false" })
+        out.push("\">"); push_html_esc(mut out, sbm.views[i].label); out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</nav></div><span class=\"sbm-count dg-num\" data-sbm-count>"); push_html_esc(mut out, active_cnt)
+    out.push("</span></div><div class=\"sbm-body\">")
+    let j: u64 = 0u64
+    while j < sbm.views.len() {
+        let act: bool = sbm.views[j].path == ap
+        out.push("<div class=\"sbm-view"); if act { out.push(" is-active") }
+        out.push("\" data-sbm-view=\""); push_html_esc(mut out, sbm.views[j].path); out.push("\"")
+        if !act { out.push(" hidden") }
+        out.push(">"); out.push(sbm.views[j].body_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl SplitBreadcrumbShell {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitBreadcrumbShell = self; lfp_render_crumbshell_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SplitBreadcrumb: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitBreadcrumbShell = self; let o: str = "{\"kind\":\"split_breadcrumb_shell\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "views", x.views.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitBreadcrumbShell {
+    fn control_kind(self) -> str { "split_breadcrumb_shell" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitBreadcrumbShell = self; UiNode.Custom { kind: "split_breadcrumb_shell", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lfp_render_crumbshell_html(mut x), fallback_text: x.render_tui(t) } }
+}

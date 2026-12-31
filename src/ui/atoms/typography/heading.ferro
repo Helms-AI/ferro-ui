@@ -1,0 +1,59 @@
+// Ferro UI — Heading Atom (atoms/typography).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens + AtomThemeOverride Parameterized.
+namespace ui;
+
+pub struct Heading {
+    pub base: ControlBase,
+    pub text: str,
+    pub level: u8,
+}
+
+@noinline
+pub fn Heading.new(id: str, text: str, level: u8) -> Heading {
+    let clamped: u8 = if level < 1u8 { 1u8 } else if level > 6u8 { 6u8 } else { level }
+    Heading { base: ControlBase.default(id), text: text, level: clamped }
+}
+
+@noinline
+priv fn hd_tag(lvl: u8) -> str {
+    if lvl == 1u8 { "h1" } else if lvl == 2u8 { "h2" } else if lvl == 3u8 { "h3" } else if lvl == 4u8 { "h4" } else if lvl == 5u8 { "h5" } else { "h6" }
+}
+
+@noinline
+priv fn hd_render_html(mut x: Heading, t: ThemeTokens) -> str {
+    let tag: str = hd_tag(x.level)
+    let out: str = ""
+    emit_control_base_open(mut out, tag, "ui-heading", mut x.base)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id); out.push("\">")
+    push_html_esc(mut out, x.text)
+    out.push("</"); out.push(tag); out.push(">")
+    out
+}
+
+impl Heading {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: Heading = self; hd_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.text); out.push("\x1b[0m")
+        out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: Heading = self
+        let out: str = "{\"kind\":\"heading\""
+        ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "text", x.text); ir_ku(mut out, "level", x.level.to_u64())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}"); out
+    }
+}
+
+impl CustomControl for Heading {
+    fn control_kind(self) -> str { "heading" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: Heading = self
+        UiNode.Custom { kind: "heading", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: hd_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

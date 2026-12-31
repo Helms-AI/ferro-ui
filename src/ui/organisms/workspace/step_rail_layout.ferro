@@ -1,0 +1,72 @@
+// Ferro UI — StepRailLayout (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct StepRailStage {
+    pub idx: u32,
+    pub label: str,
+    pub done: bool,
+    pub detail_html: str,
+}
+
+pub struct StepRailLayout {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_idx: u32,
+    pub stages: Vec<StepRailStage>,
+}
+
+@noinline
+pub fn StepRailLayout.new(id: str, title: str, active_idx: u32) -> StepRailLayout {
+    StepRailLayout { base: ControlBase.default(id), title: title, active_idx: active_idx, stages: Vec.new() }
+}
+
+@noinline
+priv fn wg_render_steprail_html(mut srl: StepRailLayout) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-steprail", mut srl.base)
+    out.push("><div class=\"srl-hdr\"><span class=\"srl-title\">"); push_html_esc(mut out, srl.title)
+    out.push("</span></div><div class=\"srl-track\" role=\"tablist\" aria-label=\"Pipeline stages\">")
+    let i: u64 = 0u64
+    while i < srl.stages.len() {
+        let act: bool = srl.stages[i].idx == srl.active_idx
+        let sid: u32 = srl.stages[i].idx
+        let num: u32 = sid + 1u32
+        out.push("<button type=\"button\" class=\"srl-node")
+        if act { out.push(" active") }
+        if srl.stages[i].done { out.push(" is-done") }
+        out.push("\" data-srl-idx=\"${sid}\" aria-selected=\""); out.push(if act { "true" } else { "false" })
+        out.push("\"><span class=\"srl-badge dg-num\">")
+        if srl.stages[i].done { out.push("&#10003;") } else { out.push("${num}") }
+        out.push("</span><span class=\"srl-nlbl\">"); push_html_esc(mut out, srl.stages[i].label)
+        out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"srl-stage\">")
+    let j: u64 = 0u64
+    while j < srl.stages.len() {
+        let act: bool = srl.stages[j].idx == srl.active_idx
+        let sid: u32 = srl.stages[j].idx
+        out.push("<div class=\"srl-detail"); if act { out.push(" is-active") }
+        out.push("\" data-srl-detail=\"${sid}\"")
+        if !act { out.push(" hidden") }
+        out.push(">"); out.push(srl.stages[j].detail_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl StepRailLayout {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: StepRailLayout = self; wg_render_steprail_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "StepRail: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: StepRailLayout = self; let o: str = "{\"kind\":\"step_rail_layout\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "stages", x.stages.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for StepRailLayout {
+    fn control_kind(self) -> str { "step_rail_layout" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: StepRailLayout = self; UiNode.Custom { kind: "step_rail_layout", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wg_render_steprail_html(mut x), fallback_text: x.render_tui(t) } }
+}

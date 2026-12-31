@@ -1,0 +1,82 @@
+// Ferro UI — RibbonBar (organisms/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct RibbonGroup {
+    pub caption: str,
+    pub actions: Vec<str>,
+}
+
+pub struct RibbonTab {
+    pub id: str,
+    pub label: str,
+    pub active: bool,
+    pub groups: Vec<RibbonGroup>,
+}
+
+pub struct RibbonBar {
+    pub base: ControlBase,
+    pub collapsed: bool,
+    pub tabs: Vec<RibbonTab>,
+}
+
+@noinline
+pub fn RibbonBar.new(id: str, collapsed: bool) -> RibbonBar {
+    RibbonBar { base: ControlBase.default(id), collapsed: collapsed, tabs: Vec.new() }
+}
+
+@noinline
+priv fn es_render_ribbon_html(mut rb: RibbonBar) -> str {
+    let cls: str = if rb.collapsed { "ui-ribbon is-collapsed" } else { "ui-ribbon" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut rb.base)
+    out.push("><div class=\"rb-tbar\" role=\"tablist\"><div class=\"rb-tabs\">")
+    let i: u64 = 0u64
+    while i < rb.tabs.len() {
+        out.push("<button type=\"button\" class=\"rb-tab"); if rb.tabs[i].active { out.push(" is-active") }
+        out.push("\" role=\"tab\" aria-selected=\""); out.push(if rb.tabs[i].active { "true" } else { "false" })
+        out.push("\" data-rb-tab=\""); push_html_esc(mut out, rb.tabs[i].id)
+        out.push("\">"); push_html_esc(mut out, rb.tabs[i].label); out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</div><button type=\"button\" class=\"rb-col\" data-rb-collapse=\""); push_html_esc(mut out, rb.base.id)
+    out.push("\" aria-expanded=\""); out.push(if rb.collapsed { "false" } else { "true" })
+    out.push("\" aria-label=\"Collapse ribbon\">▴</button></div><div class=\"rb-body\">")
+    let j: u64 = 0u64
+    while j < rb.tabs.len() {
+        out.push("<div class=\"rb-panel"); if rb.tabs[j].active { out.push(" is-active") }
+        out.push("\" data-rb-panel=\""); push_html_esc(mut out, rb.tabs[j].id); out.push("\"")
+        if !rb.tabs[j].active { out.push(" hidden") }
+        out.push(">")
+        let g: u64 = 0u64
+        while g < rb.tabs[j].groups.len() {
+            out.push("<div class=\"rb-group\"><div class=\"rb-acts\">")
+            let a: u64 = 0u64
+            while a < rb.tabs[j].groups[g].actions.len() {
+                out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-action=\"rb_cmd\">")
+                push_html_esc(mut out, rb.tabs[j].groups[g].actions[a]); out.push("</button>")
+                a = a + 1u64
+            }
+            out.push("</div><div class=\"rb-cap\">"); push_html_esc(mut out, rb.tabs[j].groups[g].caption); out.push("</div></div>")
+            g = g + 1u64
+        }
+        out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl RibbonBar {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: RibbonBar = self; es_render_ribbon_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "RibbonBar("; o.push_u64(self.tabs.len()); o.push(" tabs)"); o }
+    @noinline fn render_ir_json(self) -> str { let x: RibbonBar = self; let o: str = "{\"kind\":\"ribbon_bar\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "tabs", x.tabs.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for RibbonBar {
+    fn control_kind(self) -> str { "ribbon_bar" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: RibbonBar = self; UiNode.Custom { kind: "ribbon_bar", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: es_render_ribbon_html(mut x), fallback_text: x.render_tui(t) } }
+}

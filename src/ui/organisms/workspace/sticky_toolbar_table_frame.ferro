@@ -1,0 +1,62 @@
+// Ferro UI — StickyToolbarTableFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct StickyTableRow {
+    pub name: str,
+    pub scope: str,
+    pub size_txt: str,
+    pub state: str,
+}
+
+pub struct StickyToolbarTableFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub compact: bool,
+    pub footer_text: str,
+    pub rows: Vec<StickyTableRow>,
+}
+
+@noinline
+pub fn StickyToolbarTableFrame.new(id: str, title: str, compact: bool, footer_text: str) -> StickyToolbarTableFrame {
+    StickyToolbarTableFrame { base: ControlBase.default(id), title: title, compact: compact, footer_text: footer_text, rows: Vec.new() }
+}
+
+@noinline
+priv fn ef_render_stktbl_html(mut stt: StickyToolbarTableFrame) -> str {
+    let cls: str = if stt.compact { "ui-stktbl is-compact" } else { "ui-stktbl" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut stt.base)
+    out.push("><div class=\"stt-hdr\"><span class=\"stt-title\">"); push_html_esc(mut out, stt.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Table row density\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if !stt.compact { out.push(" active") }
+    out.push("\" data-stt-den=\"comf\" aria-pressed=\""); out.push(if !stt.compact { "true" } else { "false" }); out.push("\">Comfortable</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if stt.compact { out.push(" active") }
+    out.push("\" data-stt-den=\"comp\" aria-pressed=\""); out.push(if stt.compact { "true" } else { "false" }); out.push("\">Compact</button>")
+    out.push("</div></div><div class=\"stt-wrap\"><table class=\"stt-tbl\"><thead><tr><th>Target</th><th>Scope</th><th>Size</th><th>State</th></tr></thead><tbody>")
+    let i: u64 = 0u64
+    while i < stt.rows.len() {
+        out.push("<tr><td class=\"stt-name\">"); push_html_esc(mut out, stt.rows[i].name)
+        out.push("</td><td>"); push_html_esc(mut out, stt.rows[i].scope)
+        out.push("</td><td class=\"dg-num\">"); push_html_esc(mut out, stt.rows[i].size_txt)
+        out.push("</td><td class=\"dg-num\">"); push_html_esc(mut out, stt.rows[i].state); out.push("</td></tr>")
+        i = i + 1u64
+    }
+    out.push("</tbody></table></div><div class=\"stt-foot dg-num\">"); push_html_esc(mut out, stt.footer_text)
+    out.push("</div></section>")
+    out
+}
+
+impl StickyToolbarTableFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: StickyToolbarTableFrame = self; ef_render_stktbl_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "StickyTable: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: StickyToolbarTableFrame = self; let o: str = "{\"kind\":\"sticky_toolbar_table_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for StickyToolbarTableFrame {
+    fn control_kind(self) -> str { "sticky_toolbar_table_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: StickyToolbarTableFrame = self; UiNode.Custom { kind: "sticky_toolbar_table_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ef_render_stktbl_html(mut x), fallback_text: x.render_tui(t) } }
+}

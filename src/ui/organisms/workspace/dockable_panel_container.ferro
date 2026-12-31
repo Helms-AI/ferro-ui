@@ -1,0 +1,113 @@
+// Ferro UI — DockablePanelContainer Organism (organisms/workspace, Audit C116).
+// Adds DockZonePolicy locks, ContainerMetrics / 5 ContainerSizeClass reflow modes,
+// and auto-tabbed 2+ zone merging alongside dock_split_tree & dock_tab_group.
+namespace ui;
+
+@derive(Copy)
+pub enum ContainerSizeClass { Micro, Compact, Standard, Wide, UltraWide }
+
+@derive(Copy)
+pub struct ContainerMetrics {
+    pub width_px: u32,
+    pub height_px: u32,
+    pub size_class: ContainerSizeClass,
+}
+
+@noinline
+pub fn classify_container_size(width_px: u32) -> ContainerSizeClass {
+    if width_px < 280u32 { ContainerSizeClass.Micro }
+    else if width_px < 480u32 { ContainerSizeClass.Compact }
+    else if width_px < 860u32 { ContainerSizeClass.Standard }
+    else if width_px < 1280u32 { ContainerSizeClass.Wide }
+    else { ContainerSizeClass.UltraWide }
+}
+
+@noinline
+pub fn container_size_class_str(sc: ContainerSizeClass) -> str {
+    match sc { .Micro => "micro", .Compact => "compact", .Standard => "standard", .Wide => "wide", .UltraWide => "ultra-wide" }
+}
+
+pub struct DockZonePolicy {
+    pub locked: bool,
+    pub lock_reason: str,
+    pub allowed_zones: str,
+}
+
+pub struct DockablePanelContainer {
+    pub base: ControlBase,
+    pub title: str,
+    pub zone: str,
+    pub metrics: ContainerMetrics,
+    pub policy: DockZonePolicy,
+    pub merged_tabs: Vec<NestedTabItem>,
+    pub body_html: str,
+}
+
+@noinline
+pub fn DockablePanelContainer.new(id: str, title: str, zone: str, width_px: u32, height_px: u32, body_html: str) -> DockablePanelContainer {
+    DockablePanelContainer {
+        base: ControlBase.default(id),
+        title: title,
+        zone: zone,
+        metrics: ContainerMetrics { width_px: width_px, height_px: height_px, size_class: classify_container_size(width_px) },
+        policy: DockZonePolicy { locked: false, lock_reason: "", allowed_zones: "left,right,bottom,center" },
+        merged_tabs: Vec.new(),
+        body_html: body_html,
+    }
+}
+
+@noinline
+priv fn dpc_render_html(mut x: DockablePanelContainer, t: ThemeTokens) -> str {
+    let sc: str = container_size_class_str(x.metrics.size_class)
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-dock-panel", mut x.base)
+    out.push(" data-zone=\""); push_html_esc(mut out, x.zone)
+    out.push("\" data-size-class=\""); out.push(sc)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"ui-dpc-hdr\"><span>"); push_html_esc(mut out, x.title); out.push("</span>")
+    if x.policy.locked {
+        let lk: ZoneLockIndicator = ZoneLockIndicator.new("dpc_lk", x.policy.lock_reason, x.policy.allowed_zones)
+        out.push(lk.render_html(t))
+    }
+    out.push("</div>")
+    if x.merged_tabs.len() >= 2u64 {
+        let ntb: NestedTabBar = NestedTabBar.new("dpc_tabs", !x.policy.locked)
+        ntb.tabs = x.merged_tabs
+        out.push(ntb.render_html(t))
+    }
+    out.push("<div class=\"ui-dpc-body\">"); out.push(x.body_html); out.push("</div></section>")
+    out
+}
+
+impl DockablePanelContainer {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: DockablePanelContainer = self; dpc_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let out: str = ""
+        push_ansi_fg(mut out, t.text_primary)
+        out.push("["); out.push(self.zone); out.push("] "); out.push(self.title); out.push("\x1b[0m"); out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: DockablePanelContainer = self
+        let out: str = "{\"kind\":\"dockable_panel_container\""
+        ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "title", x.title); ir_kv(mut out, "zone", x.zone)
+        ir_kv(mut out, "size_class", container_size_class_str(x.metrics.size_class))
+        ir_kb(mut out, "locked", x.policy.locked); ir_ku(mut out, "merged_tabs", x.merged_tabs.len())
+        push_control_base_ir(mut out, mut x.base); out.push("}"); out
+    }
+}
+
+impl CustomControl for DockablePanelContainer {
+    fn control_kind(self) -> str { "dockable_panel_container" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        if self.policy.locked && self.policy.lock_reason.len() > 40u64 {
+            v.push_violation("C116", self.base.id, "DockZonePolicy lock_reason must be <= 40 chars")
+        }
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: DockablePanelContainer = self
+        UiNode.Custom { kind: "dockable_panel_container", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dpc_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

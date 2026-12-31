@@ -1,0 +1,63 @@
+// Ferro UI — MultiViewDeckFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct MultiViewItem {
+    pub title: str,
+    pub kind: str,
+    pub meta: str,
+    pub body: str,
+}
+
+pub struct MultiViewDeckFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub view: str,
+    pub items: Vec<MultiViewItem>,
+}
+
+@noinline
+pub fn MultiViewDeckFrame.new(id: str, title: str, view: str) -> MultiViewDeckFrame {
+    MultiViewDeckFrame { base: ControlBase.default(id), title: title, view: view, items: Vec.new() }
+}
+
+@noinline
+priv fn ac_render_mvdeck_html(mut mvd: MultiViewDeckFrame) -> str {
+    let vw: str = if mvd.view == "table" || mvd.view == "compact" { mvd.view } else { "cards" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-mvdeck", mut mvd.base)
+    out.push(" data-view=\""); out.push(vw)
+    out.push("\"><div class=\"mvd-hdr\"><span class=\"mvd-title\">"); push_html_esc(mut out, mvd.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Deck view geometry\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if vw == "cards" { out.push(" active") }
+    out.push("\" data-mvd-view=\"cards\" aria-pressed=\""); out.push(if vw == "cards" { "true" } else { "false" }); out.push("\">Cards</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if vw == "table" { out.push(" active") }
+    out.push("\" data-mvd-view=\"table\" aria-pressed=\""); out.push(if vw == "table" { "true" } else { "false" }); out.push("\">Table</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if vw == "compact" { out.push(" active") }
+    out.push("\" data-mvd-view=\"compact\" aria-pressed=\""); out.push(if vw == "compact" { "true" } else { "false" }); out.push("\">Compact</button>")
+    out.push("</div></div><div class=\"mvd-list\">")
+    let i: u64 = 0u64
+    while i < mvd.items.len() {
+        out.push("<article class=\"mvd-item\"><span class=\"mvd-ititle\">"); push_html_esc(mut out, mvd.items[i].title)
+        out.push("</span><span class=\"mvd-ikind\">"); push_html_esc(mut out, mvd.items[i].kind)
+        out.push("</span><span class=\"mvd-imeta dg-num\">"); push_html_esc(mut out, mvd.items[i].meta)
+        out.push("</span><p class=\"mvd-ibody\">"); push_html_esc(mut out, mvd.items[i].body); out.push("</p></article>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl MultiViewDeckFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: MultiViewDeckFrame = self; ac_render_mvdeck_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "MultiViewDeck: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: MultiViewDeckFrame = self; let o: str = "{\"kind\":\"multi_view_deck_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", x.items.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for MultiViewDeckFrame {
+    fn control_kind(self) -> str { "multi_view_deck_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: MultiViewDeckFrame = self; UiNode.Custom { kind: "multi_view_deck_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ac_render_mvdeck_html(mut x), fallback_text: x.render_tui(t) } }
+}

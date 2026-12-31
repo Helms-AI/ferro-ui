@@ -1,0 +1,47 @@
+// Ferro UI — DockOverlayHost (organisms/overlays).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DockOverlayHost {
+    pub base: ControlBase,
+    pub title: str,
+    pub util_title: str,
+    pub util_open: bool,
+    pub stage_html: str,
+    pub util_html: str,
+}
+
+@noinline
+pub fn DockOverlayHost.new(id: str, title: str, util_title: str, util_open: bool, stage_html: str, util_html: str) -> DockOverlayHost {
+    DockOverlayHost { base: ControlBase.default(id), title: title, util_title: util_title, util_open: util_open, stage_html: stage_html, util_html: util_html }
+}
+
+@noinline
+priv fn stf_render_dockhost_html(mut dh: DockOverlayHost) -> str {
+    let cls: str = if dh.util_open { "ui-dockhost is-util-open" } else { "ui-dockhost" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut dh.base)
+    out.push("><div class=\"dh-hdr\"><span class=\"dh-title\">"); push_html_esc(mut out, dh.title)
+    out.push("</span><button type=\"button\" class=\"ui-btn sz-xs\" data-dh-toggle=\""); push_html_esc(mut out, dh.base.id)
+    out.push("\" aria-expanded=\""); out.push(if dh.util_open { "true" } else { "false" })
+    out.push("\">"); push_html_esc(mut out, dh.util_title)
+    out.push("</button></div><div class=\"dh-body\"><div class=\"dh-stage\">"); out.push(dh.stage_html)
+    out.push("</div><aside class=\"dh-util\" data-dh-util=\""); push_html_esc(mut out, dh.base.id)
+    out.push("\"><div class=\"dh-uhdr\">"); push_html_esc(mut out, dh.util_title)
+    out.push("</div><div class=\"dh-ubody\">"); out.push(dh.util_html); out.push("</div></aside></div></section>")
+    out
+}
+
+impl DockOverlayHost {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DockOverlayHost = self; stf_render_dockhost_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DockOverlayHost: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DockOverlayHost = self; let o: str = "{\"kind\":\"dock_overlay_host\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DockOverlayHost {
+    fn control_kind(self) -> str { "dock_overlay_host" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DockOverlayHost = self; UiNode.Custom { kind: "dock_overlay_host", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: stf_render_dockhost_html(mut x), fallback_text: x.render_tui(t) } }
+}

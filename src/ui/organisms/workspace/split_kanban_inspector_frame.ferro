@@ -1,0 +1,77 @@
+// Ferro UI — SplitKanbanInspectorFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct KanbanInspCard {
+    pub id: str,
+    pub lane: str,
+    pub title: str,
+    pub meta: str,
+    pub detail_html: str,
+}
+
+pub struct SplitKanbanInspectorFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub cards: Vec<KanbanInspCard>,
+}
+
+@noinline
+pub fn SplitKanbanInspectorFrame.new(id: str, title: str) -> SplitKanbanInspectorFrame {
+    SplitKanbanInspectorFrame { base: ControlBase.default(id), title: title, cards: Vec.new() }
+}
+
+@noinline
+priv fn m75_emit_kbi_lane(mut out: str, lane_id: str, lane_label: str, cards: Vec<KanbanInspCard>) {
+    out.push("<div class=\"kbi-lane\"><div class=\"kbi-lhdr\">"); push_html_esc(mut out, lane_label); out.push("</div><div class=\"kbi-lbody\">")
+    let i: u64 = 0u64
+    while i < cards.len() {
+        if cards[i].lane == lane_id {
+            let act: bool = i == 0u64
+            out.push("<button type=\"button\" class=\"kbi-card"); if act { out.push(" active") }
+            out.push("\" data-kbi-id=\""); push_html_esc(mut out, cards[i].id)
+            out.push("\" aria-pressed=\""); out.push(if act { "true" } else { "false" })
+            out.push("\"><span class=\"kbi-ctitle\">"); push_html_esc(mut out, cards[i].title)
+            out.push("</span><span class=\"kbi-cmeta dg-num\">"); push_html_esc(mut out, cards[i].meta)
+            out.push("</span></button>")
+        }
+        i = i + 1u64
+    }
+    out.push("</div></div>")
+}
+
+@noinline
+priv fn m75_render_kbninsp_html(mut kbi: SplitKanbanInspectorFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-kbninsp", mut kbi.base)
+    out.push("><div class=\"kbi-hdr\"><span class=\"kbi-title\">"); push_html_esc(mut out, kbi.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Inspector rail toggle\"><button type=\"button\" class=\"sb-tog active\" data-kbi-tog=\"1\" aria-pressed=\"true\">Inspector</button></div></div>")
+    out.push("<div class=\"kbi-body\"><div class=\"kbi-lanes\">")
+    m75_emit_kbi_lane(mut out, "queued", "Queued", kbi.cards)
+    m75_emit_kbi_lane(mut out, "active", "Active", kbi.cards)
+    m75_emit_kbi_lane(mut out, "verified", "Verified", kbi.cards)
+    out.push("</div><aside class=\"kbi-rail\"><div class=\"kbi-rhdr\">Card Inspector</div><div class=\"kbi-rbody\">")
+    let j: u64 = 0u64
+    while j < kbi.cards.len() {
+        out.push("<div class=\"kbi-det\" data-kbi-det=\""); push_html_esc(mut out, kbi.cards[j].id); out.push("\"")
+        if j > 0u64 { out.push(" hidden") }
+        out.push(">"); out.push(kbi.cards[j].detail_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></aside></div></section>")
+    out
+}
+
+impl SplitKanbanInspectorFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitKanbanInspectorFrame = self; m75_render_kbninsp_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "KanbanInspector: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitKanbanInspectorFrame = self; let o: str = "{\"kind\":\"split_kanban_inspector_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "cards", x.cards.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitKanbanInspectorFrame {
+    fn control_kind(self) -> str { "split_kanban_inspector_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitKanbanInspectorFrame = self; UiNode.Custom { kind: "split_kanban_inspector_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m75_render_kbninsp_html(mut x), fallback_text: x.render_tui(t) } }
+}

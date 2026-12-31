@@ -1,0 +1,75 @@
+// Ferro UI — VirtualScrollList (organisms/data).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct VirtualListItem {
+    pub id: str,
+    pub monogram: str,
+    pub title: str,
+    pub subtitle: str,
+    pub status: str,
+    pub status_tone: ControlTone,
+    pub timestamp: str,
+}
+
+pub struct VirtualScrollList {
+    pub base: ControlBase,
+    pub title: str,
+    pub total_items: u64,
+    pub viewport_start: u64,
+    pub items: Vec<VirtualListItem>,
+}
+
+@noinline
+pub fn VirtualScrollList.new(id: str, title: str, total_items: u64, viewport_start: u64) -> VirtualScrollList {
+    VirtualScrollList { base: ControlBase.default(id), title: title, total_items: total_items, viewport_start: viewport_start, items: Vec.new() }
+}
+
+@noinline
+priv fn dp_push_commas(mut out: str, n: u64) {
+    let raw: str = ""; raw.push_u64(n)
+    let len: u64 = raw.len()
+    let i: u64 = 0u64
+    while i < len {
+        if i > 0u64 && ((len - i) % 3u64) == 0u64 { out.push_byte(44u8) }
+        out.push_byte(raw.byte(i))
+        i = i + 1u64
+    }
+}
+
+@noinline
+priv fn dp_render_vlist_html(mut vl: VirtualScrollList) -> str {
+    let end_i: u64 = if vl.items.len() == 0u64 { 0u64 } else { vl.viewport_start + vl.items.len() - 1u64 }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-vlist", mut vl.base)
+    out.push(" role=\"list\" aria-label=\""); push_html_esc(mut out, vl.title)
+    out.push("\"><div class=\"vl-hdr\"><span>"); push_html_esc(mut out, vl.title)
+    out.push("</span><span class=\"dg-num vl-win\">"); dp_push_commas(mut out, vl.viewport_start); out.push("–")
+    dp_push_commas(mut out, end_i); out.push(" of "); dp_push_commas(mut out, vl.total_items); out.push("</span></div><div class=\"vl-body\">")
+    let i: u64 = 0u64
+    while i < vl.items.len() {
+        out.push("<div class=\"vl-row\" role=\"listitem\"><span class=\"vl-av\">"); push_html_esc(mut out, vl.items[i].monogram)
+        out.push("</span><div class=\"vl-main\"><div class=\"vl-t\">"); push_html_esc(mut out, vl.items[i].title)
+        out.push("</div><div class=\"vl-s\">"); push_html_esc(mut out, vl.items[i].subtitle)
+        out.push("</div></div><div class=\"vl-r\"><span class=\"dg-badge tone-"); out.push(control_tone_str(vl.items[i].status_tone))
+        out.push("\">"); push_html_esc(mut out, vl.items[i].status); out.push("</span><span class=\"vl-ts\">")
+        push_html_esc(mut out, vl.items[i].timestamp); out.push("</span></div></div>")
+        i = i + 1u64
+    }
+    out.push("</div></div>")
+    out
+}
+
+impl VirtualScrollList {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: VirtualScrollList = self; dp_render_vlist_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.title; o.push(" ("); o.push_u64(self.total_items); o.push(" items)"); o }
+    @noinline fn render_ir_json(self) -> str { let x: VirtualScrollList = self; let o: str = "{\"kind\":\"virtual_scroll_list\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "total_items", x.total_items); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for VirtualScrollList {
+    fn control_kind(self) -> str { "virtual_scroll_list" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: VirtualScrollList = self; UiNode.Custom { kind: "virtual_scroll_list", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dp_render_vlist_html(mut x), fallback_text: x.render_tui(t) } }
+}

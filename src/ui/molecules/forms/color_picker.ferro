@@ -1,0 +1,68 @@
+// Ferro UI — ColorPicker (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ColorPicker {
+    pub base: ControlBase,
+    pub label: str,
+    pub selected_hex: str,
+    pub selected_rgb: Rgb,
+    pub swatches: Vec<str>,
+}
+
+@noinline
+pub fn ColorPicker.new(id: str, label: str, selected_hex: str, selected_rgb: Rgb) -> ColorPicker {
+    ColorPicker { base: ControlBase.default(id), label: label, selected_hex: selected_hex, selected_rgb: selected_rgb, swatches: Vec.new() }
+}
+
+@noinline
+priv fn ep_render_colorpick_html(mut cp: ColorPicker, bg: Rgb) -> str {
+    let ratio_x100: u64 = wcag_contrast_x100(cp.selected_rgb, bg)
+    let whole: u64 = ratio_x100 / 100u64
+    let frac: u64 = (ratio_x100 % 100u64) / 10u64
+    let grade: str = if ratio_x100 >= 700u64 { "AAA Pass" } else if ratio_x100 >= 450u64 { "AA Pass" } else { "Low Contrast" }
+    let gcls: str = if ratio_x100 >= 450u64 { "tone-success" } else { "tone-danger" }
+
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-colorpick", mut cp.base)
+    out.push("><div class=\"ui-cpk-hdr\"><span class=\"ui-label\">"); push_html_esc(mut out, cp.label)
+    out.push("</span><span class=\"dg-badge "); out.push(gcls); out.push("\">")
+    out.push_u64(whole); out.push("."); out.push_u64(frac); out.push(":1 · "); out.push(grade); out.push("</span></div>")
+    out.push("<div class=\"ui-cpk-cur\"><span class=\"ui-cpk-preview\" style=\"background:")
+    push_html_esc(mut out, cp.selected_hex); out.push("\"></span><div class=\"ui-cpk-meta\"><span class=\"pg-mono\">")
+    push_html_esc(mut out, cp.selected_hex); out.push("</span><span class=\"ui-cpk-rgb\">rgb(")
+    out.push_u64(cp.selected_rgb.r.to_u64()); out.push(", "); out.push_u64(cp.selected_rgb.g.to_u64()); out.push(", ")
+    out.push_u64(cp.selected_rgb.b.to_u64()); out.push(")</span></div></div>")
+    if cp.swatches.len() > 0u64 {
+        out.push("<div class=\"ui-cpk-swatches\">")
+        let i: u64 = 0u64
+        while i < cp.swatches.len() {
+            let sel: bool = cp.swatches[i] == cp.selected_hex
+            out.push("<button type=\"button\" class=\"ui-cpk-sw"); if sel { out.push(" is-selected") }
+            out.push("\" style=\"background:"); push_html_esc(mut out, cp.swatches[i])
+            out.push("\" data-color-swatch=\""); push_html_esc(mut out, cp.swatches[i])
+            out.push("\" data-color-rgb=\"rgb("); out.push_u64(cp.selected_rgb.r.to_u64()); out.push(",")
+            out.push_u64(cp.selected_rgb.g.to_u64()); out.push(","); out.push_u64(cp.selected_rgb.b.to_u64())
+            out.push(")\" data-tooltip=\""); push_html_esc(mut out, cp.swatches[i]); out.push("\" aria-label=\"Color ")
+            push_html_esc(mut out, cp.swatches[i]); out.push("\"></button>")
+            i = i + 1u64
+        }
+        out.push("</div>")
+    }
+    out.push("</div>")
+    out
+}
+
+impl ColorPicker {
+    @noinline fn render_html(self, tokens: ThemeTokens) -> str { let x: ColorPicker = self; ep_render_colorpick_html(mut x, tokens.bg_surface) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.label; o.push(": "); o.push(self.selected_hex); o }
+    @noinline fn render_ir_json(self) -> str { let x: ColorPicker = self; let o: str = "{\"kind\":\"color_picker\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "hex", x.selected_hex); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ColorPicker {
+    fn control_kind(self) -> str { "color_picker" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ColorPicker = self; UiNode.Custom { kind: "color_picker", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ep_render_colorpick_html(mut x, t.bg_surface), fallback_text: x.render_tui(t) } }
+}

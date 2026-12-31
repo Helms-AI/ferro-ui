@@ -1,0 +1,55 @@
+// Ferro UI — CommandHeaderFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CommandHeaderFrame {
+    pub base: ControlBase,
+    pub menus: Vec<str>,
+    pub breadcrumb: str,
+    pub copilot_title: str,
+    pub copilot_open: bool,
+    pub stage_html: str,
+    pub copilot_html: str,
+}
+
+@noinline
+pub fn CommandHeaderFrame.new(id: str, breadcrumb: str, copilot_title: str, copilot_open: bool, stage_html: str, copilot_html: str) -> CommandHeaderFrame {
+    CommandHeaderFrame { base: ControlBase.default(id), menus: Vec.new(), breadcrumb: breadcrumb, copilot_title: copilot_title, copilot_open: copilot_open, stage_html: stage_html, copilot_html: copilot_html }
+}
+
+@noinline
+priv fn ps_render_cmdframe_html(mut cf: CommandHeaderFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-cmdframe", mut cf.base)
+    out.push("><div class=\"cf-menubar\" role=\"menubar\"><div class=\"cf-menus\">")
+    let i: u64 = 0u64
+    while i < cf.menus.len() {
+        out.push("<button type=\"button\" class=\"cf-mbtn\" role=\"menuitem\" data-action=\"cf_menu\">")
+        push_html_esc(mut out, cf.menus[i]); out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</div><button type=\"button\" class=\"ui-btn sz-xs\" data-cf-copilot=\""); push_html_esc(mut out, cf.base.id)
+    out.push("\" aria-expanded=\""); out.push(if cf.copilot_open { "true" } else { "false" })
+    out.push("\">"); push_html_esc(mut out, cf.copilot_title); out.push("</button></div>")
+    out.push("<div class=\"cf-crumbbar\"><span class=\"cf-bc\">"); push_html_esc(mut out, cf.breadcrumb)
+    out.push("</span></div><div class=\"cf-main\"><div class=\"cf-stage\">"); out.push(cf.stage_html)
+    out.push("</div><aside class=\"cf-side"); if !cf.copilot_open { out.push(" is-collapsed") }
+    out.push("\" data-cf-side=\""); push_html_esc(mut out, cf.base.id)
+    out.push("\"><div class=\"cf-shdr\">"); push_html_esc(mut out, cf.copilot_title)
+    out.push("</div><div class=\"cf-sbody\">"); out.push(cf.copilot_html); out.push("</div></aside></div></section>")
+    out
+}
+
+impl CommandHeaderFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: CommandHeaderFrame = self; ps_render_cmdframe_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "CommandHeaderFrame: "; o.push(self.breadcrumb); o }
+    @noinline fn render_ir_json(self) -> str { let x: CommandHeaderFrame = self; let o: str = "{\"kind\":\"command_header_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "menus", x.menus.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for CommandHeaderFrame {
+    fn control_kind(self) -> str { "command_header_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: CommandHeaderFrame = self; UiNode.Custom { kind: "command_header_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ps_render_cmdframe_html(mut x), fallback_text: x.render_tui(t) } }
+}

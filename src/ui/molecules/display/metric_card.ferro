@@ -1,0 +1,14 @@
+// Ferro UI — metric_card.
+namespace ui;
+
+pub struct MetricCard {
+    pub flags: ControlFlags,
+    pub label: str,
+    pub value: str,
+    pub detail: str,
+}
+
+@noinline
+pub fn MetricCard.new(label: str, value: str, detail: str) -> MetricCard {
+    MetricCard { flags: ControlFlags.empty(), label: label, value: value, detail: detail }
+}

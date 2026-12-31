@@ -1,0 +1,65 @@
+// Ferro UI — IconButton Atom (atoms/actions).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens + AtomThemeOverride Parameterized.
+namespace ui;
+
+pub struct IconButton {
+    pub base: ControlBase,
+    pub icon_name: str,
+    pub aria_label: str,
+    pub action_id: str,
+}
+
+@noinline
+pub fn IconButton.new(id: str, icon_name: str, aria_label: str, action_id: str) -> IconButton {
+    let b: ControlBase = ControlBase.default(id)
+    b.with_aria_label(aria_label)
+    IconButton { base: b, icon_name: icon_name, aria_label: aria_label, action_id: action_id }
+}
+
+@noinline
+priv fn ib_render_html(mut x: IconButton, t: ThemeTokens) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "button", "ui-icon-btn", mut x.base)
+    out.push(" type=\"button\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\" data-action=\""); push_html_esc(mut out, x.action_id)
+    out.push("\"><svg class=\"ui-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\">")
+    out.push(icon_svg_body(x.icon_name))
+    out.push("</svg></button>")
+    out
+}
+
+impl IconButton {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: IconButton = self; ib_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push("["); out.push(self.icon_name); out.push(": "); out.push(self.aria_label); out.push("]\x1b[0m")
+        out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: IconButton = self
+        let out: str = "{\"kind\":\"icon_button\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "icon", x.icon_name)
+        ir_kv(mut out, "aria_label", x.aria_label)
+        ir_kv(mut out, "action_id", x.action_id)
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}"); out
+    }
+}
+
+impl CustomControl for IconButton {
+    fn control_kind(self) -> str { "icon_button" }
+    fn slot_name(self) -> str { "toolbar.trailing" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        let x: IconButton = self
+        audit_control_base(mut x.base, "", mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: IconButton = self
+        UiNode.Custom { kind: "icon_button", id: x.base.id, slot: "toolbar.trailing", props_json: x.render_ir_json(), fallback_html: ib_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

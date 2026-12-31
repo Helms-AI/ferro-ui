@@ -1,0 +1,12 @@
+// Ferro UI — app_shell.
+namespace ui;
+
+pub struct AppShellTemplate {
+    pub title: str,
+    pub theme_id: str,
+    pub toolbars: Vec<Toolbar>,
+    pub split: SplitPane,
+    pub inspector: InspectorPanel,
+    pub modal: ModalDialog,
+    pub status_bar: Vec<UiNode>,
+}
