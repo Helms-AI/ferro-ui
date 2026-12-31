@@ -1,0 +1,70 @@
+// Ferro UI — HTML Docs Pluggable DocFormatEmitter (`HtmlDocEmitter`).
+// Renders browsable component cards grouped by Atomic tier with ControlBase event bindings.
+namespace ui;
+
+@derive(Copy)
+pub struct HtmlDocEmitter { pub tag: u8 }
+pub fn HtmlDocEmitter.new() -> HtmlDocEmitter { HtmlDocEmitter { tag: 1u8 } }
+
+@noinline
+priv fn hd_render_card(comp: DocComponent) -> str {
+    let out: str = "<article class=\"ui-doc-card\" data-tier=\""
+    out.push(atomic_tier_str(comp.tier))
+    out.push("\" data-domain=\"")
+    push_html_esc(mut out, comp.domain)
+    out.push("\" data-comp-id=\"")
+    push_html_esc(mut out, comp.id)
+    out.push("\" data-ferro-on-click=\"inspect_component\"><header class=\"ui-doc-card-hdr\"><strong>")
+    push_html_esc(mut out, comp.name)
+    out.push("</strong><span class=\"ui-doc-tier\">")
+    out.push(atomic_tier_str(comp.tier))
+    out.push("</span></header><p class=\"ui-doc-sum\">")
+    push_html_esc(mut out, comp.summary)
+    out.push("</p><div class=\"ui-doc-meta\"><span>")
+    push_html_esc(mut out, comp.domain)
+    out.push("</span><span>")
+    out.push_u64(comp.props.len())
+    out.push(" props</span></div>")
+    if comp.props.len() > 0u64 {
+        out.push("<table class=\"ui-doc-props\"><thead><tr><th>Prop</th><th>Type</th></tr></thead><tbody>")
+        let pi: u64 = 0u64
+        while pi < comp.props.len() && pi < 12u64 {
+            out.push("<tr><td><code>")
+            push_html_esc(mut out, comp.props[pi].name)
+            out.push("</code></td><td><code>")
+            push_html_esc(mut out, comp.props[pi].type_name)
+            out.push("</code></td></tr>")
+            pi = pi + 1u64
+        }
+        out.push("</tbody></table>")
+    }
+    out.push("</article>")
+    out
+}
+
+impl DocFormatEmitter for HtmlDocEmitter {
+    fn format_id(self) -> str { "html-docs/v1" }
+    fn file_extension(self) -> str { "html" }
+
+    fn emit_component(self, comp: DocComponent) -> str {
+        hd_render_card(comp)
+    }
+
+    @noinline
+    fn emit_bundle(self, bundle: DocBundle) -> Vec<DocEmittedFile> {
+        let out: str = "<!doctype html><html><head><meta charset=\"utf-8\"/><title>"
+        push_html_esc(mut out, bundle.title)
+        out.push("</title></head><body><main class=\"ui-doc-index\"><h1>")
+        push_html_esc(mut out, bundle.title)
+        out.push("</h1><div class=\"ui-doc-grid\">")
+        let i: u64 = 0u64
+        while i < bundle.components.len() {
+            out.push(hd_render_card(bundle.components[i].clone()))
+            i = i + 1u64
+        }
+        out.push("</div></main></body></html>\n")
+        let files: Vec<DocEmittedFile> = Vec.new()
+        files.push(DocEmittedFile { rel_path: "index.html", content: out })
+        files
+    }
+}

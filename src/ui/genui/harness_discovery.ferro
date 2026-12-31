@@ -1,0 +1,276 @@
+// Ferro UI — Harness Discovery Consumer (`@ferro/harness-discovery@1`).
+// Prefers `ferro-harness-detect status --json` CLI when installed, detects `ferro-acp`,
+// falls back cleanly to `~/.config/harness-detection/registry.json` + PATH/Ollama probes.
+namespace ui;
+
+pub struct DiscoveredHarness {
+    pub id: str,
+    pub display_name: str,
+    pub binary_path: str,
+    pub available: bool,
+    pub acp_ready: bool,
+    pub default_model: str,
+    pub models: Vec<str>,
+    pub source: str,
+}
+
+pub struct HarnessDiscoveryReport {
+    pub source: str,
+    pub ferro_harness_detect_cli: bool,
+    pub ferro_acp_cli: bool,
+    pub harnesses: Vec<DiscoveredHarness>,
+}
+
+impl HarnessDiscoveryReport {
+    @noinline
+    fn find_harness(self, id: str) -> Option<DiscoveredHarness> {
+        let i: u64 = 0u64
+        while i < self.harnesses.len() {
+            if self.harnesses[i].id == id {
+                return Option<DiscoveredHarness>.Some(self.harnesses[i].clone())
+            }
+            i = i + 1u64
+        }
+        Option<DiscoveredHarness>.None
+    }
+
+    @noinline
+    fn to_json(self) -> str {
+        let out: str = "{\"schema_version\":1,\"contract\":\"@ferro/harness-discovery@1\",\"source\":\""
+        push_ui_json_esc(mut out, self.source)
+        out.push("\",\"ferro_harness_detect_cli\":")
+        out.push(if self.ferro_harness_detect_cli { "true" } else { "false" })
+        out.push(",\"ferro_acp_cli\":")
+        out.push(if self.ferro_acp_cli { "true" } else { "false" })
+        out.push(",\"harnesses\":[")
+        let i: u64 = 0u64
+        while i < self.harnesses.len() {
+            if i > 0u64 { out.push(",") }
+            let h: DiscoveredHarness = self.harnesses[i]
+            out.push("{\"id\":\"")
+            push_ui_json_esc(mut out, h.id)
+            out.push("\",\"display_name\":\"")
+            push_ui_json_esc(mut out, h.display_name)
+            out.push("\",\"binary_path\":\"")
+            push_ui_json_esc(mut out, h.binary_path)
+            out.push("\",\"available\":")
+            out.push(if h.available { "true" } else { "false" })
+            out.push(",\"acp_ready\":")
+            out.push(if h.acp_ready { "true" } else { "false" })
+            out.push(",\"default_model\":\"")
+            push_ui_json_esc(mut out, h.default_model)
+            out.push("\",\"source\":\"")
+            push_ui_json_esc(mut out, h.source)
+            out.push("\",\"models\":[")
+            let mi: u64 = 0u64
+            while mi < h.models.len() {
+                if mi > 0u64 { out.push(",") }
+                out.push("\"")
+                push_ui_json_esc(mut out, h.models[mi])
+                out.push("\"")
+                mi = mi + 1u64
+            }
+            out.push("]}")
+            i = i + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}
+
+@noinline
+priv fn hd_bin_on_path(name: str) -> bool {
+    let cmd: str = "command -v '"
+    cmd.push(name)
+    cmd.push("' >/dev/null 2>&1")
+    std.sys.Process.exec_sh(cmd) == 0i32
+}
+
+@noinline
+pub fn hd_find_tool_bin(tool_name: str, sibling_rel: str) -> str {
+    let env_home: str = std.sys.Env.var("HOME")
+    if hd_bin_on_path(tool_name) { return tool_name }
+    if env_home.len() > 0u64 {
+        let local_bin: str = env_home.clone()
+        local_bin.push("/.local/bin/")
+        local_bin.push(tool_name)
+        if std.sys.Fs.exists(local_bin) { return local_bin }
+    }
+    if sibling_rel.len() > 0u64 && std.sys.Fs.exists(sibling_rel) {
+        return sibling_rel
+    }
+    ""
+}
+
+@noinline
+priv fn hd_parse_cli_harnesses(raw_json: str, acp_cli: bool) -> Vec<DiscoveredHarness> {
+    let out: Vec<DiscoveredHarness> = Vec.new()
+    let arr_pos: i64 = genui_find_key_val(raw_json, "harnesses", 0u64, raw_json.len())
+    if arr_pos < 0i64 { return out }
+    let arr_lo: u64 = arr_pos.to_u64()
+    let arr_hi: u64 = genui_skip_val(raw_json, arr_lo, raw_json.len())
+    let spans: Vec<u64> = genui_arr_obj_spans(raw_json, arr_lo, arr_hi)
+    let i: u64 = 0u64
+    while i + 1u64 < spans.len() {
+        let lo: u64 = spans[i]
+        let hi: u64 = spans[i + 1u64]
+        let hid: str = genui_get_str(raw_json, "id", lo, hi)
+        if hid.len() > 0u64 {
+            let dname: str = genui_get_str(raw_json, "display_name", lo, hi)
+            if dname.len() == 0u64 { dname = genui_get_str(raw_json, "name", lo, hi) }
+            if dname.len() == 0u64 { dname = hid.clone() }
+            let binp: str = genui_get_str(raw_json, "binary_path", lo, hi)
+            if binp.len() == 0u64 { binp = genui_get_str(raw_json, "binary", lo, hi) }
+            let avail: bool = genui_get_bool(raw_json, "detected", lo, hi) || genui_get_bool(raw_json, "installed", lo, hi) || genui_get_bool(raw_json, "available", lo, hi)
+            let obj_slice: str = genui_slice(raw_json, lo, hi)
+            let acp_ok: bool = genui_get_bool(raw_json, "acp_ready", lo, hi) || obj_slice.contains("\"acp_native\"") || (acp_cli && avail)
+            let dmodel: str = genui_get_str(raw_json, "default_model", lo, hi)
+            let models: Vec<str> = Vec.new()
+            let mpos: i64 = genui_find_key_val(raw_json, "models", lo, hi)
+            if mpos >= 0i64 {
+                let mlo: u64 = mpos.to_u64()
+                let mhi: u64 = genui_skip_val(raw_json, mlo, hi)
+                if mlo < raw_json.len() && raw_json.byte(mlo) == 91u8 {
+                    models = genui_get_str_array(raw_json, mlo, mhi)
+                }
+            }
+            if dmodel.len() == 0u64 && models.len() > 0u64 {
+                dmodel = models[0u64].clone()
+            } else if dmodel.len() == 0u64 {
+                if hid == "claude" { dmodel = "claude-sonnet-4" }
+                else if hid == "codex" { dmodel = "gpt-5-codex" }
+                else if hid == "gemini-cli" { dmodel = "gemini-2.5-pro" }
+                else if hid == "opencode" { dmodel = "default" }
+                else if avail { dmodel = "default" }
+            }
+            if models.len() == 0u64 && dmodel.len() > 0u64 {
+                models.push(dmodel.clone())
+            }
+            out.push(DiscoveredHarness {
+                id: hid,
+                display_name: dname,
+                binary_path: binp,
+                available: avail,
+                acp_ready: acp_ok,
+                default_model: dmodel,
+                models: models,
+                source: "ferro-harness-detect",
+            })
+        }
+        i = i + 2u64
+    }
+    out
+}
+
+@noinline
+priv fn hd_probe_known_harness(id: str, dname: str, def_model: str, reg_txt: str, acp_cli: bool) -> Option<DiscoveredHarness> {
+    let on_path: bool = hd_bin_on_path(id)
+    let quoted_id: str = "\""
+    quoted_id.push(id)
+    quoted_id.push("\"")
+    let in_reg: bool = reg_txt.contains(quoted_id)
+    if !on_path && !in_reg { return Option<DiscoveredHarness>.None }
+    let models: Vec<str> = Vec.new()
+    if def_model.len() > 0u64 { models.push(def_model.clone()) }
+    Option<DiscoveredHarness>.Some(DiscoveredHarness {
+        id: id,
+        display_name: dname,
+        binary_path: if on_path { id.clone() } else { "" },
+        available: on_path,
+        acp_ready: on_path && (acp_cli || id == "opencode" || id == "claude" || id == "codex"),
+        default_model: def_model,
+        models: models,
+        source: if in_reg { "registry.json" } else { "path-probe" },
+    })
+}
+
+@noinline
+priv fn hd_push_replay_harness(mut list: Vec<DiscoveredHarness>) {
+    let models: Vec<str> = Vec.new()
+    models.push("replay-v1")
+    list.push(DiscoveredHarness {
+        id: "replay",
+        display_name: "Offline Replay (Deterministic)",
+        binary_path: "builtin",
+        available: true,
+        acp_ready: true,
+        default_model: "replay-v1",
+        models: models,
+        source: "builtin",
+    })
+}
+
+@noinline
+pub fn discover_local_harnesses(registry_path_override: str) -> HarnessDiscoveryReport {
+    let hdetect_bin: str = hd_find_tool_bin("ferro-harness-detect", "../ferro-harness-detection/target/release/ferro-harness-detect")
+    let acp_bin: str = hd_find_tool_bin("ferro-acp", "../ferro-acp/target/release/ferro-acp")
+    let has_hdetect: bool = hdetect_bin.len() > 0u64
+    let has_acp: bool = acp_bin.len() > 0u64
+    let list: Vec<DiscoveredHarness> = Vec.new()
+    let source: str = "fallback"
+
+    // 1. Prefer ferro-harness-detect CLI (--json) when installed
+    if has_hdetect && registry_path_override.len() == 0u64 {
+        let out_p: str = "/tmp/fu_hdetect_status.json"
+        let cmd: str = "'"
+        cmd.push(hdetect_bin)
+        cmd.push("' status --json > '")
+        cmd.push(out_p)
+        cmd.push("' 2>/dev/null")
+        let rc: i32 = std.sys.Process.exec_sh(cmd)
+        let raw: str = if rc == 0i32 && std.sys.Fs.exists(out_p) { std.sys.Fs.read_str(out_p) } else { "" }
+        let _ = std.sys.Process.exec_sh("rm -f '/tmp/fu_hdetect_status.json'")
+        if raw.len() > 0u64 {
+            let parsed: Vec<DiscoveredHarness> = hd_parse_cli_harnesses(raw, has_acp)
+            if parsed.len() > 0u64 {
+                list = parsed
+                source = "ferro-harness-detect"
+            }
+        }
+    }
+
+    // 2. Fallback to ~/.config/harness-detection/registry.json + PATH probes
+    if list.len() == 0u64 {
+        let reg_p: str = registry_path_override
+        if reg_p.len() == 0u64 {
+            let home: str = std.sys.Env.var("HOME")
+            if home.len() > 0u64 {
+                reg_p = home
+                reg_p.push("/.config/harness-detection/registry.json")
+            }
+        }
+        let reg_txt: str = if reg_p.len() > 0u64 && std.sys.Fs.exists(reg_p) { std.sys.Fs.read_str(reg_p) } else { "" }
+        source = if reg_txt.len() > 0u64 { "registry.json" } else { "path-probe" }
+
+        match hd_probe_known_harness("claude", "Claude Code", "claude-sonnet-4", reg_txt, has_acp) {
+            .Some(h) => { list.push(h) },
+            .None => {},
+        }
+        match hd_probe_known_harness("codex", "OpenAI Codex", "gpt-5-codex", reg_txt, has_acp) {
+            .Some(h) => { list.push(h) },
+            .None => {},
+        }
+        match hd_probe_known_harness("opencode", "OpenCode", "default", reg_txt, has_acp) {
+            .Some(h) => { list.push(h) },
+            .None => {},
+        }
+        match hd_probe_known_harness("gemini", "Gemini CLI", "gemini-2.5-pro", reg_txt, has_acp) {
+            .Some(h) => { list.push(h) },
+            .None => {},
+        }
+        match hd_probe_known_harness("ollama", "Ollama (Local)", "qwen3.8:27b-mlx", reg_txt, false) {
+            .Some(h) => { list.push(h) },
+            .None => {},
+        }
+    }
+
+    // 3. Always include deterministic offline Replay fallback
+    hd_push_replay_harness(mut list)
+
+    HarnessDiscoveryReport {
+        source: source,
+        ferro_harness_detect_cli: has_hdetect,
+        ferro_acp_cli: has_acp,
+        harnesses: list,
+    }
+}

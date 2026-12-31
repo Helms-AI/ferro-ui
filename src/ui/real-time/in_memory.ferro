@@ -1,0 +1,89 @@
+// Ferro UI — In-Memory Real-Time Transport (`InMemoryRealtimeTransport`).
+// Deterministic in-process pub/sub transport for fast TDD and offline GenUI streaming.
+namespace ui;
+
+pub struct InMemoryRealtimeTransport {
+    pub endpoint: str,
+    pub conn_state: RealtimeState,
+    pub topics: Vec<str>,
+    pub next_seq: u64,
+    pub queue: Vec<RealtimeFrame>,
+    pub history: Vec<RealtimeFrame>,
+}
+
+pub fn InMemoryRealtimeTransport.new() -> InMemoryRealtimeTransport {
+    InMemoryRealtimeTransport {
+        endpoint: "",
+        conn_state: RealtimeState.Disconnected,
+        topics: Vec.new(),
+        next_seq: 1u64,
+        queue: Vec.new(),
+        history: Vec.new(),
+    }
+}
+
+impl RealtimeTransport for InMemoryRealtimeTransport {
+    fn transport_id(self) -> str { "in-memory" }
+    fn protocol_kind(self) -> RealtimeProtocolKind { RealtimeProtocolKind.InMemory }
+    fn is_bidirectional(self) -> bool { true }
+    fn state(self) -> RealtimeState { self.conn_state }
+
+    fn connect(mut self, endpoint: str) -> Result<bool, str> {
+        if endpoint.trim().len() == 0u64 {
+            return Result<bool, str>.Err("E_RT_EMPTY_ENDPOINT")
+        }
+        self.endpoint = endpoint
+        self.conn_state = RealtimeState.Connected
+        Result<bool, str>.Ok(true)
+    }
+
+    fn subscribe(mut self, topic: str) -> Result<bool, str> {
+        if topic.trim().len() == 0u64 {
+            return Result<bool, str>.Err("E_RT_EMPTY_TOPIC")
+        }
+        self.topics.push(topic)
+        Result<bool, str>.Ok(true)
+    }
+
+    fn publish(mut self, frame_in: RealtimeFrame) -> Result<u64, str> {
+        let frame: RealtimeFrame = frame_in
+        if self.conn_state != RealtimeState.Connected {
+            return Result<u64, str>.Err("E_RT_NOT_CONNECTED")
+        }
+        if frame.topic.trim().len() == 0u64 {
+            return Result<u64, str>.Err("E_RT_EMPTY_TOPIC")
+        }
+        let seq: u64 = self.next_seq
+        self.next_seq = self.next_seq + 1u64
+        frame.seq = seq
+        if frame.id.len() == 0u64 {
+            let fid: str = "mem_"
+            fid.push_u64(seq)
+            frame.id = fid
+        }
+        self.history.push(frame.clone())
+        if self.topics.len() == 0u64 {
+            self.queue.push(frame)
+        } else {
+            let ti: u64 = 0u64
+            while ti < self.topics.len() {
+                if rt_topic_matches(self.topics[ti], frame.topic) {
+                    self.queue.push(frame.clone())
+                    break
+                }
+                ti = ti + 1u64
+            }
+        }
+        Result<u64, str>.Ok(seq)
+    }
+
+    fn poll_frames(mut self) -> Vec<RealtimeFrame> {
+        let out: Vec<RealtimeFrame> = self.queue
+        self.queue = Vec.new()
+        out
+    }
+
+    fn close(mut self) {
+        self.conn_state = RealtimeState.Closed
+    }
+}

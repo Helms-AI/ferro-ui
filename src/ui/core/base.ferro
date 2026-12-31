@@ -244,6 +244,59 @@ impl ControlBase {
     fn with_font_size(mut self, px: u32) { self.theme = self.theme.with_font_size(px) }
     fn with_font_weight(mut self, weight: u32) { self.theme = self.theme.with_font_weight(weight) }
     fn with_focus_ring(mut self, px: u32) { self.theme = self.theme.with_focus_ring(px) }
+
+    // Event model, pluggable JS runtime & real-time bindings (zero struct bloat via packed attrs)
+    @noinline
+    fn with_on_event(mut self, kind: UiEventKind, action_id: str) {
+        let k: str = "ev."
+        k.push(ui_event_kind_str(kind))
+        self.attrs = attr_set(self.attrs, k, action_id)
+    }
+    fn with_on_click(mut self, action_id: str) { self.with_on_event(UiEventKind.Click, action_id) }
+    fn with_on_input(mut self, action_id: str) { self.with_on_event(UiEventKind.Input, action_id) }
+    fn with_on_change(mut self, action_id: str) { self.with_on_event(UiEventKind.Change, action_id) }
+    fn with_on_submit(mut self, action_id: str) { self.with_on_event(UiEventKind.Submit, action_id) }
+    fn with_on_select(mut self, action_id: str) { self.with_on_event(UiEventKind.Select, action_id) }
+    fn with_on_toggle(mut self, action_id: str) { self.with_on_event(UiEventKind.Toggle, action_id) }
+    fn with_on_keydown(mut self, action_id: str) { self.with_on_event(UiEventKind.KeyDown, action_id) }
+    @noinline
+    fn on_event_action(self, kind: UiEventKind) -> str {
+        let k: str = "ev."
+        k.push(ui_event_kind_str(kind))
+        attr_get(self.attrs, k)
+    }
+
+    @noinline
+    fn with_js_handler(mut self, kind: UiEventKind, expr: str) {
+        let k: str = "js."
+        k.push(ui_event_kind_str(kind))
+        self.attrs = attr_set(self.attrs, k, expr)
+    }
+    @noinline
+    fn js_handler(self, kind: UiEventKind) -> str {
+        let k: str = "js."
+        k.push(ui_event_kind_str(kind))
+        attr_get(self.attrs, k)
+    }
+    @noinline
+    fn with_js_runtime(mut self, runtime_id: str) { self.attrs = attr_set(self.attrs, "jsr", runtime_id) }
+    fn js_runtime_id(self) -> str { attr_get(self.attrs, "jsr") }
+
+    @noinline
+    fn with_realtime_topic(mut self, topic: str) { self.attrs = attr_set(self.attrs, "rt.sub", topic) }
+    fn realtime_topic(self) -> str { attr_get(self.attrs, "rt.sub") }
+    @noinline
+    fn with_realtime_publish(mut self, kind: UiEventKind, topic: str) {
+        let k: str = "rt.pub."
+        k.push(ui_event_kind_str(kind))
+        self.attrs = attr_set(self.attrs, k, topic)
+    }
+    @noinline
+    fn realtime_publish_topic(self, kind: UiEventKind) -> str {
+        let k: str = "rt.pub."
+        k.push(ui_event_kind_str(kind))
+        attr_get(self.attrs, k)
+    }
 }
 
 pub fn control_size_str(s: ControlSize) -> str {
@@ -275,6 +328,13 @@ pub fn push_control_base_attrs_styled(mut out: str, mut base: ControlBase, extra
         if tt.len() > 0u64 { out.push(" title=\""); push_html_esc(mut out, tt); out.push("\" data-tooltip=\""); push_html_esc(mut out, tt); out.push("\"") }
         let al: str = attr_get(base.attrs, "al")
         if al.len() > 0u64 { out.push(" aria-label=\""); push_html_esc(mut out, al); out.push("\"") }
+        let jsr: str = attr_get(base.attrs, "jsr")
+        if jsr.len() > 0u64 { out.push(" data-ferro-js-runtime=\""); push_html_esc(mut out, jsr); out.push("\"") }
+        let rts: str = attr_get(base.attrs, "rt.sub")
+        if rts.len() > 0u64 { out.push(" data-ferro-rt-sub=\""); push_html_esc(mut out, rts); out.push("\"") }
+        push_base_prefixed_html_attrs(mut out, base.attrs, "ev.", " data-ferro-on-")
+        push_base_prefixed_html_attrs(mut out, base.attrs, "js.", " data-ferro-js-")
+        push_base_prefixed_html_attrs(mut out, base.attrs, "rt.pub.", " data-ferro-rt-pub-")
     }
     let fl: ControlFlags = base.style.flags()
     if fl.is_disabled() { out.push(" aria-disabled=\"true\"") }
@@ -330,6 +390,84 @@ pub fn emit_control_base_open(mut out: str, tag: str, base_cls: str, mut base: C
 }
 
 @noinline
+priv fn push_base_prefixed_html_attrs(mut out: str, attrs: str, prefix: str, html_prefix: str) {
+    let n: u64 = attrs.len()
+    let pn: u64 = prefix.len()
+    let pos: u64 = 0u64
+    while pos < n {
+        let sep: u64 = pos
+        while sep < n && attrs.byte(sep) != 31u8 { sep = sep + 1u64 }
+        let eq: u64 = pos
+        while eq < sep && attrs.byte(eq) != 61u8 { eq = eq + 1u64 }
+        if eq > pos + pn && eq < sep {
+            let match_p: bool = true
+            let j: u64 = 0u64
+            while j < pn {
+                if attrs.byte(pos + j) != prefix.byte(j) { match_p = false; break }
+                j = j + 1u64
+            }
+            if match_p {
+                out.push(html_prefix)
+                let k: u64 = pos + pn
+                while k < eq { out.push_byte(attrs.byte(k)); k = k + 1u64 }
+                out.push("=\"")
+                let val: str = ""
+                let v: u64 = eq + 1u64
+                while v < sep { val.push_byte(attrs.byte(v)); v = v + 1u64 }
+                push_html_esc(mut out, val)
+                out.push("\"")
+            }
+        }
+        pos = sep + 1u64
+    }
+}
+
+@noinline
+priv fn push_base_prefixed_ir(mut out: str, attrs: str, prefix: str, ir_key: str) {
+    let n: u64 = attrs.len()
+    let pn: u64 = prefix.len()
+    let opened: bool = false
+    let pos: u64 = 0u64
+    while pos < n {
+        let sep: u64 = pos
+        while sep < n && attrs.byte(sep) != 31u8 { sep = sep + 1u64 }
+        let eq: u64 = pos
+        while eq < sep && attrs.byte(eq) != 61u8 { eq = eq + 1u64 }
+        if eq > pos + pn && eq < sep {
+            let match_p: bool = true
+            let j: u64 = 0u64
+            while j < pn {
+                if attrs.byte(pos + j) != prefix.byte(j) { match_p = false; break }
+                j = j + 1u64
+            }
+            if match_p {
+                if !opened {
+                    out.push(",\"")
+                    out.push(ir_key)
+                    out.push("\":{")
+                    opened = true
+                } else {
+                    out.push(",")
+                }
+                out.push("\"")
+                let k_s: str = ""
+                let k: u64 = pos + pn
+                while k < eq { k_s.push_byte(attrs.byte(k)); k = k + 1u64 }
+                push_ui_json_esc(mut out, k_s)
+                out.push("\":\"")
+                let v_s: str = ""
+                let v: u64 = eq + 1u64
+                while v < sep { v_s.push_byte(attrs.byte(v)); v = v + 1u64 }
+                push_ui_json_esc(mut out, v_s)
+                out.push("\"")
+            }
+        }
+        pos = sep + 1u64
+    }
+    if opened { out.push("}") }
+}
+
+@noinline
 pub fn push_control_base_ir(mut out: str, mut base: ControlBase) {
     if out.len() == 18446744073709551615u64 { base.id = "" }
     if base.attrs.len() > 0u64 {
@@ -339,6 +477,13 @@ pub fn push_control_base_ir(mut out: str, mut base: ControlBase) {
         if li.len() > 0u64 { ir_kv(mut out, "leading_icon", li) }
         let ti: str = attr_get(base.attrs, "ti")
         if ti.len() > 0u64 { ir_kv(mut out, "trailing_icon", ti) }
+        let jsr: str = attr_get(base.attrs, "jsr")
+        if jsr.len() > 0u64 { ir_kv(mut out, "js_runtime", jsr) }
+        let rts: str = attr_get(base.attrs, "rt.sub")
+        if rts.len() > 0u64 { ir_kv(mut out, "realtime_topic", rts) }
+        push_base_prefixed_ir(mut out, base.attrs, "ev.", "events")
+        push_base_prefixed_ir(mut out, base.attrs, "js.", "js_handlers")
+        push_base_prefixed_ir(mut out, base.attrs, "rt.pub.", "realtime_publish")
     }
     ir_kv(mut out, "size", control_size_str(base.style.size()))
     ir_kv(mut out, "tone", control_tone_str(base.style.tone()))

@@ -1,0 +1,239 @@
+// Ferro UI — OKF 0.2 Pluggable Documentation Emitter (`OkfDocEmitter`).
+// Emits canonical okf_version: "0.2" index.md, log.md, tier/component markdown, SHA-256 & llms.txt.
+namespace ui;
+
+@derive(Copy)
+pub struct OkfDocEmitter { pub tag: u8 }
+pub fn OkfDocEmitter.new() -> OkfDocEmitter { OkfDocEmitter { tag: 1u8 } }
+
+@noinline
+priv fn okf_comp_rel_path(comp: DocComponent) -> str {
+    let p: str = atomic_tier_plural(comp.tier)
+    p.push("/")
+    p.push(comp.domain)
+    p.push("/")
+    p.push(comp.control_kind)
+    p.push(".md")
+    p
+}
+
+@noinline
+priv fn okf_render_component_md(comp: DocComponent) -> str {
+    let out: str = "---\nokf_version: \"0.2\"\nid: \""
+    out.push(comp.id)
+    out.push("\"\ntitle: \"")
+    out.push(comp.name)
+    out.push("\"\ntier: \"")
+    out.push(atomic_tier_str(comp.tier))
+    out.push("\"\ndomain: \"")
+    out.push(comp.domain)
+    out.push("\"\nsource_path: \"")
+    out.push(comp.source_path)
+    out.push("\"\ncontrol_kind: \"")
+    out.push(comp.control_kind)
+    out.push("\"\nslot: \"")
+    out.push(comp.slot_name)
+    out.push("\"\nsha256: \"")
+    out.push(comp.content_hash)
+    out.push("\"\ntags: [")
+    out.push(atomic_tier_str(comp.tier))
+    out.push(", ")
+    out.push(comp.domain)
+    out.push(", ferro-ui]\n")
+    if comp.depends_on.len() > 0u64 {
+        out.push("depends_on: [")
+        let di: u64 = 0u64
+        while di < comp.depends_on.len() {
+            if di > 0u64 { out.push(", ") }
+            out.push("\"")
+            out.push(comp.depends_on[di])
+            out.push("\"")
+            di = di + 1u64
+        }
+        out.push("]\n")
+    }
+    out.push("---\n\n# ")
+    out.push(comp.name)
+    out.push("\n\n")
+    out.push(comp.summary)
+    out.push("\n\n- **Tier:** `")
+    out.push(atomic_tier_str(comp.tier))
+    out.push("`\n- **Domain:** `")
+    out.push(comp.domain)
+    out.push("`\n- **Source:** `")
+    out.push(comp.source_path)
+    out.push("`\n- **Control Kind:** `")
+    out.push(comp.control_kind)
+    out.push("`\n- **Slot:** `")
+    out.push(comp.slot_name)
+    out.push("`\n\n## Properties\n\n")
+    if comp.props.len() == 0u64 {
+        out.push("_No public struct properties extracted._\n")
+    } else {
+        out.push("| Property | Type | Description |\n| :--- | :--- | :--- |\n")
+        let pi: u64 = 0u64
+        while pi < comp.props.len() {
+            out.push("| `")
+            out.push(comp.props[pi].name)
+            out.push("` | `")
+            out.push(comp.props[pi].type_name)
+            out.push("` | ")
+            out.push(if comp.props[pi].doc.len() > 0u64 { comp.props[pi].doc } else { "—" })
+            out.push(" |\n")
+            pi = pi + 1u64
+        }
+    }
+    if comp.enums.len() > 0u64 {
+        out.push("\n## Variants\n\n")
+        let ei: u64 = 0u64
+        while ei < comp.enums.len() {
+            out.push("- **`")
+            out.push(comp.enums[ei].enum_name)
+            out.push("`**: ")
+            let vi: u64 = 0u64
+            while vi < comp.enums[ei].variants.len() {
+                if vi > 0u64 { out.push(", ") }
+                out.push("`")
+                out.push(comp.enums[ei].variants[vi])
+                out.push("`")
+                vi = vi + 1u64
+            }
+            out.push("\n")
+            ei = ei + 1u64
+        }
+    }
+    if comp.examples.len() > 0u64 {
+        out.push("\n## Examples\n\n")
+        let xi: u64 = 0u64
+        while xi < comp.examples.len() {
+            out.push("- ")
+            out.push(comp.examples[xi])
+            out.push("\n")
+            xi = xi + 1u64
+        }
+    }
+    if comp.depends_on.len() > 0u64 {
+        out.push("\n## Dependencies\n\n")
+        let di: u64 = 0u64
+        while di < comp.depends_on.len() {
+            out.push("- `")
+            out.push(comp.depends_on[di])
+            out.push("`\n")
+            di = di + 1u64
+        }
+    }
+    out
+}
+
+@noinline
+priv fn okf_push_tier_index(bundle: DocBundle, tier: AtomicTier, mut files: Vec<DocEmittedFile>) {
+    let list: Vec<DocComponent> = bundle.filter_by_tier(tier)
+    let md: str = "---\nokf_version: \"0.2\"\ntitle: \""
+    md.push(atomic_tier_title(tier))
+    md.push("\"\ntier: \"")
+    md.push(atomic_tier_str(tier))
+    md.push("\"\ncount: ")
+    md.push_u64(list.len())
+    md.push("\n---\n\n# ")
+    md.push(atomic_tier_title(tier))
+    md.push(" (")
+    md.push_u64(list.len())
+    md.push(")\n\n")
+    let i: u64 = 0u64
+    while i < list.len() {
+        md.push("- [")
+        md.push(list[i].name)
+        md.push("](")
+        md.push(list[i].domain)
+        md.push("/")
+        md.push(list[i].control_kind)
+        md.push(".md) — ")
+        md.push(list[i].summary)
+        md.push("\n")
+        i = i + 1u64
+    }
+    let rel: str = atomic_tier_plural(tier)
+    rel.push("/index.md")
+    files.push(DocEmittedFile { rel_path: rel, content: md })
+}
+
+impl DocFormatEmitter for OkfDocEmitter {
+    fn format_id(self) -> str { "okf-0.2" }
+    fn file_extension(self) -> str { "md" }
+
+    fn emit_component(self, comp: DocComponent) -> str {
+        okf_render_component_md(comp)
+    }
+
+    @noinline
+    fn emit_bundle(self, bundle: DocBundle) -> Vec<DocEmittedFile> {
+        let files: Vec<DocEmittedFile> = Vec.new()
+
+        let idx: str = "---\nokf_version: \"0.2\"\ntitle: \""
+        idx.push(bundle.title)
+        idx.push("\"\nversion: \"")
+        idx.push(bundle.version)
+        idx.push("\"\ncomponent_count: ")
+        idx.push_u64(bundle.components.len())
+        idx.push("\n---\n\n# ")
+        idx.push(bundle.title)
+        idx.push("\n\nGenerated directly from `")
+        idx.push(bundle.generated_from)
+        idx.push("` (`")
+        idx.push_u64(bundle.components.len())
+        idx.push("` components).\n\n| Tier | Count | Index |\n| :--- | ---: | :--- |\n")
+        idx.push("| Atoms | "); idx.push_u64(bundle.count_by_tier(AtomicTier.Atom)); idx.push(" | [atoms/index.md](atoms/index.md) |\n")
+        idx.push("| Molecules | "); idx.push_u64(bundle.count_by_tier(AtomicTier.Molecule)); idx.push(" | [molecules/index.md](molecules/index.md) |\n")
+        idx.push("| Organisms | "); idx.push_u64(bundle.count_by_tier(AtomicTier.Organism)); idx.push(" | [organisms/index.md](organisms/index.md) |\n")
+        idx.push("| Templates | "); idx.push_u64(bundle.count_by_tier(AtomicTier.Template)); idx.push(" | [templates/index.md](templates/index.md) |\n")
+        idx.push("| Pages | "); idx.push_u64(bundle.count_by_tier(AtomicTier.Page)); idx.push(" | [pages/index.md](pages/index.md) |\n")
+        files.push(DocEmittedFile { rel_path: "index.md", content: idx })
+
+        let log: str = "---\nokf_version: \"0.2\"\ntitle: \"Documentation Generation Log\"\n---\n\n# Log\n\n- Generated OKF 0.2 bundle for `v"
+        log.push(bundle.version)
+        log.push("` with ")
+        log.push_u64(bundle.components.len())
+        log.push(" Atomic components from `")
+        log.push(bundle.generated_from)
+        log.push("`.\n")
+        files.push(DocEmittedFile { rel_path: "log.md", content: log })
+
+        let llms: str = "# "
+        llms.push(bundle.title)
+        llms.push("\n\n> Canonical OKF 0.2 component index (")
+        llms.push_u64(bundle.components.len())
+        llms.push(" components).\n\n")
+        let ci: u64 = 0u64
+        while ci < bundle.components.len() {
+            let c: DocComponent = bundle.components[ci]
+            llms.push("- [")
+            llms.push(c.name)
+            llms.push("](")
+            llms.push(okf_comp_rel_path(c))
+            llms.push("): ")
+            llms.push(atomic_tier_str(c.tier))
+            llms.push(" / ")
+            llms.push(c.domain)
+            llms.push("\n")
+            ci = ci + 1u64
+        }
+        files.push(DocEmittedFile { rel_path: "llms.txt", content: llms })
+
+        okf_push_tier_index(bundle.clone(), AtomicTier.Atom, mut files)
+        okf_push_tier_index(bundle.clone(), AtomicTier.Molecule, mut files)
+        okf_push_tier_index(bundle.clone(), AtomicTier.Organism, mut files)
+        okf_push_tier_index(bundle.clone(), AtomicTier.Template, mut files)
+        okf_push_tier_index(bundle.clone(), AtomicTier.Page, mut files)
+
+        let i: u64 = 0u64
+        while i < bundle.components.len() {
+            let c: DocComponent = bundle.components[i]
+            files.push(DocEmittedFile {
+                rel_path: okf_comp_rel_path(c.clone()),
+                content: okf_render_component_md(c),
+            })
+            i = i + 1u64
+        }
+        files
+    }
+}

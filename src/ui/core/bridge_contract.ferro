@@ -1,5 +1,5 @@
 // Ferro UI — Signed MVU Host Bridge Contract (`@ferro/ui-bridge@1`).
-// 100% Pure Ferro typed event/patch contract (ZERO <script> emitted by default).
+// Typed event/patch contract wired to `@ferro/ui-events@1` and `@ferro/js-bridge@1`.
 namespace ui;
 
 pub fn ui_bridge_contract_id() -> str { "@ferro/ui-bridge@1" }
@@ -157,4 +157,18 @@ pub fn encode_ui_bridge_patch(p: UiBridgePatch) -> str {
     ir_kv(mut out, "html_fragment", p.html_fragment)
     out.push("}")
     out
+}
+
+@noinline
+pub fn ui_bridge_to_event(b: UiBridgeEvent) -> UiEvent {
+    let ek: UiEventKind = match b.kind {
+        .Action => UiEventKind.Click,
+        .Sort => UiEventKind.Custom,
+        .Filter => UiEventKind.Input,
+        .Resize => UiEventKind.Resize,
+        .Shortcut => UiEventKind.KeyDown,
+        .Input => UiEventKind.Input,
+        .Tab => UiEventKind.Select,
+    }
+    UiEvent.new(b.corr_id, ek, b.target_id, b.value)
 }

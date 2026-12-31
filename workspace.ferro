@@ -10,6 +10,8 @@ workspace {
         "src/ui/sys_controls",
         "src/ui/genui",
         "src/ui/renderers",
+        "src/ui/real-time",
+        "src/ui/docs",
         "tests",
     ]
 }

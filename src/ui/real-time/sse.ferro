@@ -1,0 +1,210 @@
+// Ferro UI — Server-Sent Events (SSE) Real-Time Transport (`SseTransport`).
+// Implements WHATWG `text/event-stream` framing, heartbeats, retry hints & Last-Event-ID resume.
+namespace ui;
+
+@noinline
+pub fn sse_response_headers() -> str {
+    "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: keep-alive\r\nX-Accel-Buffering: no\r\n\r\n"
+}
+
+@noinline
+pub fn sse_encode_retry(delay_ms: u32) -> str {
+    let out: str = "retry: "
+    out.push_u64(delay_ms.to_u64())
+    out.push("\n\n")
+    out
+}
+
+pub fn sse_encode_heartbeat() -> str {
+    ": keepalive\n\n"
+}
+
+@noinline
+pub fn sse_encode_frame(frame: RealtimeFrame) -> str {
+    let out: str = ""
+    if frame.id.len() > 0u64 {
+        out.push("id: ")
+        out.push(frame.id)
+        out.push("\n")
+    }
+    if frame.event_type.len() > 0u64 {
+        out.push("event: ")
+        out.push(frame.event_type)
+        out.push("\n")
+    }
+    let json: str = frame.to_json()
+    let start: u64 = 0u64
+    let n: u64 = json.len()
+    let i: u64 = 0u64
+    while i <= n {
+        if i == n || json.byte(i) == 10u8 {
+            out.push("data: ")
+            let line: str = genui_slice(json, start, i)
+            out.push(line)
+            out.push("\n")
+            start = i + 1u64
+        }
+        i = i + 1u64
+    }
+    out.push("\n")
+    out
+}
+
+@noinline
+pub fn sse_parse_chunk(raw: str) -> Vec<RealtimeFrame> {
+    let out: Vec<RealtimeFrame> = Vec.new()
+    let cur_id: str = ""
+    let cur_event: str = ""
+    let cur_data: str = ""
+    let has_data: bool = false
+    let n: u64 = raw.len()
+    let start: u64 = 0u64
+    let i: u64 = 0u64
+    while i <= n {
+        if i == n || raw.byte(i) == 10u8 {
+            let line_end: u64 = if i > start && raw.byte(i - 1u64) == 13u8 { i - 1u64 } else { i }
+            let line: str = genui_slice(raw, start, line_end)
+            if line.len() == 0u64 {
+                if has_data {
+                    match parse_realtime_frame_json(cur_data) {
+                        .Ok(f) => {
+                            let fr: RealtimeFrame = f
+                            if fr.id.len() == 0u64 && cur_id.len() > 0u64 { fr.id = cur_id.clone() }
+                            if fr.event_type == "message" && cur_event.len() > 0u64 { fr.event_type = cur_event.clone() }
+                            out.push(fr)
+                        },
+                        .Err(_) => {
+                            out.push(RealtimeFrame.new(cur_id.clone(), 0u64, "sse", if cur_event.len() > 0u64 { cur_event.clone() } else { "message" }, cur_data.clone()))
+                        },
+                    }
+                    cur_id = ""
+                    cur_event = ""
+                    cur_data = ""
+                    has_data = false
+                }
+            } else if line.byte(0u64) == 58u8 {
+                // SSE comment / heartbeat — ignore
+            } else if line.starts_with("id:") {
+                cur_id = genui_slice(line, 3u64, line.len()).trim()
+            } else if line.starts_with("event:") {
+                cur_event = genui_slice(line, 6u64, line.len()).trim()
+            } else if line.starts_with("data:") {
+                let d: str = genui_slice(line, 5u64, line.len()).trim()
+                if has_data { cur_data.push("\n") }
+                cur_data.push(d)
+                has_data = true
+            }
+            start = i + 1u64
+        }
+        i = i + 1u64
+    }
+    if has_data {
+        match parse_realtime_frame_json(cur_data) {
+            .Ok(f) => {
+                let fr: RealtimeFrame = f
+                if fr.id.len() == 0u64 && cur_id.len() > 0u64 { fr.id = cur_id }
+                if fr.event_type == "message" && cur_event.len() > 0u64 { fr.event_type = cur_event }
+                out.push(fr)
+            },
+            .Err(_) => {
+                out.push(RealtimeFrame.new(cur_id, 0u64, "sse", if cur_event.len() > 0u64 { cur_event } else { "message" }, cur_data))
+            },
+        }
+    }
+    out
+}
+
+pub struct SseTransport {
+    pub endpoint: str,
+    pub conn_state: RealtimeState,
+    pub topics: Vec<str>,
+    pub next_seq: u64,
+    pub policy: ReconnectPolicy,
+    pub wire_log: Vec<str>,
+    pub inbox: Vec<RealtimeFrame>,
+}
+
+pub fn SseTransport.new() -> SseTransport {
+    SseTransport {
+        endpoint: "",
+        conn_state: RealtimeState.Disconnected,
+        topics: Vec.new(),
+        next_seq: 1u64,
+        policy: ReconnectPolicy.default(),
+        wire_log: Vec.new(),
+        inbox: Vec.new(),
+    }
+}
+
+impl RealtimeTransport for SseTransport {
+    fn transport_id(self) -> str { "sse" }
+    fn protocol_kind(self) -> RealtimeProtocolKind { RealtimeProtocolKind.Sse }
+    fn is_bidirectional(self) -> bool { false }
+    fn state(self) -> RealtimeState { self.conn_state }
+
+    fn connect(mut self, endpoint: str) -> Result<bool, str> {
+        if endpoint.trim().len() == 0u64 {
+            return Result<bool, str>.Err("E_SSE_EMPTY_ENDPOINT")
+        }
+        self.endpoint = endpoint
+        self.conn_state = RealtimeState.Connected
+        Result<bool, str>.Ok(true)
+    }
+
+    fn subscribe(mut self, topic: str) -> Result<bool, str> {
+        if topic.trim().len() == 0u64 {
+            return Result<bool, str>.Err("E_RT_EMPTY_TOPIC")
+        }
+        self.topics.push(topic)
+        Result<bool, str>.Ok(true)
+    }
+
+    fn publish(mut self, frame_in: RealtimeFrame) -> Result<u64, str> {
+        let frame: RealtimeFrame = frame_in
+        if self.conn_state != RealtimeState.Connected {
+            return Result<u64, str>.Err("E_RT_NOT_CONNECTED")
+        }
+        if frame.topic.trim().len() == 0u64 {
+            return Result<u64, str>.Err("E_RT_EMPTY_TOPIC")
+        }
+        let seq: u64 = self.next_seq
+        self.next_seq = self.next_seq + 1u64
+        frame.seq = seq
+        if frame.id.len() == 0u64 {
+            let fid: str = "sse_"
+            fid.push_u64(seq)
+            frame.id = fid
+        }
+        self.policy.last_event_id = frame.id.clone()
+        let encoded: str = sse_encode_frame(frame.clone())
+        self.wire_log.push(encoded.clone())
+        let parsed: Vec<RealtimeFrame> = sse_parse_chunk(encoded)
+        let i: u64 = 0u64
+        while i < parsed.len() {
+            if self.topics.len() == 0u64 {
+                self.inbox.push(parsed[i].clone())
+            } else {
+                let ti: u64 = 0u64
+                while ti < self.topics.len() {
+                    if rt_topic_matches(self.topics[ti], parsed[i].topic) {
+                        self.inbox.push(parsed[i].clone())
+                        break
+                    }
+                    ti = ti + 1u64
+                }
+            }
+            i = i + 1u64
+        }
+        Result<u64, str>.Ok(seq)
+    }
+
+    fn poll_frames(mut self) -> Vec<RealtimeFrame> {
+        let out: Vec<RealtimeFrame> = self.inbox
+        self.inbox = Vec.new()
+        out
+    }
+
+    fn close(mut self) {
+        self.conn_state = RealtimeState.Closed
+    }
+}

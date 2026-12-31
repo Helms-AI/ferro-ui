@@ -455,7 +455,7 @@ priv fn acp_bin_exists(name: str) -> bool {
 
 @noinline
 pub fn acp_detect_local_harness(registry_path: str, preferred: str) -> str {
-    if preferred == "opencode" || preferred == "claude" || preferred == "codex" {
+    if preferred == "opencode" || preferred == "claude" || preferred == "codex" || preferred == "gemini" {
         if acp_bin_exists(preferred) { return preferred }
         return ""
     }
@@ -471,9 +471,11 @@ pub fn acp_detect_local_harness(registry_path: str, preferred: str) -> str {
     if (reg_txt.contains("\"opencode\"") || reg_txt.len() == 0u64) && acp_bin_exists("opencode") { return "opencode" }
     if (reg_txt.contains("\"claude\"") || reg_txt.len() == 0u64) && acp_bin_exists("claude") { return "claude" }
     if (reg_txt.contains("\"codex\"") || reg_txt.len() == 0u64) && acp_bin_exists("codex") { return "codex" }
+    if (reg_txt.contains("\"gemini\"") || reg_txt.len() == 0u64) && acp_bin_exists("gemini") { return "gemini" }
     if acp_bin_exists("opencode") { return "opencode" }
     if acp_bin_exists("claude") { return "claude" }
     if acp_bin_exists("codex") { return "codex" }
+    if acp_bin_exists("gemini") { return "gemini" }
     ""
 }
 
@@ -503,10 +505,17 @@ impl LlmTransport for AcpHarnessTransport {
         if !std.sys.Fs.write_str(req_path, full_prompt) {
             return Result<Vec<str>, str>.Err("acp-harness: failed writing prompt file")
         }
-        let cmd: str = if harness == "claude" {
+        let cmd: str = if acp_bin_exists("ferro-acp") {
+            let acp_cmd: str = "ferro-acp prompt --harness '"
+            acp_cmd.push(harness)
+            acp_cmd.push("' --text \"$(cat '/tmp/fu_acp_req.txt')\" --json > '/tmp/fu_acp_resp.txt' 2>/dev/null")
+            acp_cmd
+        } else if harness == "claude" {
             "claude -p \"$(cat '/tmp/fu_acp_req.txt')\" --output-format json > '/tmp/fu_acp_resp.txt' 2>/dev/null"
         } else if harness == "codex" {
             "codex exec \"$(cat '/tmp/fu_acp_req.txt')\" --json > '/tmp/fu_acp_resp.txt' 2>/dev/null"
+        } else if harness == "gemini" {
+            "gemini -p \"$(cat '/tmp/fu_acp_req.txt')\" > '/tmp/fu_acp_resp.txt' 2>/dev/null"
         } else {
             "opencode run \"$(cat '/tmp/fu_acp_req.txt')\" > '/tmp/fu_acp_resp.txt' 2>/dev/null"
         }
@@ -646,4 +655,59 @@ pub fn run_prompt_to_genui<L: LlmTransport, P: GenUiProtocol>(
         .Ok(node) => Result<UiNode, str>.Ok(node),
         .Err(_) => Result<UiNode, str>.Err("generated UI failed UiAuditVisitor Anti-AI-Slop firewall"),
     }
+}
+
+// ---- Streaming LLM -> @ferro/real-time@1 Pipeline ----
+
+pub struct RealtimeGenUiStreamResult {
+    pub frames: Vec<str>,
+    pub delivered: Vec<RealtimeFrame>,
+}
+
+@noinline
+pub fn stream_genui_to_realtime<L: LlmTransport, R: RealtimeTransport>(
+    llm: L,
+    req: LlmPromptRequest,
+    rt: R,
+    topic: str,
+    corr_id: str,
+) -> Result<RealtimeGenUiStreamResult, str> {
+    let frames: Vec<str> = match llm.stream_genui(req) {
+        .Ok(fs) => fs,
+        .Err(e) => { return Result<RealtimeGenUiStreamResult, str>.Err(e) },
+    }
+    let i: u64 = 0u64
+    while i < frames.len() {
+        let fid: str = corr_id.clone()
+        fid.push("_")
+        fid.push_u64(i + 1u64)
+        let _ = rt.publish(RealtimeFrame {
+            id: fid,
+            seq: i + 1u64,
+            channel: "genui",
+            topic: topic.clone(),
+            event_type: "genui.frame",
+            corr_id: corr_id.clone(),
+            payload_json: frames[i].clone(),
+            timestamp_ms: 0u64,
+        })
+        i = i + 1u64
+    }
+    let done_id: str = corr_id.clone()
+    done_id.push("_done")
+    let _ = rt.publish(RealtimeFrame {
+        id: done_id,
+        seq: frames.len() + 1u64,
+        channel: "genui",
+        topic: topic,
+        event_type: "genui.done",
+        corr_id: corr_id,
+        payload_json: "{\"done\":true}",
+        timestamp_ms: 0u64,
+    })
+    let delivered: Vec<RealtimeFrame> = rt.poll_frames()
+    Result<RealtimeGenUiStreamResult, str>.Ok(RealtimeGenUiStreamResult {
+        frames: frames,
+        delivered: delivered,
+    })
 }

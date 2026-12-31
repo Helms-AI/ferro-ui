@@ -1,0 +1,77 @@
+// Ferro UI — Pluggable Documentation Format Contract (`@ferro/doc-format@1`).
+// Swap OKF 0.2, GenUI Catalog JSON, JSON Schema, or HTML Docs emitters over one DocBundle.
+namespace ui;
+
+pub fn doc_format_contract_id() -> str { "@ferro/doc-format@1" }
+
+pub struct DocEmittedFile {
+    pub rel_path: str,
+    pub content: str,
+}
+
+pub trait DocFormatEmitter {
+    fn format_id(self) -> str
+    fn file_extension(self) -> str
+    fn emit_component(self, comp: DocComponent) -> str
+    fn emit_bundle(self, bundle: DocBundle) -> Vec<DocEmittedFile>
+}
+
+@noinline
+priv fn df_parent_dir(path: str) -> str {
+    let i: u64 = path.len()
+    while i > 0u64 {
+        i = i - 1u64
+        if path.byte(i) == 47u8 { return genui_slice(path, 0u64, i) }
+    }
+    ""
+}
+
+@noinline
+pub fn write_emitted_docs<E: DocFormatEmitter>(emitter: E, bundle: DocBundle, out_dir: str) -> Result<u64, str> {
+    let files: Vec<DocEmittedFile> = emitter.emit_bundle(bundle)
+    let written: u64 = 0u64
+    let i: u64 = 0u64
+    while i < files.len() {
+        let full: str = out_dir.clone()
+        full.push("/")
+        full.push(files[i].rel_path)
+        let pdir: str = df_parent_dir(full)
+        if pdir.len() > 0u64 {
+            let mk: str = "mkdir -p '"
+            mk.push(pdir)
+            mk.push("'")
+            let _ = std.sys.Process.exec_sh(mk)
+        }
+        if !std.sys.Fs.write_str(full, files[i].content) {
+            return Result<u64, str>.Err("failed writing emitted doc file")
+        }
+        written = written + 1u64
+        i = i + 1u64
+    }
+    Result<u64, str>.Ok(written)
+}
+
+@noinline
+pub fn run_doc_format_tck<E: DocFormatEmitter>(emitter: E, sample: DocBundle) -> Result<u32, str> {
+    if emitter.format_id().len() == 0u64 {
+        return Result<u32, str>.Err("doc-format TCK: empty format_id")
+    }
+    if emitter.file_extension().len() == 0u64 {
+        return Result<u32, str>.Err("doc-format TCK: empty file_extension")
+    }
+    if sample.components.len() == 0u64 {
+        return Result<u32, str>.Err("doc-format TCK: sample bundle must have >= 1 component")
+    }
+    let single: str = emitter.emit_component(sample.components[0u64].clone())
+    if single.len() == 0u64 {
+        return Result<u32, str>.Err("doc-format TCK: emit_component returned empty content")
+    }
+    let files: Vec<DocEmittedFile> = emitter.emit_bundle(sample)
+    if files.len() == 0u64 {
+        return Result<u32, str>.Err("doc-format TCK: emit_bundle returned no files")
+    }
+    if files[0u64].rel_path.len() == 0u64 || files[0u64].content.len() == 0u64 {
+        return Result<u32, str>.Err("doc-format TCK: emitted file missing path or content")
+    }
+    Result<u32, str>.Ok(4u32)
+}
