@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Single-instance PID reload in UI Studio:** Added `--pid-file <path>` (default `/tmp/ferro_genui_studio.pid`) to `examples/studio/main.ferro` so `studio serve` stops any previous verified Studio instance before binding, writes its own PID after bind succeeds, and logs `pid=<N>`, covered by `genui_studio_05_single_instance_pid_reload` in `tests/genui_studio_tests.ferro`.
+
 ### Changed
 
 - **Example lockfiles & UI Studio stylesheets:** Updated `examples/studio/plugger.lock`, `examples/showcase/plugger.lock`, and `examples/workbench/plugger.lock` to register all 359 atomic components across all 4 targets, wired `emit_forms_overlays_nav_css()`, `emit_selection_data_nav_css()`, `emit_authoring_scheduling_ai_css()`, and `emit_media_overlays_utilities_css()` into `examples/studio/main.ferro`, and added corresponding smoke assertions to `tests/genui_studio_tests.ferro`.
