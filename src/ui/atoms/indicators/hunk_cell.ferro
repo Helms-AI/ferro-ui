@@ -29,12 +29,13 @@ priv fn hc_status_rgb(t: ThemeTokens, s: HunkStatus) -> Rgb {
 @noinline
 priv fn hc_render_html(mut x: HunkCell, t: ThemeTokens) -> str {
     let col: Rgb = hc_status_rgb(t, x.status)
+    let st: str = "background:"; push_rgb_hex(mut st, col); st.push(";")
     let out: str = ""
-    emit_control_base_open(mut out, "span", "ui-hunk-cell", mut x.base)
+    emit_control_base_open_styled(mut out, "span", "ui-hunk-cell", mut x.base, st)
     out.push(" data-hunk=\""); out.push_u64(x.index.to_u64())
     out.push("\" data-status=\""); out.push(hc_status_str(x.status))
     out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
-    out.push("\" style=\"background:"); push_rgb_hex(mut out, col); out.push("\"></span>")
+    out.push("\"></span>")
     out
 }
 

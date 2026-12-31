@@ -16,12 +16,12 @@ pub fn Spacer.new(id: str, size_px: u32, horizontal: bool) -> Spacer {
 @noinline
 priv fn sp_render_html(mut x: Spacer, t: ThemeTokens) -> str {
     let px: u32 = if x.size_px == 0u32 { t.space_md } else { x.size_px }
+    let st: str = ""
+    if x.horizontal { st.push("width:"); st.push_u64(px.to_u64()); st.push("px;flex:0 0 auto;") }
+    else { st.push("height:"); st.push_u64(px.to_u64()); st.push("px;flex:0 0 auto;") }
     let out: str = ""
-    emit_control_base_open(mut out, "div", "ui-spacer", mut x.base)
-    out.push(" aria-hidden=\"true\" style=\"")
-    if x.horizontal { out.push("width:"); out.push_u64(px.to_u64()); out.push("px;flex:0 0 auto") }
-    else { out.push("height:"); out.push_u64(px.to_u64()); out.push("px;flex:0 0 auto") }
-    out.push("\"></div>")
+    emit_control_base_open_styled(mut out, "div", "ui-spacer", mut x.base, st)
+    out.push(" aria-hidden=\"true\"></div>")
     out
 }
 

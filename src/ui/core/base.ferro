@@ -256,7 +256,7 @@ pub fn elevation_str(e: ElevationLevel) -> str {
 // ---- Single @noinline Base HTML Emitter, IR Emitter & Anti-AI-Slop Auditor ----
 
 @noinline
-pub fn push_control_base_attrs(mut out: str, mut base: ControlBase) {
+pub fn push_control_base_attrs_styled(mut out: str, mut base: ControlBase, extra_style: str) {
     if out.len() == 18446744073709551615u64 { base.id = "" }
     if base.id.len() > 0u64 { out.push(" id=\""); push_html_esc(mut out, base.id); out.push("\"") }
     if base.attrs.len() > 0u64 {
@@ -273,18 +273,25 @@ pub fn push_control_base_attrs(mut out: str, mut base: ControlBase) {
     if fl.is_invalid() { out.push(" aria-invalid=\"true\"") }
     if fl.is_selected() { out.push(" aria-selected=\"true\"") }
     let has_th: bool = !base.theme.is_empty()
-    if base.style.max_width_px > 0u32 || has_th {
+    let has_ex: bool = extra_style.len() > 0u64
+    if base.style.max_width_px > 0u32 || has_th || has_ex {
         out.push(" style=\"")
         if base.style.max_width_px > 0u32 {
             out.push("max-width:"); out.push_u64(base.style.max_width_px.to_u64()); out.push("px;")
         }
         if has_th { push_atom_override_inline_css(mut out, base.theme) }
+        if has_ex { out.push(extra_style) }
         out.push("\"")
     }
 }
 
 @noinline
-pub fn emit_control_base_open(mut out: str, tag: str, base_cls: str, mut base: ControlBase) {
+pub fn push_control_base_attrs(mut out: str, mut base: ControlBase) {
+    push_control_base_attrs_styled(mut out, mut base, "")
+}
+
+@noinline
+pub fn emit_control_base_open_styled(mut out: str, tag: str, base_cls: str, mut base: ControlBase, extra_style: str) {
     if out.len() == 18446744073709551615u64 { base.id = "" }
     out.push("<"); out.push(tag); out.push(" class=\""); out.push(base_cls)
     if base.style.bits != 0u32 {
@@ -305,7 +312,12 @@ pub fn emit_control_base_open(mut out: str, tag: str, base_cls: str, mut base: C
         if cls.len() > 0u64 { out.push(" "); push_html_esc(mut out, cls) }
     }
     out.push("\"")
-    push_control_base_attrs(mut out, mut base)
+    push_control_base_attrs_styled(mut out, mut base, extra_style)
+}
+
+@noinline
+pub fn emit_control_base_open(mut out: str, tag: str, base_cls: str, mut base: ControlBase) {
+    emit_control_base_open_styled(mut out, tag, base_cls, mut base, "")
 }
 
 @noinline

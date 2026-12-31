@@ -23,16 +23,16 @@ pub fn ResponsiveGrid.new(id: str, cols: u32, min_col_px: u32, gap: GapScale) ->
 
 @noinline
 priv fn lay_render_rgrid_html(mut rg: ResponsiveGrid) -> str {
-    let out: str = ""
-    emit_control_base_open(mut out, "div", "ui-rgrid", mut rg.base)
-    out.push(" style=\"gap:"); out.push(lay_gap_var(rg.gap)); out.push(";grid-template-columns:")
+    let st: str = "gap:"; st.push(lay_gap_var(rg.gap)); st.push(";grid-template-columns:")
     if rg.min_col_px > 0u32 {
-        out.push("repeat(auto-fit,minmax("); out.push_u64(rg.min_col_px.to_u64()); out.push("px,1fr))")
+        st.push("repeat(auto-fit,minmax("); st.push_u64(rg.min_col_px.to_u64()); st.push("px,1fr));")
     } else {
         let c: u32 = if rg.cols == 0u32 { 2u32 } else if rg.cols > 12u32 { 12u32 } else { rg.cols }
-        out.push("repeat("); out.push_u64(c.to_u64()); out.push(",minmax(0,1fr))")
+        st.push("repeat("); st.push_u64(c.to_u64()); st.push(",minmax(0,1fr));")
     }
-    out.push("\">")
+    let out: str = ""
+    emit_control_base_open_styled(mut out, "div", "ui-rgrid", mut rg.base, st)
+    out.push(">")
     let i: u64 = 0u64
     while i < rg.items.len() {
         let cs: u32 = if rg.items[i].col_span == 0u32 { 1u32 } else { rg.items[i].col_span }

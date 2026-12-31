@@ -16,9 +16,10 @@ pub fn ClusterFlow.new(id: str, gap: GapScale, align: FlexAlign) -> ClusterFlow 
 
 @noinline
 priv fn lay_render_cluster_html(mut cf: ClusterFlow) -> str {
+    let st: str = "gap:"; st.push(lay_gap_var(cf.gap)); st.push(";align-items:"); st.push(lay_align_css(cf.align)); st.push(";")
     let out: str = ""
-    emit_control_base_open(mut out, "div", "ui-cluster", mut cf.base)
-    out.push(" style=\"gap:"); out.push(lay_gap_var(cf.gap)); out.push(";align-items:"); out.push(lay_align_css(cf.align)); out.push("\">")
+    emit_control_base_open_styled(mut out, "div", "ui-cluster", mut cf.base, st)
+    out.push(">")
     let i: u64 = 0u64
     while i < cf.items_html.len() { out.push(cf.items_html[i]); i = i + 1u64 }
     out.push("</div>")

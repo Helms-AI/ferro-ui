@@ -18,9 +18,10 @@ pub fn ResizableSplitPane.new(id: str, left_px: u32, min_left_px: u32, max_left_
 
 @noinline
 priv fn wp_render_rsplit_html(mut rs: ResizableSplitPane) -> str {
+    let st: str = "grid-template-columns:"; st.push_u64(rs.left_px.to_u64()); st.push("px 6px 1fr;")
     let out: str = ""
-    emit_control_base_open(mut out, "div", "ui-rsplit", mut rs.base)
-    out.push(" style=\"grid-template-columns:"); out.push_u64(rs.left_px.to_u64()); out.push("px 6px 1fr\" data-min-left=\"")
+    emit_control_base_open_styled(mut out, "div", "ui-rsplit", mut rs.base, st)
+    out.push(" data-min-left=\"")
     out.push_u64(rs.min_left_px.to_u64()); out.push("\" data-max-left=\""); out.push_u64(rs.max_left_px.to_u64())
     out.push("\"><div class=\"ui-rsplit-l\">"); out.push(rs.left_html)
     out.push("</div><div class=\"ui-split-handle\" role=\"separator\" aria-orientation=\"vertical\" aria-label=\"Resize panes\" tabindex=\"0\" data-split-handle=\"")

@@ -91,13 +91,14 @@ pub fn FlexStack.vstack(id: str, gap: GapScale) -> FlexStack {
 @noinline
 priv fn lay_render_flex_html(mut fl: FlexStack) -> str {
     let cls: str = match fl.dir { .Row => "ui-flex fl-row", .Column => "ui-flex fl-col" }
+    let st: str = "gap:"; st.push(lay_gap_var(fl.gap))
+    st.push(";align-items:"); st.push(lay_align_css(fl.align))
+    st.push(";justify-content:"); st.push(lay_justify_css(fl.justify))
+    if fl.wrap { st.push(";flex-wrap:wrap") }
+    st.push(";")
     let out: str = ""
-    emit_control_base_open(mut out, "div", cls, mut fl.base)
-    out.push(" style=\"gap:"); out.push(lay_gap_var(fl.gap))
-    out.push(";align-items:"); out.push(lay_align_css(fl.align))
-    out.push(";justify-content:"); out.push(lay_justify_css(fl.justify))
-    if fl.wrap { out.push(";flex-wrap:wrap") }
-    out.push("\">")
+    emit_control_base_open_styled(mut out, "div", cls, mut fl.base, st)
+    out.push(">")
     let i: u64 = 0u64
     while i < fl.items_html.len() {
         out.push(fl.items_html[i])

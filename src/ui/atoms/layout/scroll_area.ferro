@@ -18,9 +18,10 @@ pub fn ScrollArea.new(id: str, max_height_px: u32, axis: ScrollAxis, sticky_head
 @noinline
 priv fn lay_render_scroll_html(mut sa: ScrollArea) -> str {
     let acls: str = match sa.axis { .Vertical => "ui-scrollarea sa-y", .Horizontal => "ui-scrollarea sa-x", .Both => "ui-scrollarea sa-both" }
+    let st: str = "max-height:"; st.push_u64(sa.max_height_px.to_u64()); st.push("px;")
     let out: str = ""
-    emit_control_base_open(mut out, "div", acls, mut sa.base)
-    out.push(" style=\"max-height:"); out.push_u64(sa.max_height_px.to_u64()); out.push("px\">")
+    emit_control_base_open_styled(mut out, "div", acls, mut sa.base, st)
+    out.push(">")
     if sa.sticky_header.len() > 0u64 {
         out.push("<div class=\"sa-sticky\">"); push_html_esc(mut out, sa.sticky_header); out.push("</div>")
     }

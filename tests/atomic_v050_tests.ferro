@@ -178,3 +178,120 @@ test "ui_255_new_templates_and_all_nine_standalone_pages" {
     match r8 { .Ok(p) => { assert p.page_id == "theme-workbench" && p.audit.ok }, .Err(_) => { assert false } }
     match r9 { .Ok(p) => { assert p.page_id == "design-specimen" && p.audit.ok }, .Err(_) => { assert false } }
 }
+
+priv fn count_root_tag_style_attrs(html: str) -> u64 {
+    let n: u64 = html.len()
+    let end: u64 = 0u64
+    while end < n && html.byte(end) != 62u8 {
+        end = end + 1u64
+    }
+    let count: u64 = 0u64
+    let i: u64 = 0u64
+    while i + 7u64 <= end {
+        if html.byte(i) == 32u8 && html.byte(i + 1u64) == 115u8 && html.byte(i + 2u64) == 116u8 &&
+           html.byte(i + 3u64) == 121u8 && html.byte(i + 4u64) == 108u8 && html.byte(i + 5u64) == 101u8 &&
+           html.byte(i + 6u64) == 61u8 && html.byte(i + 7u64) == 34u8 {
+            count = count + 1u64
+        }
+        i = i + 1u64
+    }
+    count
+}
+
+test "ui_256_single_merged_root_style_attribute_and_brand_neutral_settings" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+
+    let hc: HunkCell = HunkCell.new("hc_s", 1u32, HunkStatus.Pass)
+    hc.base.with_radius(4u32); hc.base.style.max_width_px = 320u32
+    let hc_h: str = hc.render_html(tok)
+    assert count_root_tag_style_attrs(hc_h) == 1u64
+    assert hc_h.contains("max-width:320px;") && hc_h.contains("--ui-atom-radius:4px;") && hc_h.contains("background:")
+
+    let sg: StateGlyph = StateGlyph.new("sg_s", StateGlyphKind.Run, "Running")
+    sg.base.with_radius(4u32)
+    let sg_h: str = sg.render_html(tok)
+    assert count_root_tag_style_attrs(sg_h) == 1u64
+    assert sg_h.contains("--ui-atom-radius:4px;") && sg_h.contains("color:")
+
+    let zl: ZoneLockIndicator = ZoneLockIndicator.new("zl_s", "Locked", "center")
+    zl.base.with_radius(4u32)
+    let zl_h: str = zl.render_html(tok)
+    assert count_root_tag_style_attrs(zl_h) == 1u64
+    assert zl_h.contains("--ui-atom-radius:4px;") && zl_h.contains("color:")
+
+    let sn: SignalNode = SignalNode.new("sn_s", true, "Live", 12u32, "act")
+    sn.base.with_radius(4u32)
+    let sn_h: str = sn.render_html(tok)
+    assert count_root_tag_style_attrs(sn_h) == 1u64
+    assert sn_h.contains("--ui-atom-radius:4px;") && sn_h.contains("--sn-sz:12px;")
+
+    let bm: BrandMark = BrandMark.new("bm_s", "ferro", "Ferro", 20u32, true, "act")
+    bm.base.with_radius(4u32)
+    let bm_h: str = bm.render_html(tok)
+    assert count_root_tag_style_attrs(bm_h) == 1u64
+    assert bm_h.contains("--ui-atom-radius:4px;") && bm_h.contains("--bm-sz:20px;")
+
+    let av: Avatar = Avatar.new("av_s", "RK", "Ryan", 32u32)
+    av.base.with_radius(4u32)
+    let av_h: str = av.render_html(tok)
+    assert count_root_tag_style_attrs(av_h) == 1u64
+    assert av_h.contains("--ui-atom-radius:4px;") && av_h.contains("width:32px;height:32px;")
+
+    let sp: Spacer = Spacer.new("sp_s", 16u32, true)
+    sp.base.with_radius(4u32)
+    let sp_h: str = sp.render_html(tok)
+    assert count_root_tag_style_attrs(sp_h) == 1u64
+    assert sp_h.contains("--ui-atom-radius:4px;") && sp_h.contains("width:16px;flex:0 0 auto;")
+
+    let fl: FlexStack = FlexStack.hstack("fl_s", GapScale.Md)
+    fl.base.with_radius(4u32)
+    let fl_h: str = fl.render_html(tok)
+    assert count_root_tag_style_attrs(fl_h) == 1u64
+    assert fl_h.contains("--ui-atom-radius:4px;") && fl_h.contains("gap:")
+
+    let cf: ClusterFlow = ClusterFlow.new("cf_s", GapScale.Sm, FlexAlign.Center)
+    cf.base.with_radius(4u32)
+    let cf_h: str = cf.render_html(tok)
+    assert count_root_tag_style_attrs(cf_h) == 1u64
+    assert cf_h.contains("--ui-atom-radius:4px;") && cf_h.contains("gap:")
+
+    let rv: RevealBlock = RevealBlock.new("rv_s", 2u32, true, "H", "", "Body", "")
+    rv.base.with_radius(4u32)
+    let rv_h: str = rv.render_html(tok)
+    assert count_root_tag_style_attrs(rv_h) == 1u64
+    assert rv_h.contains("--ui-atom-radius:4px;") && rv_h.contains("--ui-reveal-i:2;")
+
+    let sa: ScrollArea = ScrollArea.new("sa_s", 240u32, ScrollAxis.Vertical, "", "body")
+    sa.base.with_radius(4u32)
+    let sa_h: str = sa.render_html(tok)
+    assert count_root_tag_style_attrs(sa_h) == 1u64
+    assert sa_h.contains("--ui-atom-radius:4px;") && sa_h.contains("max-height:240px;")
+
+    let rg: ResponsiveGrid = ResponsiveGrid.new("rg_s", 3u32, 0u32, GapScale.Md)
+    rg.base.with_radius(4u32)
+    let rg_h: str = rg.render_html(tok)
+    assert count_root_tag_style_attrs(rg_h) == 1u64
+    assert rg_h.contains("--ui-atom-radius:4px;") && rg_h.contains("grid-template-columns:")
+
+    let bg: BentoGrid = BentoGrid.new("bg_s", 4u32, GapScale.Md)
+    bg.base.with_radius(4u32)
+    let bg_h: str = bg.render_html(tok)
+    assert count_root_tag_style_attrs(bg_h) == 1u64
+    assert bg_h.contains("--ui-atom-radius:4px;") && bg_h.contains("grid-template-columns:")
+
+    let rs: ResizableSplitPane = ResizableSplitPane.new("rs_s", 240u32, 160u32, 400u32, "L", "R")
+    rs.base.with_radius(4u32)
+    let rs_h: str = rs.render_html(tok)
+    assert count_root_tag_style_attrs(rs_h) == 1u64
+    assert rs_h.contains("--ui-atom-radius:4px;") && rs_h.contains("grid-template-columns:240px 6px 1fr;")
+
+    // SettingsTemplate must use brand-neutral default workspace name
+    let st_res: Result<AppShellTemplate, str> = SettingsTemplate.new("Settings").build_shell(tok)
+    match st_res {
+        .Ok(sh) => {
+            let html: str = HtmlCssRenderer.new().render_shell(sh, tok)
+            assert html.contains("Ferro Studio") && !html.contains("Helms Studio")
+        },
+        .Err(_) => { assert false },
+    }
+}

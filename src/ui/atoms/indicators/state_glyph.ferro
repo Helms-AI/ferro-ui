@@ -36,11 +36,11 @@ priv fn sg_state_rgb(t: ThemeTokens, s: StateGlyphKind) -> Rgb {
 @noinline
 priv fn sg_render_html(mut x: StateGlyph, t: ThemeTokens) -> str {
     let col: Rgb = if x.base.theme.has_fg { x.base.theme.fg } else { sg_state_rgb(t, x.state) }
+    let st: str = "color:"; push_rgb_hex(mut st, col); st.push(";")
     let out: str = ""
-    emit_control_base_open(mut out, "span", "ui-state-glyph", mut x.base)
+    emit_control_base_open_styled(mut out, "span", "ui-state-glyph", mut x.base, st)
     out.push(" data-state=\""); out.push(sg_state_str(x.state))
     out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
-    out.push("\" style=\"color:"); push_rgb_hex(mut out, col)
     out.push("\"><span aria-hidden=\"true\">"); out.push(sg_glyph_char(x.state))
     out.push("</span> "); push_html_esc(mut out, x.label); out.push("</span>")
     out

@@ -36,11 +36,11 @@ priv fn dsi_brand_glyph(name: str) -> str {
 @noinline
 priv fn dsi_render_brand_html(mut bm: BrandMark) -> str {
     let sz: u32 = if bm.size_px == 0u32 { 24u32 } else { bm.size_px }
+    let st: str = "--bm-sz:"; st.push_u64(sz.to_u64()); st.push("px;")
     let out: str = ""
-    emit_control_base_open(mut out, "span", "ui-brand-mark", mut bm.base)
+    emit_control_base_open_styled(mut out, "span", "ui-brand-mark", mut bm.base, st)
     out.push(" data-brand=\""); push_html_esc(mut out, bm.brand_id)
-    out.push("\" title=\""); push_html_esc(mut out, bm.display_name)
-    out.push("\" style=\"--bm-sz:"); out.push_u64(sz.to_u64()); out.push("px\"")
+    out.push("\" title=\""); push_html_esc(mut out, bm.display_name); out.push("\"")
     if bm.action_id.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, bm.action_id); out.push("\"") }
     out.push("><i class=\"bm-glyph\" aria-hidden=\"true\">"); push_html_esc(mut out, dsi_brand_glyph(bm.display_name)); out.push("</i>")
     if bm.show_label {

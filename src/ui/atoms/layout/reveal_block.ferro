@@ -20,10 +20,10 @@ pub fn RevealBlock.new(id: str, index: u32, revealed: bool, heading: str, body_h
 @noinline
 priv fn dsl_render_rv_html(mut rv: RevealBlock) -> str {
     let cls: str = if rv.revealed { "ui-reveal is-in" } else { "ui-reveal" }
+    let st: str = "--ui-reveal-i:"; st.push_u64(rv.index.to_u64()); st.push(";")
     let out: str = ""
-    emit_control_base_open(mut out, "div", cls, mut rv.base)
-    out.push(" style=\"--ui-reveal-i:"); out.push_u64(rv.index.to_u64())
-    out.push("\" data-reveal-index=\""); out.push_u64(rv.index.to_u64())
+    emit_control_base_open_styled(mut out, "div", cls, mut rv.base, st)
+    out.push(" data-reveal-index=\""); out.push_u64(rv.index.to_u64())
     if rv.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, rv.action_id) }
     out.push("\">")
     if rv.heading.len() > 0u64 { out.push("<h3 class=\"rv-heading\">"); push_html_esc(mut out, rv.heading); out.push("</h3>") }

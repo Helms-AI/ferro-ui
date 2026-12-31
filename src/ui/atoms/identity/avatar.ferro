@@ -20,13 +20,13 @@ pub fn Avatar.new(id: str, initials: str, name: str, size_px: u32) -> Avatar {
 priv fn av_render_html(mut x: Avatar, t: ThemeTokens) -> str {
     let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_elevated)
     let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let st: str = "width:"; st.push_u64(x.size_px.to_u64())
+    st.push("px;height:"); st.push_u64(x.size_px.to_u64())
+    st.push("px;background:"); push_rgb_hex(mut st, bg)
+    st.push(";color:"); push_rgb_hex(mut st, fg); st.push(";")
     let out: str = ""
-    emit_control_base_open(mut out, "span", "ui-avatar", mut x.base)
+    emit_control_base_open_styled(mut out, "span", "ui-avatar", mut x.base, st)
     out.push(" role=\"img\" data-theme=\""); push_html_esc(mut out, t.id)
-    out.push("\" style=\"width:"); out.push_u64(x.size_px.to_u64())
-    out.push("px;height:"); out.push_u64(x.size_px.to_u64())
-    out.push("px;background:"); push_rgb_hex(mut out, bg)
-    out.push(";color:"); push_rgb_hex(mut out, fg)
     out.push("\">"); push_html_esc(mut out, x.initials); out.push("</span>")
     out
 }

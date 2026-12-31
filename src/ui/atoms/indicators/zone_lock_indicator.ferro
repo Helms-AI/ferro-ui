@@ -16,11 +16,11 @@ pub fn ZoneLockIndicator.new(id: str, reason: str, allowed_zones: str) -> ZoneLo
 @noinline
 priv fn zli_render_html(mut x: ZoneLockIndicator, t: ThemeTokens) -> str {
     let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_muted)
+    let st: str = "color:"; push_rgb_hex(mut st, fg); st.push(";")
     let out: str = ""
-    emit_control_base_open(mut out, "span", "ui-zone-lock", mut x.base)
+    emit_control_base_open_styled(mut out, "span", "ui-zone-lock", mut x.base, st)
     out.push(" data-allowed-zones=\""); push_html_esc(mut out, x.allowed_zones)
     out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
-    out.push("\" style=\"color:"); push_rgb_hex(mut out, fg)
     out.push("\"><span aria-hidden=\"true\">🔒</span> "); push_html_esc(mut out, x.reason); out.push("</span>")
     out
 }
