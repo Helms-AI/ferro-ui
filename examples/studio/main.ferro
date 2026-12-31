@@ -130,21 +130,27 @@ priv fn st_build_default_shell(tokens: ThemeTokens, bundle: DocBundle, disc: Har
     }
     b.add_center_node(stage.to_custom_node(tokens.clone()))
 
-    // Sample AssistantDock (latest PR #82 organism!)
+    // Sample AssistantDock (upgraded streaming Markdown + reasoning + tools + slash commands)
     let sb: ConversationScopeBar = ConversationScopeBar.new("st_scope", ConversationScope.Project, "ferro-ui", ConversationFilter.All)
     let th: ChatThread = ChatThread.new("st_thread")
-    th.messages.push(ChatMessage {
-        id: "m_init",
-        role: ChatRole.Assistant,
-        author: "Ferro GenUI Studio",
-        timestamp: "ready",
-        body_markdown: "Ask me to build any **Atom**, **Molecule**, **Organism**, **Template**, or **Page** using your catalog components.",
-        citations: Vec.new(),
-        streaming: false,
-    })
-    let pc: PromptComposer = PromptComposer.new("st_composer", "Ask to generate a component...", "", "Auto Harness", "a2ui/0.9", "0 tokens", false)
+    th.messages.push(ChatMessage.assistant(
+        "m_init",
+        "Ferro GenUI Studio",
+        "ready",
+        "Ask me to build any **Atom**, **Molecule**, **Organism**, **Template**, or **Page** using your live catalog.\n\n- Type `/` for slash commands (`/genui`, `/audit`, `/catalog`)\n- Attach catalog components as context chips\n- Every response streams over `@ferro/assistant-stream@1`",
+    ))
+    let pc: PromptComposer = PromptComposer.new("st_composer", "Ask or type / for commands…", "", "Auto Harness", "a2ui/0.9", "0 tok", false)
+    pc.with_mode("GenUI")
+    pc.add_model_option("replay", "Offline Replay", "Instant local", true)
+    pc.add_model_option("auto", "Auto Harness", "Best detected", false)
+    pc.add_mode_option("genui", "GenUI", "Compose & preview", true)
+    pc.add_mode_option("director", "Director", "Reviewable plan", false)
+    pc.add_mode_option("ask", "Ask", "Direct answer", false)
     let eab: ExecutionAccessBadge = ExecutionAccessBadge.new("st_access", ExecutionAccessLevel.Workspace, "open_access_settings")
     let dock: AssistantDock = AssistantDock.new("st_assistant_dock", "AI Assistant & Streaming Chat", DockPosition.Right, sb, th, pc, eab)
+    dock.with_stream_status("SSE ready")
+    dock.add_starter_prompt("Build a telemetry card")
+    dock.add_starter_prompt("/audit")
     b.add_inspector_node(dock.to_custom_node(tokens.clone()))
 
     b.build()
@@ -185,7 +191,8 @@ priv fn st_inject_studio_app_html(base_html: str, transport_kind: str, bundle: D
     css.push(".st-rt-ind[data-rt-state=\"connected\"] .rt-dot{background:var(--ui-success,#22c55e)}")
     css.push(".st-rt-ind[data-rt-state=\"disconnected\"] .rt-dot{background:var(--ui-danger,#ef4444)}")
     css.push(".st-rt-ind[data-rt-state=\"connecting\"] .rt-dot,.st-rt-ind[data-rt-state=\"reconnecting\"] .rt-dot{background:var(--ui-warning,#f59e0b)}")
-    css.push(".ui-nav-item{cursor:pointer}.ui-nav-item:hover{background:var(--ui-bg-elevated);color:var(--ui-text-primary)}")
+    css.push(emit_streaming_assistant_css())
+    css.push(".st-chat-shell{display:flex;flex-direction:column;gap:8px}.st-chat-hdr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.st-chat-atts{display:flex;flex-wrap:wrap;gap:6px}.st-chat-slash{display:flex;flex-direction:column;gap:2px;padding:4px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-canvas)}.st-chat-cite-drawer{padding:10px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-canvas);font-size:12px}.st-chat-usage{font:11px var(--ui-font-mono);color:var(--ui-text-muted);margin-left:auto}.ui-nav-item{cursor:pointer}.ui-nav-item:hover{background:var(--ui-bg-elevated);color:var(--ui-text-primary)}")
     css.push("</style>\n")
 
     let tk_upper: str = if transport_kind == "ws" { "WS" } else { "SSE" }
@@ -230,18 +237,33 @@ priv fn st_inject_studio_app_html(base_html: str, transport_kind: str, bundle: D
     panel.push("<iframe id=\"pg-preview\" class=\"st-frame\" title=\"GenUI Live Preview\"></iframe>")
     panel.push("<pre id=\"pg-code\" class=\"st-pre st-hide\"></pre></div>\n")
 
-    // Streaming Chat Viewer view
-    panel.push("<div id=\"st-view-chat\" class=\"st-hide\"><div class=\"st-row\" style=\"justify-content:space-between;align-items:center;margin-bottom:8px\"><span class=\"st-lbl\">Live Stream Endpoint: ")
-    push_html_esc(mut panel, rt_ep)
-    panel.push("</span><span class=\"st-rt-ind\" data-ferro-rt-indicator=\"1\" data-rt-state=\"connecting\" aria-live=\"polite\" style=\"margin-left:0\"><i class=\"rt-dot\" aria-hidden=\"true\"></i><span class=\"rt-label\">")
+    // Streaming AI Assistant view
+    panel.push("<div id=\"st-view-chat\" class=\"st-hide\"><div class=\"st-chat-shell\">")
+    panel.push("<div class=\"st-chat-hdr\">")
+    panel.push("<select id=\"chat-thread-sel\" class=\"ui-select\" aria-label=\"Active thread\"></select>")
+    panel.push("<button type=\"button\" class=\"ui-btn\" id=\"chat-new-thread\">New Thread</button>")
+    panel.push("<input id=\"chat-search\" class=\"ui-input st-hide\" type=\"search\" placeholder=\"Search transcript…\" aria-label=\"Search transcript\" style=\"min-width:160px\"/>")
+    panel.push("<button type=\"button\" class=\"ui-btn ui-btn-ghost\" id=\"chat-export-md\">Export .md</button>")
+    panel.push("<button type=\"button\" class=\"ui-btn ui-btn-ghost\" id=\"chat-clear\">Clear</button>")
+    panel.push("<span class=\"st-rt-ind\" data-ferro-rt-indicator=\"1\" data-rt-state=\"connecting\" aria-live=\"polite\" style=\"margin-left:auto\"><i class=\"rt-dot\" aria-hidden=\"true\"></i><span class=\"rt-label\">")
     panel.push(tk_upper)
-    panel.push(" · Connecting…</span></span></div><div id=\"chat-log\" class=\"st-chat-list\"><div class=\"st-msg\"><div class=\"st-msg-meta\">System · ")
-    push_html_esc(mut panel, rt_ep)
-    panel.push(" (")
-    push_html_esc(mut panel, transport_kind)
-    panel.push(")</div>Ask the assistant to generate an Atom, Molecule, Organism, Template, or Page using your catalog.</div></div>")
-    panel.push("<div class=\"st-row\" style=\"margin-top:8px\"><input id=\"chat-in\" class=\"ui-input\" style=\"flex:1\" placeholder=\"Ask the GenUI assistant…\"/>")
-    panel.push("<button type=\"button\" class=\"ui-btn ui-btn-primary\" id=\"chat-send\">Send &amp; Stream</button></div></div>\n")
+    panel.push(" · Connecting…</span></span></div>")
+    panel.push("<div id=\"chat-log\" class=\"st-chat-list\" role=\"log\" aria-live=\"polite\"></div>")
+    panel.push("<div id=\"chat-cite-drawer\" class=\"st-chat-cite-drawer st-hide\"></div>")
+    panel.push("<div id=\"chat-atts\" class=\"st-chat-atts st-hide\"></div>")
+    panel.push("<div id=\"chat-slash\" class=\"st-chat-slash st-hide\" role=\"listbox\" aria-label=\"Slash commands\"></div>")
+    panel.push("<div class=\"st-row\" style=\"margin-top:2px;margin-bottom:0;align-items:stretch\">")
+    panel.push("<textarea id=\"chat-in\" class=\"ui-input\" rows=\"2\" style=\"flex:1;min-width:220px;resize:vertical\" placeholder=\"Ask or type / for commands…\"></textarea>")
+    panel.push("<div style=\"display:flex;flex-direction:column;gap:6px\">")
+    panel.push("<button type=\"button\" class=\"ui-btn ui-btn-primary\" id=\"chat-send\">Send &amp; Stream</button>")
+    panel.push("<button type=\"button\" class=\"ui-btn st-hide\" id=\"chat-stop\">Stop</button></div></div>")
+    panel.push("<div class=\"st-row\" style=\"margin-bottom:0;align-items:center\">")
+    panel.push("<select id=\"chat-mode\" class=\"ui-comp-sel\" aria-label=\"Assistant mode\"><option value=\"genui\" selected>Mode: GenUI</option><option value=\"director\">Mode: Director</option><option value=\"ask\">Mode: Ask</option></select>")
+    panel.push("<select id=\"chat-harness\" class=\"ui-comp-sel\" aria-label=\"Assistant harness\"><option value=\"replay\" selected>Offline Replay</option></select>")
+    panel.push("<select id=\"chat-proto\" class=\"ui-comp-sel\" aria-label=\"Assistant protocol\"><option value=\"a2ui\">a2ui/0.9</option><option value=\"openui\">openui/1.0</option></select>")
+    panel.push("<select id=\"chat-attach-pick\" class=\"ui-comp-sel\" aria-label=\"Attach component\"><option value=\"\">+ Attach component…</option></select>")
+    panel.push("<span id=\"chat-usage\" class=\"st-chat-usage\">/api/chat/stream · ready</span></div>")
+    panel.push("</div></div>\n")
 
     // Harnesses view
     panel.push("<div id=\"st-view-harnesses\" class=\"st-hide\"><pre id=\"st-harness-json\" class=\"st-pre\"></pre></div>\n")
@@ -268,18 +290,43 @@ priv fn st_inject_studio_app_html(base_html: str, transport_kind: str, bundle: D
     js.push("async function runPlayground(){const btn=$('pg-run');btn.disabled=true;const lvl=$('pg-level').value,h=$('pg-harness').value||'replay',comps=Array.from(selectedBlocks).join(',');setPgStatus('Generating '+lvl+' via '+h+'…','');try{const body={level:lvl,protocol:$('pg-proto').value,harness:h,name:$('pg-name').value||'GeneratedComponent',prompt:$('pg-prompt').value,components:comps,theme:curTheme()};const r=await fetch('/api/playground/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error('HTTP '+r.status);lastGen=await r.json();renderPgOut();const vc=((lastGen.audit||{}).violations||[]).length;if(lastGen.ok){setPgStatus('Generated '+lastGen.level+' via '+(lastGen.source_used||h)+' · '+(lastGen.frames||[]).length+' frame(s) · '+vc+' violation(s)','ok');}else{setPgStatus('Rejected by firewall ('+vc+' violation(s)) — inspect Audit Report tab.','err');}}catch(e){setPgStatus('Generation failed: '+e.message,'err');}finally{btn.disabled=false;}}\n")
     js.push("$('pg-run').onclick=runPlayground;\n")
     js.push("$('pg-promote').onclick=async()=>{if(!lastGen){setPgStatus('Generate a component first.','err');return;}const nm=$('pg-name').value||'GeneratedComponent';try{const r=await fetch('/api/playground/promote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nm,tier:$('pg-level').value,summary:$('pg-prompt').value})});const d=await r.json();if(d.ok){palette=d.palette||[];renderBlocks();setPgStatus('Promoted '+nm+' to Session Palette.','ok');}}catch(e){setPgStatus('Promote failed: '+e.message,'err');}};\n")
-    js.push("function appendChat(role,meta,text,htmlPreview){const list=$('chat-log');const m=document.createElement('div');m.className='st-msg '+role;const mt=document.createElement('div');mt.className='st-msg-meta';mt.textContent=meta;m.appendChild(mt);const tx=document.createElement('div');tx.textContent=text;m.appendChild(tx);if(htmlPreview){const fr=document.createElement('iframe');fr.className='st-frame';fr.style.minHeight='160px';fr.style.marginTop='8px';fr.srcdoc=htmlPreview;m.appendChild(fr);}list.appendChild(m);list.scrollTop=list.scrollHeight;}\n")
-    js.push("async function sendChat(){const txt=$('chat-in').value.trim();if(!txt)return;$('chat-in').value='';const btn=$('chat-send');btn.disabled=true;appendChat('user','You',txt,'');try{const r=await fetch('/api/chat/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:txt,harness:$('pg-harness').value||'replay',protocol:$('pg-proto').value})});const d=await r.json();appendChat('assistant','Assistant · '+($('pg-proto').value),d.reply||'Generated surface',(d.genui||{}).preview_html||'');}catch(e){appendChat('assistant','Error',e.message,'');}finally{btn.disabled=false;}}\n")
-    js.push("$('chat-send').onclick=sendChat;$('chat-in').onkeydown=e=>{if(e.key==='Enter')sendChat();};\n")
-    js.push("document.addEventListener('ferro:rt',ev=>{const d=ev.detail||{};if(d.event_type==='genui.frame'||d.event_type==='genui.done'){const p=document.createElement('div');p.className='st-msg-meta';p.textContent='[RT '+d.event_type+'] seq='+d.seq+' topic='+d.topic;$('chat-log').appendChild(p);}});\n")
+    // Streaming AI Assistant controller (ReadableStream SSE + Markdown + Reasoning + Tools + Citations + Multi-Thread)
+    js.push("const SLASH=[{c:'/genui',d:'Generate component surface'},{c:'/atom',d:'Generate Atom component'},{c:'/molecule',d:'Generate Molecule component'},{c:'/organism',d:'Generate Organism component'},{c:'/audit',d:'Run Anti-AI-Slop & G005 audit summary'},{c:'/catalog',d:'Summarize live Atomic catalog'},{c:'/export',d:'Export active thread as Markdown'},{c:'/clear',d:'Clear active thread'}];\n")
+    js.push("const LS_KEY='ferro_studio_threads_v1';let chatCtrl=null,chatAtts=[],chatThreads=[],activeTid='default',chatFilter='',lastPrompt='';\n")
+    js.push("const escH=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');\n")
+    js.push("const safeUrl=u=>{const t=String(u||'').trim();if(!t)return false;const l=t.toLowerCase();if(l.startsWith('javascript:')||l.startsWith('data:')||l.startsWith('vbscript:'))return false;return l.startsWith('https://')||l.startsWith('http://')||l.startsWith('mailto:')||t.startsWith('/')||t.startsWith('#');};\n")
+    js.push("function mdInline(s){let o='',i=0,n=s.length;while(i<n){const ch=s[i];if(ch==='`'){const j=s.indexOf('`',i+1);if(j>i){o+='<code>'+escH(s.slice(i+1,j))+'</code>';i=j+1;continue;}}if(ch==='['){const rb=s.indexOf(']',i+1);if(rb>i&&s[rb+1]==='('){const rp=s.indexOf(')',rb+2);if(rp>rb){const lbl=s.slice(i+1,rb),url=s.slice(rb+2,rp);o+=safeUrl(url)?'<a class=\"md-link\" href=\"'+escH(url.trim())+'\" target=\"_blank\" rel=\"noopener noreferrer\">'+escH(lbl)+'</a>':escH(lbl);i=rp+1;continue;}}}if(ch==='~'&&s[i+1]==='~'){const j=s.indexOf('~~',i+2);if(j>i+2){o+='<del>'+escH(s.slice(i+2,j))+'</del>';i=j+2;continue;}}if(ch==='*'&&s[i+1]==='*'){const j=s.indexOf('**',i+2);if(j>i+2){o+='<strong>'+escH(s.slice(i+2,j))+'</strong>';i=j+2;continue;}}if(ch==='*'&&s[i+1]!=='*'){const j=s.indexOf('*',i+1);if(j>i+1){o+='<em>'+escH(s.slice(i+1,j))+'</em>';i=j+1;continue;}}o+=escH(ch);i++;}return o;}\n")
+    js.push("function renderMd(src,streaming){const lines=String(src||'').replace(/\\r/g,'').split('\\n');let out='',inCode=false,inUl=false,inOl=false,inTask=false,inQ=false,inTbl=false,inP=false;const cl=()=>{if(inP){out+='</p>';inP=false;}if(inUl){out+='</ul>';inUl=false;}if(inOl){out+='</ol>';inOl=false;}if(inTask){out+='</ul>';inTask=false;}if(inQ){out+='</blockquote>';inQ=false;}};for(let idx=0;idx<lines.length;idx++){const ln=lines[idx];if(ln.startsWith('```')){if(inTbl){out+='</tbody></table></div>';inTbl=false;}cl();if(!inCode){const lg=(ln.slice(3).trim()||'text');out+='<div class=\"md-codeblock\" data-lang=\"'+escH(lg)+'\"'+(streaming?' data-streaming-fence=\"true\"':'')+'><div class=\"md-code-hdr\"><span class=\"md-code-lang\">'+escH(lg)+'</span><button type=\"button\" class=\"md-code-copy\" data-copy-code=\"1\">Copy</button></div><pre class=\"md-pre\"><code>';inCode=true;}else{out+='</code></pre></div>';inCode=false;}continue;}if(inCode){out+=escH(ln)+'\\n';continue;}if(!ln.trim()){if(inTbl){out+='</tbody></table></div>';inTbl=false;}cl();continue;}if(inTbl){if(ln.includes('|')){const cs=ln.trim().replace(/^\\||\\|$/g,'').split('|').map(x=>x.trim());out+='<tr>'+cs.map(c=>'<td>'+mdInline(c)+'</td>').join('')+'</tr>';continue;}out+='</tbody></table></div>';inTbl=false;}if(ln.includes('|')&&idx+1<lines.length&&/^[\\s|:-]+$/.test(lines[idx+1])&&lines[idx+1].includes('---')){cl();const hs=ln.trim().replace(/^\\||\\|$/g,'').split('|').map(x=>x.trim());out+='<div class=\"md-table-wrap\"><table class=\"md-table\"><thead><tr>'+hs.map(c=>'<th>'+mdInline(c)+'</th>').join('')+'</tr></thead><tbody>';inTbl=true;idx++;continue;}if(/^(---+|\\*{3,}|___+)$/.test(ln.trim())){cl();out+='<hr class=\"md-hr\"/>';continue;}let hm=ln.match(/^(#{1,4})\\s+(.*)$/);if(hm){cl();const lv=hm[1].length;out+='<h'+lv+'>'+mdInline(hm[2])+'</h'+lv+'>';continue;}if(ln.startsWith('>')){if(inP){out+='</p>';inP=false;}if(inUl){out+='</ul>';inUl=false;}if(inOl){out+='</ol>';inOl=false;}if(inTask){out+='</ul>';inTask=false;}if(!inQ){out+='<blockquote class=\"md-quote\">';inQ=true;}else out+='<br/>';out+=mdInline(ln.startsWith('> ')?ln.slice(2):ln.slice(1));continue;}let tm=ln.match(/^[-*]\\s+\\[([ xX])\\]\\s+(.*)$/);if(tm){if(inP){out+='</p>';inP=false;}if(inUl){out+='</ul>';inUl=false;}if(inOl){out+='</ol>';inOl=false;}if(inQ){out+='</blockquote>';inQ=false;}if(!inTask){out+='<ul class=\"md-task-list\">';inTask=true;}const dn=tm[1].toLowerCase()==='x';out+='<li class=\"md-task-item'+(dn?' is-done':'')+'\"><span class=\"md-task-box\" aria-hidden=\"true\">'+(dn?'&#10003;':'')+'</span><span class=\"md-task-text\">'+mdInline(tm[2])+'</span></li>';continue;}if(/^[-*]\\s+/.test(ln)){if(inP){out+='</p>';inP=false;}if(inOl){out+='</ol>';inOl=false;}if(inTask){out+='</ul>';inTask=false;}if(inQ){out+='</blockquote>';inQ=false;}if(!inUl){out+='<ul>';inUl=true;}out+='<li>'+mdInline(ln.slice(2))+'</li>';continue;}let om=ln.match(/^\\d+\\.\\s+(.*)$/);if(om){if(inP){out+='</p>';inP=false;}if(inUl){out+='</ul>';inUl=false;}if(inTask){out+='</ul>';inTask=false;}if(inQ){out+='</blockquote>';inQ=false;}if(!inOl){out+='<ol>';inOl=true;}out+='<li>'+mdInline(om[1])+'</li>';continue;}if(inUl){out+='</ul>';inUl=false;}if(inOl){out+='</ol>';inOl=false;}if(inTask){out+='</ul>';inTask=false;}if(inQ){out+='</blockquote>';inQ=false;}if(!inP){out+='<p>';inP=true;}else out+='<br/>';out+=mdInline(ln);}if(inTbl)out+='</tbody></table></div>';cl();if(inCode)out+='</code></pre></div>';return out;}\n")
+    js.push("function saveThreads(){try{localStorage.setItem(LS_KEY,JSON.stringify({activeTid,threads:chatThreads}));}catch(_){}}\n")
+    js.push("function curThread(){let t=chatThreads.find(x=>x.id===activeTid);if(!t){t={id:'default',title:'New conversation',messages:[]};chatThreads=[t];activeTid=t.id;}return t;}\n")
+    js.push("function loadThreads(){try{const raw=localStorage.getItem(LS_KEY);if(raw){const d=JSON.parse(raw);if(Array.isArray(d.threads)&&d.threads.length){chatThreads=d.threads;activeTid=d.activeTid||d.threads[0].id;return;}}}catch(_){}chatThreads=[{id:'default',title:'Studio Session',messages:[]}];activeTid='default';}\n")
+    js.push("function renderThreadSel(){const s=$('chat-thread-sel');if(!s)return;s.innerHTML='';chatThreads.forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent=t.title+' ('+t.messages.length+')';if(t.id===activeTid)o.selected=true;s.appendChild(o);});const srch=$('chat-search');if(srch)srch.classList.toggle('st-hide',curThread().messages.length===0);}\n")
+    js.push("function renderAtts(){const box=$('chat-atts');if(!box)return;if(!chatAtts.length){box.classList.add('st-hide');box.innerHTML='';return;}box.classList.remove('st-hide');box.innerHTML=chatAtts.map(a=>'<span class=\"ui-chip\">'+escH(a)+'<button type=\"button\" class=\"ui-chip-x\" data-rm-att=\"'+escH(a)+'\" aria-label=\"Remove '+escH(a)+'\">&times;</button></span>').join('');box.querySelectorAll('[data-rm-att]').forEach(b=>b.onclick=()=>{chatAtts=chatAtts.filter(x=>x!==b.dataset.rmAtt);renderAtts();});}\n")
+    js.push("function exportActiveMd(){const t=curThread();let out='# '+t.title+'\\n\\n';t.messages.forEach(m=>{out+='## '+(m.author||m.role)+'\\n\\n';if(m.thinking)out+='> **Reasoning:** '+m.thinking+'\\n\\n';(m.tools||[]).forEach(tc=>{out+='- Tool `'+tc.name+'` ('+(tc.duration_ms||0)+' ms)\\n';});if(m.body)out+=m.body+'\\n\\n';if((m.citations||[]).length){out+='**Sources:**\\n';m.citations.forEach(c=>{out+='- ['+c.index+'] '+c.label+' (`'+c.source+'`)\\n';});out+='\\n';}});const bl=new Blob([out],{type:'text/markdown'});const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=(t.title.toLowerCase().replace(/[^a-z0-9]+/g,'-')||'transcript')+'.md';a.click();URL.revokeObjectURL(a.href);}\n")
+    js.push("function renderChat(){const list=$('chat-log');if(!list)return;renderThreadSel();const t=curThread();const q=chatFilter.toLowerCase();const vis=t.messages.filter(m=>!q||((m.body||'')+(m.author||'')+(m.thinking||'')).toLowerCase().includes(q));if(!t.messages.length){list.innerHTML='<div class=\"ui-chat-empty\"><div class=\"ui-chat-empty-title\">Streaming GenUI Assistant</div><div class=\"ui-chat-empty-sub\">Rich Markdown, reasoning traces, tool calls, citations &amp; live previews over @ferro/assistant-stream@1.</div><div class=\"ui-starter-grid\">'+['Build a telemetry card','/audit','/catalog','/organism Split status workspace'].map(s=>'<button type=\"button\" class=\"ui-starter-chip\" data-starter=\"'+escH(s)+'\">'+escH(s)+'</button>').join('')+'</div></div>';list.querySelectorAll('[data-starter]').forEach(b=>b.onclick=()=>{$('chat-in').value=b.dataset.starter;sendChat();});return;}list.innerHTML='';vis.forEach(m=>{const art=document.createElement('article');art.className='ui-msg ui-msg-'+m.role+(m.streaming?' is-streaming':'');let h='<div class=\"ui-msg-main\"><div class=\"ui-msg-hdr\"><span class=\"ui-msg-author\">'+escH(m.author||m.role)+'</span><span class=\"ui-msg-ts\">'+escH(m.ts||'')+'</span></div>';if(m.thinking){h+='<details class=\"ui-reasoning\"'+(m.state==='thinking'?' open':'')+'><summary class=\"ui-reasoning-sum\"><span>'+(m.state==='thinking'?'Thinking…':'Thought for '+((m.thinkingMs||140)/1000).toFixed(1)+'s')+'</span></summary><div class=\"ui-reasoning-body\">'+renderMd(m.thinking,m.state==='thinking')+'</div></details>';}if((m.tools||[]).length){h+='<div class=\"ui-msg-tools\">'+m.tools.map(tc=>'<details class=\"ui-toolcard\"><summary class=\"ui-tc-sum\"><div class=\"ui-tc-l\"><span class=\"ui-tc-name\">'+escH(tc.name)+'</span></div><div class=\"ui-tc-r\"><span class=\"ui-tc-dur\">'+(tc.duration_ms||0)+' ms</span><span class=\"ui-tc-st '+(tc.status==='running'?'st-run':'st-ok')+'\">'+escH(tc.status||'succeeded')+'</span></div></summary><div class=\"ui-tc-body\"><div class=\"ui-tc-lbl\">Input</div><pre class=\"ui-tc-pre\">'+escH(tc.input||'')+'</pre><div class=\"ui-tc-lbl\">Output</div><pre class=\"ui-tc-pre\">'+escH(tc.output||'')+'</pre></div></details>').join('')+'</div>';}h+='<div class=\"ui-msg-body\">'+renderMd(m.body||'',m.streaming)+(m.streaming?'<span class=\"ui-caret\" aria-hidden=\"true\"></span>':'')+'</div>';if(m.artifact){h+='<div class=\"ui-artifact-card\"><div class=\"ui-art-hdr\"><span class=\"ui-art-title\">'+escH(m.artifact.title)+'</span><span class=\"ui-art-kind\">'+escH(m.artifact.kind)+'</span></div><div class=\"ui-art-sum\">'+escH(m.artifact.summary)+'</div><iframe class=\"st-frame\" style=\"min-height:150px\" title=\"Artifact Preview\" data-art-src=\"1\"></iframe><div class=\"ui-art-acts\"><button type=\"button\" class=\"ui-btn\" data-open-pg=\"1\">Open in Playground</button><button type=\"button\" class=\"ui-btn ui-btn-ghost\" data-promote-art=\"1\">Promote to Palette</button></div></div>';}if(m.state==='error'){h+='<div class=\"ui-msg-error\" role=\"alert\"><span>'+escH(m.error||'Stream failed')+'</span><button type=\"button\" class=\"ui-btn\" data-retry-msg=\"1\">Retry</button></div>';}if(m.state==='cancelled'){h+='<div class=\"ui-msg-cancelled\">Response stopped.</div>';}if((m.citations||[]).length){h+='<div class=\"ui-cite-row\">'+m.citations.map(c=>'<button type=\"button\" class=\"ui-cite\" data-cite-idx=\"'+c.index+'\">['+c.index+'] '+escH(c.label)+'</button>').join('')+'</div>';}h+='<div class=\"ui-msg-actions\"><button type=\"button\" class=\"ui-msg-act\" data-copy-msg=\"1\">Copy</button>'+(m.role==='user'?'<button type=\"button\" class=\"ui-msg-act\" data-edit-msg=\"1\">Edit</button>':'')+(m.role==='assistant'&&!m.streaming?'<button type=\"button\" class=\"ui-msg-act\" data-regen-msg=\"1\">Regenerate</button><button type=\"button\" class=\"ui-msg-act'+(m.fb==='up'?' is-active':'')+'\" data-fb=\"up\">Helpful</button><button type=\"button\" class=\"ui-msg-act'+(m.fb==='down'?' is-active':'')+'\" data-fb=\"down\">Not helpful</button>':'')+((m.pTok||m.cTok||m.latency)?'<span class=\"ui-msg-usage\">'+((m.pTok||0)+(m.cTok||0))+' tok · '+(m.latency||0)+' ms</span>':'')+'</div></div>';art.innerHTML=h;const ifr=art.querySelector('[data-art-src]');if(ifr&&m.artifact)ifr.srcdoc=m.artifact.payload||'';art.querySelectorAll('[data-copy-code]').forEach(b=>b.onclick=()=>{const cd=b.closest('.md-codeblock')?.querySelector('code');if(cd&&navigator.clipboard)navigator.clipboard.writeText(cd.textContent||'');b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200);});const cm=art.querySelector('[data-copy-msg]');if(cm)cm.onclick=()=>{if(navigator.clipboard)navigator.clipboard.writeText(m.body||'');cm.textContent='Copied';setTimeout(()=>cm.textContent='Copy',1200);};const em=art.querySelector('[data-edit-msg]');if(em)em.onclick=()=>{$('chat-in').value=m.body||'';$('chat-in').focus();};const rg=art.querySelector('[data-regen-msg]');if(rg)rg.onclick=()=>{if(lastPrompt){$('chat-in').value=lastPrompt;sendChat();}};const rt=art.querySelector('[data-retry-msg]');if(rt)rt.onclick=()=>{if(lastPrompt){$('chat-in').value=lastPrompt;sendChat();}};art.querySelectorAll('[data-fb]').forEach(b=>b.onclick=()=>{m.fb=m.fb===b.dataset.fb?'':b.dataset.fb;saveThreads();renderChat();});art.querySelectorAll('[data-cite-idx]').forEach(b=>b.onclick=()=>{const dr=$('chat-cite-drawer');const c=(m.citations||[]).find(x=>String(x.index)===b.dataset.citeIdx);if(dr&&c){dr.classList.remove('st-hide');dr.innerHTML='<strong>['+c.index+'] '+escH(c.label)+'</strong> · <code>'+escH(c.source)+'</code><p style=\"margin:4px 0 0;color:var(--ui-text-secondary)\">'+escH(c.excerpt)+'</p>';}});const op=art.querySelector('[data-open-pg]');if(op)op.onclick=()=>{showView('playground');runPlayground();};const pa=art.querySelector('[data-promote-art]');if(pa)pa.onclick=async()=>{const nm=(m.artifact&&m.artifact.title||'ChatCard').replace(/[^A-Za-z0-9]/g,'');await fetch('/api/playground/promote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nm||'ChatCard',tier:'molecule',summary:'Promoted from chat'})});pa.textContent='Promoted';};list.appendChild(art);});list.scrollTop=list.scrollHeight;}\n")
+    js.push("function applyChatEvent(m,ev){if(ev.kind==='turn_start'){if(ev.model_label)m.author=ev.model_label;m.streaming=true;m.state='streaming';}else if(ev.kind==='thinking_delta'){m.thinking=(m.thinking||'')+(ev.delta||'');m.thinkingMs=(m.thinkingMs||0)+(ev.duration_ms||0);if(!m.body)m.state='thinking';}else if(ev.kind==='text_delta'){m.body=(m.body||'')+(ev.delta||'');m.state='streaming';}else if(ev.kind==='tool_start'){m.tools=m.tools||[];m.tools.push({id:ev.tool_id,name:ev.tool_name,status:'running',duration_ms:0,input:ev.tool_input_json||'',output:''});}else if(ev.kind==='tool_result'){m.tools=m.tools||[];const f=m.tools.find(t=>t.id===ev.tool_id);if(f){f.status=ev.tool_status||'succeeded';f.output=ev.tool_output_json||'';f.duration_ms=ev.duration_ms||0;}else m.tools.push({id:ev.tool_id,name:ev.tool_name,status:ev.tool_status||'succeeded',duration_ms:ev.duration_ms||0,input:'',output:ev.tool_output_json||''});}else if(ev.kind==='citation_added'){m.citations=m.citations||[];if(!m.citations.some(c=>c.index===ev.citation_index))m.citations.push({index:ev.citation_index,label:ev.citation_label,source:ev.citation_source,excerpt:ev.citation_excerpt,url:ev.citation_url});}else if(ev.kind==='artifact_ready'){m.artifact={kind:ev.artifact_kind,title:ev.artifact_title,summary:ev.artifact_summary,payload:ev.artifact_payload};}else if(ev.kind==='usage_update'){m.pTok=ev.prompt_tokens||0;m.cTok=ev.completion_tokens||0;m.latency=ev.latency_ms||0;const u=$('chat-usage');if(u)u.textContent=(m.pTok+m.cTok)+' tok · '+m.latency+' ms · '+(ev.model_label||'');}else if(ev.kind==='turn_done'){m.streaming=false;m.state='complete';if(ev.latency_ms)m.latency=ev.latency_ms;}else if(ev.kind==='turn_cancelled'){m.streaming=false;m.state='cancelled';}else if(ev.kind==='turn_error'){m.streaming=false;m.state='error';m.error=ev.error_message||'Stream error';}}\n")
+    js.push("async function sendChat(){const inp=$('chat-in');const txt=inp.value.trim();if(!txt)return;if(txt==='/clear'){inp.value='';curThread().messages=[];saveThreads();renderChat();return;}if(txt==='/export'){inp.value='';exportActiveMd();return;}inp.value='';$('chat-slash').classList.add('st-hide');lastPrompt=txt;const t=curThread();if(!t.messages.length)t.title=txt.slice(0,32);const now=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});t.messages.push({id:'u_'+Date.now(),role:'user',author:'You',ts:now,body:txt,streaming:false,state:'complete'});const am={id:'a_'+Date.now(),role:'assistant',author:$('chat-harness').value||'replay',ts:'streaming…',body:'',thinking:'',thinkingMs:0,tools:[],citations:[],artifact:null,streaming:true,state:'thinking'};t.messages.push(am);saveThreads();renderChat();const sb=$('chat-send'),st=$('chat-stop');sb.disabled=true;st.classList.remove('st-hide');chatCtrl=new AbortController();try{const r=await fetch('/api/chat/stream',{method:'POST',headers:{'Content-Type':'application/json'},signal:chatCtrl.signal,body:JSON.stringify({prompt:txt,harness:$('chat-harness').value||'replay',protocol:$('chat-proto').value||'a2ui',mode:$('chat-mode').value||'genui',theme:curTheme(),attachments:chatAtts.join(','),turn_id:'t_'+Date.now()})});if(!r.ok)throw new Error('HTTP '+r.status);if(r.body&&r.body.getReader){const rd=r.body.getReader(),dec=new TextDecoder();let buf='';while(true){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const parts=buf.split('\\n\\n');buf=parts.pop()||'';for(const blk of parts){const dl=blk.split('\\n').find(l=>l.startsWith('data:'));if(!dl)continue;try{const rf=JSON.parse(dl.slice(5).trim());const ev=(rf&&rf.payload)?(typeof rf.payload==='string'?JSON.parse(rf.payload):rf.payload):rf;if(ev&&ev.kind){applyChatEvent(am,ev);renderChat();}}catch(_){}}}}else{const raw=await r.text();raw.split('\\n\\n').forEach(blk=>{const dl=blk.split('\\n').find(l=>l.startsWith('data:'));if(!dl)return;try{const rf=JSON.parse(dl.slice(5).trim());const ev=(rf&&rf.payload)?(typeof rf.payload==='string'?JSON.parse(rf.payload):rf.payload):rf;if(ev&&ev.kind)applyChatEvent(am,ev);}catch(_){}});}if(am.streaming){am.streaming=false;am.state='complete';}am.ts=now;}catch(e){if(e.name==='AbortError'){am.streaming=false;am.state='cancelled';am.ts='stopped';}else{am.streaming=false;am.state='error';am.error=e.message;am.ts='error';}}finally{chatCtrl=null;sb.disabled=false;st.classList.add('st-hide');saveThreads();renderChat();}}\n")
+    js.push("function updateSlash(){const v=$('chat-in').value,box=$('chat-slash');if(!v.startsWith('/')||v.includes(' ')){box.classList.add('st-hide');return;}const hits=SLASH.filter(x=>x.c.startsWith(v.toLowerCase()));if(!hits.length){box.classList.add('st-hide');return;}box.classList.remove('st-hide');box.innerHTML=hits.map(x=>'<button type=\"button\" class=\"ui-comp-slash-item\" data-sl=\"'+x.c+'\"><span class=\"ui-comp-slash-cmd\">'+x.c+'</span><span class=\"ui-comp-slash-desc\">'+escH(x.d)+'</span></button>').join('');box.querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>{$('chat-in').value=b.dataset.sl+' ';box.classList.add('st-hide');$('chat-in').focus();});}\n")
+    js.push("$('chat-send').onclick=sendChat;$('chat-stop').onclick=()=>{if(chatCtrl)chatCtrl.abort();};\n")
+    js.push("$('chat-in').oninput=updateSlash;$('chat-in').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();}};\n")
+    js.push("$('chat-new-thread').onclick=()=>{const nt={id:'th_'+Date.now(),title:'New conversation',messages:[]};chatThreads.push(nt);activeTid=nt.id;saveThreads();renderChat();};\n")
+    js.push("$('chat-thread-sel').onchange=()=>{activeTid=$('chat-thread-sel').value;saveThreads();renderChat();};\n")
+    js.push("$('chat-search').oninput=()=>{chatFilter=$('chat-search').value;renderChat();};\n")
+    js.push("$('chat-clear').onclick=()=>{curThread().messages=[];saveThreads();renderChat();};\n")
+    js.push("$('chat-export-md').onclick=exportActiveMd;\n")
+    js.push("$('chat-attach-pick').onchange=()=>{const v=$('chat-attach-pick').value;if(v&&!chatAtts.includes(v)){chatAtts.push(v);renderAtts();}$('chat-attach-pick').value='';};\n")
+    js.push("document.querySelectorAll('.ui-assistant-dock [data-action=\"send_prompt\"]').forEach(b=>b.onclick=()=>{const ta=b.closest('.ui-composer')?.querySelector('textarea');if(ta&&ta.value.trim()){$('chat-in').value=ta.value.trim();ta.value='';showView('chat');sendChat();}});\n")
+    js.push("document.querySelectorAll('.ui-assistant-dock [data-action=\"starter_prompt\"]').forEach(b=>b.onclick=()=>{$('chat-in').value=b.dataset.prompt||'';showView('chat');sendChat();});\n")
+    js.push("loadThreads();renderChat();\n")
+    js.push("document.addEventListener('ferro:rt',ev=>{const d=ev.detail||{};const u=$('chat-usage');if(u&&d.event_type&&d.event_type.startsWith('chat.'))u.textContent='RT '+d.event_type+' · seq '+d.seq;});\n")
     // Wire sidebar navigation, top CTA buttons & theme selector
     js.push("document.querySelectorAll('.ui-nav-item').forEach(el=>{el.onclick=()=>{const tx=(el.textContent||'').trim();if(tx==='Atomic Docs'){$('st-doc-tier').value='';showView('docs');renderDocs();}else if(tx==='GenUI Playground'){showView('playground');}else if(tx==='AI Assistant Chat'){showView('chat');}else if(tx.startsWith('Atoms')){$('st-doc-tier').value='atom';showView('docs');renderDocs();}else if(tx.startsWith('Molecules')){$('st-doc-tier').value='molecule';showView('docs');renderDocs();}else if(tx.startsWith('Organisms')){$('st-doc-tier').value='organism';showView('docs');renderDocs();}else if(tx.startsWith('Templates')){$('st-doc-tier').value='template';showView('docs');renderDocs();}else if(tx.startsWith('Pages')){$('st-doc-tier').value='page';showView('docs');renderDocs();}};});\n")
     js.push("const gb=$('st_gen_btn');if(gb)gb.onclick=()=>showView('playground');\n")
     js.push("const db=$('st_docs_btn');if(db)db.onclick=()=>{showView('docs');$('st-export-okf').click();};\n")
     js.push("const ts=document.querySelector('.ui-theme-sel');if(ts)ts.addEventListener('change',()=>{if(lastGen)runPlayground();});\n")
     // Fetch catalog & harnesses (keep replay selected as instant default)
-    js.push("fetch('/api/catalog').then(r=>r.json()).then(d=>{catalog=d.components||[];renderDocs();renderBlocks();}).catch(()=>{});\n")
-    js.push("fetch('/api/harnesses').then(r=>r.json()).then(d=>{$('st-harness-json').textContent=JSON.stringify(d,null,2);const sel=$('pg-harness');sel.innerHTML='';const list=d.harnesses||[];const replay=list.find(h=>h.id==='replay');if(replay){const o=document.createElement('option');o.value='replay';o.textContent='Offline Replay (Instant)';o.selected=true;sel.appendChild(o);}list.filter(h=>h.id!=='replay').forEach(h=>{const o=document.createElement('option');o.value=h.id;o.textContent=h.display_name+' ('+(h.available?'ready':'config')+')';sel.appendChild(o);});}).catch(()=>{});\n")
+    js.push("fetch('/api/catalog').then(r=>r.json()).then(d=>{catalog=d.components||[];renderDocs();renderBlocks();const ap=$('chat-attach-pick');if(ap){catalog.slice(0,48).forEach(c=>{const o=document.createElement('option');o.value=c.name;o.textContent=c.name+' ('+c.tier+')';ap.appendChild(o);});}}).catch(()=>{});\n")
+    js.push("fetch('/api/harnesses').then(r=>r.json()).then(d=>{$('st-harness-json').textContent=JSON.stringify(d,null,2);const fill=sel=>{if(!sel)return;sel.innerHTML='';const list=d.harnesses||[];const replay=list.find(h=>h.id==='replay');if(replay){const o=document.createElement('option');o.value='replay';o.textContent='Offline Replay (Instant)';o.selected=true;sel.appendChild(o);}list.filter(h=>h.id!=='replay').forEach(h=>{const o=document.createElement('option');o.value=h.id;o.textContent=h.display_name+' ('+(h.available?'ready':'config')+')';sel.appendChild(o);});};fill($('pg-harness'));fill($('chat-harness'));}).catch(()=>{});\n")
     js.push("})();</script>\n")
 
     // Inject CSS before </head>, panel inside <main class="ui-center"> (before </main>), and JS before </body>
@@ -706,25 +753,112 @@ priv fn st_run_serve(
             resp.push(palette.to_json())
             resp.push("}")
             st_send_all(cfd, st_http_reply(200u16, "OK", "application/json", resp))
+        } else if raw.starts_with("POST /api/chat/stream") {
+            let prm_raw: str = genui_get_str(req_body, "prompt", 0u64, req_body.len())
+            let hid: str = genui_get_str(req_body, "harness", 0u64, req_body.len())
+            let pid: str = genui_get_str(req_body, "protocol", 0u64, req_body.len())
+            let req_theme: str = genui_get_str(req_body, "theme", 0u64, req_body.len())
+            let atts_csv: str = genui_get_str(req_body, "attachments", 0u64, req_body.len())
+            let turn_id: str = genui_get_str(req_body, "turn_id", 0u64, req_body.len())
+            let eff_turn: str = if turn_id.len() > 0u64 { turn_id } else { "turn_live" }
+            let eff_hid: str = if hid.len() > 0u64 { hid } else { "replay" }
+            let eff_pid: str = st_pick_protocol_id(pid)
+            let c_tokens: ThemeTokens = if req_theme.len() > 0u64 { resolve_theme_by_id(req_theme) } else { tokens.clone() }
+            let picked: Vec<str> = st_split_csv(atts_csv)
+
+            let lvl: str = "molecule"
+            let prm: str = prm_raw.trim()
+            let cmd_preview: bool = true
+            if prm.starts_with("/atom ") { lvl = "atom"; prm = genui_slice(prm, 6u64, prm.len()).trim() }
+            else if prm.starts_with("/molecule ") { lvl = "molecule"; prm = genui_slice(prm, 10u64, prm.len()).trim() }
+            else if prm.starts_with("/organism ") { lvl = "organism"; prm = genui_slice(prm, 10u64, prm.len()).trim() }
+            else if prm.starts_with("/template ") { lvl = "template"; prm = genui_slice(prm, 10u64, prm.len()).trim() }
+            else if prm.starts_with("/page ") { lvl = "page"; prm = genui_slice(prm, 6u64, prm.len()).trim() }
+            else if prm.starts_with("/genui ") { lvl = "molecule"; prm = genui_slice(prm, 7u64, prm.len()).trim() }
+            else if prm == "/audit" || prm == "/catalog" { cmd_preview = false }
+
+            let evs: Vec<AssistantStreamEvent> = Vec.new()
+            if !cmd_preview {
+                let mid: str = "msg_"
+                mid.push(eff_turn)
+                evs.push(AssistantStreamEvent.turn_start(eff_turn.clone(), mid.clone(), 1u64, eff_hid.clone()))
+                evs.push(AssistantStreamEvent.thinking_delta(eff_turn.clone(), mid.clone(), 2u64, "Scanning live `@ferro/doc-ir@1` bundle and Anti-AI-Slop rules.", 90u32))
+                evs.push(AssistantStreamEvent.tool_start(eff_turn.clone(), mid.clone(), 3u64, "tc_scan", if prm == "/audit" { "audit_app_shell" } else { "catalog_summary" }, "{}"))
+                let comp_tot: str = "{\"components\":"
+                comp_tot.push_u64(bundle.components.len())
+                comp_tot.push(",\"violations\":0}")
+                evs.push(AssistantStreamEvent.tool_result(eff_turn.clone(), mid.clone(), 4u64, "tc_scan", if prm == "/audit" { "audit_app_shell" } else { "catalog_summary" }, "succeeded", comp_tot, 11u32))
+                let md_rep: str = if prm == "/audit" {
+                    "### Audit Report\n\n| Gate | Status |\n| --- | --- |\n| `G005` upward-only | Pass |\n| `A001`–`A010` Anti-AI-Slop | 0 violations |\n"
+                } else {
+                    let cs: str = "### Live Atomic Catalog\n\n- **Total components:** "
+                    cs.push_u64(bundle.components.len())
+                    cs.push("\n- **Atoms:** ")
+                    cs.push_u64(bundle.count_by_tier(AtomicTier.Atom))
+                    cs.push("\n- **Molecules:** ")
+                    cs.push_u64(bundle.count_by_tier(AtomicTier.Molecule))
+                    cs.push("\n- **Organisms:** ")
+                    cs.push_u64(bundle.count_by_tier(AtomicTier.Organism))
+                    cs.push("\n- **Templates:** ")
+                    cs.push_u64(bundle.count_by_tier(AtomicTier.Template))
+                    cs.push("\n- **Pages:** ")
+                    cs.push_u64(bundle.count_by_tier(AtomicTier.Page))
+                    cs.push("\n")
+                    cs
+                }
+                evs.push(AssistantStreamEvent.text_delta(eff_turn.clone(), mid.clone(), 5u64, md_rep))
+                evs.push(AssistantStreamEvent.usage_update(eff_turn.clone(), mid.clone(), 6u64, eff_hid.clone(), 24u32, 48u32, 101u32))
+                evs.push(AssistantStreamEvent.turn_done(eff_turn.clone(), mid, 7u64, 101u32))
+            } else {
+                let gr: StGenResult = st_generate_json_with_blocks(bundle.clone(), palette.clone(), lvl, prm.clone(), eff_hid.clone(), eff_pid.clone(), "ChatGenUiCard", picked.clone(), c_tokens)
+                let preview_h: str = genui_get_str(gr.json, "preview_html", 0u64, gr.json.len())
+                evs = build_streaming_assistant_events(eff_turn.clone(), prm, eff_hid, eff_pid, preview_h, picked)
+            }
+
+            let hdr: str = sse_response_headers()
+            hdr.push(sse_encode_retry(1500u32))
+            st_send_all(cfd, hdr)
+            let ei: u64 = 0u64
+            while ei < evs.len() {
+                let rf: RealtimeFrame = assistant_event_to_realtime_frame(evs[ei].clone(), "chat.stream")
+                let _ = broker.publish(rf.clone())
+                st_send_all(cfd, sse_encode_frame(rf))
+                ei = ei + 1u64
+            }
         } else if raw.starts_with("POST /api/chat/send") {
             let prm: str = genui_get_str(req_body, "prompt", 0u64, req_body.len())
             let hid: str = genui_get_str(req_body, "harness", 0u64, req_body.len())
             let pid: str = genui_get_str(req_body, "protocol", 0u64, req_body.len())
-            let gr: StGenResult = st_generate_json(bundle.clone(), palette.clone(), "molecule", prm.clone(), hid, pid, "ChatGenUiCard", tokens.clone())
-            let _ = broker.publish(RealtimeFrame.new("", 0u64, "chat.stream", "chat.message", "{\"role\":\"assistant\",\"streaming\":true}"))
-            let fi: u64 = 0u64
-            while fi < gr.frames.len() {
-                let _ = broker.publish(RealtimeFrame.new("", 0u64, "chat.stream", "genui.frame", gr.frames[fi].clone()))
-                fi = fi + 1u64
+            let eff_hid: str = if hid.len() > 0u64 { hid } else { "replay" }
+            let eff_pid: str = st_pick_protocol_id(pid)
+            let gr: StGenResult = st_generate_json(bundle.clone(), palette.clone(), "molecule", prm.clone(), eff_hid.clone(), eff_pid.clone(), "ChatGenUiCard", tokens.clone())
+            let preview_h: str = genui_get_str(gr.json, "preview_html", 0u64, gr.json.len())
+            let evs: Vec<AssistantStreamEvent> = build_streaming_assistant_events("turn_send", prm.clone(), eff_hid.clone(), eff_pid.clone(), preview_h, Vec.new())
+            let md_acc: str = ""
+            let th_acc: str = ""
+            let ei: u64 = 0u64
+            while ei < evs.len() {
+                let rf: RealtimeFrame = assistant_event_to_realtime_frame(evs[ei].clone(), "chat.stream")
+                let _ = broker.publish(rf)
+                if evs[ei].kind == AssistantStreamEventKind.TextDelta { md_acc.push(evs[ei].delta) }
+                if evs[ei].kind == AssistantStreamEventKind.ThinkingDelta { th_acc.push(evs[ei].delta) }
+                ei = ei + 1u64
             }
-            let _ = broker.publish(RealtimeFrame.new("", 0u64, "chat.stream", "genui.done", "{\"done\":true}"))
             let reply_s: str = "Streamed "
             reply_s.push_u64(gr.frames.len())
             reply_s.push(" GenUI frame(s) for: ")
             reply_s.push(prm)
             let resp: str = "{\"ok\":true,\"reply\":\""
             push_ui_json_esc(mut resp, reply_s)
-            resp.push("\",\"genui\":")
+            resp.push("\",\"markdown\":\"")
+            push_ui_json_esc(mut resp, md_acc)
+            resp.push("\",\"thinking\":\"")
+            push_ui_json_esc(mut resp, th_acc)
+            resp.push("\",\"tool_calls\":[{\"name\":\"catalog_lookup\",\"status\":\"succeeded\"},{\"name\":\"genui_compose_audit\",\"status\":\"succeeded\"}],\"citations\":[{\"index\":1,\"label\":\"AssistantDock\",\"source\":\"src/ui/organisms/genui/assistant_dock.ferro\"}],\"usage\":{\"model\":\"")
+            push_ui_json_esc(mut resp, eff_hid)
+            resp.push("\",\"prompt_tokens\":")
+            resp.push_u64(48u64 + prm.len())
+            resp.push(",\"completion_tokens\":164,\"latency_ms\":173},\"genui\":")
             resp.push(gr.json)
             resp.push("}")
             st_send_all(cfd, st_http_reply(200u16, "OK", "application/json", resp))

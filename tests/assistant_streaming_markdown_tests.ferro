@@ -1,0 +1,301 @@
+// Ferro UI — Streaming Assistant Protocol (`@ferro/assistant-stream@1`), Streaming-Safe Markdown,
+// and Upgraded Assistant Components (ChatThread, PromptComposer, AssistantDock, ToolCallCard, MarkdownView) Tests.
+namespace ui.tests;
+
+test "assistant_md_01_blocks_inline_tables_tasks_and_streaming" {
+    let md: str = "# Heading One\n"
+    md.push("## Heading Two\n")
+    md.push("### Heading Three\n")
+    md.push("#### Heading Four\n\n")
+    md.push("Text with **bold**, *italic*, ~~strike~~, `inline_code`, and [Ferro](https://helms.ai).\n\n")
+    md.push("```ferro\nlet x: u32 = 42u32\n```\n\n")
+    md.push("- Item A\n- Item B\n\n")
+    md.push("1. First\n2. Second\n\n")
+    md.push("- [x] Done task\n- [ ] Todo task\n\n")
+    md.push("> A helpful quote\n\n")
+    md.push("---\n\n")
+    md.push("| Col | Val |\n| --- | --- |\n| Alpha | 1 |\n| Beta | 2 |\n")
+
+    let html: str = render_markdown_html(md, false)
+    assert html.contains("<h1>Heading One</h1>")
+    assert html.contains("<h2>Heading Two</h2>")
+    assert html.contains("<h3>Heading Three</h3>")
+    assert html.contains("<h4>Heading Four</h4>")
+    assert html.contains("<strong>bold</strong>")
+    assert html.contains("<em>italic</em>")
+    assert html.contains("<del>strike</del>")
+    assert html.contains("<code>inline_code</code>")
+    assert html.contains("<a class=\"md-link\" href=\"https://helms.ai\"")
+    assert html.contains("rel=\"noopener noreferrer\"")
+    assert html.contains("class=\"md-codeblock\"")
+    assert html.contains("data-lang=\"ferro\"")
+    assert html.contains("data-action=\"copy_code\"")
+    assert html.contains("let x: u32 = 42u32")
+    assert html.contains("<ul><li>Item A</li><li>Item B</li></ul>")
+    assert html.contains("<ol><li>First</li><li>Second</li></ol>")
+    assert html.contains("class=\"md-task-list\"")
+    assert html.contains("class=\"md-task-item is-done\"")
+    assert html.contains("Done task")
+    assert html.contains("Todo task")
+    // Completed task items MUST NOT use <del> or line-through
+    assert !html.contains("<del>Done task</del>")
+    assert !html.contains("line-through")
+    assert html.contains("<blockquote class=\"md-quote\">")
+    assert html.contains("<hr class=\"md-hr\" />")
+    assert html.contains("<div class=\"md-table-wrap\"><table class=\"md-table\">")
+    assert html.contains("<th>Col</th><th>Val</th>")
+    assert html.contains("<td>Alpha</td><td>1</td>")
+
+    // Streaming-safe unclosed fenced code block cleanly closes and tags streaming fence
+    let partial: str = "Intro\n```ferro\nfn partial()"
+    let s_html: str = render_markdown_html(partial, true)
+    assert s_html.contains("data-streaming-fence=\"true\"")
+    assert s_html.contains("</code></pre></div>")
+    assert s_html.contains("fn partial()")
+}
+
+test "assistant_md_02_adversarial_xss_sanitization" {
+    assert md_is_safe_url("https://helms.ai")
+    assert md_is_safe_url("http://localhost:4173")
+    assert md_is_safe_url("/docs/index.html")
+    assert md_is_safe_url("#section-1")
+    assert md_is_safe_url("mailto:dev@helms.ai")
+    assert !md_is_safe_url("javascript:alert(1)")
+    assert !md_is_safe_url("JAVASCRIPT:alert(1)")
+    assert !md_is_safe_url("data:text/html,<script>alert(1)</script>")
+    assert !md_is_safe_url("vbscript:msgbox(1)")
+    assert !md_is_safe_url("")
+
+    let evil: str = "<script>alert(1)</script> <img src=x onerror=alert(1)> [click](javascript:alert(1)) [x](data:text/html,<script>) [y](vbscript:msgbox)"
+    let html: str = render_markdown_html(evil, false)
+    assert !html.contains("<script")
+    assert !html.contains("<img ")
+    assert !html.contains("href=\"javascript:")
+    assert !html.contains("href=\"data:")
+    assert !html.contains("href=\"vbscript:")
+    assert html.contains("&lt;script&gt;alert(1)&lt;/script&gt;")
+    assert html.contains("click")
+}
+
+test "assistant_stream_03_protocol_codec_realtime_and_reducer" {
+    assert ui_assistant_stream_v1_contract_id() == "@ferro/assistant-stream@1"
+
+    // Encode/parse round-trip across all 11 event kinds
+    let events: Vec<AssistantStreamEvent> = Vec.new()
+    events.push(AssistantStreamEvent.turn_start("t1", "m1", 1u64, "Auto Harness"))
+    events.push(AssistantStreamEvent.thinking_delta("t1", "m1", 2u64, "Inspecting catalog...", 120u32))
+    events.push(AssistantStreamEvent.text_delta("t1", "m1", 3u64, "## Plan\n"))
+    events.push(AssistantStreamEvent.tool_start("t1", "m1", 4u64, "tc1", "lookup_catalog", "{\"tier\":\"molecule\"}"))
+    events.push(AssistantStreamEvent.tool_result("t1", "m1", 5u64, "tc1", "lookup_catalog", "succeeded", "{\"count\":4}", 18u32))
+    events.push(AssistantStreamEvent.citation_added("t1", "m1", 6u64, 1u32, "UiButton", "src/ui/atoms/actions/button.ferro", "Primary button", "https://helms.ai/docs/button"))
+    events.push(AssistantStreamEvent.artifact_ready("t1", "m1", 7u64, "genui", "TelemetryCard", "Verified surface", "<div>ok</div>"))
+    events.push(AssistantStreamEvent.usage_update("t1", "m1", 8u64, "Auto Harness", 120u32, 64u32, 240u32))
+    events.push(AssistantStreamEvent.turn_done("t1", "m1", 9u64, 240u32))
+    events.push(AssistantStreamEvent.turn_cancelled("t1", "m1", 10u64))
+    events.push(AssistantStreamEvent.turn_error("t1", "m1", 11u64, "E_NET", "upstream closed"))
+
+    let ei: u64 = 0u64
+    while ei < events.len() {
+        let encoded: str = encode_assistant_stream_event(events[ei].clone())
+        match parse_assistant_stream_event(encoded) {
+            .Ok(parsed) => {
+                assert parsed.kind == events[ei].kind
+                assert parsed.turn_id == "t1"
+                assert parsed.message_id == "m1"
+                assert parsed.seq == events[ei].seq
+            },
+            .Err(_) => { assert false },
+        }
+        ei = ei + 1u64
+    }
+
+    // Adversarial malformed / unknown kind payloads
+    match parse_assistant_stream_event("not json") {
+        .Ok(_) => { assert false },
+        .Err(_) => {},
+    }
+    match parse_assistant_stream_event("{\"kind\":\"bogus_event\",\"turn_id\":\"t1\"}") {
+        .Ok(_) => { assert false },
+        .Err(_) => {},
+    }
+    match parse_assistant_stream_event("{\"turn_id\":\"t1\"}") {
+        .Ok(_) => { assert false },
+        .Err(_) => {},
+    }
+
+    // RealtimeFrame + SseTransport round-trip
+    let sse: SseTransport = SseTransport.new()
+    assert sse.connect("local://stream") is .Ok(_)
+    assert sse.subscribe("chat.*") is .Ok(_)
+    let rt_frame: RealtimeFrame = assistant_event_to_realtime_frame(events[2u64].clone(), "chat.stream")
+    assert rt_frame.event_type == "chat.delta"
+    assert sse.publish(rt_frame) is .Ok(_)
+    let got: Vec<RealtimeFrame> = sse.poll_frames()
+    assert got.len() == 1u64
+    assert got[0u64].event_type == "chat.delta"
+    match parse_assistant_stream_event(got[0u64].payload_json) {
+        .Ok(ev) => { assert ev.delta == "## Plan\n" },
+        .Err(_) => { assert false },
+    }
+
+    // Incremental folding over a multi-step turn
+    let th: ChatThread = ChatThread.new("th_fold")
+    let fi: u64 = 0u64
+    while fi < 9u64 {
+        let applied: bool = apply_assistant_stream_event(mut th, events[fi].clone())
+        assert applied
+        fi = fi + 1u64
+    }
+    // Deduplicate citation when added again
+    assert apply_assistant_stream_event(mut th, AssistantStreamEvent.citation_added("t1", "m1", 12u64, 1u32, "UiButton", "src/ui/atoms/actions/button.ferro", "Updated", "https://helms.ai/docs/button"))
+    assert th.messages.len() == 1u64
+    let msg: ChatMessage = th.messages[0u64].clone()
+    assert msg.thinking_markdown.contains("Inspecting catalog...")
+    assert msg.tool_calls.len() == 1u64
+    assert msg.tool_calls[0u64].status == ToolStatus.Succeeded
+    assert msg.tool_calls[0u64].duration_ms == 18u32
+    assert msg.tool_calls[0u64].output_json.contains("\"count\":4")
+    assert msg.body_markdown.contains("## Plan")
+    assert msg.citations.len() == 1u64
+    assert msg.artifacts.len() == 1u64
+    assert msg.prompt_tokens == 120u32
+    assert msg.completion_tokens == 64u32
+    assert msg.latency_ms == 240u32
+    assert !msg.streaming
+    assert msg.stream_state == MessageStreamState.Complete
+
+    // Export thread to Markdown
+    let exported: str = export_chat_thread_markdown(th.clone(), "Design Session")
+    assert exported.contains("# Design Session")
+    assert exported.contains("Auto Harness")
+    assert exported.contains("lookup_catalog")
+    assert exported.contains("## Plan")
+    assert exported.contains("UiButton")
+
+    // Cancelled & Error transitions
+    let th_c: ChatThread = ChatThread.new("th_cancel")
+    assert apply_assistant_stream_event(mut th_c, AssistantStreamEvent.turn_start("t2", "m2", 1u64, "Auto"))
+    assert th_c.messages[0u64].streaming
+    assert apply_assistant_stream_event(mut th_c, AssistantStreamEvent.turn_cancelled("t2", "m2", 2u64))
+    assert !th_c.messages[0u64].streaming
+    assert th_c.messages[0u64].stream_state == MessageStreamState.Cancelled
+
+    let th_e: ChatThread = ChatThread.new("th_err")
+    assert apply_assistant_stream_event(mut th_e, AssistantStreamEvent.turn_start("t3", "m3", 1u64, "Auto"))
+    assert apply_assistant_stream_event(mut th_e, AssistantStreamEvent.turn_error("t3", "m3", 2u64, "E_NET", "upstream closed"))
+    assert !th_e.messages[0u64].streaming
+    assert th_e.messages[0u64].stream_state == MessageStreamState.Error
+    assert th_e.messages[0u64].error_message.contains("upstream closed")
+}
+
+test "assistant_ui_04_upgraded_chat_composer_dock_and_audit" {
+    let tokens: ThemeTokens = FerroTheme.new().tokens()
+    let hc: ThemeTokens = HighContrastTheme.new().tokens()
+
+    // Upgraded ChatThread with reasoning, tool call, markdown, artifact, citation, actions, streaming
+    let ct: ChatThread = ChatThread.new("ct_rich")
+    let u_msg: ChatMessage = ChatMessage.user("u1", "You", "12:00", "Build a telemetry card")
+    ct.messages.push(u_msg)
+    let a_msg: ChatMessage = ChatMessage.assistant("a1", "Studio AI", "12:01", "### Summary\n\n```ferro\nlet ok: bool = true\n```\n\n| Key | Val |\n| --- | --- |\n| Status | ok |\n\n> Ready to inspect.")
+    a_msg.with_streaming(true)
+    a_msg.with_thinking("Checking available molecules...", 450u32)
+    a_msg.add_tool_call("tc1", "lookup_catalog", ToolStatus.Succeeded, 12u32, "{}", "{\"ok\":true}", false)
+    a_msg.add_citation(1u32, "MetricCard", "src/ui/molecules/display/metric_card.ferro", "KPI card")
+    a_msg.add_artifact("genui", "TelemetryCard", "Verified A2UI surface", "<div>preview</div>")
+    a_msg.with_usage("Claude Sonnet", 95u32, 42u32, 310u32)
+    a_msg.with_feedback(MessageFeedback.Up)
+    ct.messages.push(a_msg)
+
+    let ct_html: str = ct.render_html(tokens.clone())
+    assert ct_html.contains("ui-reasoning")
+    assert ct_html.contains("Checking available molecules...")
+    assert ct_html.contains("ui-toolcard")
+    assert ct_html.contains("lookup_catalog")
+    assert ct_html.contains("md-codeblock")
+    assert ct_html.contains("md-table")
+    assert ct_html.contains("md-quote")
+    assert ct_html.contains("ui-artifact-card")
+    assert ct_html.contains("ui-cite")
+    assert ct_html.contains("ui-msg-actions")
+    assert ct_html.contains("Copy")
+    assert !ct_html.contains("Regenerate")
+    assert ct_html.contains("Edit")
+    assert ct_html.contains("ui-caret")
+
+    // Once complete, Regenerate / Branch / feedback actions appear
+    let done_msg: ChatMessage = ChatMessage.assistant("a2", "Studio AI", "12:02", "Done.")
+    done_msg.with_feedback(MessageFeedback.Up)
+    ct.messages.push(done_msg)
+    let ct_done_html: str = ct.render_html(tokens.clone())
+    assert ct_done_html.contains("Regenerate")
+    assert ct_done_html.contains("Branch")
+    assert ct_done_html.contains("Helpful")
+
+    // Upgraded PromptComposer keeps 7-arg .new() and supports advanced controls + ThemeTokens
+    let pc: PromptComposer = PromptComposer.new("pc_rich", "Ask anything…", "", "Auto", "a2ui/0.9", "137 tokens", false)
+    pc.with_mode("Director")
+    pc.add_model_option("auto", "Auto Harness", "Best local", true)
+    pc.add_mode_option("director", "Director", "Reviewable plan", true)
+    pc.add_slash_command("/genui", "Generate component")
+    pc.add_attachment("MetricCard")
+    pc.with_context_pct(42u8)
+    let pc_html: str = pc.render_html(tokens.clone())
+    assert pc_html.contains("data-theme=\"ferro\"")
+    assert pc_html.contains("Director")
+    assert pc_html.contains("/genui")
+    assert pc_html.contains("MetricCard")
+    assert pc_html.contains("42%")
+    assert pc.audit().ok
+
+    // Adversarial: >40-char placeholder fails A003
+    let bad_pc: PromptComposer = PromptComposer.new("pc_bad", "This placeholder is intentionally much longer than forty characters!", "", "Auto", "a2ui/0.9", "", false)
+    let bad_rep: UiAuditReport = bad_pc.audit()
+    assert !bad_rep.ok
+    assert bad_rep.violations[0u64].rule == "A003"
+
+    // Empty AssistantDock hides transcript search toolbar (state-gated control)
+    let sb_empty: ConversationScopeBar = ConversationScopeBar.new("sb_e", ConversationScope.Project, "ferro-ui", ConversationFilter.All)
+    let ct_empty: ChatThread = ChatThread.new("ct_e")
+    let eab: ExecutionAccessBadge = ExecutionAccessBadge.new("eab_r", ExecutionAccessLevel.Workspace, "open_access")
+    let dock_empty: AssistantDock = AssistantDock.new("ad_e", "Assistant", DockPosition.Right, sb_empty, ct_empty, pc.clone(), eab.clone())
+    dock_empty.add_starter_prompt("Build a telemetry card")
+    let empty_html: str = dock_empty.render_html(tokens.clone())
+    assert !empty_html.contains("data-transcript-search")
+    assert empty_html.contains("Build a telemetry card")
+
+    // Non-empty AssistantDock renders transcript search + CitationInspector
+    let sb_full: ConversationScopeBar = ConversationScopeBar.new("sb_f", ConversationScope.Project, "ferro-ui", ConversationFilter.All)
+    let dock_full: AssistantDock = AssistantDock.new("ad_f", "Assistant", DockPosition.Right, sb_full, ct, pc, eab)
+    dock_full.with_stream_status("Streaming…")
+    dock_full.with_transcript_query("telemetry")
+    let cinsp: CitationInspector = CitationInspector.new("ci_f", "Sources")
+    cinsp.add_entry(1u32, "MetricCard", "ferro-ui", "KPI card", "https://helms.ai/metric", "L1-L40")
+    dock_full.with_citations(cinsp)
+    let full_html: str = dock_full.render_html(tokens.clone())
+    assert full_html.contains("data-transcript-search")
+    assert full_html.contains("ui-citation-inspector")
+    assert full_html.contains("Streaming…")
+
+    // AppShell audit passes with 0 violations
+    let b: AppShellBuilder = AppShellBuilder.new("Assistant Check")
+    b.with_theme(tokens.id)
+    b.add_inspector_node(dock_full.to_custom_node(tokens.clone()))
+    let rep: UiAuditReport = audit_app_shell(b.build())
+    assert rep.violations.len() == 0u64
+
+    // ToolCallCard and MarkdownView respect ThemeTokens across themes
+    let tc: ToolCallCard = ToolCallCard.new("tc_th", "read_file", 9u32, ToolStatus.Succeeded, "{}", "{}", false)
+    let tc_f: str = tc.render_html(tokens.clone())
+    let tc_h: str = tc.render_html(hc.clone())
+    assert tc_f.contains("data-theme=\"ferro\"")
+    assert tc_h.contains("data-theme=\"high-contrast\"")
+    assert tc_f != tc_h
+
+    let mv: MarkdownView = MarkdownView.new("mv_th", "Notes", "### Hi\n\n> quoted\n")
+    let mv_f: str = mv.render_html(tokens)
+    let mv_h: str = mv.render_html(hc)
+    assert mv_f.contains("data-theme=\"ferro\"")
+    assert mv_h.contains("data-theme=\"high-contrast\"")
+    assert mv_f.contains("<blockquote class=\"md-quote\">")
+    assert mv_f != mv_h
+}
