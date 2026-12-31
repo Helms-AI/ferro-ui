@@ -9,6 +9,10 @@ public struct FerroToolCallCard: View {
     @State private var isOpen: Bool
     @State private var copiedInput = false
     @State private var copiedOutput = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ferroTranscriptDisclosure) private var transcriptDisclosure
+
+    private static let disclosureDuration: TimeInterval = 0.14
 
     public init(trace: FerroChatToolTrace, tokens: FerroThemeTokens) {
         self.trace = trace
@@ -28,8 +32,17 @@ public struct FerroToolCallCard: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
-                withAnimation(.easeInOut(duration: 0.14)) {
+                if !isOpen {
+                    transcriptDisclosure?.personOpened(
+                        settlingAfter: reduceMotion ? 0 : Self.disclosureDuration
+                    )
+                }
+                if reduceMotion {
                     isOpen.toggle()
+                } else {
+                    withAnimation(.easeInOut(duration: Self.disclosureDuration)) {
+                        isOpen.toggle()
+                    }
                 }
             } label: {
                 HStack(spacing: 8) {

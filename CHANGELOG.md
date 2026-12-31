@@ -6,6 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-31
+
+### Fixed
+
+- **`FerroChatThread` transcript scrolling (`hosts/swift-ferro-ui/Sources/FerroUIAssistant/Organisms/FerroChatThread.swift`):** The transcript now follows its latest message only while the end is in view.
+  - It opens at the latest message, without a scroll into place: on first appearance, for the first messages of an empty transcript and when the conversation changes.
+  - While the end is in view, new messages, streamed text, thinking text, tool rows, the trailing feed and a shorter viewport keep it in view. The view moves at once, without animation.
+  - After the person scrolls up, nothing moves the view. A wheel, trackpad or scroller move is told apart from content that grew and from a scroll the view made itself, so a move made while a reply streams is not undone.
+  - Scrolling back to the end, pressing `Latest` or sending a prompt follows again.
+  - A reasoning trace, tool call or host disclosure the person opens stays where it is instead of being pushed out of view.
+  - A transcript a host keeps alive behind another tab keeps its place.
+- **Transcript search:** While a query is set the transcript lists matching messages only, without the trailing feed. Changing the query shows the latest match, clearing it shows the latest message, and a query with no match says so.
+- **`FerroToolCallCard`:** Opening and closing the payload is not animated under Reduce Motion.
+
+### Added
+
+- **`Latest` bar in `FerroChatThread` (`hosts/swift-ferro-ui/Sources/FerroUIAssistant/Molecules/FerroTranscriptLatestBar.swift`, internal):** A bar docked under the transcript, shown only while its end is out of view. Its `Latest` button returns to the end. It says when new content arrived below. It takes its own layout space and fits a 280 pt dock.
+- **`FerroTranscriptDisclosure` and `EnvironmentValues.ferroTranscriptDisclosure` (public):** A view a host puts inside `FerroChatThread` calls `personOpened(settlingAfter:)` just before a disclosure opens, so the transcript keeps it in place.
+- **`FerroTranscriptFollow`, `FerroTranscriptTail` (`hosts/swift-ferro-ui/Sources/FerroUIKit/FerroTranscriptFollow.swift`):** The follow rules as a pure state type with named events and one scroll command. They have `package` access and are used by `FerroChatThread`.
+- Added Swift Testing coverage: the follow rules and the message-list comparison (`FerroUIKitTests/FerroTranscriptFollowTests.swift`), the scroll view measurement (`FerroUIAssistantTests/FerroScrollViewportReaderTests.swift`) and the transcript in a window driven by wheel events and clicks (`FerroUIAssistantTests/FerroChatThreadScrollTests.swift`).
+
+### Changed
+
+- Bumped SemVer lockstep (`VERSION`, `src/ui/core/version.ferro`, `README.md`, `CHANGELOG.md`, and all 11 `package.ferro` manifests) to `0.7.2`.
+
 ## [0.7.1] - 2026-12-31
 
 ### Added
