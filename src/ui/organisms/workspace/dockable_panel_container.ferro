@@ -39,43 +39,142 @@ pub struct DockablePanelContainer {
     pub zone: str,
     pub metrics: ContainerMetrics,
     pub policy: DockZonePolicy,
+    pub pinned: bool,
+    pub resizable: bool,
+    pub collapsed: bool,
+    pub size_px: u32,
+    pub min_px: u32,
+    pub max_px: u32,
+    pub default_px: u32,
+    pub persist_key: str,
     pub merged_tabs: Vec<NestedTabItem>,
     pub body_html: str,
 }
 
 @noinline
 pub fn DockablePanelContainer.new(id: str, title: str, zone: str, width_px: u32, height_px: u32, body_html: str) -> DockablePanelContainer {
+    let base_sz: u32 = if zone == "bottom" { height_px } else { width_px }
+    let min_raw: u32 = if zone == "bottom" { 120u32 } else { 220u32 }
+    let min_sz: u32 = if base_sz < min_raw { base_sz } else { min_raw }
+    let max_sz: u32 = if base_sz > 640u32 { base_sz } else { 640u32 }
+    let pk: str = "dock."; pk.push(id); pk.push("."); pk.push(zone)
     DockablePanelContainer {
         base: ControlBase.default(id),
         title: title,
         zone: zone,
         metrics: ContainerMetrics { width_px: width_px, height_px: height_px, size_class: classify_container_size(width_px) },
         policy: DockZonePolicy { locked: false, lock_reason: "", allowed_zones: "left,right,bottom,center" },
+        pinned: false,
+        resizable: true,
+        collapsed: false,
+        size_px: base_sz,
+        min_px: min_sz,
+        max_px: max_sz,
+        default_px: base_sz,
+        persist_key: pk,
         merged_tabs: Vec.new(),
         body_html: body_html,
     }
 }
 
 @noinline
-priv fn dpc_render_html(mut x: DockablePanelContainer, t: ThemeTokens) -> str {
+priv fn dpc_push_edge_btn(mut out: str, edge: str, label: str, active: bool, locked: bool, lock_reason: str) {
+    out.push("<button type=\"button\" class=\"ui-dpc-ctrl ui-dpc-edge")
+    if active { out.push(" active") }
+    out.push("\" data-dock-edge=\""); out.push(edge)
+    out.push("\" aria-pressed=\""); out.push(if active { "true" } else { "false" })
+    if locked {
+        out.push("\" disabled aria-disabled=\"true")
+        if lock_reason.len() > 0u64 {
+            out.push("\" title=\""); push_html_esc(mut out, lock_reason)
+        }
+    }
+    out.push("\">"); out.push(label); out.push("</button>")
+}
+
+@noinline
+pub fn push_dockable_panel_html(mut out: str, mut x: DockablePanelContainer, t: ThemeTokens) {
     let sc: str = container_size_class_str(x.metrics.size_class)
-    let out: str = ""
-    emit_control_base_open(mut out, "section", "ui-dock-panel", mut x.base)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let st: str = "background:"
+    push_rgb_hex(mut st, bg)
+    st.push(";border-color:"); push_rgb_hex(mut st, brd); st.push(";")
+
+    if x.collapsed {
+        emit_control_base_open_styled(mut out, "section", "ui-dock-panel is-collapsed", mut x.base, st)
+        out.push(" data-zone=\""); push_html_esc(mut out, x.zone)
+        out.push("\" data-pinned=\""); out.push(if x.pinned { "true" } else { "false" })
+        out.push("\" data-locked=\""); out.push(if x.policy.locked { "true" } else { "false" })
+        out.push("\" data-collapsed=\"true\" data-theme=\""); push_html_esc(mut out, t.id)
+        out.push("\">")
+        let eid: str = x.base.id; eid.push("_edge")
+        let eth: EdgeTabHandle = EdgeTabHandle.new(eid, x.title, x.zone, false)
+        out.push(eth.render_html(t))
+        out.push("</section>")
+        return ()
+    }
+
+    let is_left: bool = x.zone == "left"
+    let is_right: bool = x.zone == "right"
+    let is_bottom: bool = x.zone == "bottom"
+    let has_sash: bool = x.resizable && (is_left || is_right || is_bottom)
+
+    emit_control_base_open_styled(mut out, "section", "ui-dock-panel", mut x.base, st)
     out.push(" data-zone=\""); push_html_esc(mut out, x.zone)
     out.push("\" data-size-class=\""); out.push(sc)
+    out.push("\" data-pinned=\""); out.push(if x.pinned { "true" } else { "false" })
+    out.push("\" data-locked=\""); out.push(if x.policy.locked { "true" } else { "false" })
+    out.push("\" data-resizable=\""); out.push(if x.resizable { "true" } else { "false" })
+    out.push("\" data-size-px=\""); out.push_u64(x.size_px.to_u64())
+    out.push("\" data-min-px=\""); out.push_u64(x.min_px.to_u64())
+    out.push("\" data-max-px=\""); out.push_u64(x.max_px.to_u64())
+    out.push("\" data-default-px=\""); out.push_u64(x.default_px.to_u64())
     out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
-    out.push("\"><div class=\"ui-dpc-hdr\"><span>"); push_html_esc(mut out, x.title); out.push("</span>")
+    out.push("\">")
+    if has_sash && (is_right || is_bottom) {
+        let sid: str = x.base.id; sid.push("_sash")
+        let orient: SplitterOrientation = if is_bottom { SplitterOrientation.Horizontal } else { SplitterOrientation.Vertical }
+        let sh: SplitterHandle = SplitterHandle.new(sid, orient, x.size_px, x.min_px, x.max_px, x.default_px, 16u32, x.persist_key)
+        sh.with_side(x.zone)
+        push_splitter_handle_html(mut out, mut sh, t)
+    }
+    out.push("<div class=\"ui-dpc-inner\"><div class=\"ui-dpc-hdr\"><span class=\"ui-dpc-title\">"); push_html_esc(mut out, x.title); out.push("</span>")
     if x.policy.locked {
         let lk: ZoneLockIndicator = ZoneLockIndicator.new("dpc_lk", x.policy.lock_reason, x.policy.allowed_zones)
         out.push(lk.render_html(t))
     }
-    out.push("</div>")
+    out.push("<div class=\"ui-dpc-ctrls\"><div class=\"ui-dpc-edges\" role=\"group\" aria-label=\"Dock position\">")
+    dpc_push_edge_btn(mut out, "left", "Left", is_left, x.policy.locked, x.policy.lock_reason)
+    dpc_push_edge_btn(mut out, "right", "Right", is_right, x.policy.locked, x.policy.lock_reason)
+    dpc_push_edge_btn(mut out, "bottom", "Bottom", is_bottom, x.policy.locked, x.policy.lock_reason)
+    out.push("</div><button type=\"button\" class=\"ui-dpc-ctrl ui-dpc-pin")
+    if x.pinned { out.push(" active") }
+    out.push("\" data-dock-pin=\""); push_html_esc(mut out, x.base.id)
+    out.push("\" aria-pressed=\""); out.push(if x.pinned { "true" } else { "false" })
+    out.push("\">"); out.push(if x.pinned { "Pinned" } else { "Pin" })
+    out.push("</button><button type=\"button\" class=\"ui-dpc-ctrl ui-dpc-collapse\" data-dock-collapse=\"")
+    push_html_esc(mut out, x.base.id)
+    out.push("\" aria-label=\"Collapse panel\">Collapse</button></div></div>")
     if x.merged_tabs.len() >= 2u64 {
         let ntb: NestedTabBar = NestedTabBar.new("dpc_tabs", !x.policy.locked)
         ntb.tabs = x.merged_tabs
         out.push(ntb.render_html(t))
     }
-    out.push("<div class=\"ui-dpc-body\">"); out.push(x.body_html); out.push("</div></section>")
+    out.push("<div class=\"ui-dpc-body\">"); out.push(x.body_html); out.push("</div></div>")
+    if has_sash && is_left {
+        let sid: str = x.base.id; sid.push("_sash")
+        let sh: SplitterHandle = SplitterHandle.new(sid, SplitterOrientation.Vertical, x.size_px, x.min_px, x.max_px, x.default_px, 16u32, x.persist_key)
+        sh.with_side(x.zone)
+        push_splitter_handle_html(mut out, mut sh, t)
+    }
+    out.push("</section>")
+}
+
+@noinline
+priv fn dpc_render_html(mut x: DockablePanelContainer, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_dockable_panel_html(mut out, mut x, t)
     out
 }
 
@@ -83,15 +182,27 @@ impl DockablePanelContainer {
     @noinline fn render_html(self, t: ThemeTokens) -> str { let x: DockablePanelContainer = self; dpc_render_html(mut x, t) }
     @noinline fn render_tui(self, t: ThemeTokens) -> str {
         let out: str = ""
-        push_ansi_fg(mut out, t.text_primary)
-        out.push("["); out.push(self.zone); out.push("] "); out.push(self.title); out.push("\x1b[0m"); out
+        push_ansi_fg(mut out, resolve_atom_fg(t, self.base.theme, t.text_primary))
+        out.push("["); out.push(self.zone); out.push("] "); out.push(self.title)
+        if self.pinned { out.push(" (pinned)") }
+        if self.collapsed { out.push(" (collapsed)") }
+        out.push("\x1b[0m"); out
     }
     @noinline fn render_ir_json(self) -> str {
         let x: DockablePanelContainer = self
         let out: str = "{\"kind\":\"dockable_panel_container\""
         ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "title", x.title); ir_kv(mut out, "zone", x.zone)
         ir_kv(mut out, "size_class", container_size_class_str(x.metrics.size_class))
-        ir_kb(mut out, "locked", x.policy.locked); ir_ku(mut out, "merged_tabs", x.merged_tabs.len())
+        ir_kb(mut out, "locked", x.policy.locked)
+        ir_kb(mut out, "pinned", x.pinned)
+        ir_kb(mut out, "resizable", x.resizable)
+        ir_kb(mut out, "collapsed", x.collapsed)
+        ir_ku(mut out, "size_px", x.size_px.to_u64())
+        ir_ku(mut out, "min_px", x.min_px.to_u64())
+        ir_ku(mut out, "max_px", x.max_px.to_u64())
+        ir_ku(mut out, "default_px", x.default_px.to_u64())
+        ir_kv(mut out, "persist_key", x.persist_key)
+        ir_ku(mut out, "merged_tabs", x.merged_tabs.len())
         push_control_base_ir(mut out, mut x.base); out.push("}"); out
     }
 }
@@ -103,6 +214,9 @@ impl CustomControl for DockablePanelContainer {
         let v: UiAuditVisitor = UiAuditVisitor.new()
         if self.policy.locked && self.policy.lock_reason.len() > 40u64 {
             v.push_violation("C116", self.base.id, "DockZonePolicy lock_reason must be <= 40 chars")
+        }
+        if self.resizable && self.min_px > self.max_px {
+            v.push_violation("A011", self.base.id, "DockablePanelContainer min_px exceeds max_px")
         }
         v.violations
     }

@@ -23,10 +23,20 @@ priv fn aap_push_sug(mut h: str, id: str, lbl: str, prompt: str, resp: str, acti
 }
 
 @noinline
-priv fn of_render_aiassist_html(mut aap: AiAssistPromptView) -> str {
+priv fn of_render_aiassist_html(mut aap: AiAssistPromptView, t: ThemeTokens) -> str {
+    let bg: Rgb = resolve_atom_bg(t, aap.base.theme, t.bg_surface)
+    let fg: Rgb = resolve_atom_fg(t, aap.base.theme, t.text_primary)
+    let brd: Rgb = resolve_atom_border(t, aap.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, aap.base.theme)
+    let st: str = "background:"
+    push_rgb_hex(mut st, bg)
+    st.push(";color:"); push_rgb_hex(mut st, fg)
+    st.push(";border-color:"); push_rgb_hex(mut st, brd)
+    st.push(";--ui-aap-accent:"); push_rgb_hex(mut st, acc); st.push(";")
     let h: str = ""
-    emit_control_base_open(mut h, "section", "ui-aiassist", mut aap.base)
+    emit_control_base_open_styled(mut h, "section", "ui-aiassist", mut aap.base, st)
     h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, aap.title)
+    h.push("\" data-theme=\""); push_html_esc(mut h, t.id)
     h.push("\" data-aap-cur-mode=\"concise\">")
     of_hdr(mut h, "aap-hdr", "aap-title", aap.title)
     h.push("<div class=\"aap-hdr-r\"><span class=\"aap-mout\" data-aap-mode-out>Concise</span>")
@@ -47,8 +57,12 @@ priv fn of_render_aiassist_html(mut aap: AiAssistPromptView) -> str {
 }
 
 impl AiAssistPromptView {
-    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: AiAssistPromptView = self; of_render_aiassist_html(mut x) }
-    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "AiAssistPromptView: "; o.push(self.title); o }
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: AiAssistPromptView = self; of_render_aiassist_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let o: str = ""
+        push_ansi_fg(mut o, resolve_atom_fg(t, self.base.theme, t.text_primary))
+        o.push("AiAssistPromptView: "); o.push(self.title); o.push("\x1b[0m"); o
+    }
     @noinline fn render_ir_json(self) -> str { let x: AiAssistPromptView = self; let o: str = "{\"kind\":\"ai_assist_prompt_view\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "suggestions", 3u64); o.push("}"); o }
     @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
 }
@@ -57,5 +71,5 @@ impl CustomControl for AiAssistPromptView {
     fn control_kind(self) -> str { "ai_assist_prompt_view" }
     fn slot_name(self) -> str { "center.main" }
     @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
-    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: AiAssistPromptView = self; UiNode.Custom { kind: "ai_assist_prompt_view", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: of_render_aiassist_html(mut x), fallback_text: x.render_tui(t) } }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: AiAssistPromptView = self; UiNode.Custom { kind: "ai_assist_prompt_view", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: of_render_aiassist_html(mut x, t), fallback_text: x.render_tui(t) } }
 }

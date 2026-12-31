@@ -1,0 +1,132 @@
+// Ferro UI — ExecutionAccessBadge Molecule (molecules/display).
+// Read-Only / Workspace / Unrestricted badge reading ThemeTokens.atoms.autonomy_badge
+// (@ferro/theme@2 v0.3.0) with a visually distinct Settings trigger button.
+namespace ui;
+
+@derive(Copy)
+pub enum ExecutionAccessLevel { ReadOnly, Workspace, Unrestricted }
+
+pub fn execution_access_slug(level: ExecutionAccessLevel) -> str {
+    match level {
+        .ReadOnly => "read-only",
+        .Workspace => "workspace",
+        .Unrestricted => "unrestricted",
+    }
+}
+
+pub fn execution_access_label(level: ExecutionAccessLevel) -> str {
+    match level {
+        .ReadOnly => "Read-Only",
+        .Workspace => "Workspace",
+        .Unrestricted => "Unrestricted",
+    }
+}
+
+pub struct ExecutionAccessBadge {
+    pub base: ControlBase,
+    pub level: ExecutionAccessLevel,
+    pub settings_action: str,
+}
+
+@noinline
+pub fn ExecutionAccessBadge.new(id: str, level: ExecutionAccessLevel, settings_action: str) -> ExecutionAccessBadge {
+    ExecutionAccessBadge {
+        base: ControlBase.default(id),
+        level: level,
+        settings_action: if settings_action.len() > 0u64 { settings_action } else { "open_access_settings" },
+    }
+}
+
+@noinline
+priv fn eab_fg_rgb(t: ThemeTokens, level: ExecutionAccessLevel) -> Rgb {
+    match level {
+        .ReadOnly => t.atoms.autonomy_badge.read_only_fg,
+        .Workspace => t.atoms.autonomy_badge.workspace_fg,
+        .Unrestricted => t.atoms.autonomy_badge.unrestricted_fg,
+    }
+}
+
+@noinline
+priv fn eab_bg_rgb(t: ThemeTokens, level: ExecutionAccessLevel) -> Rgb {
+    match level {
+        .ReadOnly => t.atoms.autonomy_badge.read_only_bg,
+        .Workspace => t.atoms.autonomy_badge.workspace_bg,
+        .Unrestricted => t.atoms.autonomy_badge.unrestricted_bg,
+    }
+}
+
+@noinline
+pub fn push_exec_access_badge_html(mut out: str, mut x: ExecutionAccessBadge, t: ThemeTokens) {
+    let slug: str = execution_access_slug(x.level)
+    let lbl: str = execution_access_label(x.level)
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, eab_fg_rgb(t, x.level))
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, eab_bg_rgb(t, x.level))
+    let fg_hex: str = ""
+    push_rgb_hex(mut fg_hex, fg)
+    let brd_hex: str = if x.base.theme.has_border { let bh: str = ""; push_rgb_hex(mut bh, x.base.theme.border); bh } else { fg_hex }
+    let action: str = if x.settings_action.len() > 0u64 { x.settings_action } else { "open_access_settings" }
+    let cls: str = "ui-exec-access ui-exec-"
+    cls.push(slug)
+
+    emit_control_base_open(mut out, "div", cls, mut x.base)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><span class=\"ui-eab-pill\" data-access-level=\""); out.push(slug)
+    out.push("\" style=\"color:"); out.push(fg_hex)
+    out.push(";background:"); push_rgb_hex(mut out, bg)
+    out.push(";border-color:"); out.push(brd_hex)
+    out.push(";\"><span class=\"ui-eab-dot\" aria-hidden=\"true\" style=\"background:"); out.push(fg_hex)
+    out.push(";\"></span>"); out.push(lbl)
+    out.push("</span><button type=\"button\" class=\"ui-eab-settings\" data-action=\"")
+    push_html_esc(mut out, action)
+    out.push("\" aria-label=\"Configure execution access\">")
+    push_inline_icon_svg(mut out, "settings")
+    out.push("<span>Settings</span></button></div>")
+}
+
+@noinline
+priv fn eab_render_html(mut x: ExecutionAccessBadge, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_exec_access_badge_html(mut out, mut x, t)
+    out
+}
+
+impl ExecutionAccessBadge {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ExecutionAccessBadge = self; eab_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, eab_fg_rgb(t, self.level))
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push("["); out.push(execution_access_label(self.level)); out.push("] Settings\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: ExecutionAccessBadge = self
+        let out: str = "{\"kind\":\"execution_access_badge\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "level", execution_access_slug(x.level))
+        ir_kv(mut out, "label", execution_access_label(x.level))
+        ir_kv(mut out, "settings_action", if x.settings_action.len() > 0u64 { x.settings_action } else { "open_access_settings" })
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+}
+
+impl CustomControl for ExecutionAccessBadge {
+    fn control_kind(self) -> str { "execution_access_badge" }
+    fn slot_name(self) -> str { "status.bar" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: ExecutionAccessBadge = self
+        UiNode.Custom {
+            kind: "execution_access_badge",
+            id: x.base.id,
+            slot: "status.bar",
+            props_json: x.render_ir_json(),
+            fallback_html: eab_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

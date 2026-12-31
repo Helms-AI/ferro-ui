@@ -1,0 +1,182 @@
+// Ferro UI — AssistantDock Organism (organisms/genui).
+// Composes DockablePanelContainer + SplitterHandle + ConversationScopeBar + ChatThread +
+// PromptComposer + ExecutionAccessBadge + EdgeTabHandle.
+namespace ui;
+
+pub struct AssistantDock {
+    pub base: ControlBase,
+    pub title: str,
+    pub dock: DockPosition,
+    pub pinned: bool,
+    pub collapsed: bool,
+    pub size_px: u32,
+    pub min_px: u32,
+    pub max_px: u32,
+    pub default_px: u32,
+    pub persist_key: str,
+    pub scope_bar: ConversationScopeBar,
+    pub thread: ChatThread,
+    pub composer: PromptComposer,
+    pub access_badge: ExecutionAccessBadge,
+}
+
+@noinline
+pub fn AssistantDock.new(
+    id: str,
+    title: str,
+    dock: DockPosition,
+    scope_bar: ConversationScopeBar,
+    thread: ChatThread,
+    composer: PromptComposer,
+    access_badge: ExecutionAccessBadge,
+) -> AssistantDock {
+    let is_bot: bool = match dock { .Bottom => true, .Left => false, .Right => false, .Floating => false }
+    let def_sz: u32 = if is_bot { 260u32 } else { 380u32 }
+    let min_sz: u32 = if is_bot { 160u32 } else { 280u32 }
+    let max_sz: u32 = if is_bot { 520u32 } else { 640u32 }
+    let pk: str = "assistant."
+    pk.push(id)
+    AssistantDock {
+        base: ControlBase.default(id),
+        title: title,
+        dock: dock,
+        pinned: false,
+        collapsed: false,
+        size_px: def_sz,
+        min_px: min_sz,
+        max_px: max_sz,
+        default_px: def_sz,
+        persist_key: pk,
+        scope_bar: scope_bar,
+        thread: thread,
+        composer: composer,
+        access_badge: access_badge,
+    }
+}
+
+@noinline
+priv fn ad_render_html(mut x: AssistantDock, t: ThemeTokens) -> str {
+    let zone: str = dock_position_str(x.dock)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let st: str = "background:"
+    push_rgb_hex(mut st, bg)
+    st.push(";color:"); push_rgb_hex(mut st, fg)
+    st.push(";border-color:"); push_rgb_hex(mut st, brd); st.push(";")
+
+    let out: str = ""
+    if x.collapsed {
+        emit_control_base_open_styled(mut out, "aside", "ui-assistant-dock is-collapsed", mut x.base, st)
+        out.push(" data-dock=\""); out.push(zone)
+        out.push("\" data-pinned=\""); out.push(if x.pinned { "true" } else { "false" })
+        out.push("\" data-collapsed=\"true\" data-theme=\""); push_html_esc(mut out, t.id)
+        out.push("\">")
+        let eid: str = x.base.id; eid.push("_edge")
+        let eth: EdgeTabHandle = EdgeTabHandle.new(eid, x.title, zone, false)
+        out.push(eth.render_html(t))
+        out.push("</aside>")
+        return out
+    }
+
+    let body: str = ""
+    push_conv_scope_bar_html(mut body, mut x.scope_bar, t)
+    body.push("<div class=\"ui-ad-thread\">")
+    push_chat_thread_html(mut body, mut x.thread, t)
+    body.push("</div><div class=\"ui-ad-footer\">")
+    body.push(x.composer.render_html(t))
+    body.push("<div class=\"ui-ad-meta\">")
+    push_exec_access_badge_html(mut body, mut x.access_badge, t)
+    body.push("</div></div>")
+
+    let pid: str = x.base.id; pid.push("_panel")
+    let is_bot: bool = match x.dock { .Bottom => true, .Left => false, .Right => false, .Floating => false }
+    let w_px: u32 = if is_bot { 960u32 } else { x.size_px }
+    let h_px: u32 = if is_bot { x.size_px } else { 640u32 }
+    let dpc: DockablePanelContainer = DockablePanelContainer.new(pid, x.title, zone, w_px, h_px, body)
+    dpc.pinned = x.pinned
+    dpc.resizable = true
+    dpc.collapsed = false
+    dpc.size_px = x.size_px
+    dpc.min_px = x.min_px
+    dpc.max_px = x.max_px
+    dpc.default_px = x.default_px
+    dpc.persist_key = x.persist_key
+
+    let cls: str = if zone == "floating" { "ui-assistant-dock is-floating" } else { "ui-assistant-dock" }
+    emit_control_base_open_styled(mut out, "aside", cls, mut x.base, st)
+    out.push(" data-dock=\""); out.push(zone)
+    out.push("\" data-pinned=\""); out.push(if x.pinned { "true" } else { "false" })
+    out.push("\" data-collapsed=\"false\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\">")
+    push_dockable_panel_html(mut out, mut dpc, t)
+    out.push("</aside>")
+    out
+}
+
+impl AssistantDock {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: AssistantDock = self; ad_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push("["); out.push(dock_position_str(self.dock)); out.push("] "); out.push(self.title); out.push("\x1b[0m\n")
+        out.push(self.scope_bar.render_tui(t)); out.push("\n")
+        out.push(self.thread.render_tui(t))
+        out.push(self.composer.render_tui(t)); out.push("\n")
+        out.push(self.access_badge.render_tui(t))
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: AssistantDock = self
+        let out: str = "{\"kind\":\"assistant_dock\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "title", x.title)
+        ir_kv(mut out, "dock", dock_position_str(x.dock))
+        ir_kb(mut out, "pinned", x.pinned)
+        ir_kb(mut out, "collapsed", x.collapsed)
+        ir_ku(mut out, "size_px", x.size_px.to_u64())
+        ir_ku(mut out, "min_px", x.min_px.to_u64())
+        ir_ku(mut out, "max_px", x.max_px.to_u64())
+        ir_ku(mut out, "default_px", x.default_px.to_u64())
+        ir_kv(mut out, "persist_key", x.persist_key)
+        ir_kv(mut out, "access_level", execution_access_slug(x.access_badge.level))
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+}
+
+impl CustomControl for AssistantDock {
+    fn control_kind(self) -> str { "assistant_dock" }
+    fn slot_name(self) -> str { "inspector.section" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        if self.min_px > self.max_px {
+            v.push_violation("A011", self.base.id, "AssistantDock min_px exceeds max_px")
+        }
+        let s_vs: Vec<UiAuditViolation> = self.scope_bar.audit_control()
+        let i: u64 = 0u64
+        while i < s_vs.len() { v.violations.push(s_vs[i]); i = i + 1u64 }
+        let c_vs: Vec<UiAuditViolation> = self.composer.audit_control()
+        let j: u64 = 0u64
+        while j < c_vs.len() { v.violations.push(c_vs[j]); j = j + 1u64 }
+        let a_vs: Vec<UiAuditViolation> = self.access_badge.audit_control()
+        let k: u64 = 0u64
+        while k < a_vs.len() { v.violations.push(a_vs[k]); k = k + 1u64 }
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: AssistantDock = self
+        UiNode.Custom {
+            kind: "assistant_dock",
+            id: x.base.id,
+            slot: "inspector.section",
+            props_json: x.render_ir_json(),
+            fallback_html: ad_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}
