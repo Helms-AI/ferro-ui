@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-31
+
+### Added
+
+- **macOS 14+ SwiftPM Host Package (`hosts/swift-ferro-ui`, package identity `swift-ferro-ui`):**
+  - **`FerroUIKit`** (pure Swift, zero SwiftUI/AppKit imports): `FerroRgb`, `FerroThemeTokens`, `FerroDockEdge`, `FerroExecutionAccessLevel`, `FerroConversationScopeKind`, `FerroChatRole`, `FerroStreamState`, `FerroMessageFeedback`, `FerroToolStatus`, `FerroChatToolTrace`, `FerroToolApprovalArg`, `FerroToolApprovalItem`, `FerroCitationItem`, `FerroChatArtifactCard`, `FerroChatMessage`, `FerroComposerOption`, `FerroSlashCommand`, `FerroSplitterMath`, `FerroAssistantStreamEventKind` + `FerroAssistantStreamEvent` (all 11 `@ferro/assistant-stream@1` event kinds with Codable wire parity), `FerroChatThreadReducer` (`apply`, `filterMessages`, `exportMarkdown`), and streaming-safe `FerroMarkdownParser`.
+  - **`FerroUIAssistant`** (macOS 14+ SwiftUI controls driven 100% by `FerroThemeTokens`): Atoms (`FerroSplitter`, `FerroEdgeTabHandle`, `FerroExecutionAccessBadge`, `FerroActionMenu`, `FerroMarkdownView`), Molecules (`FerroConversationScopeBar`, `FerroToolCallCard`, `FerroToolApprovalCard`, `FerroCitationInspector`, `FerroPromptComposer`), and Organisms (`FerroChatThread`, `FerroAssistantDock`).
+  - Added Swift Testing suites in `hosts/swift-ferro-ui/Tests/FerroUIKitTests/` and `hosts/swift-ferro-ui/Tests/FerroUIAssistantTests/` and wired `smoke-cmd: "swift test --package-path hosts/swift-ferro-ui"` in `.github/workflows/ferro.yml`.
+
+### Changed
+
+- Bumped SemVer lockstep (`VERSION`, `src/ui/core/version.ferro`, `README.md`, `CHANGELOG.md`, and all 11 `package.ferro` manifests) to `0.7.0`.
+
 ## [0.6.2] - 2026-12-31
 
 ### Changed
