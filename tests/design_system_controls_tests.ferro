@@ -39,7 +39,7 @@ test "ui_ds_01_cobalt_light_and_dual_theme_tokens_and_patch" {
     let cl_prov: CobaltLightTheme = CobaltLightTheme.new()
     let rep: ThemeTckReport = run_theme_tck(cl_prov)
     assert rep.theme_id == "cobalt-light"
-    assert rep.ok && rep.passed == 9u64 && rep.failed == 0u64
+    assert rep.ok && rep.passed == 12u64 && rep.failed == 0u64
 
     let hl: ThemeTokens = resolve_theme_by_id("cobalt-light")
     assert hl.id == "cobalt-light" && !hl.is_dark

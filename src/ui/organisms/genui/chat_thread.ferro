@@ -38,10 +38,18 @@ priv fn gs_role_str(r: ChatRole) -> str {
 }
 
 @noinline
-priv fn gs_render_chat_html(mut ct: ChatThread) -> str {
-    let out: str = ""
-    emit_control_base_open(mut out, "div", "ui-chat", mut ct.base)
-    out.push(" role=\"log\" aria-label=\"Conversation\">")
+pub fn push_chat_thread_html(mut out: str, mut ct: ChatThread, t: ThemeTokens) {
+    let bg: Rgb = resolve_atom_bg(t, ct.base.theme, t.bg_surface)
+    let fg: Rgb = resolve_atom_fg(t, ct.base.theme, t.text_primary)
+    let brd: Rgb = resolve_atom_border(t, ct.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, ct.base.theme)
+    let st: str = "--ui-chat-bg:"
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-chat-fg:"); push_rgb_hex(mut st, fg)
+    st.push(";--ui-chat-border:"); push_rgb_hex(mut st, brd)
+    st.push(";--ui-chat-accent:"); push_rgb_hex(mut st, acc); st.push(";")
+    emit_control_base_open_styled(mut out, "div", "ui-chat", mut ct.base, st)
+    out.push(" role=\"log\" aria-label=\"Conversation\" data-theme=\""); push_html_esc(mut out, t.id); out.push("\">")
     let i: u64 = 0u64
     while i < ct.messages.len() {
         let r_s: str = gs_role_str(ct.messages[i].role)
@@ -74,16 +82,28 @@ priv fn gs_render_chat_html(mut ct: ChatThread) -> str {
         i = i + 1u64
     }
     out.push("</div>")
+}
+
+@noinline
+priv fn gs_render_chat_html(mut ct: ChatThread, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_chat_thread_html(mut out, mut ct, t)
     out
 }
 
 @noinline
-priv fn gs_render_chat_tui(mut ct: ChatThread) -> str {
+priv fn gs_render_chat_tui(mut ct: ChatThread, t: ThemeTokens) -> str {
     let out: str = ""
     let i: u64 = 0u64
     while i < ct.messages.len() {
+        let fg: Rgb = match ct.messages[i].role {
+            .User => resolve_atom_fg(t, ct.base.theme, t.text_primary),
+            .Assistant => resolve_atom_accent(t, ct.base.theme),
+            .System => t.text_muted,
+        }
+        push_ansi_fg(mut out, fg)
         out.push("["); out.push(ct.messages[i].author); out.push("] ")
-        out.push(ct.messages[i].body_markdown); out.push("\n")
+        out.push(ct.messages[i].body_markdown); out.push("\x1b[0m\n")
         i = i + 1u64
     }
     out
@@ -100,8 +120,8 @@ priv fn gs_render_chat_ir(mut ct: ChatThread) -> str {
 }
 
 impl ChatThread {
-    @noinline fn render_html(self, _t: ThemeTokens) -> str { let c: ChatThread = self; gs_render_chat_html(mut c) }
-    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let c: ChatThread = self; gs_render_chat_tui(mut c) }
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let c: ChatThread = self; gs_render_chat_html(mut c, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let c: ChatThread = self; gs_render_chat_tui(mut c, t) }
     @noinline fn render_ir_json(self) -> str { let c: ChatThread = self; gs_render_chat_ir(mut c) }
     @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
 }
@@ -110,5 +130,5 @@ impl CustomControl for ChatThread {
     fn control_kind(self) -> str { "chat_thread" }
     fn slot_name(self) -> str { "center.main" }
     @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
-    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let c: ChatThread = self; UiNode.Custom { kind: "chat_thread", id: c.base.id, slot: "center.main", props_json: gs_render_chat_ir(mut c), fallback_html: gs_render_chat_html(mut c), fallback_text: c.render_tui(t) } }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let c: ChatThread = self; UiNode.Custom { kind: "chat_thread", id: c.base.id, slot: "center.main", props_json: gs_render_chat_ir(mut c), fallback_html: gs_render_chat_html(mut c, t), fallback_text: c.render_tui(t) } }
 }

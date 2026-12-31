@@ -1,5 +1,5 @@
 // Ferro UI — ResizableSplitPane (organisms/workspace).
-// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+// 100% Pure Ferro, Zero Vtables, Composes SplitterHandle & Reads ThemeTokens.
 namespace ui;
 
 pub struct ResizableSplitPane {
@@ -17,21 +17,34 @@ pub fn ResizableSplitPane.new(id: str, left_px: u32, min_left_px: u32, max_left_
 }
 
 @noinline
-priv fn wp_render_rsplit_html(mut rs: ResizableSplitPane) -> str {
-    let st: str = "grid-template-columns:"; st.push_u64(rs.left_px.to_u64()); st.push("px 6px 1fr;")
+priv fn wp_render_rsplit_html(mut rs: ResizableSplitPane, t: ThemeTokens) -> str {
+    let bg: Rgb = resolve_atom_bg(t, rs.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, rs.base.theme, t.border_subtle)
+    let st: str = "background:"
+    push_rgb_hex(mut st, bg)
+    st.push(";border-color:"); push_rgb_hex(mut st, brd)
+    st.push(";grid-template-columns:"); st.push_u64(rs.left_px.to_u64()); st.push("px 6px 1fr;")
+    let pk: str = "split."; pk.push(rs.base.id)
+    let handle: SplitterHandle = SplitterHandle.new(rs.base.id, SplitterOrientation.Vertical, rs.left_px, rs.min_left_px, rs.max_left_px, rs.left_px, 16u32, pk)
     let out: str = ""
     emit_control_base_open_styled(mut out, "div", "ui-rsplit", mut rs.base, st)
     out.push(" data-min-left=\"")
     out.push_u64(rs.min_left_px.to_u64()); out.push("\" data-max-left=\""); out.push_u64(rs.max_left_px.to_u64())
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
     out.push("\"><div class=\"ui-rsplit-l\">"); out.push(rs.left_html)
-    out.push("</div><div class=\"ui-split-handle\" role=\"separator\" aria-orientation=\"vertical\" aria-label=\"Resize panes\" tabindex=\"0\" data-split-handle=\"")
-    push_html_esc(mut out, rs.base.id); out.push("\"></div><div class=\"ui-rsplit-r\">"); out.push(rs.right_html); out.push("</div></div>")
+    out.push("</div>"); push_splitter_handle_html(mut out, mut handle, t)
+    out.push("<div class=\"ui-rsplit-r\">"); out.push(rs.right_html); out.push("</div></div>")
     out
 }
 
 impl ResizableSplitPane {
-    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ResizableSplitPane = self; wp_render_rsplit_html(mut x) }
-    @noinline fn render_tui(self, _t: ThemeTokens) -> str { "[ResizableSplitPane]" }
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ResizableSplitPane = self; wp_render_rsplit_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let out: str = ""
+        push_ansi_fg(mut out, resolve_atom_fg(t, self.base.theme, t.text_primary))
+        out.push("[ResizableSplitPane]\x1b[0m")
+        out
+    }
     @noinline fn render_ir_json(self) -> str { let x: ResizableSplitPane = self; let o: str = "{\"kind\":\"resizable_split_pane\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "left_px", x.left_px.to_u64()); o.push("}"); o }
     @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
 }
@@ -40,5 +53,5 @@ impl CustomControl for ResizableSplitPane {
     fn control_kind(self) -> str { "resizable_split_pane" }
     fn slot_name(self) -> str { "center.main" }
     @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
-    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ResizableSplitPane = self; UiNode.Custom { kind: "resizable_split_pane", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wp_render_rsplit_html(mut x), fallback_text: x.render_tui(t) } }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ResizableSplitPane = self; UiNode.Custom { kind: "resizable_split_pane", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wp_render_rsplit_html(mut x, t), fallback_text: x.render_tui(t) } }
 }

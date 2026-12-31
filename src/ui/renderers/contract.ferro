@@ -658,10 +658,13 @@ priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: The
     }
 
     let has_sb: bool = shell.split.sidebar.len() > 0u64
-    let insp_right: bool = shell.inspector.visible && match shell.inspector.dock { .Right => true, .Bottom => false }
+    let insp_left: bool = shell.inspector.visible && match shell.inspector.dock { .Left => true, .Right => false, .Bottom => false, .Floating => false }
+    let insp_right: bool = shell.inspector.visible && match shell.inspector.dock { .Left => false, .Right => true, .Bottom => false, .Floating => false }
+    let insp_floating: bool = shell.inspector.visible && match shell.inspector.dock { .Left => false, .Right => false, .Bottom => false, .Floating => true }
     if mode == 0u8 {
         out.push("<div class=\"ui-split\" style=\"grid-template-columns:")
         if has_sb { out.push_u64(shell.split.sidebar_width.to_u64()); out.push("px ") }
+        if insp_left { out.push("300px ") }
         out.push("minmax("); out.push_u64(shell.split.min_center_width.to_u64()); out.push("px,1fr)")
         if insp_right { out.push(" 300px") }
         out.push("\">")
@@ -677,6 +680,11 @@ priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: The
     }
     if mode == 0u8 {
         if has_sb { out.push("</aside>") }
+        if insp_left {
+            out.push("<aside class=\"ui-inspector ui-inspector-left\" data-dock=\"left\"><div class=\"ui-insp-title\">"); push_html_esc(mut out, shell.inspector.title); out.push("</div>")
+            emit_nodes(0u8, mut out, mut shell.inspector.sections, mut tokens, mut slots, mut v)
+            out.push("</aside>")
+        }
         out.push("<main class=\"ui-center\">")
     } else if mode == 2u8 { out.push(",\"center\":") }
     emit_nodes(mode, mut out, mut shell.split.center, mut tokens, mut slots, mut v)
@@ -690,8 +698,12 @@ priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: The
         out.push("</div>")
     } else if mode == 2u8 { out.push("}") }
 
-    if shell.inspector.visible && (!insp_right || mode != 0u8) {
-        if mode == 0u8 { out.push("<aside class=\"ui-inspector\"><div class=\"ui-insp-title\">"); push_html_esc(mut out, shell.inspector.title); out.push("</div>") }
+    if shell.inspector.visible && ((!insp_right && !insp_left) || mode != 0u8) {
+        if mode == 0u8 {
+            if insp_floating { out.push("<aside class=\"ui-inspector ui-inspector-floating\" data-dock=\"floating\"><div class=\"ui-insp-title\">") }
+            else { out.push("<aside class=\"ui-inspector\"><div class=\"ui-insp-title\">") }
+            push_html_esc(mut out, shell.inspector.title); out.push("</div>")
+        }
         else if mode == 1u8 { push_ansi_fg(mut out, tokens.text_muted); out.push("  -- "); out.push(shell.inspector.title); push_ansi_reset(mut out); out.push("\n") }
         else { out.push(",{\"kind\":\"inspector\",\"title\":\""); ir_q(mut out, shell.inspector.title); out.push(",\"sections\":") }
         emit_nodes(mode, mut out, mut shell.inspector.sections, mut tokens, mut slots, mut v)

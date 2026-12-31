@@ -1,0 +1,191 @@
+// Ferro UI — ConversationScopeBar Molecule (molecules/navigation).
+// Project (<name>) vs Global (No Project) scope toggle, thread picker, + New Thread & All | Assistant | MCP filter.
+namespace ui;
+
+@derive(Copy)
+pub enum ConversationScope { Project, Global }
+
+@derive(Copy)
+pub enum ConversationFilter { All, Assistant, Mcp }
+
+pub fn conversation_scope_str(s: ConversationScope) -> str {
+    match s { .Project => "project", .Global => "global" }
+}
+
+pub fn conversation_filter_str(f: ConversationFilter) -> str {
+    match f { .All => "all", .Assistant => "assistant", .Mcp => "mcp" }
+}
+
+pub struct ConversationThreadOption {
+    pub id: str,
+    pub title: str,
+    pub active: bool,
+}
+
+pub struct ConversationScopeBar {
+    pub base: ControlBase,
+    pub scope: ConversationScope,
+    pub project_name: str,
+    pub threads: Vec<ConversationThreadOption>,
+    pub active_filter: ConversationFilter,
+}
+
+@noinline
+pub fn ConversationScopeBar.new(
+    id: str,
+    scope: ConversationScope,
+    project_name: str,
+    active_filter: ConversationFilter,
+) -> ConversationScopeBar {
+    ConversationScopeBar {
+        base: ControlBase.default(id),
+        scope: scope,
+        project_name: project_name,
+        threads: Vec.new(),
+        active_filter: active_filter,
+    }
+}
+
+@noinline
+priv fn csb_push_scope_btn(mut out: str, slug: str, label: str, active: bool) {
+    out.push("<button type=\"button\" class=\"ui-csb-seg")
+    if active { out.push(" active") }
+    out.push("\" data-scope-set=\""); out.push(slug)
+    out.push("\" aria-pressed=\""); out.push(if active { "true" } else { "false" })
+    out.push("\">"); push_html_esc(mut out, label); out.push("</button>")
+}
+
+@noinline
+priv fn csb_push_filter_btn(mut out: str, slug: str, label: str, active: bool) {
+    out.push("<button type=\"button\" class=\"ui-csb-flt")
+    if active { out.push(" active") }
+    out.push("\" data-conv-filter=\""); out.push(slug)
+    out.push("\" aria-pressed=\""); out.push(if active { "true" } else { "false" })
+    out.push("\">"); out.push(label); out.push("</button>")
+}
+
+@noinline
+priv fn csb_project_label(name: str) -> str {
+    if name.len() == 0u64 { return "Project" }
+    let lbl: str = "Project ("
+    lbl.push(name)
+    lbl.push(")")
+    lbl
+}
+
+@noinline
+priv fn csb_push_scope_btn_proj(mut out: str, name: str, active: bool) {
+    out.push("<button type=\"button\" class=\"ui-csb-seg")
+    if active { out.push(" active") }
+    out.push("\" data-scope-set=\"project\" aria-pressed=\"")
+    out.push(if active { "true" } else { "false" })
+    out.push("\">")
+    if name.len() == 0u64 {
+        out.push("Project")
+    } else {
+        out.push("Project ("); push_html_esc(mut out, name); out.push(")")
+    }
+    out.push("</button>")
+}
+
+@noinline
+pub fn push_conv_scope_bar_html(mut out: str, mut x: ConversationScopeBar, t: ThemeTokens) {
+    let is_proj: bool = match x.scope { .Project => true, .Global => false }
+    let f_all: bool = match x.active_filter { .All => true, .Assistant => false, .Mcp => false }
+    let f_asst: bool = match x.active_filter { .All => false, .Assistant => true, .Mcp => false }
+    let f_mcp: bool = match x.active_filter { .All => false, .Assistant => false, .Mcp => true }
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_rail)
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "background:"
+    push_rgb_hex(mut st, bg)
+    st.push(";color:"); push_rgb_hex(mut st, fg)
+    st.push(";border-color:"); push_rgb_hex(mut st, brd)
+    st.push(";--ui-csb-accent:"); push_rgb_hex(mut st, acc); st.push(";")
+
+    emit_control_base_open_styled(mut out, "nav", "ui-conv-scope-bar", mut x.base, st)
+    out.push(" aria-label=\"Conversation scope\" data-scope=\"")
+    out.push(conversation_scope_str(x.scope))
+    out.push("\" data-filter=\""); out.push(conversation_filter_str(x.active_filter))
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"ui-csb-scope\" role=\"group\" aria-label=\"Scope toggle\">")
+    csb_push_scope_btn_proj(mut out, x.project_name, is_proj)
+    csb_push_scope_btn(mut out, "global", "Global (No Project)", !is_proj)
+    out.push("</div><div class=\"ui-csb-thread-row\"><select class=\"ui-csb-threads\" aria-label=\"Select thread\" data-thread-picker=\"")
+    push_html_esc(mut out, x.base.id); out.push("\">")
+    if x.threads.len() == 0u64 {
+        out.push("<option value=\"\" disabled selected>No threads yet</option>")
+    } else {
+        let i: u64 = 0u64
+        while i < x.threads.len() {
+            let th: ConversationThreadOption = x.threads[i]
+            out.push("<option value=\""); push_html_esc(mut out, th.id); out.push("\"")
+            if th.active { out.push(" selected") }
+            out.push(">"); push_html_esc(mut out, th.title); out.push("</option>")
+            i = i + 1u64
+        }
+    }
+    out.push("</select><button type=\"button\" class=\"ui-csb-new\" data-action=\"new_thread\">+ New Thread</button></div>")
+    out.push("<div class=\"ui-csb-filters\" role=\"group\" aria-label=\"Source filter\">")
+    csb_push_filter_btn(mut out, "all", "All", f_all)
+    csb_push_filter_btn(mut out, "assistant", "Assistant", f_asst)
+    csb_push_filter_btn(mut out, "mcp", "MCP", f_mcp)
+    out.push("</div></nav>")
+}
+
+@noinline
+priv fn csb_render_html(mut x: ConversationScopeBar, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_conv_scope_bar_html(mut out, mut x, t)
+    out
+}
+
+impl ConversationScopeBar {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ConversationScopeBar = self; csb_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let scope_lbl: str = match self.scope {
+            .Project => csb_project_label(self.project_name),
+            .Global => "Global (No Project)",
+        }
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push("["); out.push(scope_lbl); out.push("] filter=")
+        out.push(conversation_filter_str(self.active_filter))
+        out.push(" threads="); out.push_u64(self.threads.len())
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: ConversationScopeBar = self
+        let out: str = "{\"kind\":\"conversation_scope_bar\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "scope", conversation_scope_str(x.scope))
+        ir_kv(mut out, "project_name", x.project_name)
+        ir_kv(mut out, "filter", conversation_filter_str(x.active_filter))
+        ir_ku(mut out, "thread_count", x.threads.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+}
+
+impl CustomControl for ConversationScopeBar {
+    fn control_kind(self) -> str { "conversation_scope_bar" }
+    fn slot_name(self) -> str { "toolbar.leading" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: ConversationScopeBar = self
+        UiNode.Custom {
+            kind: "conversation_scope_bar",
+            id: x.base.id,
+            slot: "toolbar.leading",
+            props_json: x.render_ir_json(),
+            fallback_html: csb_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}
