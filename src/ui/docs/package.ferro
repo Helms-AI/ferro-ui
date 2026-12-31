@@ -1,0 +1,10 @@
+/// `ui.docs`: component catalog extractor and OKF/HTML/catalog documentation emitters (`@ferro/doc-format@1`).
+Package {
+    name: "ui.docs"
+    version: "0.6.0"
+    caps: [.Fs, .Process]
+    deps: [
+        Dep { name: "ui.core" }
+        Dep { name: "ui.genui" }
+    ]
+}

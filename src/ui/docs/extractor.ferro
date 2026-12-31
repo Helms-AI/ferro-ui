@@ -314,6 +314,14 @@ priv fn dx_list_dir_entries(dir: str) -> Vec<str> {
     out
 }
 
+priv fn dx_is_component_file(name: str) -> bool {
+    dx_ends_with(name, ".ferro")
+        && name != "contract.ferro"
+        && name != "pipeline.ferro"
+        && name != "package.ferro"
+        && name != "workspace.ferro"
+}
+
 @noinline
 priv fn dx_walk_tier(ui_root: str, tier: AtomicTier, mut out: Vec<DocComponent>) {
     let dir: str = ui_root.clone()
@@ -335,7 +343,7 @@ priv fn dx_walk_tier(ui_root: str, tier: AtomicTier, mut out: Vec<DocComponent>)
             let j: u64 = 0u64
             while j < sub.len() {
                 let sf: str = sub[j]
-                if dx_ends_with(sf, ".ferro") && sf != "contract.ferro" && sf != "pipeline.ferro" {
+                if dx_is_component_file(sf) {
                     let sfull: str = full.clone()
                     sfull.push("/")
                     sfull.push(sf)
@@ -343,7 +351,7 @@ priv fn dx_walk_tier(ui_root: str, tier: AtomicTier, mut out: Vec<DocComponent>)
                 }
                 j = j + 1u64
             }
-        } else if dx_ends_with(entry, ".ferro") && entry != "contract.ferro" && entry != "pipeline.ferro" {
+        } else if dx_is_component_file(entry) {
             out.push(dx_parse_component(full, tier, ""))
         }
         i = i + 1u64

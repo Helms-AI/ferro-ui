@@ -1,0 +1,12 @@
+/// `ui.templates`: reusable Atomic Design page layout templates.
+Package {
+    name: "ui.templates"
+    version: "0.6.0"
+    caps: []
+    deps: [
+        Dep { name: "ui.core" }
+        Dep { name: "ui.atoms" }
+        Dep { name: "ui.molecules" }
+        Dep { name: "ui.organisms" }
+    ]
+}
