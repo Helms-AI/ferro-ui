@@ -145,6 +145,9 @@ test "js_bridge_01_tck_all_providers_and_policy_guards" {
     let boot: str = BrowserDomJsRuntime.new().emit_client_bootstrap("/api/realtime/sse", "sse")
     assert boot.contains("data-ferro-runtime=\"browser-dom\"")
     assert boot.contains("EventSource")
+    assert boot.contains("ferro:rt-state")
+    assert boot.contains("data-ferro-rt-indicator")
+    assert boot.contains("genui.frame")
     let boot_ws: str = BrowserDomJsRuntime.new().emit_client_bootstrap("/api/realtime/ws", "ws")
     assert boot_ws.contains("WebSocket")
 }

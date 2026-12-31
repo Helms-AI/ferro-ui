@@ -153,24 +153,48 @@ priv fn st_build_default_shell(tokens: ThemeTokens, bundle: DocBundle, disc: Har
 @noinline
 priv fn st_inject_studio_app_html(base_html: str, transport_kind: str, bundle: DocBundle, disc: HarnessDiscoveryReport) -> str {
     let rt_ep: str = if transport_kind == "ws" { "/api/realtime/ws" } else { "/api/realtime/sse" }
-    let panel: str = "\n<style>\n"
-    panel.push(".st-panel{margin:16px 20px;padding:16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}")
-    panel.push(".st-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}")
-    panel.push(".st-tab{padding:6px 12px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-elevated);color:var(--ui-text-secondary);cursor:pointer;font:500 13px var(--ui-font-sans)}")
-    panel.push(".st-tab.active{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}")
-    panel.push(".st-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}")
-    panel.push(".st-card{padding:12px;background:var(--ui-bg-elevated);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);cursor:pointer}")
-    panel.push(".st-card h4{margin:0 0 4px;font-size:13px}.st-card p{margin:0;font-size:12px;color:var(--ui-text-secondary)}")
-    panel.push(".st-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}")
-    panel.push(".st-pre{background:var(--ui-bg-canvas);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);padding:10px;overflow:auto;max-height:280px;font:12px/1.5 var(--ui-font-mono);white-space:pre-wrap}")
-    panel.push(".st-frame{width:100%;min-height:260px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-canvas)}")
-    panel.push(".st-hide{display:none}.st-lbl{font-size:12px;color:var(--ui-text-secondary);display:flex;flex-direction:column;gap:4px}")
-    panel.push("</style>\n<section class=\"st-panel\" id=\"ferro-studio-app\" data-rt-transport=\"")
+    let css: str = "\n<style>\n"
+    css.push(".ui-agent-stage{display:flex;flex-direction:column;gap:10px;padding:12px 14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}")
+    css.push(".as-poster{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.as-title{font-weight:600;font-size:13px;color:var(--ui-text-primary)}.as-summary{font-size:12px;color:var(--ui-text-secondary)}")
+    css.push(".as-roster{display:flex;flex-wrap:wrap;gap:8px}")
+    css.push(".as-cell{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary);font:500 12px var(--ui-font-sans);cursor:pointer}")
+    css.push(".as-cell:hover{border-color:var(--ui-border-strong)}")
+    css.push(".sl-led{width:7px;height:7px;border-radius:999px;display:inline-block;flex-shrink:0}")
+    css.push(".sl-word{font-size:11px;font-weight:500;color:var(--ui-text-secondary);padding-left:6px;border-left:1px solid var(--ui-border-subtle)}")
+    css.push(".st-panel{margin:4px 0 0;padding:16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}")
+    css.push(".st-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}")
+    css.push(".st-tab{padding:6px 12px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-elevated);color:var(--ui-text-secondary);cursor:pointer;font:500 13px var(--ui-font-sans)}")
+    css.push(".st-tab.active{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}")
+    css.push(".st-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}")
+    css.push(".st-card{padding:12px;background:var(--ui-bg-elevated);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);cursor:pointer;display:flex;flex-direction:column;gap:4px}")
+    css.push(".st-card:hover{border-color:var(--ui-border-strong)}")
+    css.push(".st-card h4{margin:0;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:6px}.st-card p{margin:0;font-size:12px;color:var(--ui-text-secondary)}")
+    css.push(".st-row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}")
+    css.push(".st-pre{background:var(--ui-bg-canvas);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);padding:10px;overflow:auto;max-height:320px;font:12px/1.5 var(--ui-font-mono);white-space:pre-wrap;margin:8px 0 0}")
+    css.push(".st-frame{width:100%;min-height:280px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-canvas)}")
+    css.push(".st-hide{display:none!important}.st-lbl{font-size:12px;color:var(--ui-text-secondary);display:flex;flex-direction:column;gap:4px}")
+    css.push(".st-status{font-size:12px;color:var(--ui-text-secondary);padding:4px 0;min-height:20px}.st-status.err{color:var(--ui-danger,#ef4444)}.st-status.ok{color:var(--ui-success,#22c55e)}")
+    css.push(".st-blocks{margin:0 0 10px;padding:10px;background:var(--ui-bg-canvas);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm)}")
+    css.push(".st-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:112px;overflow:auto}")
+    css.push(".st-chip{padding:3px 8px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-secondary);font:500 12px var(--ui-font-mono);cursor:pointer}")
+    css.push(".st-chip.sel{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}")
+    css.push(".st-chat-list{display:flex;flex-direction:column;gap:8px;min-height:180px;max-height:340px;overflow:auto;padding:10px;background:var(--ui-bg-canvas);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm)}")
+    css.push(".st-msg{padding:8px 10px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);font-size:13px}.st-msg.user{border-color:var(--ui-accent)}.st-msg-meta{font-size:11px;color:var(--ui-text-secondary);margin-bottom:4px}")
+    css.push(".st-rt-ind{display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:4px 9px;font:500 12px var(--ui-font-mono);color:var(--ui-text-secondary);background:transparent;white-space:nowrap}")
+    css.push(".rt-dot{width:8px;height:8px;border-radius:999px;display:inline-block;background:var(--ui-warning,#f59e0b)}")
+    css.push(".st-rt-ind[data-rt-state=\"connected\"] .rt-dot{background:var(--ui-success,#22c55e)}")
+    css.push(".st-rt-ind[data-rt-state=\"disconnected\"] .rt-dot{background:var(--ui-danger,#ef4444)}")
+    css.push(".st-rt-ind[data-rt-state=\"connecting\"] .rt-dot,.st-rt-ind[data-rt-state=\"reconnecting\"] .rt-dot{background:var(--ui-warning,#f59e0b)}")
+    css.push(".ui-nav-item{cursor:pointer}.ui-nav-item:hover{background:var(--ui-bg-elevated);color:var(--ui-text-primary)}")
+    css.push("</style>\n")
+
+    let tk_upper: str = if transport_kind == "ws" { "WS" } else { "SSE" }
+    let panel: str = "<section class=\"st-panel\" id=\"ferro-studio-app\" data-rt-transport=\""
     push_html_esc(mut panel, transport_kind)
     panel.push("\" data-rt-endpoint=\"")
     push_html_esc(mut panel, rt_ep)
     panel.push("\">\n")
-    panel.push("<div class=\"st-tabs\" role=\"tablist\">")
+    panel.push("<div class=\"st-tabs\" role=\"tablist\" style=\"align-items:center\">")
     panel.push("<button type=\"button\" class=\"st-tab active\" data-st-view=\"docs\">Atomic Docs (")
     panel.push_u64(bundle.components.len())
     panel.push(")</button>")
@@ -178,74 +202,175 @@ priv fn st_inject_studio_app_html(base_html: str, transport_kind: str, bundle: D
     panel.push("<button type=\"button\" class=\"st-tab\" data-st-view=\"chat\">Streaming Chat Viewer</button>")
     panel.push("<button type=\"button\" class=\"st-tab\" data-st-view=\"harnesses\">Harnesses (")
     panel.push_u64(disc.harnesses.len())
-    panel.push(")</button></div>\n")
+    panel.push(")</button>")
+    panel.push("<span class=\"st-rt-ind\" data-ferro-rt-indicator=\"1\" data-rt-state=\"connecting\" aria-live=\"polite\" title=\"Real-time connection status\"><i class=\"rt-dot\" aria-hidden=\"true\"></i><span class=\"rt-label\">")
+    panel.push(tk_upper)
+    panel.push(" · Connecting…</span></span></div>\n")
 
     // Docs Explorer view
     panel.push("<div id=\"st-view-docs\"><div class=\"st-row\">")
-    panel.push("<input id=\"st-doc-q\" class=\"ui-input\" placeholder=\"Search components...\" aria-label=\"Search components\" style=\"min-width:240px\"/>")
+    panel.push("<input id=\"st-doc-q\" class=\"ui-input\" placeholder=\"Search components…\" aria-label=\"Search components\" style=\"min-width:240px\"/>")
     panel.push("<select id=\"st-doc-tier\" class=\"ui-select\" aria-label=\"Filter by tier\"><option value=\"\">All Tiers</option><option value=\"atom\">Atoms</option><option value=\"molecule\">Molecules</option><option value=\"organism\">Organisms</option><option value=\"template\">Templates</option><option value=\"page\">Pages</option></select>")
     panel.push("<button type=\"button\" class=\"ui-btn\" id=\"st-export-okf\">View OKF 0.2 Index</button></div>")
-    panel.push("<div id=\"st-doc-grid\" class=\"st-grid\"></div>")
-    panel.push("<pre id=\"st-doc-detail\" class=\"st-pre st-hide\"></pre></div>\n")
+    panel.push("<div id=\"st-doc-detail-wrap\" class=\"st-hide\" style=\"margin-bottom:12px\"><div class=\"st-row\"><strong id=\"st-doc-detail-title\"></strong><button type=\"button\" class=\"ui-btn\" id=\"st-use-in-pg\">Use in Playground</button><button type=\"button\" class=\"ui-btn ui-btn-ghost\" id=\"st-doc-close\">Close</button></div><pre id=\"st-doc-detail\" class=\"st-pre\"></pre></div>")
+    panel.push("<div id=\"st-doc-grid\" class=\"st-grid\"></div></div>\n")
 
     // Playground view
     panel.push("<div id=\"st-view-playground\" class=\"st-hide\"><div class=\"st-row\">")
     panel.push("<label class=\"st-lbl\">Target Level<select id=\"pg-level\" class=\"ui-select\"><option value=\"atom\">Atom</option><option value=\"molecule\" selected>Molecule</option><option value=\"organism\">Organism</option><option value=\"template\">Template</option><option value=\"page\">Page</option></select></label>")
     panel.push("<label class=\"st-lbl\">Protocol<select id=\"pg-proto\" class=\"ui-select\"><option value=\"a2ui\">a2ui/0.9</option><option value=\"openui\">openui/1.0</option></select></label>")
-    panel.push("<label class=\"st-lbl\">Harness<select id=\"pg-harness\" class=\"ui-select\"></select></label>")
-    panel.push("<label class=\"st-lbl\">Component Name<input id=\"pg-name\" class=\"ui-input\" value=\"CustomTelemetryCard\" placeholder=\"Component struct name\"/></label></div>")
-    panel.push("<div class=\"st-row\"><input id=\"pg-prompt\" class=\"ui-input\" style=\"flex:1;min-width:260px\" placeholder=\"Describe the component to generate...\" value=\"Telemetry status card with refresh action\"/>")
+    panel.push("<label class=\"st-lbl\">Harness<select id=\"pg-harness\" class=\"ui-select\"><option value=\"replay\" selected>Offline Replay (Instant)</option></select></label>")
+    panel.push("<label class=\"st-lbl\">Component Name<input id=\"pg-name\" class=\"ui-input\" value=\"CustomTelemetryCard\" placeholder=\"Struct name\"/></label></div>")
+    panel.push("<div class=\"st-blocks\"><div class=\"st-row\" style=\"margin-bottom:0;justify-content:space-between\"><span id=\"pg-blocks-summary\" class=\"st-lbl\">Building Blocks (0 selected)</span><div class=\"st-row\" style=\"margin-bottom:0\"><input id=\"pg-block-q\" class=\"ui-input\" placeholder=\"Filter blocks…\" aria-label=\"Filter building blocks\" style=\"width:180px\"/><button type=\"button\" class=\"ui-btn ui-btn-ghost\" id=\"pg-blocks-clear\">Clear</button></div></div><div id=\"pg-blocks\" class=\"st-chips\"></div><div id=\"pg-palette-wrap\" class=\"st-hide\" style=\"margin-top:8px;padding-top:8px;border-top:1px solid var(--ui-border-subtle)\"><span class=\"st-lbl\">Session Palette</span><div id=\"pg-palette\" class=\"st-chips\"></div></div></div>")
+    panel.push("<div class=\"st-row\"><input id=\"pg-prompt\" class=\"ui-input\" style=\"flex:1;min-width:260px\" placeholder=\"Describe the component…\" value=\"Telemetry status card with refresh action\"/>")
     panel.push("<button type=\"button\" class=\"ui-btn ui-btn-primary\" id=\"pg-run\">Generate Component</button>")
     panel.push("<button type=\"button\" class=\"ui-btn\" id=\"pg-promote\">Promote to Palette</button></div>")
+    panel.push("<div id=\"pg-status\" class=\"st-status\">Select building blocks and click Generate Component.</div>")
     panel.push("<div class=\"st-tabs\"><button type=\"button\" class=\"st-tab active\" data-pg-out=\"preview\">Live Preview</button><button type=\"button\" class=\"st-tab\" data-pg-out=\"ferro\">.ferro Source</button><button type=\"button\" class=\"st-tab\" data-pg-out=\"frames\">JSONL Frames</button><button type=\"button\" class=\"st-tab\" data-pg-out=\"tui\">TUI ANSI</button><button type=\"button\" class=\"st-tab\" data-pg-out=\"ir\">SwiftUI IR</button><button type=\"button\" class=\"st-tab\" data-pg-out=\"audit\">Audit Report</button></div>")
     panel.push("<iframe id=\"pg-preview\" class=\"st-frame\" title=\"GenUI Live Preview\"></iframe>")
     panel.push("<pre id=\"pg-code\" class=\"st-pre st-hide\"></pre></div>\n")
 
     // Streaming Chat Viewer view
-    panel.push("<div id=\"st-view-chat\" class=\"st-hide\"><div id=\"chat-log\" class=\"st-pre\" style=\"min-height:200px\">Connected to ")
+    panel.push("<div id=\"st-view-chat\" class=\"st-hide\"><div class=\"st-row\" style=\"justify-content:space-between;align-items:center;margin-bottom:8px\"><span class=\"st-lbl\">Live Stream Endpoint: ")
+    push_html_esc(mut panel, rt_ep)
+    panel.push("</span><span class=\"st-rt-ind\" data-ferro-rt-indicator=\"1\" data-rt-state=\"connecting\" aria-live=\"polite\" style=\"margin-left:0\"><i class=\"rt-dot\" aria-hidden=\"true\"></i><span class=\"rt-label\">")
+    panel.push(tk_upper)
+    panel.push(" · Connecting…</span></span></div><div id=\"chat-log\" class=\"st-chat-list\"><div class=\"st-msg\"><div class=\"st-msg-meta\">System · ")
     push_html_esc(mut panel, rt_ep)
     panel.push(" (")
     push_html_esc(mut panel, transport_kind)
-    panel.push(")\n</div>")
-    panel.push("<div class=\"st-row\" style=\"margin-top:8px\"><input id=\"chat-in\" class=\"ui-input\" style=\"flex:1\" placeholder=\"Ask the GenUI assistant...\"/>")
+    panel.push(")</div>Ask the assistant to generate an Atom, Molecule, Organism, Template, or Page using your catalog.</div></div>")
+    panel.push("<div class=\"st-row\" style=\"margin-top:8px\"><input id=\"chat-in\" class=\"ui-input\" style=\"flex:1\" placeholder=\"Ask the GenUI assistant…\"/>")
     panel.push("<button type=\"button\" class=\"ui-btn ui-btn-primary\" id=\"chat-send\">Send &amp; Stream</button></div></div>\n")
 
     // Harnesses view
     panel.push("<div id=\"st-view-harnesses\" class=\"st-hide\"><pre id=\"st-harness-json\" class=\"st-pre\"></pre></div>\n")
     panel.push("</section>\n")
 
-    // Client wiring script powered by BrowserDomJsRuntime
-    panel.push("<script data-ferro-studio=\"1\">(()=>{\n")
-    panel.push("let catalog=[], lastGen=null, lastOutTab='preview', rtLines=[];\n")
-    panel.push("const $=id=>document.getElementById(id);\n")
-    panel.push("function showView(v){['docs','playground','chat','harnesses'].forEach(k=>{const el=$('st-view-'+k);if(el)el.classList.toggle('st-hide',k!==v);});document.querySelectorAll('[data-st-view]').forEach(b=>b.classList.toggle('active',b.dataset.stView===v));}\n")
-    panel.push("document.querySelectorAll('[data-st-view]').forEach(b=>b.onclick=()=>showView(b.dataset.stView));\n")
-    panel.push("function renderDocs(){const q=($('st-doc-q').value||'').toLowerCase();const t=$('st-doc-tier').value||'';const g=$('st-doc-grid');g.innerHTML='';const list=catalog.filter(c=>(!t||c.tier===t)&&(!q||(c.name+' '+c.domain+' '+c.summary).toLowerCase().includes(q)));list.slice(0,120).forEach(c=>{const d=document.createElement('div');d.className='st-card';d.innerHTML='<h4>'+c.name+' <span class=\"ui-badge ui-badge-cat\">'+c.tier+'</span></h4><p>'+c.domain+' · '+c.props.length+' props</p>';d.onclick=()=>{const dt=$('st-doc-detail');dt.classList.remove('st-hide');dt.textContent=JSON.stringify(c,null,2);};g.appendChild(d);});}\n")
-    panel.push("$('st-doc-q').oninput=renderDocs;$('st-doc-tier').onchange=renderDocs;\n")
-    panel.push("$('st-export-okf').onclick=async()=>{const r=await fetch('/api/docs/okf');const t=await r.text();const dt=$('st-doc-detail');dt.classList.remove('st-hide');dt.textContent=t;};\n")
-    panel.push("function renderPgOut(){const f=$('pg-preview'),p=$('pg-code');if(!lastGen){return;}if(lastOutTab==='preview'){f.classList.remove('st-hide');p.classList.add('st-hide');f.srcdoc=lastGen.preview_html||'';}else{f.classList.add('st-hide');p.classList.remove('st-hide');p.textContent=lastOutTab==='ferro'?(lastGen.ferro_source||''):lastOutTab==='frames'?(lastGen.frames||[]).join('\\n'):lastOutTab==='tui'?(lastGen.preview_tui||''):lastOutTab==='ir'?(lastGen.preview_ir||''):JSON.stringify(lastGen.audit||{},null,2);}}\n")
-    panel.push("document.querySelectorAll('[data-pg-out]').forEach(b=>b.onclick=()=>{lastOutTab=b.dataset.pgOut;document.querySelectorAll('[data-pg-out]').forEach(x=>x.classList.toggle('active',x===b));renderPgOut();});\n")
-    panel.push("$('pg-run').onclick=async()=>{const body={level:$('pg-level').value,protocol:$('pg-proto').value,harness:$('pg-harness').value||'replay',name:$('pg-name').value||'GeneratedComponent',prompt:$('pg-prompt').value};const r=await fetch('/api/playground/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});lastGen=await r.json();renderPgOut();};\n")
-    panel.push("$('pg-promote').onclick=async()=>{if(!lastGen)return;await fetch('/api/playground/promote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('pg-name').value||'GeneratedComponent',tier:$('pg-level').value,summary:$('pg-prompt').value})});};\n")
-    panel.push("$('chat-send').onclick=async()=>{const txt=$('chat-in').value.trim();if(!txt)return;$('chat-in').value='';rtLines.push('[You] '+txt);$('chat-log').textContent=rtLines.join('\\n');const r=await fetch('/api/chat/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:txt,harness:$('pg-harness').value||'replay',protocol:$('pg-proto').value})});const d=await r.json();rtLines.push('[Assistant] '+(d.reply||'Generated surface'));$('chat-log').textContent=rtLines.join('\\n');};\n")
-    panel.push("document.addEventListener('ferro:rt',ev=>{const d=ev.detail||{};rtLines.push('[RT '+d.event_type+'] '+JSON.stringify(d.payload||{}));$('chat-log').textContent=rtLines.slice(-60).join('\\n');});\n")
-    panel.push("fetch('/api/catalog').then(r=>r.json()).then(d=>{catalog=d.components||[];renderDocs();}).catch(()=>{});\n")
-    panel.push("fetch('/api/harnesses').then(r=>r.json()).then(d=>{$('st-harness-json').textContent=JSON.stringify(d,null,2);const sel=$('pg-harness');sel.innerHTML='';(d.harnesses||[]).forEach(h=>{const o=document.createElement('option');o.value=h.id;o.textContent=h.display_name+' ('+(h.available?'ready':'config')+')';sel.appendChild(o);});}).catch(()=>{});\n")
-    panel.push("})();</script>\n")
+    // Client wiring script
+    let js: str = "<script data-ferro-studio=\"1\">(()=>{\n"
+    js.push("let catalog=[], palette=[], selectedBlocks=new Set(), lastGen=null, lastOutTab='preview', pgBooted=false, activeDocComp=null;\n")
+    js.push("const $=id=>document.getElementById(id);\n")
+    js.push("const rankOf=t=>t==='atom'?1:t==='molecule'?2:t==='organism'?3:t==='template'?4:5;\n")
+    js.push("function curTheme(){const s=document.querySelector('.ui-theme-sel');return s?s.value:(document.documentElement.getAttribute('data-ferro-theme')||'ferro');}\n")
+    js.push("function setPgStatus(msg,cls){const el=$('pg-status');if(!el)return;el.textContent=msg;el.className='st-status'+(cls?' '+cls:'');}\n")
+    js.push("function showView(v){['docs','playground','chat','harnesses'].forEach(k=>{const el=$('st-view-'+k);if(el)el.classList.toggle('st-hide',k!==v);});document.querySelectorAll('[data-st-view]').forEach(b=>b.classList.toggle('active',b.dataset.stView===v));if(v==='playground'&&!pgBooted&&catalog.length){pgBooted=true;renderBlocks();runPlayground();}}\n")
+    js.push("document.querySelectorAll('[data-st-view]').forEach(b=>b.onclick=()=>showView(b.dataset.stView));\n")
+    js.push("function renderDocs(){const q=($('st-doc-q').value||'').toLowerCase();const t=$('st-doc-tier').value||'';const g=$('st-doc-grid');g.innerHTML='';const list=catalog.filter(c=>(!t||c.tier===t)&&(!q||(c.name+' '+c.domain+' '+c.summary).toLowerCase().includes(q)));list.slice(0,120).forEach(c=>{const d=document.createElement('div');d.className='st-card';d.innerHTML='<h4><span>'+c.name+'</span><span class=\"ui-badge ui-badge-cat\">'+c.tier+'</span></h4><p>'+c.domain+' · '+c.props.length+' props</p>';d.onclick=()=>{activeDocComp=c;$('st-doc-detail-title').textContent=c.name+' ('+c.tier+')';$('st-doc-detail').textContent=JSON.stringify(c,null,2);$('st-doc-detail-wrap').classList.remove('st-hide');};g.appendChild(d);});}\n")
+    js.push("$('st-doc-q').oninput=renderDocs;$('st-doc-tier').onchange=renderDocs;$('st-doc-close').onclick=()=>{$('st-doc-detail-wrap').classList.add('st-hide');};\n")
+    js.push("$('st-use-in-pg').onclick=()=>{if(!activeDocComp)return;const r=rankOf(activeDocComp.tier);const tgt=r<=1?'molecule':r===2?'organism':r===3?'template':'page';$('pg-level').value=tgt;selectedBlocks.add(activeDocComp.name);showView('playground');renderBlocks();runPlayground();};\n")
+    js.push("$('st-export-okf').onclick=async()=>{try{const r=await fetch('/api/docs/okf');const t=await r.text();activeDocComp=null;$('st-doc-detail-title').textContent='OKF 0.2 Index (index.md)';$('st-doc-detail').textContent=t;$('st-doc-detail-wrap').classList.remove('st-hide');}catch(e){setPgStatus('Failed to load OKF index','err');}};\n")
+    js.push("function renderBlocks(){const tgtRank=rankOf($('pg-level').value);const q=($('pg-block-q').value||'').toLowerCase();const box=$('pg-blocks');box.innerHTML='';const valid=catalog.filter(c=>rankOf(c.tier)<tgtRank&&(!q||(c.name+' '+c.domain).toLowerCase().includes(q)));const pv=palette.filter(p=>rankOf(p.tier)<tgtRank&&(!q||p.name.toLowerCase().includes(q)));$('pg-blocks-summary').textContent='Building Blocks ('+selectedBlocks.size+' selected · '+valid.length+' available)';valid.slice(0,36).forEach(c=>{const b=document.createElement('button');b.type='button';b.className='st-chip'+(selectedBlocks.has(c.name)?' sel':'');b.textContent=c.name;b.title=c.tier+' · '+c.domain;b.onclick=()=>{if(selectedBlocks.has(c.name))selectedBlocks.delete(c.name);else selectedBlocks.add(c.name);renderBlocks();};box.appendChild(b);});const pw=$('pg-palette-wrap'),pb=$('pg-palette');if(palette.length){pw.classList.remove('st-hide');pb.innerHTML='';palette.forEach(p=>{const b=document.createElement('button');b.type='button';b.className='st-chip'+(selectedBlocks.has(p.name)?' sel':'');b.textContent=p.name+' ('+p.tier+')';b.onclick=()=>{if(selectedBlocks.has(p.name))selectedBlocks.delete(p.name);else selectedBlocks.add(p.name);renderBlocks();};pb.appendChild(b);});}else{pw.classList.add('st-hide');}}\n")
+    js.push("$('pg-level').onchange=()=>{const tgtRank=rankOf($('pg-level').value);selectedBlocks.forEach(n=>{const f=catalog.find(c=>c.name===n)||palette.find(p=>p.name===n);if(f&&rankOf(f.tier)>=tgtRank)selectedBlocks.delete(n);});renderBlocks();};\n")
+    js.push("$('pg-block-q').oninput=renderBlocks;$('pg-blocks-clear').onclick=()=>{selectedBlocks.clear();renderBlocks();};\n")
+    js.push("function renderPgOut(){const f=$('pg-preview'),p=$('pg-code');if(!lastGen){return;}if(lastOutTab==='preview'){f.classList.remove('st-hide');p.classList.add('st-hide');f.srcdoc=lastGen.preview_html||'';}else{f.classList.add('st-hide');p.classList.remove('st-hide');p.textContent=lastOutTab==='ferro'?(lastGen.ferro_source||''):lastOutTab==='frames'?(lastGen.frames||[]).join('\\n'):lastOutTab==='tui'?(lastGen.preview_tui||''):lastOutTab==='ir'?(lastGen.preview_ir||''):JSON.stringify(lastGen.audit||{},null,2);}}\n")
+    js.push("document.querySelectorAll('[data-pg-out]').forEach(b=>b.onclick=()=>{lastOutTab=b.dataset.pgOut;document.querySelectorAll('[data-pg-out]').forEach(x=>x.classList.toggle('active',x===b));renderPgOut();});\n")
+    js.push("async function runPlayground(){const btn=$('pg-run');btn.disabled=true;const lvl=$('pg-level').value,h=$('pg-harness').value||'replay',comps=Array.from(selectedBlocks).join(',');setPgStatus('Generating '+lvl+' via '+h+'…','');try{const body={level:lvl,protocol:$('pg-proto').value,harness:h,name:$('pg-name').value||'GeneratedComponent',prompt:$('pg-prompt').value,components:comps,theme:curTheme()};const r=await fetch('/api/playground/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error('HTTP '+r.status);lastGen=await r.json();renderPgOut();const vc=((lastGen.audit||{}).violations||[]).length;if(lastGen.ok){setPgStatus('Generated '+lastGen.level+' via '+(lastGen.source_used||h)+' · '+(lastGen.frames||[]).length+' frame(s) · '+vc+' violation(s)','ok');}else{setPgStatus('Rejected by firewall ('+vc+' violation(s)) — inspect Audit Report tab.','err');}}catch(e){setPgStatus('Generation failed: '+e.message,'err');}finally{btn.disabled=false;}}\n")
+    js.push("$('pg-run').onclick=runPlayground;\n")
+    js.push("$('pg-promote').onclick=async()=>{if(!lastGen){setPgStatus('Generate a component first.','err');return;}const nm=$('pg-name').value||'GeneratedComponent';try{const r=await fetch('/api/playground/promote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nm,tier:$('pg-level').value,summary:$('pg-prompt').value})});const d=await r.json();if(d.ok){palette=d.palette||[];renderBlocks();setPgStatus('Promoted '+nm+' to Session Palette.','ok');}}catch(e){setPgStatus('Promote failed: '+e.message,'err');}};\n")
+    js.push("function appendChat(role,meta,text,htmlPreview){const list=$('chat-log');const m=document.createElement('div');m.className='st-msg '+role;const mt=document.createElement('div');mt.className='st-msg-meta';mt.textContent=meta;m.appendChild(mt);const tx=document.createElement('div');tx.textContent=text;m.appendChild(tx);if(htmlPreview){const fr=document.createElement('iframe');fr.className='st-frame';fr.style.minHeight='160px';fr.style.marginTop='8px';fr.srcdoc=htmlPreview;m.appendChild(fr);}list.appendChild(m);list.scrollTop=list.scrollHeight;}\n")
+    js.push("async function sendChat(){const txt=$('chat-in').value.trim();if(!txt)return;$('chat-in').value='';const btn=$('chat-send');btn.disabled=true;appendChat('user','You',txt,'');try{const r=await fetch('/api/chat/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:txt,harness:$('pg-harness').value||'replay',protocol:$('pg-proto').value})});const d=await r.json();appendChat('assistant','Assistant · '+($('pg-proto').value),d.reply||'Generated surface',(d.genui||{}).preview_html||'');}catch(e){appendChat('assistant','Error',e.message,'');}finally{btn.disabled=false;}}\n")
+    js.push("$('chat-send').onclick=sendChat;$('chat-in').onkeydown=e=>{if(e.key==='Enter')sendChat();};\n")
+    js.push("document.addEventListener('ferro:rt',ev=>{const d=ev.detail||{};if(d.event_type==='genui.frame'||d.event_type==='genui.done'){const p=document.createElement('div');p.className='st-msg-meta';p.textContent='[RT '+d.event_type+'] seq='+d.seq+' topic='+d.topic;$('chat-log').appendChild(p);}});\n")
+    // Wire sidebar navigation, top CTA buttons & theme selector
+    js.push("document.querySelectorAll('.ui-nav-item').forEach(el=>{el.onclick=()=>{const tx=(el.textContent||'').trim();if(tx==='Atomic Docs'){$('st-doc-tier').value='';showView('docs');renderDocs();}else if(tx==='GenUI Playground'){showView('playground');}else if(tx==='AI Assistant Chat'){showView('chat');}else if(tx.startsWith('Atoms')){$('st-doc-tier').value='atom';showView('docs');renderDocs();}else if(tx.startsWith('Molecules')){$('st-doc-tier').value='molecule';showView('docs');renderDocs();}else if(tx.startsWith('Organisms')){$('st-doc-tier').value='organism';showView('docs');renderDocs();}else if(tx.startsWith('Templates')){$('st-doc-tier').value='template';showView('docs');renderDocs();}else if(tx.startsWith('Pages')){$('st-doc-tier').value='page';showView('docs');renderDocs();}};});\n")
+    js.push("const gb=$('st_gen_btn');if(gb)gb.onclick=()=>showView('playground');\n")
+    js.push("const db=$('st_docs_btn');if(db)db.onclick=()=>{showView('docs');$('st-export-okf').click();};\n")
+    js.push("const ts=document.querySelector('.ui-theme-sel');if(ts)ts.addEventListener('change',()=>{if(lastGen)runPlayground();});\n")
+    // Fetch catalog & harnesses (keep replay selected as instant default)
+    js.push("fetch('/api/catalog').then(r=>r.json()).then(d=>{catalog=d.components||[];renderDocs();renderBlocks();}).catch(()=>{});\n")
+    js.push("fetch('/api/harnesses').then(r=>r.json()).then(d=>{$('st-harness-json').textContent=JSON.stringify(d,null,2);const sel=$('pg-harness');sel.innerHTML='';const list=d.harnesses||[];const replay=list.find(h=>h.id==='replay');if(replay){const o=document.createElement('option');o.value='replay';o.textContent='Offline Replay (Instant)';o.selected=true;sel.appendChild(o);}list.filter(h=>h.id!=='replay').forEach(h=>{const o=document.createElement('option');o.value=h.id;o.textContent=h.display_name+' ('+(h.available?'ready':'config')+')';sel.appendChild(o);});}).catch(()=>{});\n")
+    js.push("})();</script>\n")
 
-    let close_tag: str = "</body>"
-    let idx: u64 = base_html.find(close_tag)
-    if idx >= base_html.len() {
-        let out: str = base_html
-        out.push(panel)
-        return out
+    // Inject CSS before </head>, panel inside <main class="ui-center"> (before </main>), and JS before </body>
+    let work: str = base_html
+    let head_end: str = "</head>"
+    let hi: u64 = work.find(head_end)
+    if hi < work.len() {
+        let w1: str = ""
+        let i: u64 = 0u64
+        while i < hi { w1.push_byte(work.byte(i)); i = i + 1u64 }
+        w1.push(css)
+        let j: u64 = hi
+        while j < work.len() { w1.push_byte(work.byte(j)); j = j + 1u64 }
+        work = w1
     }
-    let out: str = ""
+    let main_end: str = "</main>"
+    let mi: u64 = work.find(main_end)
+    if mi < work.len() {
+        let w2: str = ""
+        let i: u64 = 0u64
+        while i < mi { w2.push_byte(work.byte(i)); i = i + 1u64 }
+        w2.push(panel)
+        let j: u64 = mi
+        while j < work.len() { w2.push_byte(work.byte(j)); j = j + 1u64 }
+        work = w2
+    } else {
+        work.push(panel)
+    }
+    let body_end: str = "</body>"
+    let bi: u64 = work.find(body_end)
+    if bi < work.len() {
+        let w3: str = ""
+        let i: u64 = 0u64
+        while i < bi { w3.push_byte(work.byte(i)); i = i + 1u64 }
+        w3.push(js)
+        let j: u64 = bi
+        while j < work.len() { w3.push_byte(work.byte(j)); j = j + 1u64 }
+        work = w3
+    } else {
+        work.push(js)
+    }
+    work
+}
+
+@noinline
+priv fn st_split_csv(s: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new()
+    let t: str = s.trim()
+    if t.len() == 0u64 { return out }
+    let start: u64 = 0u64
     let i: u64 = 0u64
-    while i < idx { out.push_byte(base_html.byte(i)); i = i + 1u64 }
-    out.push(panel)
-    let j: u64 = idx
-    while j < base_html.len() { out.push_byte(base_html.byte(j)); j = j + 1u64 }
+    while i <= t.len() {
+        if i == t.len() || t.byte(i) == 44u8 {
+            let item: str = genui_slice(t, start, i).trim()
+            if item.len() > 0u64 { out.push(item) }
+            start = i + 1u64
+        }
+        i = i + 1u64
+    }
+    out
+}
+
+@noinline
+priv fn st_filtered_catalog_hint(bundle: DocBundle, palette: SessionComponentPalette, level: AtomicTier) -> str {
+    let rank: u32 = atomic_tier_rank(level)
+    let out: str = "{\"allowed\":["
+    let first: bool = true
+    let i: u64 = 0u64
+    while i < bundle.components.len() && i < 64u64 {
+        let c: DocComponent = bundle.components[i]
+        if atomic_tier_rank(c.tier) < rank {
+            if !first { out.push(",") }
+            out.push("\"")
+            push_ui_json_esc(mut out, c.name)
+            out.push("\"")
+            first = false
+        }
+        i = i + 1u64
+    }
+    let pi: u64 = 0u64
+    while pi < palette.entries.len() {
+        if atomic_tier_rank(palette.entries[pi].tier) < rank {
+            if !first { out.push(",") }
+            out.push("\"")
+            push_ui_json_esc(mut out, palette.entries[pi].name)
+            out.push("\"")
+            first = false
+        }
+        pi = pi + 1u64
+    }
+    out.push("]}")
     out
 }
 
@@ -265,27 +390,49 @@ priv fn st_generate_json(
     comp_name: str,
     tokens: ThemeTokens,
 ) -> StGenResult {
+    st_generate_json_with_blocks(bundle, palette, level_s, prompt, harness_id, proto_arg, comp_name, Vec.new(), tokens)
+}
+
+@noinline
+priv fn st_generate_json_with_blocks(
+    bundle: DocBundle,
+    palette: SessionComponentPalette,
+    level_s: str,
+    prompt: str,
+    harness_id: str,
+    proto_arg: str,
+    comp_name: str,
+    selected_kinds: Vec<str>,
+    tokens: ThemeTokens,
+) -> StGenResult {
     let level: AtomicTier = match parse_atomic_tier(level_s) {
         .Some(t) => t,
         .None => AtomicTier.Molecule,
     }
     let proto_id: str = st_pick_protocol_id(proto_arg)
     let frames: Vec<str> = Vec.new()
+    let source_used: str = "replay"
     if harness_id != "replay" && harness_id.len() > 0u64 {
         let acp: AcpHarnessTransport = if harness_id == "auto" { AcpHarnessTransport.auto() } else { AcpHarnessTransport.with_harness(harness_id) }
         let req: LlmPromptRequest = LlmPromptRequest {
             model: "default",
-            system_prompt: "Emit only valid GenUI JSONL frames.",
+            system_prompt: "Emit only valid GenUI JSONL frames using allowed catalog components.",
             user_prompt: prompt.clone(),
-            catalog_json: "{}",
+            catalog_json: st_filtered_catalog_hint(bundle.clone(), palette.clone(), level),
             protocol_id: proto_id.clone(),
         }
         match acp.stream_genui(req) {
-            .Ok(fs) => { frames = fs },
-            .Err(_) => { frames = replay_generate_atomic_frames(level, prompt.clone(), proto_id.clone(), "replay-v1") },
+            .Ok(fs) => {
+                frames = fs
+                source_used = harness_id.clone()
+            },
+            .Err(_) => {
+                frames = replay_compose_selected_frames(level, prompt.clone(), proto_id.clone(), "replay-v1", selected_kinds.clone())
+                source_used = "replay (fallback)"
+            },
         }
     } else {
-        frames = replay_generate_atomic_frames(level, prompt.clone(), proto_id.clone(), "replay-v1")
+        frames = replay_compose_selected_frames(level, prompt.clone(), proto_id.clone(), "replay-v1", selected_kinds.clone())
     }
 
     let store: GenUiSurfaceStore = GenUiSurfaceStore.new()
@@ -317,6 +464,8 @@ priv fn st_generate_json(
     push_ui_json_esc(mut out, atomic_tier_str(level))
     out.push("\",\"protocol\":\"")
     push_ui_json_esc(mut out, proto_id)
+    out.push("\",\"source_used\":\"")
+    push_ui_json_esc(mut out, source_used)
     out.push("\",\"preview_html\":\"")
     push_ui_json_esc(mut out, res.preview_html)
     out.push("\",\"preview_tui\":\"")
@@ -527,7 +676,11 @@ priv fn st_run_serve(
             let hid: str = genui_get_str(req_body, "harness", 0u64, req_body.len())
             let pid: str = genui_get_str(req_body, "protocol", 0u64, req_body.len())
             let cname: str = genui_get_str(req_body, "name", 0u64, req_body.len())
-            let gr: StGenResult = st_generate_json(bundle.clone(), palette.clone(), lvl, prm, hid, pid, cname, tokens.clone())
+            let comps_csv: str = genui_get_str(req_body, "components", 0u64, req_body.len())
+            let req_theme: str = genui_get_str(req_body, "theme", 0u64, req_body.len())
+            let pg_tokens: ThemeTokens = if req_theme.len() > 0u64 { resolve_theme_by_id(req_theme) } else { tokens.clone() }
+            let picked: Vec<str> = st_split_csv(comps_csv)
+            let gr: StGenResult = st_generate_json_with_blocks(bundle.clone(), palette.clone(), lvl, prm, hid, pid, cname, picked, pg_tokens)
             let fi: u64 = 0u64
             while fi < gr.frames.len() {
                 let _ = broker.publish(RealtimeFrame.new("", 0u64, "genui.playground", "genui.frame", gr.frames[fi].clone()))
