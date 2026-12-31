@@ -1,0 +1,168 @@
+// Ferro UI — DropdownButton Atom (atoms/actions).
+// Theme-parameterized trigger button with expandable ARIA menu, dividers & disabled entries.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DropdownButtonItem {
+    pub id: str,
+    pub label: str,
+    pub action_id: str,
+    pub disabled: bool,
+    pub divider: bool,
+}
+
+pub struct DropdownButton {
+    pub base: ControlBase,
+    pub label: str,
+    pub tone: ButtonTone,
+    pub open: bool,
+    pub items: Vec<DropdownButtonItem>,
+}
+
+@noinline
+pub fn DropdownButton.new(id: str, label: str, tone: ButtonTone) -> DropdownButton {
+    DropdownButton {
+        base: ControlBase.default(id),
+        label: label,
+        tone: tone,
+        open: false,
+        items: Vec.new(),
+    }
+}
+
+impl DropdownButton {
+    @noinline
+    pub fn add_item(mut self, id: str, label: str, action_id: str, disabled: bool) {
+        self.items.push(DropdownButtonItem {
+            id: id,
+            label: label,
+            action_id: action_id,
+            disabled: disabled,
+            divider: false,
+        })
+    }
+
+    @noinline
+    pub fn add_divider(mut self) {
+        self.items.push(DropdownButtonItem {
+            id: "",
+            label: "",
+            action_id: "",
+            disabled: false,
+            divider: true,
+        })
+    }
+}
+
+@noinline
+pub fn push_dropdown_button_html(mut out: str, mut x: DropdownButton, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let st: str = "--ui-ddb-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-ddb-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-ddb-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";")
+
+    let bcls: str = match x.tone {
+        .Primary => "ui-btn ui-btn-primary ddb-trigger",
+        .Ghost => "ui-btn ui-btn-ghost ddb-trigger",
+        _ => "ui-btn ddb-trigger",
+    }
+    emit_control_base_open_styled(mut out, "div", "ui-dropdown-btn", mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><button type=\"button\" class=\""); out.push(bcls)
+    out.push("\" aria-haspopup=\"menu\" aria-expanded=\"")
+    out.push(if x.open { "true" } else { "false" })
+    out.push("\"><span>"); push_html_esc(mut out, x.label)
+    out.push("</span>"); push_inline_icon_svg(mut out, "chevron-down")
+    out.push("</button><div class=\"ddb-menu\" role=\"menu\"")
+    if !x.open { out.push(" hidden") }
+    out.push(">")
+    let i: u64 = 0u64
+    let n: u64 = x.items.len()
+    while i < n {
+        let it: DropdownButtonItem = x.items[i]
+        if it.divider {
+            out.push("<hr class=\"ddb-sep\" role=\"separator\">")
+        } else {
+            out.push("<button type=\"button\" class=\"ddb-item\" role=\"menuitem\"")
+            if it.id.len() > 0u64 { out.push(" data-item-id=\""); push_html_esc(mut out, it.id); out.push("\"") }
+            if it.action_id.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, it.action_id); out.push("\"") }
+            if it.disabled { out.push(" disabled aria-disabled=\"true\"") }
+            out.push(">"); push_html_esc(mut out, it.label); out.push("</button>")
+        }
+        i = i + 1u64
+    }
+    out.push("</div></div>")
+}
+
+@noinline
+priv fn ddb_render_html(mut x: DropdownButton, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_dropdown_button_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn ddb_audit_violations(mut x: DropdownButton) -> Vec<UiAuditViolation> {
+    let v: UiAuditVisitor = UiAuditVisitor.new()
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    audit_control_base(mut x.base, x.label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+    v.violations
+}
+
+impl DropdownButton {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: DropdownButton = self; ddb_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push("["); out.push(self.label); out.push(" v]\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: DropdownButton = self
+        let out: str = "{\"kind\":\"dropdown_button\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "label", x.label)
+        out.push(",\"open\":"); out.push(if x.open { "true" } else { "false" })
+        out.push(",\"item_count\":"); out.push_u64(x.items.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: DropdownButton = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        let tok: ThemeTokens = resolve_theme_by_id("ferro")
+        v.nodes_visited = 1u64
+        audit_control_base(mut x.base, x.label, mut v)
+        audit_control_base_theme(mut x.base, tok, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for DropdownButton {
+    fn control_kind(self) -> str { "dropdown_button" }
+    fn slot_name(self) -> str { "inline" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { let x: DropdownButton = self; ddb_audit_violations(mut x) }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: DropdownButton = self
+        UiNode.Custom {
+            kind: "dropdown_button",
+            id: x.base.id,
+            slot: "inline",
+            props_json: x.render_ir_json(),
+            fallback_html: ddb_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

@@ -1,0 +1,152 @@
+// Ferro UI — InPlaceEditable Molecule (molecules/forms).
+// Inline click-to-edit field switching cleanly between display mode and Save/Cancel input mode.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct InPlaceEditable {
+    pub base: ControlBase,
+    pub label: str,
+    pub value: str,
+    pub placeholder: str,
+    pub editing: bool,
+    pub save_action: str,
+    pub cancel_action: str,
+}
+
+@noinline
+pub fn InPlaceEditable.new(id: str, label: str, value: str, placeholder: str) -> InPlaceEditable {
+    InPlaceEditable {
+        base: ControlBase.default(id),
+        label: label,
+        value: value,
+        placeholder: placeholder,
+        editing: false,
+        save_action: "save_inline",
+        cancel_action: "cancel_inline",
+    }
+}
+
+impl InPlaceEditable {
+    pub fn with_editing(mut self, editing: bool) { self.editing = editing }
+    pub fn with_actions(mut self, save_action: str, cancel_action: str) {
+        self.save_action = save_action
+        self.cancel_action = cancel_action
+    }
+}
+
+@noinline
+pub fn push_in_place_editable_html(mut out: str, mut x: InPlaceEditable, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let st: str = "--ui-ipe-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-ipe-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-ipe-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";")
+
+    let cls: str = if x.editing { "ui-in-place-editable is-editing" } else { "ui-in-place-editable" }
+    emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><span class=\"ipe-lbl\">"); push_html_esc(mut out, x.label)
+    out.push("</span>")
+    if x.editing {
+        out.push("<div class=\"ipe-editor\"><input type=\"text\" class=\"ipe-input\" value=\"")
+        push_html_esc(mut out, x.value)
+        if x.placeholder.len() > 0u64 {
+            out.push("\" placeholder=\""); push_html_esc(mut out, x.placeholder)
+        }
+        out.push("\" aria-label=\""); push_html_esc(mut out, x.label)
+        out.push("\"><button type=\"button\" class=\"ui-btn ui-btn-primary sz-xs\" data-action=\"")
+        push_html_esc(mut out, x.save_action)
+        out.push("\">Save</button><button type=\"button\" class=\"ui-btn sz-xs\" data-action=\"")
+        push_html_esc(mut out, x.cancel_action)
+        out.push("\">Cancel</button></div>")
+    } else {
+        out.push("<button type=\"button\" class=\"ipe-display\" role=\"button\" aria-label=\"Edit ")
+        push_html_esc(mut out, x.label)
+        out.push("\">")
+        if x.value.len() > 0u64 {
+            out.push("<span class=\"ipe-val\">"); push_html_esc(mut out, x.value); out.push("</span>")
+        } else {
+            out.push("<span class=\"ipe-placeholder\">"); push_html_esc(mut out, x.placeholder); out.push("</span>")
+        }
+        push_inline_icon_svg(mut out, "edit")
+        out.push("</button>")
+    }
+    out.push("</div>")
+}
+
+@noinline
+priv fn ipe_render_html(mut x: InPlaceEditable, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_in_place_editable_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn ipe_run_audit(mut x: InPlaceEditable, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    if x.placeholder.len() > 40u64 {
+        v.push_violation("A004", x.base.id, "placeholder exceeds 40 characters")
+    }
+    audit_control_base(mut x.base, x.label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl InPlaceEditable {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: InPlaceEditable = self; ipe_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.label); out.push(": ")
+        if self.value.len() > 0u64 { out.push(self.value) } else { out.push(self.placeholder) }
+        out.push(if self.editing { " [editing]\x1b[0m" } else { " [edit]\x1b[0m" })
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: InPlaceEditable = self
+        let out: str = "{\"kind\":\"in_place_editable\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "label", x.label)
+        out.push(",\"editing\":"); out.push(if x.editing { "true" } else { "false" })
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: InPlaceEditable = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        ipe_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for InPlaceEditable {
+    fn control_kind(self) -> str { "in_place_editable" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: InPlaceEditable = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        ipe_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: InPlaceEditable = self
+        UiNode.Custom {
+            kind: "in_place_editable",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: ipe_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}
