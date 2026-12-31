@@ -1,7 +1,7 @@
 /// `ui.templates`: reusable Atomic Design page layout templates.
 Package {
     name: "ui.templates"
-    version: "0.7.0"
+    version: "0.7.1"
     caps: []
     deps: [
         Dep { name: "ui.core" }

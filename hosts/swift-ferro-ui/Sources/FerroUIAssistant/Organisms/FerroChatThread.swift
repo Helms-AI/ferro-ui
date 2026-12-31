@@ -1,10 +1,99 @@
 import FerroUIKit
 import SwiftUI
 
+/// Animated three-dot thinking and streaming status indicator respecting Reduce Motion.
+public struct FerroThinkingIndicator: View {
+    public let streamState: FerroStreamState
+    public let isEmptyContent: Bool
+    public let tokens: FerroThemeTokens
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isAnimating = false
+
+    public init(
+        streamState: FerroStreamState,
+        isEmptyContent: Bool = false,
+        tokens: FerroThemeTokens
+    ) {
+        self.streamState = streamState
+        self.isEmptyContent = isEmptyContent
+        self.tokens = tokens
+    }
+
+    public static func statusLabel(
+        for streamState: FerroStreamState,
+        isEmptyContent: Bool = false
+    ) -> String {
+        switch streamState {
+        case .thinking:
+            "Thinking…"
+        case .streaming:
+            isEmptyContent ? "Working…" : "Streaming…"
+        case .complete, .cancelled, .error:
+            isEmptyContent ? "Working…" : ""
+        }
+    }
+
+    private var label: String {
+        Self.statusLabel(for: streamState, isEmptyContent: isEmptyContent)
+    }
+
+    public var body: some View {
+        HStack(spacing: 6) {
+            HStack(spacing: 3) {
+                ForEach(0..<3, id: \.self) { index in
+                    Circle()
+                        .fill(tokens.accentColor)
+                        .frame(width: 5, height: 5)
+                        .scaleEffect(reduceMotion ? 1.0 : (isAnimating ? 1.0 : 0.65))
+                        .opacity(reduceMotion ? 0.85 : (isAnimating ? 1.0 : 0.3))
+                        .animation(
+                            reduceMotion
+                                ? nil
+                                : .easeInOut(duration: 0.55)
+                                    .repeatForever(autoreverses: true)
+                                    .delay(Double(index) * 0.16),
+                            value: isAnimating
+                        )
+                }
+            }
+            .accessibilityHidden(true)
+
+            if !label.isEmpty {
+                Text(label)
+                    .font(.system(size: isEmptyContent ? 12 : 11))
+                    .foregroundStyle(tokens.textMutedColor)
+            }
+        }
+        .fixedSize()
+        .accessibilityElement(children: .combine)
+        .onAppear {
+            if !reduceMotion {
+                isAnimating = true
+            }
+        }
+        .onChange(of: reduceMotion) { _, reduced in
+            isAnimating = !reduced
+        }
+    }
+}
+
 /// Streaming conversation transcript with state-gated toolbar, reasoning disclosures,
 /// tool traces, Markdown bodies, custom per-message attachment slot, trailing feed slot,
 /// citations, and action controls.
 public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View {
+    public static var bottomAnchorID: String { "ferro-chat-bottom-anchor" }
+
+    private struct ScrollTrigger: Equatable {
+        let messageCount: Int
+        let lastMessageId: String?
+        let lastBodyCount: Int
+        let lastThinkingCount: Int
+        let lastToolCallCount: Int
+        let lastStreamState: FerroStreamState?
+        let lastIsStreaming: Bool
+    }
+
     public let messages: [FerroChatMessage]
     public let emptyTitle: String
     public let emptySubtitle: String
@@ -22,8 +111,10 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
     @ViewBuilder public let messageAttachment: (FerroChatMessage) -> MessageAttachment
     @ViewBuilder public let trailingFeed: () -> TrailingFeed
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var searchQuery = ""
     @State private var expandedReasoning: Set<String> = []
+    @State private var collapsedReasoning: Set<String> = []
 
     public init(
         messages: [FerroChatMessage],
@@ -65,6 +156,30 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
         FerroChatThreadReducer.filterMessages(messages, query: searchQuery)
     }
 
+    private var scrollTrigger: ScrollTrigger {
+        let last = messages.last
+        let trackLast = last?.streaming == true
+        return ScrollTrigger(
+            messageCount: messages.count,
+            lastMessageId: last?.id,
+            lastBodyCount: trackLast ? (last?.bodyMarkdown.count ?? 0) : 0,
+            lastThinkingCount: trackLast ? (last?.thinkingMarkdown.count ?? 0) : 0,
+            lastToolCallCount: trackLast ? (last?.toolCalls.count ?? 0) : 0,
+            lastStreamState: trackLast ? last?.streamState : nil,
+            lastIsStreaming: trackLast
+        )
+    }
+
+    private func scrollToBottom(using proxy: ScrollViewProxy) {
+        if reduceMotion {
+            proxy.scrollTo(Self.bottomAnchorID, anchor: .bottom)
+        } else {
+            withAnimation(.easeOut(duration: 0.2)) {
+                proxy.scrollTo(Self.bottomAnchorID, anchor: .bottom)
+            }
+        }
+    }
+
     public var body: some View {
         VStack(spacing: 0) {
             if !messages.isEmpty {
@@ -74,14 +189,23 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
             if messages.isEmpty {
                 emptyState
             } else {
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 12) {
-                        ForEach(visibleMessages) { message in
-                            messageRow(message)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 12) {
+                            ForEach(visibleMessages) { message in
+                                messageRow(message)
+                            }
+                            trailingFeed()
+                            Color.clear
+                                .frame(height: 1)
+                                .id(Self.bottomAnchorID)
                         }
-                        trailingFeed()
+                        .padding(12)
                     }
-                    .padding(12)
+                    .onChange(of: scrollTrigger) { oldValue, newValue in
+                        guard oldValue != newValue else { return }
+                        scrollToBottom(using: proxy)
+                    }
                 }
             }
         }
@@ -200,7 +324,8 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
     }
 
     private func messageRow(_ message: FerroChatMessage) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let isEmptyStreamingContent = message.bodyMarkdown.isEmpty && message.thinkingMarkdown.isEmpty
+        return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: roleSymbol(message.role))
                     .font(.system(size: 11))
@@ -214,16 +339,12 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                         .foregroundStyle(tokens.textMutedColor)
                 }
                 Spacer()
-                if message.streaming {
-                    HStack(spacing: 4) {
-                        Circle()
-                            .fill(tokens.accentColor)
-                            .frame(width: 6, height: 6)
-                        Text(message.streamState == .thinking ? "Thinking…" : "Streaming…")
-                            .font(.system(size: 11))
-                            .foregroundStyle(tokens.textMutedColor)
-                    }
-                    .fixedSize()
+                if message.streaming && !isEmptyStreamingContent {
+                    FerroThinkingIndicator(
+                        streamState: message.streamState,
+                        isEmptyContent: false,
+                        tokens: tokens
+                    )
                 }
             }
 
@@ -247,10 +368,12 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                 )
             }
 
-            if message.streaming && message.bodyMarkdown.isEmpty && message.thinkingMarkdown.isEmpty {
-                Text("Working…")
-                    .font(.system(size: 12))
-                    .foregroundStyle(tokens.textMutedColor)
+            if message.streaming && isEmptyStreamingContent {
+                FerroThinkingIndicator(
+                    streamState: message.streamState,
+                    isEmptyContent: true,
+                    tokens: tokens
+                )
             }
 
             messageAttachment(message)
@@ -329,7 +452,7 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
 
     private func reasoningDisclosure(_ message: FerroChatMessage) -> some View {
         let isThinking = message.streamState == .thinking
-        let isOpen = isThinking || expandedReasoning.contains(message.id)
+        let isOpen = isThinking ? !collapsedReasoning.contains(message.id) : expandedReasoning.contains(message.id)
         let title: String
         if isThinking {
             title = "Thinking…"
@@ -342,10 +465,21 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
 
         return VStack(alignment: .leading, spacing: 6) {
             Button {
-                if expandedReasoning.contains(message.id) {
-                    expandedReasoning.remove(message.id)
+                let toggle = {
+                    if isOpen {
+                        expandedReasoning.remove(message.id)
+                        if isThinking {
+                            collapsedReasoning.insert(message.id)
+                        }
+                    } else {
+                        collapsedReasoning.remove(message.id)
+                        expandedReasoning.insert(message.id)
+                    }
+                }
+                if reduceMotion {
+                    toggle()
                 } else {
-                    expandedReasoning.insert(message.id)
+                    withAnimation(.easeInOut(duration: 0.2), toggle)
                 }
             } label: {
                 HStack(spacing: 6) {
@@ -364,6 +498,7 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
 
             if isOpen {
                 FerroMarkdownView(
@@ -374,6 +509,13 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                 .padding(8)
                 .background(tokens.bgCanvasColor.opacity(0.6))
                 .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+                .transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isOpen)
+        .onChange(of: message.streamState) { oldState, newState in
+            if oldState == .thinking && newState != .thinking {
+                collapsedReasoning.remove(message.id)
             }
         }
     }
