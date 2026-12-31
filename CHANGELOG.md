@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-31
+
 ### Added
 
 - **Canonical `package.ferro` manifests for all 11 monorepo members** (`ui.core`, `ui.atoms`, `ui.molecules`, `ui.organisms`, `ui.templates`, `ui.pages`, `ui.sys_controls`, `ui.genui`, `ui.renderers`, `ui.real_time`, `ui.docs`): minimal `caps` (`[.Fs, .Process]` on `ui.core`/`ui.docs`, `[.Env, .Fs, .Process]` on `ui.genui`, `[]` on all others), omitted `src` (`parse_package_manifest` forbids `src: "."`), sibling `deps`, and `ui.core` wired to `github:Helms-AI/ferro-theme@v0.3.1`.
