@@ -212,43 +212,14 @@ priv fn of_hdr(mut h: str, cls: str, tcls: str, title: str) {
 @noinline
 priv fn gs_push_safe_inline_md(mut out: str, s: str) {
     let n: u64 = s.len()
-    let i: u64 = 0u64
-    while i < n {
-        let b: u8 = s.byte(i)
-        if b == 96u8 {
-            let j: u64 = i + 1u64
-            while j < n && s.byte(j) != 96u8 { j = j + 1u64 }
-            if j < n {
-                out.push("<code>")
-                let seg: str = ""
-                let k: u64 = i + 1u64
-                while k < j { seg.push_byte(s.byte(k)); k = k + 1u64 }
-                push_html_esc(mut out, seg); out.push("</code>")
-                i = j + 1u64
-                continue
-            }
-        }
-        if b == 42u8 && i + 1u64 < n && s.byte(i + 1u64) == 42u8 {
-            let j: u64 = i + 2u64
-            while j + 1u64 < n && !(s.byte(j) == 42u8 && s.byte(j + 1u64) == 42u8) { j = j + 1u64 }
-            if j + 1u64 < n {
-                out.push("<strong>")
-                let seg: str = ""
-                let k: u64 = i + 2u64
-                while k < j { seg.push_byte(s.byte(k)); k = k + 1u64 }
-                push_html_esc(mut out, seg); out.push("</strong>")
-                i = j + 2u64
-                continue
-            }
-        }
-        if b == 60u8 { out.push("&lt;") }
-        else if b == 62u8 { out.push("&gt;") }
-        else if b == 38u8 { out.push("&amp;") }
-        else if b == 34u8 { out.push("&quot;") }
-        else if b == 39u8 { out.push("&#39;") }
-        else if b == 10u8 { out.push("<br />") }
-        else { out.push_byte(b) }
-        i = i + 1u64
+    let pos: u64 = 0u64
+    while pos <= n {
+        let eol: u64 = pos
+        while eol < n && s.byte(eol) != 10u8 { eol = eol + 1u64 }
+        push_markdown_inline_html(mut out, s, pos, eol)
+        if eol >= n { break }
+        out.push("<br />")
+        pos = eol + 1u64
     }
 }
 

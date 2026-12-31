@@ -6,6 +6,78 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-31
+
+### Added
+
+- **Streaming AI Assistant & Rich Markdown Platform (`@ferro/assistant-stream@1`):**
+  - Shared streaming-safe Markdown engine (`src/ui/core/markdown.ferro`): `md_is_safe_url`, `push_markdown_inline_html`, `push_markdown_blocks_html`, `render_markdown_html` supporting headings (`#`–`####`), `**bold**`, `*italic*`, `~~strike~~`, inline code, fenced code blocks with language badge & copy button, GFM pipe tables, blockquotes, horizontal rules, ordered/unordered lists, task lists (clean check without strikethrough), safe URL gating, and streaming fence closure.
+  - `@ferro/assistant-stream@1` protocol & codec (`src/ui/genui/assistant_stream.ferro`): `AssistantStreamEventKind` (11 event variants), `AssistantStreamEvent`, JSON encode/parse codec, `assistant_event_to_realtime_frame`, and `build_streaming_assistant_events`.
+  - Upgraded `ToolCallCard` (`ThemeTokens` parameterized + `push_tool_call_card_html`), `MarkdownView` (delegates to shared engine + `ThemeTokens`), `ChatThread` (reasoning disclosures, inline tool traces with approval actions, inline GenUI/artifact cards, clickable citations, message actions, feedback, empty state + starters, `apply_assistant_stream_event`, `export_chat_thread_markdown`), `PromptComposer` (model/mode pickers, slash commands, removable attachments, context pressure meter, disabled reason, `ThemeTokens`), and `AssistantDock` (state-gated transcript search/export/clear, `CitationInspector`, stream status, starter prompts).
+  - Token-only `emit_streaming_assistant_css()` (`src/ui/renderers/controls_css.ferro`), extended SSE event listeners in `BrowserDomJsRuntime` (`src/ui/core/js_runtime.ferro`), and full GenUI Studio streaming AI Assistant (`POST /api/chat/stream`, upgraded `POST /api/chat/send`, ReadableStream SSE client with `AbortController` Stop, multi-thread `localStorage` persistence, slash commands, attachments, citations, and message actions).
+  - TDD suite `tests/assistant_streaming_markdown_tests.ferro`.
+- **Component Catalog (`docs/COMPONENT_CATALOG.md`):** Deduplicated 16-category catalog spanning Infragistics, Telerik/Kendo UI, DevExpress, Syncfusion, Bryntum, AG Grid, Prime, Ant Design, MUI X, Vaadin, and major design systems, mapped to the Ferro 5-layer DAG (`ferro-ui`, peer `ferro-charts`, downstream `ferro-designer`).
+- **Forms, Overlays & Navigation Components (10 single-file pure-Ferro components, theme-parameterized via `ThemeTokens` & `ControlBase`):**
+  - `DropdownButton` (`src/ui/atoms/actions/dropdown_button.ferro`)
+  - `PasswordInput` (`src/ui/atoms/inputs/password_input.ferro`)
+  - `CheckboxGroup` (`src/ui/molecules/forms/checkbox_group.ferro`)
+  - `InPlaceEditable` (`src/ui/molecules/forms/in_place_editable.ferro`)
+  - `ValidationSummary` (`src/ui/molecules/forms/validation_summary.ferro`)
+  - `DescriptionsList` (`src/ui/molecules/display/descriptions_list.ferro`)
+  - `Popconfirm` (`src/ui/molecules/overlays/popconfirm.ferro`)
+  - `BlockingLoadPanel` (`src/ui/molecules/overlays/blocking_load_panel.ferro`)
+  - `FacetedFilterBar` (`src/ui/organisms/data/faceted_filter_bar.ferro`)
+  - `MenuBar` (`src/ui/organisms/navigation/menu_bar.ferro`)
+- **`emit_forms_overlays_nav_css()` (`src/ui/renderers/controls_css.ferro`)** token-only stylesheet (zero `#hex` literals) and TDD suite `tests/forms_overlays_nav_tests.ferro` (`ui_263`–`ui_268`).
+- **Selection, Data & Navigation Components (14 single-file pure-Ferro components, theme-parameterized via `ThemeTokens` & `ControlBase`):**
+  - `CurrencyUnitInput` (`src/ui/molecules/forms/currency_unit_input.ferro`)
+  - `MentionInput` (`src/ui/molecules/forms/mention_input.ferro`)
+  - `Cascader` (`src/ui/molecules/forms/cascader.ferro`)
+  - `ReorderableListBox` (`src/ui/molecules/forms/reorderable_list_box.ferro`)
+  - `EntityPicker` (`src/ui/molecules/forms/entity_picker.ferro`)
+  - `RepeatableFieldArray` (`src/ui/molecules/forms/repeatable_field_array.ferro`)
+  - `StandaloneCalendar` (`src/ui/molecules/forms/standalone_calendar.ferro`)
+  - `ButtonGroup` (`src/ui/molecules/navigation/button_group.ferro`)
+  - `CopyButton` (`src/ui/molecules/display/copy_button.ferro`)
+  - `SchemaDataForm` (`src/ui/organisms/data/schema_data_form.ferro`)
+  - `HierarchicalGrid` (`src/ui/organisms/data/hierarchical_grid.ferro`)
+  - `ResourceList` (`src/ui/organisms/data/resource_list.ferro`)
+  - `RecordCrudView` (`src/ui/organisms/composites/record_crud_view.ferro`)
+  - `MegaMenu` (`src/ui/organisms/navigation/mega_menu.ferro`)
+- **`emit_selection_data_nav_css()` (`src/ui/renderers/controls_css.ferro`)** token-only stylesheet (zero `#hex` literals) and TDD suite `tests/selection_data_nav_tests.ferro`.
+- **Authoring, Scheduling & AI Components (12 single-file pure-Ferro components, theme-parameterized via `ThemeTokens` & `ControlBase`):**
+  - `RecurrenceRuleEditor` (`src/ui/molecules/forms/recurrence_rule_editor.ferro`)
+  - `InlineAiAssist` (`src/ui/molecules/forms/inline_ai_assist.ferro`)
+  - `CitationInspector` (`src/ui/molecules/display/citation_inspector.ferro`)
+  - `BlockEditor` (`src/ui/organisms/editors/block_editor.ferro`)
+  - `DocumentProcessor` (`src/ui/organisms/editors/document_processor.ferro`)
+  - `CodeEditor` (`src/ui/organisms/editors/code_editor.ferro`)
+  - `MarkdownEditor` (`src/ui/organisms/editors/markdown_editor.ferro`)
+  - `ReportViewer` (`src/ui/organisms/editors/report_viewer.ferro`)
+  - `ResourceTimelineScheduler` (`src/ui/organisms/data/resource_timeline_scheduler.ferro`)
+  - `MindMapCanvas` (`src/ui/organisms/diagrams/mind_map_canvas.ferro`)
+  - `WhiteboardCanvas` (`src/ui/organisms/diagrams/whiteboard_canvas.ferro`)
+  - `InteractiveTerminal` (`src/ui/organisms/workspace/interactive_terminal.ferro`)
+- **`emit_authoring_scheduling_ai_css()` (`src/ui/renderers/controls_css.ferro`)** token-only stylesheet (zero `#hex` literals) and TDD suite `tests/authoring_scheduling_ai_tests.ferro`.
+- **Media, Overlays & Utilities Components (16 single-file pure-Ferro components, theme-parameterized via `ThemeTokens` & `ControlBase`):**
+  - `BackToTop` (`src/ui/atoms/actions/back_to_top.ferro`)
+  - `BarcodeQrCode` (`src/ui/atoms/indicators/barcode_qr_code.ferro`)
+  - `WatermarkLayer` (`src/ui/atoms/layout/watermark_layer.ferro`)
+  - `ColorWheelArea` (`src/ui/molecules/forms/color_wheel_area.ferro`)
+  - `PhoneInput` (`src/ui/molecules/forms/phone_input.ferro`)
+  - `ImageLightbox` (`src/ui/molecules/display/image_lightbox.ferro`)
+  - `ImageCompareSlider` (`src/ui/molecules/display/image_compare_slider.ferro`)
+  - `PersonaBadge` (`src/ui/molecules/display/persona_badge.ferro`)
+  - `MarqueeTicker` (`src/ui/molecules/display/marquee_ticker.ferro`)
+  - `HoverPreviewCard` (`src/ui/molecules/overlays/hover_preview_card.ferro`)
+  - `WaveformScrubber` (`src/ui/molecules/navigation/waveform_scrubber.ferro`)
+  - `GuidedTour` (`src/ui/organisms/overlays/guided_tour.ferro`)
+  - `Tearsheet` (`src/ui/organisms/overlays/tearsheet.ferro`)
+  - `ActionSheet` (`src/ui/organisms/overlays/action_sheet.ferro`)
+  - `MediaGallery` (`src/ui/organisms/editors/media_gallery.ferro`)
+  - `ResultStatusPage` (`src/ui/organisms/composites/result_status_page.ferro`)
+- **`emit_media_overlays_utilities_css()` (`src/ui/renderers/controls_css.ferro`)** token-only stylesheet (zero `#hex` literals) and TDD suite `tests/media_overlays_utilities_tests.ferro`.
+
 ## [0.5.1] - 2026-12-31
 
 Dockable Panel & Assistant Dock Release — adopts `Helms-AI/ferro-theme@v0.3.0` (`SplitterTheme`, `AutonomyBadgeTheme`), expands `DockPosition` to `{ Left, Right, Bottom, Floating }`, adds `SplitterHandle`, `ConversationScopeBar`, `ExecutionAccessBadge`, and `AssistantDock`, upgrades `DockablePanelContainer`, and eliminates ignored `_t: ThemeTokens` across refactored split and GenUI organisms (`267/267` tests passing, `339` Atomic Design files).

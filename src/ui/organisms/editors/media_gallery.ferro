@@ -1,0 +1,192 @@
+// Ferro UI — MediaGallery Organism (organisms/editors).
+// Responsive media collection grid with safe poster fallbacks, single count & selection state.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct MediaGalleryItem {
+    pub id: str,
+    pub title: str,
+    pub kind: str,
+    pub caption: str,
+    pub src: str,
+    pub alt: str,
+}
+
+pub struct MediaGallery {
+    pub base: ControlBase,
+    pub aria_label: str,
+    pub selected_id: str,
+    pub empty_text: str,
+    pub items: Vec<MediaGalleryItem>,
+}
+
+@noinline
+pub fn MediaGallery.new(id: str, aria_label: str) -> MediaGallery {
+    MediaGallery {
+        base: ControlBase.default(id),
+        aria_label: aria_label,
+        selected_id: "",
+        empty_text: "No media items found",
+        items: Vec.new(),
+    }
+}
+
+impl MediaGallery {
+    pub fn with_selected(mut self, id: str) { self.selected_id = id }
+    pub fn with_empty_text(mut self, text: str) { self.empty_text = text }
+
+    @noinline
+    pub fn add_item(mut self, id: str, title: str, kind: str, caption: str, src: str, alt: str) {
+        self.items.push(MediaGalleryItem {
+            id: id,
+            title: title,
+            kind: kind,
+            caption: caption,
+            src: src,
+            alt: alt,
+        })
+    }
+}
+
+@noinline
+priv fn mgal_is_safe_url(u: str) -> bool {
+    if u.len() == 0u64 { return false }
+    if u.byte(0u64) == 47u8 { return true }
+    if u.len() >= 8u64 && u.byte(0u64) == 104u8 && u.byte(1u64) == 116u8 && u.byte(2u64) == 116u8 && u.byte(3u64) == 112u8 {
+        if u.byte(4u64) == 58u8 && u.byte(5u64) == 47u8 && u.byte(6u64) == 47u8 { return true }
+        if u.byte(4u64) == 115u8 && u.byte(5u64) == 58u8 && u.byte(6u64) == 47u8 && u.byte(7u64) == 47u8 { return true }
+    }
+    false
+}
+
+@noinline
+pub fn push_media_gallery_html(mut out: str, mut x: MediaGallery, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-mgal-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-mgal-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-mgal-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-mgal-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    emit_control_base_open_styled(mut out, "section", "ui-media-gallery", mut x.base, st)
+    out.push(" role=\"region\" aria-label=\""); push_html_esc(mut out, x.aria_label)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"mgal-header\"><span class=\"mgal-title\">")
+    push_html_esc(mut out, x.aria_label)
+    out.push("</span><span class=\"mgal-count\">"); out.push_u64(x.items.len())
+    out.push(if x.items.len() == 1u64 { " asset" } else { " assets" })
+    out.push("</span></div>")
+
+    if x.items.len() == 0u64 {
+        out.push("<div class=\"mgal-empty\">"); push_html_esc(mut out, x.empty_text); out.push("</div></section>")
+        return ()
+    }
+
+    out.push("<div class=\"mgal-grid\" role=\"list\">")
+    let i: u64 = 0u64
+    while i < x.items.len() {
+        let it: MediaGalleryItem = x.items[i]
+        let is_sel: bool = x.selected_id.len() > 0u64 && x.selected_id == it.id
+        out.push("<figure class=\"mgal-card")
+        if is_sel { out.push(" is-selected") }
+        out.push("\" role=\"listitem\" data-item-id=\""); push_html_esc(mut out, it.id); out.push("\">")
+        out.push("<button type=\"button\" class=\"mgal-thumb\" aria-pressed=\"")
+        out.push(if is_sel { "true" } else { "false" })
+        out.push("\" data-action=\"select_media\" data-item-id=\""); push_html_esc(mut out, it.id)
+        out.push("\">")
+        if mgal_is_safe_url(it.src) {
+            out.push("<img class=\"mgal-img\" src=\""); push_html_esc(mut out, it.src)
+            out.push("\" alt=\""); push_html_esc(mut out, if it.alt.len() > 0u64 { it.alt } else { it.title })
+            out.push("\" loading=\"lazy\">")
+        } else {
+            out.push("<span class=\"mgal-fallback\" role=\"img\" aria-label=\"")
+            push_html_esc(mut out, if it.alt.len() > 0u64 { it.alt } else { it.title })
+            out.push("\">"); push_inline_icon_svg(mut out, "layers"); out.push("</span>")
+        }
+        out.push("</button><figcaption class=\"mgal-meta\"><span class=\"mgal-item-title\">")
+        push_html_esc(mut out, it.title); out.push("</span>")
+        if it.kind.len() > 0u64 {
+            out.push("<span class=\"mgal-kind\">"); push_html_esc(mut out, it.kind); out.push("</span>")
+        }
+        if it.caption.len() > 0u64 {
+            out.push("<span class=\"mgal-caption\">"); push_html_esc(mut out, it.caption); out.push("</span>")
+        }
+        out.push("</figcaption></figure>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+}
+
+@noinline
+priv fn mgal_render_html(mut x: MediaGallery, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_media_gallery_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn mgal_run_audit(mut x: MediaGallery, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64 + x.items.len()
+    audit_control_base(mut x.base, x.aria_label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl MediaGallery {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: MediaGallery = self; mgal_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.aria_label); out.push(" ("); out.push_u64(self.items.len()); out.push(" assets)\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: MediaGallery = self
+        let out: str = "{\"kind\":\"media_gallery\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "aria_label", x.aria_label)
+        out.push(",\"item_count\":"); out.push_u64(x.items.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: MediaGallery = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        mgal_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for MediaGallery {
+    fn control_kind(self) -> str { "media_gallery" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: MediaGallery = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        mgal_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: MediaGallery = self
+        UiNode.Custom {
+            kind: "media_gallery",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: mgal_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

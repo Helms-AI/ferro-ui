@@ -1,0 +1,153 @@
+// Ferro UI — Events Model (`@ferro/ui-events@1`) & Pluggable JS Runtime Bridge (`@ferro/js-bridge@1`) Tests.
+namespace ui.tests;
+
+priv struct RecordingEventHandler {
+    pub seen: Vec<str>,
+    pub stop_at: str,
+    pub fail_at: str,
+}
+
+impl UiEventHandler for RecordingEventHandler {
+    fn handler_id(self) -> str { "recorder" }
+
+    fn on_event(mut self, mut evt: UiEvent) -> UiEventResult {
+        let entry: str = ui_event_phase_str(evt.phase)
+        entry.push(":")
+        entry.push(evt.current_target_id)
+        self.seen.push(entry)
+        if self.fail_at.len() > 0u64 && evt.current_target_id == self.fail_at {
+            return UiEventResult.error("E_TEST_FAIL")
+        }
+        if self.stop_at.len() > 0u64 && evt.current_target_id == self.stop_at {
+            evt.stop_propagation()
+            return UiEventResult.handled("stopped", evt.value.clone())
+        }
+        if evt.phase == UiEventPhase.Target {
+            return UiEventResult.handled("target_ok", evt.value.clone())
+        }
+        UiEventResult.unhandled()
+    }
+}
+
+test "events_01_control_base_bindings_emit_html_and_ir" {
+    let tokens: ThemeTokens = FerroTheme.new().tokens()
+    let b: UiButton = UiButton.primary("ev_btn", "Run", "run_action")
+    b.base.with_on_click("handle_run")
+    b.base.with_on_keydown("handle_key")
+    b.base.with_js_handler(UiEventKind.Click, "upper(value)")
+    b.base.with_js_runtime("browser-dom")
+    b.base.with_realtime_topic("runs.live")
+    b.base.with_realtime_publish(UiEventKind.Click, "runs.trigger")
+
+    assert b.base.on_event_action(UiEventKind.Click) == "handle_run"
+    assert b.base.js_handler(UiEventKind.Click) == "upper(value)"
+    assert b.base.js_runtime_id() == "browser-dom"
+    assert b.base.realtime_topic() == "runs.live"
+    assert b.base.realtime_publish_topic(UiEventKind.Click) == "runs.trigger"
+
+    let html_out: str = ""
+    emit_control_base_open(mut html_out, "button", "ui-btn", mut b.base)
+    html_out.push(">Run</button>")
+    assert html_out.contains("data-ferro-on-click=\"handle_run\"")
+    assert html_out.contains("data-ferro-on-keydown=\"handle_key\"")
+    assert html_out.contains("data-ferro-js-click=\"upper(value)\"")
+    assert html_out.contains("data-ferro-js-runtime=\"browser-dom\"")
+    assert html_out.contains("data-ferro-rt-sub=\"runs.live\"")
+    assert html_out.contains("data-ferro-rt-pub-click=\"runs.trigger\"")
+
+    let ir_out: str = "{"
+    push_control_base_ir(mut ir_out, mut b.base)
+    ir_out.push("}")
+    assert ir_out.contains("\"js_runtime\":\"browser-dom\"")
+    assert ir_out.contains("\"realtime_topic\":\"runs.live\"")
+    assert ir_out.contains("\"events\":{")
+    assert ir_out.contains("\"js_handlers\":{")
+    assert ir_out.contains("\"realtime_publish\":{")
+
+    // Verify PR #82 organism inherits ControlBase event/JS/RT bindings too
+    let sh: SplitterHandle = SplitterHandle.new("sp_ev", SplitterOrientation.Vertical, 280u32, 180u32, 480u32, 280u32, 16u32, "layout.main")
+    sh.base.with_on_event(UiEventKind.Resize, "save_split")
+    let sh_html: str = sh.render_html(tokens)
+    assert sh_html.contains("data-ferro-on-resize=\"save_split\"")
+}
+
+test "events_02_capture_target_bubble_wire_tap_and_dead_letter" {
+    let bus: UiEventDispatcher = UiEventDispatcher.new()
+    let rec: RecordingEventHandler = RecordingEventHandler { seen: Vec.new(), stop_at: "", fail_at: "" }
+    let anc: Vec<str> = Vec.new()
+    anc.push("page")
+    anc.push("panel")
+    let evt: UiEvent = UiEvent.new("e1", UiEventKind.Click, "btn", "go")
+    let res: UiEventResult = ui_event_dispatch_path(mut bus, mut rec, mut evt, anc)
+    assert res.handled
+    assert res.action_id == "target_ok"
+    assert bus.dispatched_count == 1u64
+    assert bus.tap_log.len() == 5u64
+    assert bus.tap_log[0u64].phase_str == "capture"
+    assert bus.tap_log[0u64].current_target_id == "page"
+    assert bus.tap_log[2u64].phase_str == "target"
+    assert bus.tap_log[2u64].current_target_id == "btn"
+    assert bus.tap_log[4u64].phase_str == "bubble"
+    assert bus.tap_log[4u64].current_target_id == "page"
+    assert bus.dead_letters.len() == 0u64
+
+    // Stop propagation during capture halts target & bubble
+    let rec2: RecordingEventHandler = RecordingEventHandler { seen: Vec.new(), stop_at: "panel", fail_at: "" }
+    let evt2: UiEvent = UiEvent.new("e2", UiEventKind.Click, "btn", "stop")
+    let res2: UiEventResult = ui_event_dispatch_path(mut bus, mut rec2, mut evt2, anc)
+    assert res2.handled
+    assert res2.action_id == "stopped"
+    assert rec2.seen.len() == 2u64
+
+    // Empty target routes to dead letters
+    let rec3: RecordingEventHandler = RecordingEventHandler { seen: Vec.new(), stop_at: "", fail_at: "" }
+    let evt3: UiEvent = UiEvent.new("e3", UiEventKind.Click, "  ", "")
+    let res3: UiEventResult = ui_event_dispatch_path(mut bus, mut rec3, mut evt3, anc)
+    assert !res3.handled
+    assert bus.dead_letters.len() == 1u64
+    assert bus.dead_letters[0u64].reason == "E_EVENT_EMPTY_TARGET"
+}
+
+test "events_03_bridge_conversion_and_xss_guard" {
+    let valid: str = "{\"schema_version\":1,\"corr_id\":\"c1\",\"kind\":\"action\",\"target_id\":\"btn1\",\"value\":\"ok\"}"
+    match parse_ui_bridge_event(valid) {
+        .Ok(be) => {
+            let ev: UiEvent = ui_bridge_to_event(be)
+            assert ev.id == "c1"
+            assert ev.target_id == "btn1"
+            assert ev.value == "ok"
+            assert ev.kind == UiEventKind.Click
+            assert ev.to_json().contains("\"target_id\":\"btn1\"")
+        },
+        .Err(_) => { assert false },
+    }
+    let bad: str = "{\"schema_version\":1,\"corr_id\":\"x\",\"kind\":\"action\",\"target_id\":\"b\",\"value\":\"<script>alert(1)</script>\"}"
+    match parse_ui_bridge_event(bad) {
+        .Ok(_) => { assert false },
+        .Err(e) => { assert e == "E_BRIDGE_XSS_REJECTED" },
+    }
+}
+
+test "js_bridge_01_tck_all_providers_and_policy_guards" {
+    match run_js_bridge_tck(InlineExprJsRuntime.new()) {
+        .Ok(n) => { assert n == 4u32 },
+        .Err(_) => { assert false },
+    }
+    match run_js_bridge_tck(BrowserDomJsRuntime.new()) {
+        .Ok(n) => { assert n == 4u32 },
+        .Err(_) => { assert false },
+    }
+    match run_js_bridge_tck(FerroJsExternalAdapter.new("/nonexistent/ferro-js", "ferro-js")) {
+        .Ok(n) => { assert n == 4u32 },
+        .Err(_) => { assert false },
+    }
+
+    let boot: str = BrowserDomJsRuntime.new().emit_client_bootstrap("/api/realtime/sse", "sse")
+    assert boot.contains("data-ferro-runtime=\"browser-dom\"")
+    assert boot.contains("EventSource")
+    assert boot.contains("ferro:rt-state")
+    assert boot.contains("data-ferro-rt-indicator")
+    assert boot.contains("genui.frame")
+    let boot_ws: str = BrowserDomJsRuntime.new().emit_client_bootstrap("/api/realtime/ws", "ws")
+    assert boot_ws.contains("WebSocket")
+}

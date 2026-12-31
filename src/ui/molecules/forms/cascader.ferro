@@ -1,0 +1,309 @@
+// Ferro UI — Cascader Molecule (molecules/forms).
+// Multi-level hierarchical path selector with progressive column panels and ARIA tree semantics.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CascaderOption {
+    pub id: str,
+    pub parent_id: str,
+    pub label: str,
+    pub value: str,
+    pub disabled: bool,
+}
+
+pub struct Cascader {
+    pub base: ControlBase,
+    pub label: str,
+    pub placeholder: str,
+    pub separator: str,
+    pub open: bool,
+    pub selected_path: Vec<str>,
+    pub options: Vec<CascaderOption>,
+}
+
+@noinline
+pub fn Cascader.new(id: str, label: str, placeholder: str) -> Cascader {
+    Cascader {
+        base: ControlBase.default(id),
+        label: label,
+        placeholder: placeholder,
+        separator: " / ",
+        open: false,
+        selected_path: Vec.new(),
+        options: Vec.new(),
+    }
+}
+
+impl Cascader {
+    pub fn with_separator(mut self, sep: str) { self.separator = sep }
+    pub fn with_open(mut self, open: bool) { self.open = open }
+
+    @noinline
+    pub fn add_selected(mut self, label: str) {
+        self.selected_path.push(label)
+    }
+
+    @noinline
+    pub fn add_option(mut self, id: str, parent_id: str, label: str, value: str, disabled: bool) {
+        self.options.push(CascaderOption {
+            id: id,
+            parent_id: parent_id,
+            label: label,
+            value: value,
+            disabled: disabled,
+        })
+    }
+}
+
+@noinline
+priv fn csc_str_eq(a: str, b: str) -> bool {
+    let n: u64 = a.len()
+    if n != b.len() { return false }
+    let i: u64 = 0u64
+    while i < n {
+        if a.byte(i) != b.byte(i) { return false }
+        i = i + 1u64
+    }
+    true
+}
+
+@noinline
+priv fn csc_is_selected_label(path: Vec<str>, label: str) -> bool {
+    let i: u64 = 0u64
+    while i < path.len() {
+        if csc_str_eq(path[i], label) { return true }
+        i = i + 1u64
+    }
+    false
+}
+
+@noinline
+priv fn csc_has_children(opts: Vec<CascaderOption>, id: str) -> bool {
+    let i: u64 = 0u64
+    while i < opts.len() {
+        if csc_str_eq(opts[i].parent_id, id) { return true }
+        i = i + 1u64
+    }
+    false
+}
+
+@noinline
+priv fn csc_push_col(mut out: str, opts: Vec<CascaderOption>, path: Vec<str>, parent_id: str, col_idx: u64) {
+    let count: u64 = 0u64
+    let i: u64 = 0u64
+    let n: u64 = opts.len()
+    while i < n {
+        if csc_str_eq(opts[i].parent_id, parent_id) {
+            if count == 0u64 {
+                out.push("<div class=\"csc-col\" role=\"group\" data-level=\"")
+                out.push_u64(col_idx)
+                out.push("\">")
+            }
+            let opt: CascaderOption = opts[i]
+            let is_sel: bool = csc_is_selected_label(path, opt.label)
+            let has_kids: bool = csc_has_children(opts, opt.id)
+            out.push("<button type=\"button\" class=\"csc-option")
+            if is_sel { out.push(" is-selected") }
+            if opt.disabled { out.push(" is-disabled") }
+            out.push("\" role=\"treeitem\" aria-selected=\"")
+            out.push(if is_sel { "true" } else { "false" })
+            out.push("\" data-option-id=\""); push_html_esc(mut out, opt.id)
+            out.push("\" data-value=\""); push_html_esc(mut out, opt.value)
+            out.push("\"")
+            if opt.disabled { out.push(" disabled aria-disabled=\"true\"") }
+            out.push("><span>"); push_html_esc(mut out, opt.label); out.push("</span>")
+            if has_kids {
+                out.push("<span class=\"csc-next\" aria-hidden=\"true\">")
+                push_inline_icon_svg(mut out, "chevron-right")
+                out.push("</span>")
+            }
+            out.push("</button>")
+            count = count + 1u64
+        }
+        i = i + 1u64
+    }
+    if count > 0u64 {
+        out.push("</div>")
+    }
+}
+
+@noinline
+priv fn csc_join_path(path: Vec<str>, sep: str) -> str {
+    let out: str = ""
+    let i: u64 = 0u64
+    while i < path.len() {
+        if i > 0u64 { out.push(sep) }
+        out.push(path[i])
+        i = i + 1u64
+    }
+    out
+}
+
+@noinline
+pub fn push_cascader_html(mut out: str, mut x: Cascader, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-csc-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-csc-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-csc-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-csc-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let disabled: bool = x.base.style.flags().is_disabled()
+    let cls: str = if x.open { "ui-cascader is-open" } else { "ui-cascader" }
+    emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><label class=\"csc-label\" for=\"csc_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\">"); push_html_esc(mut out, x.label)
+    out.push("</label><button type=\"button\" class=\"csc-trigger\" id=\"csc_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\" role=\"combobox\" aria-haspopup=\"tree\" aria-expanded=\"")
+    out.push(if x.open { "true" } else { "false" })
+    out.push("\" aria-controls=\"csc_pop_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\"")
+    if disabled { out.push(" disabled aria-disabled=\"true\"") }
+    out.push(">")
+
+    if x.selected_path.len() > 0u64 {
+        let joined: str = csc_join_path(x.selected_path, x.separator)
+        out.push("<span class=\"csc-value\">")
+        push_html_esc(mut out, joined)
+        out.push("</span>")
+    } else {
+        out.push("<span class=\"csc-placeholder\">")
+        push_html_esc(mut out, x.placeholder)
+        out.push("</span>")
+    }
+    out.push("<span class=\"csc-chev\" aria-hidden=\"true\">")
+    push_inline_icon_svg(mut out, "chevron-down")
+    out.push("</span></button><div class=\"csc-panels\" id=\"csc_pop_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\" role=\"tree\" aria-label=\"")
+    push_html_esc(mut out, x.label)
+    out.push("\"")
+    if !x.open { out.push(" hidden") }
+    out.push(">")
+
+    if x.options.len() == 0u64 {
+        out.push("<div class=\"csc-empty\">No options available</div>")
+    } else {
+        csc_push_col(mut out, x.options, x.selected_path, "", 0u64)
+        // Render child column for the first selected root option with children.
+        let active_parent: str = ""
+        let i: u64 = 0u64
+        while i < x.options.len() {
+            let opt: CascaderOption = x.options[i]
+            if opt.parent_id.len() == 0u64 && csc_is_selected_label(x.selected_path, opt.label) && csc_has_children(x.options, opt.id) {
+                active_parent = opt.id
+                break
+            }
+            i = i + 1u64
+        }
+        if active_parent.len() > 0u64 {
+            csc_push_col(mut out, x.options, x.selected_path, active_parent, 1u64)
+            let active_l2: str = ""
+            let j: u64 = 0u64
+            while j < x.options.len() {
+                let opt2: CascaderOption = x.options[j]
+                if csc_str_eq(opt2.parent_id, active_parent) && csc_is_selected_label(x.selected_path, opt2.label) && csc_has_children(x.options, opt2.id) {
+                    active_l2 = opt2.id
+                    break
+                }
+                j = j + 1u64
+            }
+            if active_l2.len() > 0u64 {
+                csc_push_col(mut out, x.options, x.selected_path, active_l2, 2u64)
+            }
+        }
+    }
+    out.push("</div></div>")
+}
+
+@noinline
+priv fn csc_render_html(mut x: Cascader, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_cascader_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn csc_run_audit(mut x: Cascader, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.label, mut v)
+    if x.placeholder.len() > 40u64 {
+        v.push_violation("A004", x.base.id, "placeholder exceeds 40 characters")
+    }
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl Cascader {
+    @noinline fn render_html(self, t: ThemeTokens) -> str {
+        let x: Cascader = self
+        csc_render_html(mut x, t)
+    }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.label); out.push(": ")
+        if self.selected_path.len() > 0u64 {
+            out.push(csc_join_path(self.selected_path, self.separator))
+        } else {
+            out.push(self.placeholder)
+        }
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: Cascader = self
+        let out: str = "{\"kind\":\"cascader\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "label", x.label)
+        out.push(",\"open\":"); out.push(if x.open { "true" } else { "false" })
+        ir_ku(mut out, "depth", x.selected_path.len())
+        ir_ku(mut out, "option_count", x.options.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: Cascader = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        csc_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for Cascader {
+    fn control_kind(self) -> str { "cascader" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: Cascader = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        csc_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: Cascader = self
+        UiNode.Custom {
+            kind: "cascader",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: csc_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

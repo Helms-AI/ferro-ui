@@ -1,0 +1,196 @@
+// Ferro UI — MindMapCanvas Organism (organisms/diagrams).
+// Hierarchical mind-map workspace with collapsible branches, selection state & zoom metadata.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct MindMapNode {
+    pub id: str,
+    pub parent_id: str,
+    pub label: str,
+    pub depth: u32,
+    pub collapsed: bool,
+    pub note: str,
+}
+
+pub struct MindMapCanvas {
+    pub base: ControlBase,
+    pub title: str,
+    pub selected_id: str,
+    pub zoom_percent: u32,
+    pub empty_text: str,
+    pub nodes: Vec<MindMapNode>,
+}
+
+@noinline
+pub fn MindMapCanvas.new(id: str, title: str) -> MindMapCanvas {
+    MindMapCanvas {
+        base: ControlBase.default(id),
+        title: title,
+        selected_id: "",
+        zoom_percent: 100u32,
+        empty_text: "Add a root topic to start mapping",
+        nodes: Vec.new(),
+    }
+}
+
+impl MindMapCanvas {
+    pub fn with_selected(mut self, id: str) { self.selected_id = id }
+    pub fn with_zoom(mut self, zoom_percent: u32) { self.zoom_percent = zoom_percent }
+    pub fn with_empty_text(mut self, text: str) { self.empty_text = text }
+
+    @noinline
+    pub fn add_node(mut self, id: str, parent_id: str, label: str, depth: u32, collapsed: bool, note: str) {
+        self.nodes.push(MindMapNode {
+            id: id,
+            parent_id: parent_id,
+            label: label,
+            depth: depth,
+            collapsed: collapsed,
+            note: note,
+        })
+    }
+}
+
+@noinline
+pub fn push_mind_map_canvas_html(mut out: str, mut x: MindMapCanvas, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-mmc-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-mmc-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-mmc-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-mmc-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    emit_control_base_open_styled(mut out, "section", "ui-mind-map-canvas", mut x.base, st)
+    out.push(" role=\"region\" aria-label=\""); push_html_esc(mut out, x.title)
+    out.push("\" data-zoom=\""); out.push_u64(x.zoom_percent.to_u64())
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"mmc-header\"><span class=\"mmc-title\">")
+    push_html_esc(mut out, x.title)
+    out.push("</span><div class=\"mmc-controls\"><span class=\"mmc-zoom\">")
+    out.push_u64(x.zoom_percent.to_u64()); out.push("%</span><span class=\"mmc-count\">")
+    out.push_u64(x.nodes.len()); out.push(if x.nodes.len() == 1u64 { " node" } else { " nodes" })
+    out.push("</span></div></div>")
+
+    if x.nodes.len() == 0u64 {
+        out.push("<div class=\"mmc-empty\">"); push_html_esc(mut out, x.empty_text); out.push("</div></section>")
+        return ()
+    }
+
+    out.push("<div class=\"mmc-stage\" role=\"tree\" aria-label=\""); push_html_esc(mut out, x.title)
+    out.push("\">")
+    let i: u64 = 0u64
+    while i < x.nodes.len() {
+        let nd: MindMapNode = x.nodes[i]
+        let is_sel: bool = x.selected_id.len() > 0u64 && x.selected_id == nd.id
+        let is_root: bool = nd.depth == 0u32
+        out.push("<div class=\"mmc-node")
+        if is_root { out.push(" is-root") }
+        if is_sel { out.push(" is-selected") }
+        if nd.collapsed { out.push(" is-collapsed") }
+        out.push("\" role=\"treeitem\" aria-level=\""); out.push_u64(nd.depth.to_u64() + 1u64)
+        out.push("\" aria-selected=\""); out.push(if is_sel { "true" } else { "false" })
+        out.push("\" aria-expanded=\""); out.push(if nd.collapsed { "false" } else { "true" })
+        out.push("\" data-node-id=\""); push_html_esc(mut out, nd.id)
+        out.push("\" data-depth=\""); out.push_u64(nd.depth.to_u64()); out.push("\"")
+        if nd.parent_id.len() > 0u64 {
+            out.push(" data-parent-id=\""); push_html_esc(mut out, nd.parent_id); out.push("\"")
+        }
+        out.push("><button type=\"button\" class=\"mmc-node-btn\" data-action=\"select_node\" data-node-id=\"")
+        push_html_esc(mut out, nd.id); out.push("\"><span class=\"mmc-node-label\">")
+        push_html_esc(mut out, nd.label)
+        out.push("</span>")
+        if nd.note.len() > 0u64 {
+            out.push("<span class=\"mmc-node-note\">"); push_html_esc(mut out, nd.note); out.push("</span>")
+        }
+        out.push("</button></div>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+}
+
+@noinline
+priv fn mmc_render_html(mut x: MindMapCanvas, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_mind_map_canvas_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn mmc_run_audit(mut x: MindMapCanvas, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64 + x.nodes.len()
+    audit_control_base(mut x.base, x.title, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl MindMapCanvas {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: MindMapCanvas = self; mmc_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.title)
+        let i: u64 = 0u64
+        while i < self.nodes.len() {
+            let nd: MindMapNode = self.nodes[i]
+            out.push("\n")
+            let d: u32 = 0u32
+            while d < nd.depth { out.push("  "); d = d + 1u32 }
+            out.push(if nd.collapsed { "+ " } else { "- " })
+            out.push(nd.label)
+            i = i + 1u64
+        }
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: MindMapCanvas = self
+        let out: str = "{\"kind\":\"mind_map_canvas\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "title", x.title)
+        ir_kv(mut out, "selected_id", x.selected_id)
+        out.push(",\"zoom_percent\":"); out.push_u64(x.zoom_percent.to_u64())
+        out.push(",\"node_count\":"); out.push_u64(x.nodes.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: MindMapCanvas = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        mmc_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for MindMapCanvas {
+    fn control_kind(self) -> str { "mind_map_canvas" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: MindMapCanvas = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        mmc_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: MindMapCanvas = self
+        UiNode.Custom {
+            kind: "mind_map_canvas",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: mmc_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

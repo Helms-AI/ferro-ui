@@ -1,0 +1,250 @@
+// Ferro UI — ResourceList Organism (organisms/data).
+// Scannable resource collection with badge budget (<= 1 status + <= 1 category), single count & quiet row actions.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ResourceListItem {
+    pub id: str,
+    pub title: str,
+    pub subtitle: str,
+    pub status: str,
+    pub category: str,
+    pub meta: str,
+    pub action_label: str,
+    pub action_id: str,
+    pub selected: bool,
+    pub disabled: bool,
+}
+
+pub struct ResourceList {
+    pub base: ControlBase,
+    pub aria_label: str,
+    pub total_count: u32,
+    pub empty_text: str,
+    pub loading: bool,
+    pub selectable: bool,
+    pub items: Vec<ResourceListItem>,
+}
+
+@noinline
+pub fn ResourceList.new(id: str, aria_label: str) -> ResourceList {
+    ResourceList {
+        base: ControlBase.default(id),
+        aria_label: aria_label,
+        total_count: 0u32,
+        empty_text: "No resources available",
+        loading: false,
+        selectable: false,
+        items: Vec.new(),
+    }
+}
+
+impl ResourceList {
+    pub fn with_total_count(mut self, count: u32) { self.total_count = count }
+    pub fn with_empty_text(mut self, text: str) { self.empty_text = text }
+    pub fn with_loading(mut self, loading: bool) { self.loading = loading }
+    pub fn with_selectable(mut self, selectable: bool) { self.selectable = selectable }
+
+    @noinline
+    pub fn add_item(mut self, id: str, title: str, subtitle: str, status: str, category: str, meta: str, action_label: str, action_id: str, selected: bool, disabled: bool) {
+        self.items.push(ResourceListItem {
+            id: id,
+            title: title,
+            subtitle: subtitle,
+            status: status,
+            category: category,
+            meta: meta,
+            action_label: action_label,
+            action_id: action_id,
+            selected: selected,
+            disabled: disabled,
+        })
+    }
+}
+
+@noinline
+priv fn rlst_effective_count(x: ResourceList) -> u64 {
+    if x.total_count > 0u32 { x.total_count.to_u64() } else { x.items.len() }
+}
+
+@noinline
+pub fn push_resource_list_html(mut out: str, mut x: ResourceList, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-rlst-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-rlst-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-rlst-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-rlst-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let total: u64 = rlst_effective_count(x)
+
+    emit_control_base_open_styled(mut out, "section", "ui-resource-list", mut x.base, st)
+    out.push(" aria-label=\""); push_html_esc(mut out, x.aria_label)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"rlst-header\"><span class=\"rlst-title\">")
+    push_html_esc(mut out, x.aria_label)
+    out.push("</span><span class=\"rlst-count\">")
+    out.push_u64(total)
+    out.push(if total == 1u64 { " item" } else { " items" })
+    out.push("</span></div>")
+
+    if x.loading {
+        out.push("<div class=\"rlst-loading\" role=\"status\" aria-live=\"polite\">Loading…</div></section>")
+        return ()
+    }
+    if x.items.len() == 0u64 {
+        out.push("<div class=\"rlst-empty\">"); push_html_esc(mut out, x.empty_text); out.push("</div></section>")
+        return ()
+    }
+
+    out.push("<ul class=\"rlst-list\" role=\"list\">")
+    let i: u64 = 0u64
+    while i < x.items.len() {
+        let it: ResourceListItem = x.items[i]
+        out.push("<li class=\"rlst-item")
+        if it.selected { out.push(" is-selected") }
+        if it.disabled { out.push(" is-disabled") }
+        out.push("\" data-item-id=\""); push_html_esc(mut out, it.id); out.push("\"")
+        if x.selectable {
+            out.push(" aria-selected=\""); out.push(if it.selected { "true" } else { "false" }); out.push("\"")
+        }
+        out.push(">")
+        if x.selectable {
+            out.push("<input type=\"checkbox\" class=\"rlst-check\" aria-label=\"Select ")
+            push_html_esc(mut out, it.title)
+            out.push("\"")
+            if it.selected { out.push(" checked") }
+            if it.disabled { out.push(" disabled") }
+            out.push(">")
+        }
+        out.push("<div class=\"rlst-main\"><div class=\"rlst-item-title\">")
+        push_html_esc(mut out, it.title)
+        out.push("</div>")
+        if it.subtitle.len() > 0u64 {
+            out.push("<div class=\"rlst-subtitle\">"); push_html_esc(mut out, it.subtitle); out.push("</div>")
+        }
+        if it.meta.len() > 0u64 {
+            out.push("<div class=\"rlst-meta\">"); push_html_esc(mut out, it.meta); out.push("</div>")
+        }
+        out.push("</div>")
+
+        if it.status.len() > 0u64 || it.category.len() > 0u64 {
+            out.push("<div class=\"rlst-badges\">")
+            if it.status.len() > 0u64 {
+                out.push("<span class=\"rlst-status\">"); push_html_esc(mut out, it.status); out.push("</span>")
+            }
+            if it.category.len() > 0u64 {
+                out.push("<span class=\"rlst-category\">"); push_html_esc(mut out, it.category); out.push("</span>")
+            }
+            out.push("</div>")
+        }
+
+        if it.action_label.len() > 0u64 {
+            out.push("<button type=\"button\" class=\"ui-btn sz-xs rlst-action\" data-action=\"")
+            push_html_esc(mut out, it.action_id)
+            out.push("\"")
+            if it.disabled { out.push(" disabled aria-disabled=\"true\"") }
+            out.push(">"); push_html_esc(mut out, it.action_label); out.push("</button>")
+        }
+        out.push("</li>")
+        i = i + 1u64
+    }
+    out.push("</ul></section>")
+}
+
+@noinline
+priv fn rlst_render_html(mut x: ResourceList, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_resource_list_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn rlst_run_audit(mut x: ResourceList, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64 + x.items.len()
+    audit_control_base(mut x.base, x.aria_label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+    let i: u64 = 0u64
+    while i < x.items.len() {
+        let it: ResourceListItem = x.items[i]
+        let badges: u64 = 0u64
+        if it.status.trim().len() > 0u64 { badges = badges + 1u64 }
+        if it.category.trim().len() > 0u64 { badges = badges + 1u64 }
+        if badges > 2u64 {
+            v.push_violation("A001", it.id, "ResourceList row exceeds badge budget (<= 2)")
+        }
+        i = i + 1u64
+    }
+}
+
+impl ResourceList {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ResourceList = self; rlst_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.aria_label)
+        out.push(" ("); out.push_u64(rlst_effective_count(self)); out.push(" items)")
+        let i: u64 = 0u64
+        while i < self.items.len() {
+            let it: ResourceListItem = self.items[i]
+            out.push("\n  - "); out.push(it.title)
+            if it.status.len() > 0u64 { out.push(" ["); out.push(it.status); out.push("]") }
+            i = i + 1u64
+        }
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: ResourceList = self
+        let out: str = "{\"kind\":\"resource_list\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "aria_label", x.aria_label)
+        out.push(",\"item_count\":"); out.push_u64(x.items.len())
+        out.push(",\"total_count\":"); out.push_u64(rlst_effective_count(x))
+        out.push(",\"loading\":"); out.push(if x.loading { "true" } else { "false" })
+        out.push(",\"selectable\":"); out.push(if x.selectable { "true" } else { "false" })
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: ResourceList = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        rlst_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for ResourceList {
+    fn control_kind(self) -> str { "resource_list" }
+    fn slot_name(self) -> str { "main.panel" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: ResourceList = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        rlst_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: ResourceList = self
+        UiNode.Custom {
+            kind: "resource_list",
+            id: x.base.id,
+            slot: "main.panel",
+            props_json: x.render_ir_json(),
+            fallback_html: rlst_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

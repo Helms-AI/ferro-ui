@@ -1,0 +1,217 @@
+// Ferro UI — ReorderableListBox Molecule (molecules/forms).
+// Accessible listbox supporting deterministic move-up / move-down reordering and drag handles.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ReorderableListItem {
+    pub id: str,
+    pub label: str,
+    pub meta: str,
+    pub selected: bool,
+    pub disabled: bool,
+}
+
+pub struct ReorderableListBox {
+    pub base: ControlBase,
+    pub label: str,
+    pub empty_text: str,
+    pub items: Vec<ReorderableListItem>,
+}
+
+@noinline
+pub fn ReorderableListBox.new(id: str, label: str) -> ReorderableListBox {
+    ReorderableListBox {
+        base: ControlBase.default(id),
+        label: label,
+        empty_text: "No items",
+        items: Vec.new(),
+    }
+}
+
+impl ReorderableListBox {
+    pub fn with_empty_text(mut self, txt: str) { self.empty_text = txt }
+
+    @noinline
+    pub fn add_item(mut self, id: str, label: str, meta: str, selected: bool, disabled: bool) {
+        self.items.push(ReorderableListItem {
+            id: id,
+            label: label,
+            meta: meta,
+            selected: selected,
+            disabled: disabled,
+        })
+    }
+
+    @noinline
+    pub fn move_up(mut self, idx: u64) -> bool {
+        if idx == 0u64 || idx >= self.items.len() { return false }
+        let prev: ReorderableListItem = self.items[idx - 1u64]
+        let cur: ReorderableListItem = self.items[idx]
+        self.items[idx - 1u64] = cur
+        self.items[idx] = prev
+        true
+    }
+
+    @noinline
+    pub fn move_down(mut self, idx: u64) -> bool {
+        if idx + 1u64 >= self.items.len() { return false }
+        let cur: ReorderableListItem = self.items[idx]
+        let next: ReorderableListItem = self.items[idx + 1u64]
+        self.items[idx] = next
+        self.items[idx + 1u64] = cur
+        true
+    }
+}
+
+@noinline
+pub fn push_reorderable_list_box_html(mut out: str, mut x: ReorderableListBox, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-rlb-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-rlb-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-rlb-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-rlb-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let n: u64 = x.items.len()
+    let box_disabled: bool = x.base.style.flags().is_disabled()
+    emit_control_base_open_styled(mut out, "div", "ui-reorderable-list", mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"rlb-header\"><span class=\"rlb-label\" id=\"rlb_lbl_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\">"); push_html_esc(mut out, x.label)
+    out.push("</span><span class=\"rlb-count\">")
+    out.push_u64(n)
+    out.push(if n == 1u64 { " item" } else { " items" })
+    out.push("</span></div>")
+
+    if n == 0u64 {
+        out.push("<div class=\"rlb-empty\">")
+        push_html_esc(mut out, x.empty_text)
+        out.push("</div>")
+    } else {
+        out.push("<ul class=\"rlb-list\" role=\"listbox\" aria-labelledby=\"rlb_lbl_")
+        push_html_esc(mut out, x.base.id)
+        out.push("\">")
+        let i: u64 = 0u64
+        while i < n {
+            let it: ReorderableListItem = x.items[i]
+            let item_dis: bool = box_disabled || it.disabled
+            let up_dis: bool = item_dis || i == 0u64
+            let down_dis: bool = item_dis || (i + 1u64 == n)
+            out.push("<li class=\"rlb-item")
+            if it.selected { out.push(" is-selected") }
+            if item_dis { out.push(" is-disabled") }
+            out.push("\" role=\"option\" aria-selected=\"")
+            out.push(if it.selected { "true" } else { "false" })
+            out.push("\" data-item-id=\""); push_html_esc(mut out, it.id)
+            out.push("\" data-index=\""); out.push_u64(i)
+            out.push("\"")
+            if !item_dis { out.push(" draggable=\"true\"") }
+            if item_dis { out.push(" aria-disabled=\"true\"") }
+            out.push("><span class=\"rlb-handle\" aria-hidden=\"true\">⋮⋮</span>")
+            out.push("<span class=\"rlb-text\"><span class=\"rlb-title\">")
+            push_html_esc(mut out, it.label)
+            out.push("</span>")
+            if it.meta.len() > 0u64 {
+                out.push("<span class=\"rlb-meta\">")
+                push_html_esc(mut out, it.meta)
+                out.push("</span>")
+            }
+            out.push("</span><span class=\"rlb-controls\">")
+            out.push("<button type=\"button\" class=\"rlb-btn\" data-move=\"up\" aria-label=\"Move ")
+            push_html_esc(mut out, it.label)
+            out.push(" up\"")
+            if up_dis { out.push(" disabled aria-disabled=\"true\"") }
+            out.push(">")
+            push_inline_icon_svg(mut out, "chevron-up")
+            out.push("</button><button type=\"button\" class=\"rlb-btn\" data-move=\"down\" aria-label=\"Move ")
+            push_html_esc(mut out, it.label)
+            out.push(" down\"")
+            if down_dis { out.push(" disabled aria-disabled=\"true\"") }
+            out.push(">")
+            push_inline_icon_svg(mut out, "chevron-down")
+            out.push("</button></span></li>")
+            i = i + 1u64
+        }
+        out.push("</ul>")
+    }
+    out.push("</div>")
+}
+
+@noinline
+priv fn rlb_render_html(mut x: ReorderableListBox, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_reorderable_list_box_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn rlb_run_audit(mut x: ReorderableListBox, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl ReorderableListBox {
+    @noinline fn render_html(self, t: ThemeTokens) -> str {
+        let x: ReorderableListBox = self
+        rlb_render_html(mut x, t)
+    }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.label); out.push(" (")
+        out.push_u64(self.items.len()); out.push(" items)\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: ReorderableListBox = self
+        let out: str = "{\"kind\":\"reorderable_list_box\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "label", x.label)
+        ir_ku(mut out, "item_count", x.items.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: ReorderableListBox = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        rlb_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for ReorderableListBox {
+    fn control_kind(self) -> str { "reorderable_list_box" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: ReorderableListBox = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        rlb_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: ReorderableListBox = self
+        UiNode.Custom {
+            kind: "reorderable_list_box",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: rlb_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

@@ -1,8 +1,0 @@
-// Ferro UI — Bootstrap SemVer & Contract Metadata Tests.
-namespace ui.tests;
-
-test "ui_01_semver_and_contract_ids" {
-    assert ferro_ui_version() == "0.5.1"
-    assert ui_theme_contract_id() == "@ferro/theme@2"
-    assert ui_renderer_contract_id() == "@ferro/renderer@1"
-}

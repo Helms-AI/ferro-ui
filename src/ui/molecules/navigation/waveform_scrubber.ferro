@@ -1,0 +1,186 @@
+// Ferro UI — WaveformScrubber Molecule (molecules/navigation).
+// Theme-parameterized SVG audio waveform scrubber with play toggle & accessible seek semantics.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct WaveformScrubber {
+    pub base: ControlBase,
+    pub aria_label: str,
+    pub current_label: str,
+    pub duration_label: str,
+    pub progress_percent: u32,
+    pub playing: bool,
+    pub disabled: bool,
+    pub samples: Vec<u32>,
+}
+
+@noinline
+pub fn WaveformScrubber.new(id: str, aria_label: str) -> WaveformScrubber {
+    WaveformScrubber {
+        base: ControlBase.default(id),
+        aria_label: aria_label,
+        current_label: "0:00",
+        duration_label: "0:00",
+        progress_percent: 0u32,
+        playing: false,
+        disabled: false,
+        samples: Vec.new(),
+    }
+}
+
+impl WaveformScrubber {
+    pub fn with_times(mut self, current_label: str, duration_label: str) {
+        self.current_label = current_label
+        self.duration_label = duration_label
+    }
+    pub fn with_progress(mut self, percent: u32) {
+        self.progress_percent = if percent > 100u32 { 100u32 } else { percent }
+    }
+    pub fn with_playing(mut self, playing: bool) { self.playing = playing }
+    pub fn with_disabled(mut self, disabled: bool) { self.disabled = disabled }
+
+    @noinline
+    pub fn add_sample(mut self, amplitude: u32) {
+        let clamped: u32 = if amplitude > 100u32 { 100u32 } else { amplitude }
+        self.samples.push(clamped)
+    }
+}
+
+@noinline
+pub fn push_waveform_scrubber_html(mut out: str, mut x: WaveformScrubber, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-wfsc-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-wfsc-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-wfsc-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-wfsc-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let cls: str = "ui-waveform-scrubber"
+    if x.playing { cls.push(" is-playing") }
+    if x.disabled { cls.push(" is-disabled") }
+
+    emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
+    out.push(" role=\"group\" aria-label=\""); push_html_esc(mut out, x.aria_label)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><button type=\"button\" class=\"wfsc-play\" aria-label=\"")
+    out.push(if x.playing { "Pause" } else { "Play" })
+    out.push("\" aria-pressed=\""); out.push(if x.playing { "true" } else { "false" })
+    out.push("\" data-action=\"toggle_playback\"")
+    if x.disabled { out.push(" disabled aria-disabled=\"true\"") }
+    out.push(">")
+    push_inline_icon_svg(mut out, if x.playing { "close" } else { "play" })
+    out.push("</button><div class=\"wfsc-track\" role=\"slider\" aria-label=\"")
+    push_html_esc(mut out, x.aria_label)
+    out.push("\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-valuenow=\"")
+    out.push_u64(x.progress_percent.to_u64())
+    out.push("\">")
+
+    if x.samples.len() == 0u64 {
+        out.push("<span class=\"wfsc-empty\">No audio data</span>")
+    } else {
+        let count: u64 = x.samples.len()
+        let vw: u64 = count * 6u64
+        let played_cutoff: u64 = (count * x.progress_percent.to_u64()) / 100u64
+        out.push("<svg class=\"wfsc-svg\" viewBox=\"0 0 "); out.push_u64(vw)
+        out.push(" 40\" preserveAspectRatio=\"none\" aria-hidden=\"true\">")
+        let i: u64 = 0u64
+        while i < count {
+            let amp: u64 = x.samples[i].to_u64()
+            let bar_h: u64 = 4u64 + (amp * 32u64) / 100u64
+            let y: u64 = (40u64 - bar_h) / 2u64
+            let bx: u64 = i * 6u64 + 1u64
+            out.push("<rect class=\"wfsc-bar")
+            if i < played_cutoff { out.push(" is-played") }
+            out.push("\" x=\""); out.push_u64(bx)
+            out.push("\" y=\""); out.push_u64(y)
+            out.push("\" width=\"4\" height=\""); out.push_u64(bar_h)
+            out.push("\" rx=\"2\" fill=\"")
+            if i < played_cutoff { push_rgb_hex(mut out, acc) } else { push_rgb_hex(mut out, brd) }
+            out.push("\"/>")
+            i = i + 1u64
+        }
+        out.push("</svg>")
+    }
+    out.push("</div><span class=\"wfsc-time\">")
+    push_html_esc(mut out, x.current_label); out.push(" / "); push_html_esc(mut out, x.duration_label)
+    out.push("</span></div>")
+}
+
+@noinline
+priv fn wfsc_render_html(mut x: WaveformScrubber, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_waveform_scrubber_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn wfsc_run_audit(mut x: WaveformScrubber, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.aria_label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl WaveformScrubber {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: WaveformScrubber = self; wfsc_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(if self.playing { "|| " } else { "> " })
+        out.push(self.aria_label); out.push(" ["); out.push_u64(self.progress_percent.to_u64())
+        out.push("%] "); out.push(self.current_label); out.push("/"); out.push(self.duration_label)
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: WaveformScrubber = self
+        let out: str = "{\"kind\":\"waveform_scrubber\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "aria_label", x.aria_label)
+        out.push(",\"progress_percent\":"); out.push_u64(x.progress_percent.to_u64())
+        out.push(",\"playing\":"); out.push(if x.playing { "true" } else { "false" })
+        out.push(",\"sample_count\":"); out.push_u64(x.samples.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: WaveformScrubber = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        wfsc_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for WaveformScrubber {
+    fn control_kind(self) -> str { "waveform_scrubber" }
+    fn slot_name(self) -> str { "media.controls" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: WaveformScrubber = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        wfsc_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: WaveformScrubber = self
+        UiNode.Custom {
+            kind: "waveform_scrubber",
+            id: x.base.id,
+            slot: "media.controls",
+            props_json: x.render_ir_json(),
+            fallback_html: wfsc_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

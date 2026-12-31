@@ -1,7 +1,7 @@
 // Ferro UI — Canonical SemVer Version & Metadata.
 namespace ui;
 
-pub fn ferro_ui_version() -> str { "0.5.1" }
+pub fn ferro_ui_version() -> str { "0.6.0" }
 pub fn ui_theme_contract_id() -> str { theme_contract_id() }
 pub fn ui_renderer_contract_id() -> str { "@ferro/renderer@1" }
 pub fn ui_control_contract_id() -> str { "@ferro/ui-control@1" }
@@ -14,3 +14,9 @@ pub fn ui_motion_contract_id() -> str { "@ferro/motion@1" }
 pub fn ui_llm_transport_contract_id() -> str { "@ferro/llm-transport@1" }
 pub fn ui_sys_controls_contract_id() -> str { "@ferro/sys-controls@1" }
 pub fn ui_template_contract_id() -> str { "@ferro/template@1" }
+pub fn ui_events_v1_contract_id() -> str { ui_events_contract_id() }
+pub fn ui_js_bridge_v1_contract_id() -> str { ui_js_bridge_contract_id() }
+pub fn ui_realtime_v1_contract_id() -> str { "@ferro/real-time@1" }
+pub fn ui_doc_ir_contract_id() -> str { "@ferro/doc-ir@1" }
+pub fn ui_doc_format_v1_contract_id() -> str { "@ferro/doc-format@1" }
+pub fn ui_assistant_stream_v1_contract_id() -> str { "@ferro/assistant-stream@1" }

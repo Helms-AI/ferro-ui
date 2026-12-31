@@ -1,0 +1,213 @@
+// Ferro UI — CodeEditor Organism (organisms/editors).
+// Editable source code surface with line-number gutter, dirty state & preserved identifier casing.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CodeEditor {
+    pub base: ControlBase,
+    pub title: str,
+    pub language: str,
+    pub code: str,
+    pub placeholder: str,
+    pub show_line_numbers: bool,
+    pub active_line: u32,
+    pub word_wrap: bool,
+    pub readonly: bool,
+    pub dirty: bool,
+}
+
+@noinline
+pub fn CodeEditor.new(id: str, title: str, language: str, code: str) -> CodeEditor {
+    CodeEditor {
+        base: ControlBase.default(id),
+        title: title,
+        language: language,
+        code: code,
+        placeholder: "",
+        show_line_numbers: true,
+        active_line: 1u32,
+        word_wrap: false,
+        readonly: false,
+        dirty: false,
+    }
+}
+
+impl CodeEditor {
+    pub fn with_placeholder(mut self, ph: str) { self.placeholder = ph }
+    pub fn with_line_numbers(mut self, show: bool) { self.show_line_numbers = show }
+    pub fn with_active_line(mut self, ln: u32) { self.active_line = ln }
+    pub fn with_word_wrap(mut self, wrap: bool) { self.word_wrap = wrap }
+    pub fn with_readonly(mut self, ro: bool) { self.readonly = ro }
+    pub fn with_dirty(mut self, dirty: bool) { self.dirty = dirty }
+}
+
+@noinline
+priv fn ced_count_lines(s: str) -> u64 {
+    let n: u64 = s.len()
+    if n == 0u64 { return 1u64 }
+    let lines: u64 = 1u64
+    let i: u64 = 0u64
+    while i < n {
+        if s.byte(i) == 10u8 { lines = lines + 1u64 }
+        i = i + 1u64
+    }
+    lines
+}
+
+@noinline
+pub fn push_code_editor_html(mut out: str, mut x: CodeEditor, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-ced-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-ced-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-ced-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-ced-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let ro: bool = x.readonly || x.base.style.flags().is_readonly()
+    let disabled: bool = x.base.style.flags().is_disabled()
+    let line_count: u64 = ced_count_lines(x.code)
+    let cls: str = "ui-code-editor"
+    if ro { cls.push(" is-readonly") }
+    if x.dirty { cls.push(" is-dirty") }
+    if x.word_wrap { cls.push(" is-wrap") }
+
+    emit_control_base_open_styled(mut out, "section", cls, mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\" data-language=\""); push_html_esc(mut out, x.language)
+    out.push("\"><div class=\"ced-header\"><div class=\"ced-file\">")
+    push_inline_icon_svg(mut out, "code")
+    out.push("<label class=\"ced-title\" for=\"ced_in_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\">"); push_html_esc(mut out, x.title)
+    out.push("</label>")
+    if x.dirty {
+        out.push("<span class=\"ced-dirty\" aria-label=\"Unsaved changes\">Modified</span>")
+    }
+    out.push("</div>")
+    if x.language.len() > 0u64 {
+        out.push("<span class=\"ced-lang\">")
+        push_html_esc(mut out, x.language)
+        out.push("</span>")
+    }
+    out.push("</div><div class=\"ced-surface\">")
+
+    if x.show_line_numbers {
+        out.push("<div class=\"ced-gutter\" aria-hidden=\"true\">")
+        let ln: u64 = 1u64
+        while ln <= line_count {
+            out.push("<span class=\"ced-ln")
+            if x.active_line > 0u32 && ln == x.active_line.to_u64() {
+                out.push(" is-active")
+            }
+            out.push("\">")
+            out.push_u64(ln)
+            out.push("</span>")
+            ln = ln + 1u64
+        }
+        out.push("</div>")
+    }
+
+    out.push("<textarea class=\"ced-input\" id=\"ced_in_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\" spellcheck=\"false\" autocomplete=\"off\" autocorrect=\"off\" autocapitalize=\"off\"")
+    if x.placeholder.len() > 0u64 {
+        out.push(" placeholder=\"")
+        push_html_esc(mut out, x.placeholder)
+        out.push("\"")
+    }
+    if ro { out.push(" readonly") }
+    if disabled { out.push(" disabled aria-disabled=\"true\"") }
+    out.push(">")
+    push_html_esc(mut out, x.code)
+    out.push("</textarea></div><div class=\"ced-footer\"><span class=\"ced-pos\">Ln ")
+    out.push_u64(if x.active_line > 0u32 { x.active_line.to_u64() } else { 1u64 })
+    out.push(" · ")
+    out.push_u64(line_count)
+    out.push(if line_count == 1u64 { " line" } else { " lines" })
+    out.push("</span></div></section>")
+}
+
+@noinline
+priv fn ced_render_html(mut x: CodeEditor, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_code_editor_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn ced_run_audit(mut x: CodeEditor, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.title, mut v)
+    if x.placeholder.len() > 40u64 {
+        v.push_violation("A004", x.base.id, "placeholder exceeds 40 characters")
+    }
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl CodeEditor {
+    @noinline fn render_html(self, t: ThemeTokens) -> str {
+        let x: CodeEditor = self
+        ced_render_html(mut x, t)
+    }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.title); out.push(" ["); out.push(self.language)
+        out.push("] ("); out.push_u64(ced_count_lines(self.code))
+        out.push(" lines)\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: CodeEditor = self
+        let out: str = "{\"kind\":\"code_editor\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "title", x.title)
+        ir_kv(mut out, "language", x.language)
+        out.push(",\"dirty\":"); out.push(if x.dirty { "true" } else { "false" })
+        out.push(",\"readonly\":"); out.push(if x.readonly { "true" } else { "false" })
+        ir_ku(mut out, "line_count", ced_count_lines(x.code))
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: CodeEditor = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        ced_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for CodeEditor {
+    fn control_kind(self) -> str { "code_editor" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: CodeEditor = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        ced_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: CodeEditor = self
+        UiNode.Custom {
+            kind: "code_editor",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: ced_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

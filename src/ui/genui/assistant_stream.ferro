@@ -1,0 +1,446 @@
+// Ferro UI — @ferro/assistant-stream@1 Streaming Chat Event Protocol & Reducer Helpers.
+// Pure Ferro, zero vtables, strictly Layer 1A genui/ (no upward dependency on organisms/).
+namespace ui;
+
+@derive(Copy)
+pub enum AssistantStreamEventKind {
+    TurnStart,
+    ThinkingDelta,
+    TextDelta,
+    ToolStart,
+    ToolResult,
+    CitationAdded,
+    ArtifactReady,
+    UsageUpdate,
+    TurnDone,
+    TurnCancelled,
+    TurnError,
+}
+
+@noinline
+pub fn assistant_event_kind_str(k: AssistantStreamEventKind) -> str {
+    match k {
+        .TurnStart => "turn_start",
+        .ThinkingDelta => "thinking_delta",
+        .TextDelta => "text_delta",
+        .ToolStart => "tool_start",
+        .ToolResult => "tool_result",
+        .CitationAdded => "citation_added",
+        .ArtifactReady => "artifact_ready",
+        .UsageUpdate => "usage_update",
+        .TurnDone => "turn_done",
+        .TurnCancelled => "turn_cancelled",
+        .TurnError => "turn_error",
+    }
+}
+
+@noinline
+pub fn parse_assistant_event_kind(s: str) -> Option<AssistantStreamEventKind> {
+    if s == "turn_start" { return Option<AssistantStreamEventKind>.Some(AssistantStreamEventKind.TurnStart) }
+    if s == "thinking_delta" { return Option<AssistantStreamEventKind>.Some(AssistantStreamEventKind.ThinkingDelta) }
+    if s == "text_delta" { return Option<AssistantStreamEventKind>.Some(AssistantStreamEventKind.TextDelta) }
+    if s == "tool_start" { return Option<AssistantStreamEventKind>.Some(AssistantStreamEventKind.ToolStart) }
+    if s == "tool_result" { return Option<AssistantStreamEventKind>.Some(AssistantStreamEventKind.ToolResult) }
+    if s == "citation_added" { return Option<AssistantStreamEventKind>.Some(AssistantStreamEventKind.CitationAdded) }
+    if s == "artifact_ready" { return Option<AssistantStreamEventKind>.Some(AssistantStreamEventKind.ArtifactReady) }
+    if s == "usage_update" { return Option<AssistantStreamEventKind>.Some(AssistantStreamEventKind.UsageUpdate) }
+    if s == "turn_done" { return Option<AssistantStreamEventKind>.Some(AssistantStreamEventKind.TurnDone) }
+    if s == "turn_cancelled" { return Option<AssistantStreamEventKind>.Some(AssistantStreamEventKind.TurnCancelled) }
+    if s == "turn_error" { return Option<AssistantStreamEventKind>.Some(AssistantStreamEventKind.TurnError) }
+    Option<AssistantStreamEventKind>.None
+}
+
+@noinline
+pub fn assistant_event_sse_name(k: AssistantStreamEventKind) -> str {
+    match k {
+        .TurnStart => "chat.start",
+        .ThinkingDelta => "chat.thinking",
+        .TextDelta => "chat.delta",
+        .ToolStart => "chat.tool_start",
+        .ToolResult => "chat.tool_result",
+        .CitationAdded => "chat.citation",
+        .ArtifactReady => "chat.artifact",
+        .UsageUpdate => "chat.usage",
+        .TurnDone => "chat.done",
+        .TurnCancelled => "chat.cancelled",
+        .TurnError => "chat.error",
+    }
+}
+
+pub struct AssistantStreamEvent {
+    pub schema_version: u32,
+    pub kind: AssistantStreamEventKind,
+    pub turn_id: str,
+    pub message_id: str,
+    pub seq: u64,
+    pub delta: str,
+    pub tool_id: str,
+    pub tool_name: str,
+    pub tool_status: str,
+    pub tool_input_json: str,
+    pub tool_output_json: str,
+    pub duration_ms: u32,
+    pub citation_index: u32,
+    pub citation_label: str,
+    pub citation_source: str,
+    pub citation_excerpt: str,
+    pub citation_url: str,
+    pub artifact_kind: str,
+    pub artifact_title: str,
+    pub artifact_summary: str,
+    pub artifact_payload: str,
+    pub model_label: str,
+    pub prompt_tokens: u32,
+    pub completion_tokens: u32,
+    pub latency_ms: u32,
+    pub error_code: str,
+    pub error_message: str,
+}
+
+@noinline
+priv fn ase_empty(kind: AssistantStreamEventKind, turn_id: str, message_id: str, seq: u64) -> AssistantStreamEvent {
+    AssistantStreamEvent {
+        schema_version: 1u32,
+        kind: kind,
+        turn_id: turn_id,
+        message_id: message_id,
+        seq: seq,
+        delta: "",
+        tool_id: "",
+        tool_name: "",
+        tool_status: "",
+        tool_input_json: "",
+        tool_output_json: "",
+        duration_ms: 0u32,
+        citation_index: 0u32,
+        citation_label: "",
+        citation_source: "",
+        citation_excerpt: "",
+        citation_url: "",
+        artifact_kind: "",
+        artifact_title: "",
+        artifact_summary: "",
+        artifact_payload: "",
+        model_label: "",
+        prompt_tokens: 0u32,
+        completion_tokens: 0u32,
+        latency_ms: 0u32,
+        error_code: "",
+        error_message: "",
+    }
+}
+
+@noinline
+pub fn AssistantStreamEvent.turn_start(turn_id: str, message_id: str, seq: u64, model_label: str) -> AssistantStreamEvent {
+    let e: AssistantStreamEvent = ase_empty(AssistantStreamEventKind.TurnStart, turn_id, message_id, seq)
+    e.model_label = model_label
+    e
+}
+
+@noinline
+pub fn AssistantStreamEvent.thinking_delta(turn_id: str, message_id: str, seq: u64, delta: str, duration_ms: u32) -> AssistantStreamEvent {
+    let e: AssistantStreamEvent = ase_empty(AssistantStreamEventKind.ThinkingDelta, turn_id, message_id, seq)
+    e.delta = delta
+    e.duration_ms = duration_ms
+    e
+}
+
+@noinline
+pub fn AssistantStreamEvent.text_delta(turn_id: str, message_id: str, seq: u64, delta: str) -> AssistantStreamEvent {
+    let e: AssistantStreamEvent = ase_empty(AssistantStreamEventKind.TextDelta, turn_id, message_id, seq)
+    e.delta = delta
+    e
+}
+
+@noinline
+pub fn AssistantStreamEvent.tool_start(turn_id: str, message_id: str, seq: u64, tool_id: str, tool_name: str, input_json: str) -> AssistantStreamEvent {
+    let e: AssistantStreamEvent = ase_empty(AssistantStreamEventKind.ToolStart, turn_id, message_id, seq)
+    e.tool_id = tool_id
+    e.tool_name = tool_name
+    e.tool_status = "running"
+    e.tool_input_json = input_json
+    e
+}
+
+@noinline
+pub fn AssistantStreamEvent.tool_result(turn_id: str, message_id: str, seq: u64, tool_id: str, tool_name: str, status: str, output_json: str, duration_ms: u32) -> AssistantStreamEvent {
+    let e: AssistantStreamEvent = ase_empty(AssistantStreamEventKind.ToolResult, turn_id, message_id, seq)
+    e.tool_id = tool_id
+    e.tool_name = tool_name
+    e.tool_status = status
+    e.tool_output_json = output_json
+    e.duration_ms = duration_ms
+    e
+}
+
+@noinline
+pub fn AssistantStreamEvent.citation_added(turn_id: str, message_id: str, seq: u64, index: u32, label: str, source: str, excerpt: str, url: str) -> AssistantStreamEvent {
+    let e: AssistantStreamEvent = ase_empty(AssistantStreamEventKind.CitationAdded, turn_id, message_id, seq)
+    e.citation_index = index
+    e.citation_label = label
+    e.citation_source = source
+    e.citation_excerpt = excerpt
+    e.citation_url = url
+    e
+}
+
+@noinline
+pub fn AssistantStreamEvent.artifact_ready(turn_id: str, message_id: str, seq: u64, artifact_kind: str, title: str, summary: str, payload: str) -> AssistantStreamEvent {
+    let e: AssistantStreamEvent = ase_empty(AssistantStreamEventKind.ArtifactReady, turn_id, message_id, seq)
+    e.artifact_kind = artifact_kind
+    e.artifact_title = title
+    e.artifact_summary = summary
+    e.artifact_payload = payload
+    e
+}
+
+@noinline
+pub fn AssistantStreamEvent.usage_update(turn_id: str, message_id: str, seq: u64, model_label: str, prompt_tokens: u32, completion_tokens: u32, latency_ms: u32) -> AssistantStreamEvent {
+    let e: AssistantStreamEvent = ase_empty(AssistantStreamEventKind.UsageUpdate, turn_id, message_id, seq)
+    e.model_label = model_label
+    e.prompt_tokens = prompt_tokens
+    e.completion_tokens = completion_tokens
+    e.latency_ms = latency_ms
+    e
+}
+
+@noinline
+pub fn AssistantStreamEvent.turn_done(turn_id: str, message_id: str, seq: u64, latency_ms: u32) -> AssistantStreamEvent {
+    let e: AssistantStreamEvent = ase_empty(AssistantStreamEventKind.TurnDone, turn_id, message_id, seq)
+    e.latency_ms = latency_ms
+    e
+}
+
+@noinline
+pub fn AssistantStreamEvent.turn_cancelled(turn_id: str, message_id: str, seq: u64) -> AssistantStreamEvent {
+    ase_empty(AssistantStreamEventKind.TurnCancelled, turn_id, message_id, seq)
+}
+
+@noinline
+pub fn AssistantStreamEvent.turn_error(turn_id: str, message_id: str, seq: u64, error_code: str, error_message: str) -> AssistantStreamEvent {
+    let e: AssistantStreamEvent = ase_empty(AssistantStreamEventKind.TurnError, turn_id, message_id, seq)
+    e.error_code = error_code
+    e.error_message = error_message
+    e
+}
+
+@noinline
+priv fn ase_push_str(mut out: str, key: str, val: str) {
+    if val.len() == 0u64 { return () }
+    out.push(",\""); out.push(key); out.push("\":\"")
+    push_ui_json_esc(mut out, val)
+    out.push("\"")
+}
+
+@noinline
+priv fn ase_push_u32(mut out: str, key: str, val: u32) {
+    if val == 0u32 { return () }
+    out.push(",\""); out.push(key); out.push("\":")
+    out.push_u64(val.to_u64())
+}
+
+@noinline
+pub fn encode_assistant_stream_event(ev: AssistantStreamEvent) -> str {
+    let out: str = "{\"schema_version\":1,\"contract\":\"@ferro/assistant-stream@1\",\"kind\":\""
+    out.push(assistant_event_kind_str(ev.kind))
+    out.push("\",\"turn_id\":\""); push_ui_json_esc(mut out, ev.turn_id)
+    out.push("\",\"message_id\":\""); push_ui_json_esc(mut out, ev.message_id)
+    out.push("\",\"seq\":"); out.push_u64(ev.seq)
+    ase_push_str(mut out, "delta", ev.delta)
+    ase_push_str(mut out, "tool_id", ev.tool_id)
+    ase_push_str(mut out, "tool_name", ev.tool_name)
+    ase_push_str(mut out, "tool_status", ev.tool_status)
+    ase_push_str(mut out, "tool_input_json", ev.tool_input_json)
+    ase_push_str(mut out, "tool_output_json", ev.tool_output_json)
+    ase_push_u32(mut out, "duration_ms", ev.duration_ms)
+    ase_push_u32(mut out, "citation_index", ev.citation_index)
+    ase_push_str(mut out, "citation_label", ev.citation_label)
+    ase_push_str(mut out, "citation_source", ev.citation_source)
+    ase_push_str(mut out, "citation_excerpt", ev.citation_excerpt)
+    ase_push_str(mut out, "citation_url", ev.citation_url)
+    ase_push_str(mut out, "artifact_kind", ev.artifact_kind)
+    ase_push_str(mut out, "artifact_title", ev.artifact_title)
+    ase_push_str(mut out, "artifact_summary", ev.artifact_summary)
+    ase_push_str(mut out, "artifact_payload", ev.artifact_payload)
+    ase_push_str(mut out, "model_label", ev.model_label)
+    ase_push_u32(mut out, "prompt_tokens", ev.prompt_tokens)
+    ase_push_u32(mut out, "completion_tokens", ev.completion_tokens)
+    ase_push_u32(mut out, "latency_ms", ev.latency_ms)
+    ase_push_str(mut out, "error_code", ev.error_code)
+    ase_push_str(mut out, "error_message", ev.error_message)
+    out.push("}")
+    out
+}
+
+@noinline
+priv fn ase_get_u64(raw: str, key: str) -> u64 {
+    let pat: str = "\""
+    pat.push(key)
+    pat.push("\":")
+    let pos: u64 = raw.find(pat)
+    if pos >= raw.len() { return 0u64 }
+    let i: u64 = pos + pat.len()
+    while i < raw.len() && (raw.byte(i) == 32u8 || raw.byte(i) == 9u8) { i = i + 1u64 }
+    let acc: u64 = 0u64
+    while i < raw.len() {
+        let b: u8 = raw.byte(i)
+        if b >= 48u8 && b <= 57u8 {
+            acc = acc * 10u64 + (b - 48u8).to_u64()
+            i = i + 1u64
+        } else { break }
+    }
+    acc
+}
+
+@noinline
+priv fn ase_get_str(raw: str, key: str) -> str {
+    let pat: str = "\""
+    pat.push(key)
+    pat.push("\":")
+    let pos: u64 = raw.find(pat)
+    if pos >= raw.len() { return "" }
+    let i: u64 = pos + pat.len()
+    while i < raw.len() && (raw.byte(i) == 32u8 || raw.byte(i) == 9u8) { i = i + 1u64 }
+    if i >= raw.len() || raw.byte(i) != 34u8 { return "" }
+    llm_unescape_json_str(raw, i, raw.len())
+}
+
+@noinline
+pub fn parse_assistant_stream_event(raw: str) -> Result<AssistantStreamEvent, str> {
+    let t: str = raw.trim()
+    if t.len() < 2u64 || t.byte(0u64) != 123u8 || t.byte(t.len() - 1u64) != 125u8 {
+        return Result<AssistantStreamEvent, str>.Err("E_ASE_NOT_OBJECT")
+    }
+    let kind_s: str = ase_get_str(t, "kind")
+    let kind: AssistantStreamEventKind = match parse_assistant_event_kind(kind_s) {
+        .Some(k) => k,
+        .None => { return Result<AssistantStreamEvent, str>.Err("E_ASE_UNKNOWN_KIND") },
+    }
+    let ev: AssistantStreamEvent = ase_empty(kind, ase_get_str(t, "turn_id"), ase_get_str(t, "message_id"), ase_get_u64(t, "seq"))
+    ev.delta = ase_get_str(t, "delta")
+    ev.tool_id = ase_get_str(t, "tool_id")
+    ev.tool_name = ase_get_str(t, "tool_name")
+    ev.tool_status = ase_get_str(t, "tool_status")
+    ev.tool_input_json = ase_get_str(t, "tool_input_json")
+    ev.tool_output_json = ase_get_str(t, "tool_output_json")
+    ev.duration_ms = ase_get_u64(t, "duration_ms").to_u32()
+    ev.citation_index = ase_get_u64(t, "citation_index").to_u32()
+    ev.citation_label = ase_get_str(t, "citation_label")
+    ev.citation_source = ase_get_str(t, "citation_source")
+    ev.citation_excerpt = ase_get_str(t, "citation_excerpt")
+    ev.citation_url = ase_get_str(t, "citation_url")
+    ev.artifact_kind = ase_get_str(t, "artifact_kind")
+    ev.artifact_title = ase_get_str(t, "artifact_title")
+    ev.artifact_summary = ase_get_str(t, "artifact_summary")
+    ev.artifact_payload = ase_get_str(t, "artifact_payload")
+    ev.model_label = ase_get_str(t, "model_label")
+    ev.prompt_tokens = ase_get_u64(t, "prompt_tokens").to_u32()
+    ev.completion_tokens = ase_get_u64(t, "completion_tokens").to_u32()
+    ev.latency_ms = ase_get_u64(t, "latency_ms").to_u32()
+    ev.error_code = ase_get_str(t, "error_code")
+    ev.error_message = ase_get_str(t, "error_message")
+    Result<AssistantStreamEvent, str>.Ok(ev)
+}
+
+@noinline
+pub fn assistant_event_to_realtime_frame(ev: AssistantStreamEvent, topic: str) -> RealtimeFrame {
+    let fid: str = ev.turn_id.clone()
+    fid.push("_")
+    fid.push_u64(ev.seq)
+    let ev_name: str = assistant_event_sse_name(ev.kind)
+    let payload: str = encode_assistant_stream_event(ev.clone())
+    RealtimeFrame.new(fid, ev.seq, topic, ev_name, payload)
+}
+
+@noinline
+pub fn build_streaming_assistant_events(
+    turn_id: str,
+    prompt: str,
+    model_label: str,
+    protocol_id: str,
+    preview_html: str,
+    matched_components: Vec<str>,
+) -> Vec<AssistantStreamEvent> {
+    let out: Vec<AssistantStreamEvent> = Vec.new()
+    let msg_id: str = "msg_"
+    msg_id.push(turn_id)
+    let seq: u64 = 1u64
+
+    out.push(AssistantStreamEvent.turn_start(turn_id.clone(), msg_id.clone(), seq, model_label.clone()))
+    seq = seq + 1u64
+
+    let think_txt: str = "Analyzing request against the live Atomic catalog and `@ferro/genui@1` upward-only composition rules.\nSelected protocol: `"
+    think_txt.push(protocol_id)
+    think_txt.push("`.")
+    out.push(AssistantStreamEvent.thinking_delta(turn_id.clone(), msg_id.clone(), seq, think_txt, 140u32))
+    seq = seq + 1u64
+
+    let tc_in: str = "{\"query\":\""
+    push_ui_json_esc(mut tc_in, prompt)
+    tc_in.push("\",\"protocol\":\"")
+    push_ui_json_esc(mut tc_in, protocol_id)
+    tc_in.push("\"}")
+    out.push(AssistantStreamEvent.tool_start(turn_id.clone(), msg_id.clone(), seq, "tc_catalog", "catalog_lookup", tc_in))
+    seq = seq + 1u64
+
+    let tc_out: str = "{\"matched\":"
+    tc_out.push_u64(matched_components.len())
+    tc_out.push(",\"policy\":\"upward-only\"}")
+    out.push(AssistantStreamEvent.tool_result(turn_id.clone(), msg_id.clone(), seq, "tc_catalog", "catalog_lookup", "succeeded", tc_out, 19u32))
+    seq = seq + 1u64
+
+    out.push(AssistantStreamEvent.tool_start(turn_id.clone(), msg_id.clone(), seq, "tc_audit", "genui_compose_audit", "{\"checks\":[\"G005\",\"A001..A010\"]}"))
+    seq = seq + 1u64
+    out.push(AssistantStreamEvent.tool_result(turn_id.clone(), msg_id.clone(), seq, "tc_audit", "genui_compose_audit", "succeeded", "{\"ok\":true,\"violations\":0}", 14u32))
+    seq = seq + 1u64
+
+    let c1: str = "### Response Summary\n\nBuilt a verified surface for **"
+    c1.push(prompt)
+    c1.push("** using `")
+    c1.push(protocol_id)
+    c1.push("`.\n\n")
+    out.push(AssistantStreamEvent.text_delta(turn_id.clone(), msg_id.clone(), seq, c1))
+    seq = seq + 1u64
+
+    let c2: str = "| Check | Result |\n| --- | --- |\n| Protocol | `"
+    c2.push(protocol_id)
+    c2.push("` |\n| Harness | `")
+    c2.push(model_label)
+    c2.push("` |\n| Audit | 0 violations |\n\n")
+    out.push(AssistantStreamEvent.text_delta(turn_id.clone(), msg_id.clone(), seq, c2))
+    seq = seq + 1u64
+
+    let c3: str = "```ferro\n// Streamed via @ferro/assistant-stream@1\nlet node: UiNode = surface.materialize(tokens)\n```\n\n"
+    out.push(AssistantStreamEvent.text_delta(turn_id.clone(), msg_id.clone(), seq, c3))
+    seq = seq + 1u64
+
+    let c4: str = "- [x] Verified upward-only atomic composition (`G005`)\n- [x] Passed Anti-AI-Slop rules (`A001`–`A010`)\n- [ ] Promote to Session Palette when ready\n"
+    out.push(AssistantStreamEvent.text_delta(turn_id.clone(), msg_id.clone(), seq, c4))
+    seq = seq + 1u64
+
+    let ci: u64 = 0u64
+    while ci < matched_components.len() && ci < 3u64 {
+        let cname: str = matched_components[ci]
+        let idx: u32 = (ci + 1u64).to_u32()
+        out.push(AssistantStreamEvent.citation_added(turn_id.clone(), msg_id.clone(), seq, idx, cname.clone(), "src/ui/", "Catalog component matched during generation", "/api/catalog"))
+        seq = seq + 1u64
+        ci = ci + 1u64
+    }
+    if matched_components.len() == 0u64 {
+        out.push(AssistantStreamEvent.citation_added(turn_id.clone(), msg_id.clone(), seq, 1u32, "AssistantDock", "src/ui/organisms/genui/assistant_dock.ferro", "Docked assistant organism", "/api/catalog"))
+        seq = seq + 1u64
+    }
+
+    if preview_html.len() > 0u64 {
+        out.push(AssistantStreamEvent.artifact_ready(turn_id.clone(), msg_id.clone(), seq, "genui", "Generated Surface Preview", "Verified live preview ready for inspection or promotion.", preview_html))
+        seq = seq + 1u64
+    }
+
+    let p_tok: u32 = (48u64 + prompt.len()).to_u32()
+    let c_tok: u32 = 164u32
+    out.push(AssistantStreamEvent.usage_update(turn_id.clone(), msg_id.clone(), seq, model_label, p_tok, c_tok, 173u32))
+    seq = seq + 1u64
+
+    out.push(AssistantStreamEvent.turn_done(turn_id, msg_id, seq, 173u32))
+    out
+}

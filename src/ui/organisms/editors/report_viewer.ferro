@@ -1,0 +1,225 @@
+// Ferro UI — ReportViewer Organism (organisms/editors).
+// Paginated structured report reader with zoom control, section outline & export action.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ReportViewerSection {
+    pub id: str,
+    pub heading: str,
+    pub body: str,
+    pub summary: str,
+}
+
+pub struct ReportViewer {
+    pub base: ControlBase,
+    pub title: str,
+    pub subtitle: str,
+    pub page: u32,
+    pub total_pages: u32,
+    pub zoom_percent: u32,
+    pub export_label: str,
+    pub empty_text: str,
+    pub sections: Vec<ReportViewerSection>,
+}
+
+@noinline
+pub fn ReportViewer.new(id: str, title: str) -> ReportViewer {
+    ReportViewer {
+        base: ControlBase.default(id),
+        title: title,
+        subtitle: "",
+        page: 1u32,
+        total_pages: 1u32,
+        zoom_percent: 100u32,
+        export_label: "Export",
+        empty_text: "No report sections available",
+        sections: Vec.new(),
+    }
+}
+
+impl ReportViewer {
+    pub fn with_subtitle(mut self, subtitle: str) { self.subtitle = subtitle }
+    pub fn with_pagination(mut self, page: u32, total_pages: u32) {
+        self.page = page
+        self.total_pages = total_pages
+    }
+    pub fn with_zoom(mut self, zoom_percent: u32) { self.zoom_percent = zoom_percent }
+    pub fn with_export_label(mut self, label: str) { self.export_label = label }
+    pub fn with_empty_text(mut self, text: str) { self.empty_text = text }
+
+    @noinline
+    pub fn add_section(mut self, id: str, heading: str, body: str, summary: str) {
+        self.sections.push(ReportViewerSection {
+            id: id,
+            heading: heading,
+            body: body,
+            summary: summary,
+        })
+    }
+}
+
+@noinline
+pub fn push_report_viewer_html(mut out: str, mut x: ReportViewer, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-rpv-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-rpv-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-rpv-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-rpv-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    emit_control_base_open_styled(mut out, "section", "ui-report-viewer", mut x.base, st)
+    out.push(" role=\"region\" aria-label=\""); push_html_esc(mut out, x.title)
+    out.push("\" data-zoom=\""); out.push_u64(x.zoom_percent.to_u64())
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"rpv-header\"><div class=\"rpv-heading\"><h2 class=\"rpv-title\">")
+    push_html_esc(mut out, x.title)
+    out.push("</h2>")
+    if x.subtitle.len() > 0u64 {
+        out.push("<p class=\"rpv-subtitle\">"); push_html_esc(mut out, x.subtitle); out.push("</p>")
+    }
+    out.push("</div><div class=\"rpv-controls\"><span class=\"rpv-zoom\">")
+    out.push_u64(x.zoom_percent.to_u64()); out.push("%</span>")
+    if x.export_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn sz-xs rpv-export\" data-action=\"export_report\">")
+        push_html_esc(mut out, x.export_label)
+        out.push("</button>")
+    }
+    out.push("</div></div>")
+
+    out.push("<div class=\"rpv-body\">")
+    if x.sections.len() == 0u64 {
+        out.push("<div class=\"rpv-empty\">"); push_html_esc(mut out, x.empty_text); out.push("</div>")
+    } else {
+        out.push("<nav class=\"rpv-outline\" aria-label=\"Report sections\"><ul class=\"rpv-outline-list\">")
+        let oi: u64 = 0u64
+        while oi < x.sections.len() {
+            let sec: ReportViewerSection = x.sections[oi]
+            out.push("<li><a class=\"rpv-outline-link\" href=\"#"); push_html_esc(mut out, sec.id)
+            out.push("\">"); push_html_esc(mut out, sec.heading); out.push("</a></li>")
+            oi = oi + 1u64
+        }
+        out.push("</ul></nav><article class=\"rpv-page\">")
+        let si: u64 = 0u64
+        while si < x.sections.len() {
+            let sec: ReportViewerSection = x.sections[si]
+            out.push("<section class=\"rpv-section\" id=\""); push_html_esc(mut out, sec.id)
+            out.push("\"><h3 class=\"rpv-section-heading\">"); push_html_esc(mut out, sec.heading)
+            out.push("</h3><p class=\"rpv-section-body\">"); push_html_esc(mut out, sec.body)
+            out.push("</p>")
+            if sec.summary.len() > 0u64 {
+                out.push("<div class=\"rpv-section-summary\">"); push_html_esc(mut out, sec.summary); out.push("</div>")
+            }
+            out.push("</section>")
+            si = si + 1u64
+        }
+        out.push("</article>")
+    }
+    out.push("</div>")
+
+    if x.total_pages > 1u32 {
+        out.push("<div class=\"rpv-pager\" role=\"navigation\" aria-label=\"Report pages\">")
+        if x.total_pages > 2u32 {
+            out.push("<button type=\"button\" class=\"rpv-page-btn\" data-action=\"first_page\"")
+            if x.page <= 1u32 { out.push(" disabled aria-disabled=\"true\"") }
+            out.push(" aria-label=\"First page\">&laquo;</button>")
+        }
+        out.push("<button type=\"button\" class=\"rpv-page-btn\" data-action=\"prev_page\"")
+        if x.page <= 1u32 { out.push(" disabled aria-disabled=\"true\"") }
+        out.push(" aria-label=\"Previous page\">&lsaquo;</button><span class=\"rpv-page-info\">")
+        out.push_u64(x.page.to_u64()); out.push(" / "); out.push_u64(x.total_pages.to_u64())
+        out.push("</span><button type=\"button\" class=\"rpv-page-btn\" data-action=\"next_page\"")
+        if x.page >= x.total_pages { out.push(" disabled aria-disabled=\"true\"") }
+        out.push(" aria-label=\"Next page\">&rsaquo;</button>")
+        if x.total_pages > 2u32 {
+            out.push("<button type=\"button\" class=\"rpv-page-btn\" data-action=\"last_page\"")
+            if x.page >= x.total_pages { out.push(" disabled aria-disabled=\"true\"") }
+            out.push(" aria-label=\"Last page\">&raquo;</button>")
+        }
+        out.push("</div>")
+    }
+    out.push("</section>")
+}
+
+@noinline
+priv fn rpv_render_html(mut x: ReportViewer, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_report_viewer_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn rpv_run_audit(mut x: ReportViewer, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64 + x.sections.len()
+    audit_control_base(mut x.base, x.title, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl ReportViewer {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ReportViewer = self; rpv_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.title)
+        out.push(" ["); out.push_u64(self.page.to_u64()); out.push("/"); out.push_u64(self.total_pages.to_u64()); out.push("]")
+        let i: u64 = 0u64
+        while i < self.sections.len() {
+            out.push("\n  "); out.push(self.sections[i].heading)
+            i = i + 1u64
+        }
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: ReportViewer = self
+        let out: str = "{\"kind\":\"report_viewer\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "title", x.title)
+        out.push(",\"page\":"); out.push_u64(x.page.to_u64())
+        out.push(",\"total_pages\":"); out.push_u64(x.total_pages.to_u64())
+        out.push(",\"zoom_percent\":"); out.push_u64(x.zoom_percent.to_u64())
+        out.push(",\"section_count\":"); out.push_u64(x.sections.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: ReportViewer = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        rpv_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for ReportViewer {
+    fn control_kind(self) -> str { "report_viewer" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: ReportViewer = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        rpv_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: ReportViewer = self
+        UiNode.Custom {
+            kind: "report_viewer",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: rpv_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

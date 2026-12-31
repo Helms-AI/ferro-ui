@@ -1,0 +1,89 @@
+// Ferro UI — Pluggable Source-to-OKF Documentation & Catalog Engine Tests (`@ferro/doc-ir@1` + `@ferro/doc-format@1`).
+namespace ui.tests;
+
+test "docs_01_live_extraction_covers_all_359_atomic_components" {
+    let root: str = if std.sys.Fs.is_dir("src/ui") { "src/ui" } else { "../src/ui" }
+    let bundle: DocBundle = extract_atomic_docs(root, ferro_ui_version())
+
+    let n_atoms: u64 = bundle.count_by_tier(AtomicTier.Atom)
+    let n_mols: u64 = bundle.count_by_tier(AtomicTier.Molecule)
+    let n_orgs: u64 = bundle.count_by_tier(AtomicTier.Organism)
+    let n_tmps: u64 = bundle.count_by_tier(AtomicTier.Template)
+    let n_pgs: u64 = bundle.count_by_tier(AtomicTier.Page)
+
+    assert n_atoms == 66u64
+    assert n_mols == 105u64
+    assert n_orgs == 168u64
+    assert n_tmps == 11u64
+    assert n_pgs == 9u64
+    assert bundle.components.len() == 359u64
+
+    // Verify new v0.5.1 PR #82 components are extracted with SHA-256 digests
+    match bundle.find_by_name("SplitterHandle") {
+        .Some(c) => {
+            assert c.tier == AtomicTier.Atom
+            assert c.content_hash.len() == 64u64
+        },
+        .None => { assert false },
+    }
+    match bundle.find_by_name("ExecutionAccessBadge") {
+        .Some(c) => { assert c.tier == AtomicTier.Molecule },
+        .None => { assert false },
+    }
+    match bundle.find_by_name("ConversationScopeBar") {
+        .Some(c) => { assert c.tier == AtomicTier.Molecule },
+        .None => { assert false },
+    }
+    match bundle.find_by_name("AssistantDock") {
+        .Some(c) => {
+            assert c.tier == AtomicTier.Organism
+            assert c.depends_on.len() > 0u64
+        },
+        .None => { assert false },
+    }
+}
+
+test "docs_02_format_tck_okf_catalog_schema_and_html" {
+    let root: str = if std.sys.Fs.is_dir("src/ui") { "src/ui" } else { "../src/ui" }
+    let full: DocBundle = extract_atomic_docs(root, ferro_ui_version())
+    let sample: DocBundle = DocBundle.new("Sample Docs", ferro_ui_version(), root)
+    sample.components.push(full.components[0u64].clone())
+    sample.components.push(full.components[full.components.len() - 1u64].clone())
+
+    match run_doc_format_tck(OkfDocEmitter.new(), sample.clone()) {
+        .Ok(n) => { assert n == 4u32 },
+        .Err(_) => { assert false },
+    }
+    match run_doc_format_tck(GenUiCatalogDocEmitter.new(), sample.clone()) {
+        .Ok(n) => { assert n == 4u32 },
+        .Err(_) => { assert false },
+    }
+    match run_doc_format_tck(JsonSchemaDocEmitter.new(), sample.clone()) {
+        .Ok(n) => { assert n == 4u32 },
+        .Err(_) => { assert false },
+    }
+    match run_doc_format_tck(HtmlDocEmitter.new(), sample.clone()) {
+        .Ok(n) => { assert n == 4u32 },
+        .Err(_) => { assert false },
+    }
+
+    let okf_files: Vec<DocEmittedFile> = OkfDocEmitter.new().emit_bundle(sample.clone())
+    assert okf_files[0u64].rel_path == "index.md"
+    assert okf_files[0u64].content.contains("okf_version: \"0.2\"")
+    assert okf_files[1u64].rel_path == "log.md"
+    assert okf_files[2u64].rel_path == "llms.txt"
+
+    let cat_json: str = GenUiCatalogDocEmitter.new().emit_bundle(sample.clone())[0u64].content
+    assert cat_json.contains("\"format\":\"genui-catalog/v1\"")
+    assert cat_json.contains("\"composition_policy\":\"upward-only\"")
+
+    let schema_json: str = JsonSchemaDocEmitter.new().emit_bundle(sample)[0u64].content
+    assert schema_json.contains("draft/2020-12/schema")
+}
+
+test "docs_03_sha256_known_vector" {
+    let empty_hash: str = doc_sha256_hex("")
+    assert empty_hash == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    let abc_hash: str = doc_sha256_hex("abc")
+    assert abc_hash == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+}

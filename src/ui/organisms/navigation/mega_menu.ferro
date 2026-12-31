@@ -1,0 +1,256 @@
+// Ferro UI — MegaMenu Organism (organisms/navigation).
+// Multi-column expandable navigation panel with grouped links, descriptions & optional feature callout.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct MegaMenuLink {
+    pub id: str,
+    pub label: str,
+    pub href: str,
+    pub description: str,
+    pub badge: str,
+    pub disabled: bool,
+}
+
+pub struct MegaMenuColumn {
+    pub id: str,
+    pub heading: str,
+    pub links: Vec<MegaMenuLink>,
+}
+
+pub struct MegaMenuTrigger {
+    pub id: str,
+    pub label: str,
+    pub open: bool,
+    pub columns: Vec<MegaMenuColumn>,
+    pub feature_title: str,
+    pub feature_body: str,
+    pub feature_href: str,
+    pub feature_cta: str,
+}
+
+pub struct MegaMenu {
+    pub base: ControlBase,
+    pub aria_label: str,
+    pub triggers: Vec<MegaMenuTrigger>,
+}
+
+@noinline
+pub fn MegaMenu.new(id: str, aria_label: str) -> MegaMenu {
+    MegaMenu {
+        base: ControlBase.default(id),
+        aria_label: aria_label,
+        triggers: Vec.new(),
+    }
+}
+
+impl MegaMenu {
+    @noinline
+    pub fn add_trigger(mut self, id: str, label: str, open: bool) {
+        self.triggers.push(MegaMenuTrigger {
+            id: id,
+            label: label,
+            open: open,
+            columns: Vec.new(),
+            feature_title: "",
+            feature_body: "",
+            feature_href: "",
+            feature_cta: "",
+        })
+    }
+
+    @noinline
+    pub fn add_column(mut self, trigger_idx: u64, id: str, heading: str) {
+        if trigger_idx >= self.triggers.len() { return () }
+        self.triggers[trigger_idx].columns.push(MegaMenuColumn {
+            id: id,
+            heading: heading,
+            links: Vec.new(),
+        })
+    }
+
+    @noinline
+    pub fn add_link(mut self, trigger_idx: u64, col_idx: u64, id: str, label: str, href: str, description: str, badge: str, disabled: bool) {
+        if trigger_idx >= self.triggers.len() { return () }
+        if col_idx >= self.triggers[trigger_idx].columns.len() { return () }
+        self.triggers[trigger_idx].columns[col_idx].links.push(MegaMenuLink {
+            id: id,
+            label: label,
+            href: href,
+            description: description,
+            badge: badge,
+            disabled: disabled,
+        })
+    }
+
+    @noinline
+    pub fn set_trigger_feature(mut self, trigger_idx: u64, title: str, body: str, href: str, cta: str) {
+        if trigger_idx >= self.triggers.len() { return () }
+        self.triggers[trigger_idx].feature_title = title
+        self.triggers[trigger_idx].feature_body = body
+        self.triggers[trigger_idx].feature_href = href
+        self.triggers[trigger_idx].feature_cta = cta
+    }
+}
+
+@noinline
+pub fn push_mega_menu_html(mut out: str, mut x: MegaMenu, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_elevated)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-mgm-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-mgm-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-mgm-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-mgm-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    emit_control_base_open_styled(mut out, "nav", "ui-mega-menu", mut x.base, st)
+    out.push(" role=\"navigation\" aria-label=\""); push_html_esc(mut out, x.aria_label)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"mgm-bar\">")
+
+    let ti: u64 = 0u64
+    while ti < x.triggers.len() {
+        let tr: MegaMenuTrigger = x.triggers[ti]
+        out.push("<div class=\"mgm-trigger-wrap\" data-trigger-id=\""); push_html_esc(mut out, tr.id)
+        out.push("\"><button type=\"button\" class=\"mgm-trigger")
+        if tr.open { out.push(" is-open") }
+        out.push("\" aria-haspopup=\"true\" aria-expanded=\"")
+        out.push(if tr.open { "true" } else { "false" })
+        out.push("\"><span>"); push_html_esc(mut out, tr.label)
+        out.push("</span>"); push_inline_icon_svg(mut out, "chevron-down")
+        out.push("</button><div class=\"mgm-panel\"")
+        if !tr.open { out.push(" hidden") }
+        out.push("><div class=\"mgm-grid\">")
+
+        let ci: u64 = 0u64
+        while ci < tr.columns.len() {
+            let col: MegaMenuColumn = tr.columns[ci]
+            out.push("<div class=\"mgm-col\" data-col-id=\""); push_html_esc(mut out, col.id); out.push("\">")
+            if col.heading.len() > 0u64 {
+                out.push("<div class=\"mgm-col-heading\">"); push_html_esc(mut out, col.heading); out.push("</div>")
+            }
+            out.push("<ul class=\"mgm-links\" role=\"list\">")
+            let li: u64 = 0u64
+            while li < col.links.len() {
+                let ln: MegaMenuLink = col.links[li]
+                out.push("<li><a class=\"mgm-link")
+                if ln.disabled { out.push(" is-disabled") }
+                out.push("\" href=\"")
+                if ln.disabled { out.push("#") } else { push_html_esc(mut out, ln.href) }
+                out.push("\"")
+                if ln.disabled { out.push(" aria-disabled=\"true\"") }
+                if ln.id.len() > 0u64 { out.push(" data-link-id=\""); push_html_esc(mut out, ln.id); out.push("\"") }
+                out.push("><span class=\"mgm-link-title\">"); push_html_esc(mut out, ln.label)
+                if ln.badge.len() > 0u64 {
+                    out.push(" <span class=\"mgm-link-badge\">"); push_html_esc(mut out, ln.badge); out.push("</span>")
+                }
+                out.push("</span>")
+                if ln.description.len() > 0u64 {
+                    out.push("<span class=\"mgm-link-desc\">"); push_html_esc(mut out, ln.description); out.push("</span>")
+                }
+                out.push("</a></li>")
+                li = li + 1u64
+            }
+            out.push("</ul></div>")
+            ci = ci + 1u64
+        }
+
+        if tr.feature_title.len() > 0u64 {
+            out.push("<aside class=\"mgm-feature\"><div class=\"mgm-feature-title\">")
+            push_html_esc(mut out, tr.feature_title)
+            out.push("</div>")
+            if tr.feature_body.len() > 0u64 {
+                out.push("<p class=\"mgm-feature-body\">"); push_html_esc(mut out, tr.feature_body); out.push("</p>")
+            }
+            if tr.feature_cta.len() > 0u64 {
+                out.push("<a class=\"mgm-feature-cta\" href=\""); push_html_esc(mut out, tr.feature_href)
+                out.push("\">"); push_html_esc(mut out, tr.feature_cta); out.push("</a>")
+            }
+            out.push("</aside>")
+        }
+
+        out.push("</div></div></div>")
+        ti = ti + 1u64
+    }
+    out.push("</div></nav>")
+}
+
+@noinline
+priv fn mgm_render_html(mut x: MegaMenu, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_mega_menu_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn mgm_run_audit(mut x: MegaMenu, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64 + x.triggers.len()
+    audit_control_base(mut x.base, x.aria_label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl MegaMenu {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: MegaMenu = self; mgm_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        let i: u64 = 0u64
+        while i < self.triggers.len() {
+            if i > 0u64 { out.push("  ") }
+            out.push(self.triggers[i].label)
+            if self.triggers[i].open { out.push(" v") }
+            i = i + 1u64
+        }
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: MegaMenu = self
+        let out: str = "{\"kind\":\"mega_menu\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "aria_label", x.aria_label)
+        out.push(",\"trigger_count\":"); out.push_u64(x.triggers.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: MegaMenu = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        mgm_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for MegaMenu {
+    fn control_kind(self) -> str { "mega_menu" }
+    fn slot_name(self) -> str { "header.nav" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: MegaMenu = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        mgm_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: MegaMenu = self
+        UiNode.Custom {
+            kind: "mega_menu",
+            id: x.base.id,
+            slot: "header.nav",
+            props_json: x.render_ir_json(),
+            fallback_html: mgm_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

@@ -1,0 +1,212 @@
+// Ferro UI — ImageLightbox Molecule (molecules/display).
+// Modal image viewer with safe URL gating, poster fallback, prev/next navigation & zoom indicator.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct LightboxItem {
+    pub id: str,
+    pub src: str,
+    pub alt: str,
+    pub caption: str,
+}
+
+pub struct ImageLightbox {
+    pub base: ControlBase,
+    pub label: str,
+    pub open: bool,
+    pub active_index: u64,
+    pub zoom_pct: u32,
+    pub items: Vec<LightboxItem>,
+}
+
+@noinline
+pub fn ImageLightbox.new(id: str, label: str) -> ImageLightbox {
+    ImageLightbox {
+        base: ControlBase.default(id),
+        label: label,
+        open: false,
+        active_index: 0u64,
+        zoom_pct: 100u32,
+        items: Vec.new(),
+    }
+}
+
+impl ImageLightbox {
+    pub fn with_open(mut self, open: bool) { self.open = open }
+    pub fn with_active_index(mut self, idx: u64) { self.active_index = idx }
+    pub fn with_zoom(mut self, pct: u32) { self.zoom_pct = if pct < 25u32 { 25u32 } else { pct } }
+
+    @noinline
+    pub fn add_item(mut self, id: str, src: str, alt: str, caption: str) {
+        self.items.push(LightboxItem { id: id, src: src, alt: alt, caption: caption })
+    }
+}
+
+@noinline
+priv fn ilb_starts_with(s: str, prefix: str) -> bool {
+    let pn: u64 = prefix.len()
+    if s.len() < pn { return false }
+    let i: u64 = 0u64
+    while i < pn {
+        if s.byte(i) != prefix.byte(i) { return false }
+        i = i + 1u64
+    }
+    true
+}
+
+@noinline
+priv fn ilb_is_safe_url(url: str) -> bool {
+    if url.len() == 0u64 { return false }
+    ilb_starts_with(url, "https://") || ilb_starts_with(url, "http://") || ilb_starts_with(url, "/") || ilb_starts_with(url, "data:image/")
+}
+
+@noinline
+pub fn push_image_lightbox_html(mut out: str, mut x: ImageLightbox, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-ilb-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-ilb-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-ilb-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-ilb-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";--ui-ilb-zoom:"); st.push_u64(x.zoom_pct.to_u64())
+    st.push("%;")
+
+    let n: u64 = x.items.len()
+    let idx: u64 = if n == 0u64 { 0u64 } else if x.active_index >= n { n - 1u64 } else { x.active_index }
+    let cls: str = if x.open { "ui-image-lightbox is-open" } else { "ui-image-lightbox" }
+
+    emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\" role=\"dialog\" aria-modal=\"true\" aria-label=\""); push_html_esc(mut out, x.label)
+    out.push("\"")
+    if !x.open { out.push(" hidden") }
+    out.push("><div class=\"ilb-backdrop\"></div><div class=\"ilb-header\"><span class=\"ilb-title\">")
+    push_html_esc(mut out, x.label)
+    out.push("</span><div class=\"ilb-meta\">")
+    if n > 0u64 {
+        out.push("<span class=\"ilb-counter\">")
+        out.push_u64(idx + 1u64); out.push(" / "); out.push_u64(n)
+        out.push("</span>")
+    }
+    out.push("<span class=\"ilb-zoom\">")
+    out.push_u64(x.zoom_pct.to_u64())
+    out.push("%</span><button type=\"button\" class=\"ilb-close\" data-action=\"close\" aria-label=\"Close viewer\">")
+    push_inline_icon_svg(mut out, "close")
+    out.push("</button></div></div><div class=\"ilb-stage\">")
+
+    if n == 0u64 {
+        out.push("<div class=\"ilb-empty\">No images available</div>")
+    } else {
+        let item: LightboxItem = x.items[idx]
+        let prev_dis: bool = idx == 0u64
+        let next_dis: bool = idx + 1u64 >= n
+        out.push("<button type=\"button\" class=\"ilb-nav is-prev\" data-action=\"prev\" aria-label=\"Previous image\"")
+        if prev_dis { out.push(" disabled aria-disabled=\"true\"") }
+        out.push(">")
+        push_inline_icon_svg(mut out, "chevron-left")
+        out.push("</button><figure class=\"ilb-frame\">")
+        if ilb_is_safe_url(item.src) {
+            out.push("<img class=\"ilb-img\" src=\"")
+            push_html_esc(mut out, item.src)
+            out.push("\" alt=\"")
+            push_html_esc(mut out, item.alt)
+            out.push("\">")
+        } else {
+            out.push("<div class=\"ilb-fallback\" role=\"img\" aria-label=\"")
+            push_html_esc(mut out, item.alt)
+            out.push("\">Image unavailable</div>")
+        }
+        if item.caption.len() > 0u64 {
+            out.push("<figcaption class=\"ilb-caption\">")
+            push_html_esc(mut out, item.caption)
+            out.push("</figcaption>")
+        }
+        out.push("</figure><button type=\"button\" class=\"ilb-nav is-next\" data-action=\"next\" aria-label=\"Next image\"")
+        if next_dis { out.push(" disabled aria-disabled=\"true\"") }
+        out.push(">")
+        push_inline_icon_svg(mut out, "chevron-right")
+        out.push("</button>")
+    }
+    out.push("</div></div>")
+}
+
+@noinline
+priv fn ilb_render_html(mut x: ImageLightbox, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_image_lightbox_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn ilb_run_audit(mut x: ImageLightbox, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl ImageLightbox {
+    @noinline fn render_html(self, t: ThemeTokens) -> str {
+        let x: ImageLightbox = self
+        ilb_render_html(mut x, t)
+    }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.label); out.push(" (")
+        out.push_u64(self.items.len()); out.push(" images, ")
+        out.push_u64(self.zoom_pct.to_u64()); out.push("%)\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: ImageLightbox = self
+        let out: str = "{\"kind\":\"image_lightbox\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "label", x.label)
+        out.push(",\"open\":"); out.push(if x.open { "true" } else { "false" })
+        ir_ku(mut out, "active_index", x.active_index)
+        ir_ku(mut out, "zoom_pct", x.zoom_pct.to_u64())
+        ir_ku(mut out, "item_count", x.items.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: ImageLightbox = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        ilb_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for ImageLightbox {
+    fn control_kind(self) -> str { "image_lightbox" }
+    fn slot_name(self) -> str { "overlay.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: ImageLightbox = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        ilb_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: ImageLightbox = self
+        UiNode.Custom {
+            kind: "image_lightbox",
+            id: x.base.id,
+            slot: "overlay.main",
+            props_json: x.render_ir_json(),
+            fallback_html: ilb_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

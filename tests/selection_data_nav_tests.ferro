@@ -1,0 +1,685 @@
+// Ferro UI — Selection, Data & Navigation Components TDD Suite.
+// Covers CurrencyUnitInput, MentionInput, Cascader, ReorderableListBox, EntityPicker,
+// RepeatableFieldArray, StandaloneCalendar, ButtonGroup, CopyButton, SchemaDataForm,
+// HierarchicalGrid, ResourceList, RecordCrudView, MegaMenu & CSS/Perf budgets.
+// 100% Pure Ferro, Zero Vtables, Zero JS.
+namespace ui.tests;
+
+priv fn sdn_count_root_style_attrs(html: str) -> u64 {
+    let n: u64 = html.len()
+    let end: u64 = 0u64
+    while end < n && html.byte(end) != 62u8 {
+        end = end + 1u64
+    }
+    let count: u64 = 0u64
+    let i: u64 = 0u64
+    while i + 8u64 <= end {
+        if html.byte(i) == 32u8 && html.byte(i + 1u64) == 115u8 && html.byte(i + 2u64) == 116u8 &&
+           html.byte(i + 3u64) == 121u8 && html.byte(i + 4u64) == 108u8 && html.byte(i + 5u64) == 101u8 &&
+           html.byte(i + 6u64) == 61u8 && html.byte(i + 7u64) == 34u8 {
+            count = count + 1u64
+        }
+        i = i + 1u64
+    }
+    count
+}
+
+priv fn sdn_count_substr(hay: str, needle: str) -> u64 {
+    let hn: u64 = hay.len()
+    let nn: u64 = needle.len()
+    if nn == 0u64 || hn < nn { return 0u64 }
+    let count: u64 = 0u64
+    let i: u64 = 0u64
+    while i + nn <= hn {
+        let eq: bool = true
+        let j: u64 = 0u64
+        while j < nn {
+            if hay.byte(i + j) != needle.byte(j) { eq = false; break }
+            j = j + 1u64
+        }
+        if eq { count = count + 1u64; i = i + nn } else { i = i + 1u64 }
+    }
+    count
+}
+
+priv fn sdn_sort_u64(mut xs: Vec<u64>) {
+    let n: u64 = xs.len()
+    let i: u64 = 1u64
+    while i < n {
+        let key: u64 = xs[i]
+        let j: u64 = i
+        while j > 0u64 && xs[j - 1u64] > key {
+            xs[j] = xs[j - 1u64]
+            j = j - 1u64
+        }
+        xs[j] = key
+        i = i + 1u64
+    }
+}
+
+priv fn sdn_has_hex_literal(css: str) -> bool {
+    let n: u64 = css.len()
+    let i: u64 = 0u64
+    while i + 3u64 < n {
+        if css.byte(i) == 35u8 {
+            let ok: bool = true
+            let k: u64 = 1u64
+            while k <= 3u64 {
+                let b: u8 = css.byte(i + k)
+                let is_hex: bool = (b >= 48u8 && b <= 57u8) || (b >= 65u8 && b <= 70u8) || (b >= 97u8 && b <= 102u8)
+                if !is_hex { ok = false; break }
+                k = k + 1u64
+            }
+            if ok { return true }
+        }
+        i = i + 1u64
+    }
+    false
+}
+
+test "sdn_01_currency_unit_mention_and_cascader_molecules" {
+    let dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let light: ThemeTokens = resolve_theme_by_id("paper")
+
+    // 1. CurrencyUnitInput
+    let cui: CurrencyUnitInput = CurrencyUnitInput.new("cui_1", "Budget <Cap>", "0.00")
+    cui.with_value("125.50\"<script>")
+    cui.with_unit("USD", "$", UnitPosition.Prefix)
+    cui.with_bounds("0", "1000", "0.5")
+    cui.with_error("Exceeds limit")
+    cui.add_unit_option("USD", "$", "US Dollar")
+    cui.add_unit_option("EUR", "E", "Euro")
+    cui.base.with_radius(6u32)
+
+    let cui_d: str = cui.render_html(dark)
+    let cui_l: str = cui.render_html(light)
+    assert sdn_count_root_style_attrs(cui_d) == 1u64
+    assert cui_d.contains("ui-currency-unit-input") && cui_d.contains("is-prefix") && cui_d.contains("has-error")
+    assert cui_d.contains("data-theme=\"ferro\"") && cui_l.contains("data-theme=\"paper\"")
+    assert cui_d.contains("Budget &lt;Cap&gt;") && cui_d.contains("125.50&quot;&lt;script&gt;") && !cui_d.contains("<script>")
+    assert cui_d.contains("Exceeds limit") && cui_d != cui_l
+    assert cui.render_tui(dark).contains("\x1b[")
+    assert cui.render_ir_json().contains("\"kind\":\"currency_unit_input\"") && cui.render_ir_json().contains("\"radius_px\":6")
+    assert cui.control_kind() == "currency_unit_input" && cui.audit().ok
+
+    // Suffix position
+    cui.with_unit("KG", "kg", UnitPosition.Suffix)
+    assert cui.render_html(dark).contains("is-suffix")
+
+    // Adversarial A004 + A010
+    let cui_ph: CurrencyUnitInput = CurrencyUnitInput.new("cui_ph", "Amount", "Enter a very long placeholder description exceeding forty characters")
+    let cui_ph_rep: UiAuditReport = cui_ph.audit()
+    assert !cui_ph_rep.ok && cui_ph_rep.violations[0u64].rule == "A004"
+
+    let cui_bad: CurrencyUnitInput = CurrencyUnitInput.new("cui_bad", "Amount", "0")
+    cui_bad.base.with_bg(Rgb { r: 24u8, g: 24u8, b: 24u8 })
+    cui_bad.base.with_fg(Rgb { r: 30u8, g: 30u8, b: 30u8 })
+    let cui_bad_rep: UiAuditReport = cui_bad.audit()
+    assert !cui_bad_rep.ok && cui_bad_rep.violations[0u64].rule == "A010"
+
+    // 2. MentionInput
+    let mnt: MentionInput = MentionInput.new("mnt_1", "Comment", "Type @ to mention…")
+    mnt.with_value("Ping <script>\"team")
+    mnt.with_trigger("@")
+    mnt.with_open(true)
+    mnt.with_active_index(0u64)
+    mnt.add_suggestion("u1", "alex", "Alex <Eng>", "Reviewer")
+    mnt.add_suggestion("u2", "sam", "Sam Lee", "Maintainer")
+    mnt.base.with_radius(4u32)
+
+    let mnt_d: str = mnt.render_html(dark)
+    let mnt_l: str = mnt.render_html(light)
+    assert sdn_count_root_style_attrs(mnt_d) == 1u64
+    assert mnt_d.contains("ui-mention-input") && mnt_d.contains("is-open")
+    assert mnt_d.contains("data-theme=\"ferro\"") && mnt_l.contains("data-theme=\"paper\"")
+    assert mnt_d.contains("Ping &lt;script&gt;&quot;team") && !mnt_d.contains("<script>")
+    assert mnt_d.contains("Alex &lt;Eng&gt;") && mnt_d.contains("is-active") && mnt_d != mnt_l
+    assert mnt.render_tui(dark).contains("\x1b[")
+    assert mnt.render_ir_json().contains("\"kind\":\"mention_input\"")
+    assert mnt.control_kind() == "mention_input" && mnt.audit().ok
+
+    mnt.with_open(false)
+    assert mnt.render_html(dark).contains("hidden")
+
+    let mnt_ph: MentionInput = MentionInput.new("mnt_ph", "Note", "This mention placeholder string is definitely longer than forty characters")
+    assert !mnt_ph.audit().ok && mnt_ph.audit().violations[0u64].rule == "A004"
+
+    let mnt_bad: MentionInput = MentionInput.new("mnt_bad", "Note", "Mention…")
+    mnt_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    mnt_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !mnt_bad.audit().ok && mnt_bad.audit().violations[0u64].rule == "A010"
+
+    // 3. Cascader
+    let csc: Cascader = Cascader.new("csc_1", "Region <Path>", "Choose region…")
+    csc.with_separator(" / ")
+    csc.with_open(true)
+    csc.add_selected("Americas")
+    csc.add_selected("US East")
+    csc.add_option("am", "", "Americas", "americas", false)
+    csc.add_option("eu", "", "Europe", "europe", true)
+    csc.add_option("use", "am", "US <East>", "us-east", false)
+    csc.base.with_radius(6u32)
+
+    let csc_d: str = csc.render_html(dark)
+    let csc_l: str = csc.render_html(light)
+    assert sdn_count_root_style_attrs(csc_d) == 1u64
+    assert csc_d.contains("ui-cascader") && csc_d.contains("is-open")
+    assert csc_d.contains("data-theme=\"ferro\"") && csc_l.contains("data-theme=\"paper\"")
+    assert csc_d.contains("US &lt;East&gt;") && csc_d.contains("is-disabled")
+    assert csc_d != csc_l && csc.render_tui(dark).contains("\x1b[")
+    assert csc.render_ir_json().contains("\"kind\":\"cascader\"")
+    assert csc.control_kind() == "cascader" && csc.audit().ok
+
+    // Empty & closed state
+    let csc_empty: Cascader = Cascader.new("csc_0", "Location", "Select…")
+    csc_empty.with_open(true)
+    assert csc_empty.render_html(dark).contains("csc-empty") && csc_empty.audit().ok
+
+    csc.with_open(false)
+    assert csc.render_html(dark).contains("hidden")
+
+    let csc_ph: Cascader = Cascader.new("csc_ph", "Region", "Please pick a deeply nested regional path from this oversized placeholder")
+    assert !csc_ph.audit().ok && csc_ph.audit().violations[0u64].rule == "A004"
+
+    let csc_bad: Cascader = Cascader.new("csc_bad", "Region", "Select…")
+    csc_bad.base.with_bg(Rgb { r: 20u8, g: 20u8, b: 20u8 })
+    csc_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !csc_bad.audit().ok && csc_bad.audit().violations[0u64].rule == "A010"
+}
+
+test "sdn_02_reorderable_list_entity_picker_and_repeatable_fields" {
+    let dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let light: ThemeTokens = resolve_theme_by_id("paper")
+
+    // 1. ReorderableListBox
+    let rlb: ReorderableListBox = ReorderableListBox.new("rlb_1", "Priority <Queue>")
+    rlb.with_empty_text("No items")
+    rlb.add_item("i1", "First <script>", "High", true, false)
+    rlb.add_item("i2", "Second\"Item", "Normal", false, false)
+    rlb.add_item("i3", "Locked", "Pinned", false, true)
+    assert rlb.move_down(0u64)
+    assert !rlb.move_up(0u64)
+    assert rlb.move_up(1u64)
+    rlb.base.with_radius(5u32)
+
+    let rlb_d: str = rlb.render_html(dark)
+    let rlb_l: str = rlb.render_html(light)
+    assert sdn_count_root_style_attrs(rlb_d) == 1u64
+    assert rlb_d.contains("ui-reorderable-list") && rlb_d.contains("Priority &lt;Queue&gt;")
+    assert rlb_d.contains("First &lt;script&gt;") && !rlb_d.contains("<script>")
+    assert rlb_d.contains("Second&quot;Item") && rlb_d.contains("is-selected") && rlb_d.contains("is-disabled")
+    assert rlb_d != rlb_l && rlb.render_tui(dark).contains("\x1b[")
+    assert rlb.render_ir_json().contains("\"kind\":\"reorderable_list_box\"")
+    assert rlb.control_kind() == "reorderable_list_box" && rlb.audit().ok
+
+    let rlb_empty: ReorderableListBox = ReorderableListBox.new("rlb_0", "Queue")
+    rlb_empty.with_empty_text("Queue is empty")
+    assert rlb_empty.render_html(dark).contains("rlb-empty") && rlb_empty.render_html(dark).contains("Queue is empty")
+
+    let rlb_bad: ReorderableListBox = ReorderableListBox.new("rlb_bad", "Queue")
+    rlb_bad.base.with_bg(Rgb { r: 20u8, g: 20u8, b: 20u8 })
+    rlb_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !rlb_bad.audit().ok && rlb_bad.audit().violations[0u64].rule == "A010"
+
+    // 2. EntityPicker
+    let epk: EntityPicker = EntityPicker.new("epk_1", "Owners", "Search owners…")
+    epk.with_query("al")
+    epk.with_multiple(true)
+    epk.with_open(true)
+    epk.add_option("e1", "Alice <Admin>", "alice@example.invalid", "User", true, false)
+    epk.add_option("e2", "Platform\"Team", "core-eng", "Group", false, true)
+    epk.base.with_radius(4u32)
+
+    let epk_d: str = epk.render_html(dark)
+    let epk_l: str = epk.render_html(light)
+    assert sdn_count_root_style_attrs(epk_d) == 1u64
+    assert epk_d.contains("ui-entity-picker") && epk_d.contains("is-open") && epk_d.contains("is-multiple")
+    assert epk_d.contains("Alice &lt;Admin&gt;") && epk_d.contains("Platform&quot;Team")
+    assert epk_d.contains("epk-chip") && epk_d.contains("is-selected") && epk_d.contains("is-disabled")
+    assert epk_d != epk_l && epk.render_tui(dark).contains("\x1b[")
+    assert epk.render_ir_json().contains("\"kind\":\"entity_picker\"")
+    assert epk.control_kind() == "entity_picker" && epk.audit().ok
+
+    let epk_empty: EntityPicker = EntityPicker.new("epk_0", "Owners", "Search…")
+    epk_empty.with_open(true)
+    assert epk_empty.render_html(dark).contains("epk-empty")
+
+    epk.with_open(false)
+    assert epk.render_html(dark).contains("hidden")
+
+    let epk_ph: EntityPicker = EntityPicker.new("epk_ph", "Owners", "Search across all directory entities with a placeholder over forty chars")
+    assert !epk_ph.audit().ok && epk_ph.audit().violations[0u64].rule == "A004"
+
+    let epk_bad: EntityPicker = EntityPicker.new("epk_bad", "Owners", "Search…")
+    epk_bad.base.with_bg(Rgb { r: 18u8, g: 18u8, b: 18u8 })
+    epk_bad.base.with_fg(Rgb { r: 26u8, g: 26u8, b: 26u8 })
+    assert !epk_bad.audit().ok && epk_bad.audit().violations[0u64].rule == "A010"
+
+    // 3. RepeatableFieldArray
+    let rfa: RepeatableFieldArray = RepeatableFieldArray.new("rfa_1", "Headers <HTTP>")
+    rfa.with_field_labels("Key", "Value")
+    rfa.with_placeholders("Header name", "Header value")
+    rfa.with_add_label("Add header")
+    rfa.with_bounds(1u64, 2u64)
+    rfa.add_row("h1", "X-Env", "staging\"<script>", "")
+    rfa.add_row("h2", "", "oops", "Key is required")
+    rfa.base.with_radius(6u32)
+
+    let rfa_d: str = rfa.render_html(dark)
+    let rfa_l: str = rfa.render_html(light)
+    assert sdn_count_root_style_attrs(rfa_d) == 1u64
+    assert rfa_d.contains("ui-repeatable-fields") && rfa_d.contains("Headers &lt;HTTP&gt;")
+    assert rfa_d.contains("staging&quot;&lt;script&gt;") && !rfa_d.contains("<script>")
+    assert rfa_d.contains("has-error") && rfa_d.contains("Key is required")
+    assert rfa_d.contains("disabled") && rfa_d != rfa_l
+    assert rfa.render_tui(dark).contains("\x1b[")
+    assert rfa.render_ir_json().contains("\"kind\":\"repeatable_field_array\"")
+    assert rfa.control_kind() == "repeatable_field_array" && rfa.audit().ok
+
+    let rfa_empty: RepeatableFieldArray = RepeatableFieldArray.new("rfa_0", "Variables")
+    assert rfa_empty.render_html(dark).contains("rfa-empty")
+
+    let rfa_ph: RepeatableFieldArray = RepeatableFieldArray.new("rfa_ph", "Vars")
+    rfa_ph.with_placeholders("This placeholder key name intentionally exceeds forty characters total", "Value")
+    assert !rfa_ph.audit().ok && rfa_ph.audit().violations[0u64].rule == "A004"
+
+    let rfa_bad: RepeatableFieldArray = RepeatableFieldArray.new("rfa_bad", "Vars")
+    rfa_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    rfa_bad.base.with_fg(Rgb { r: 30u8, g: 30u8, b: 30u8 })
+    assert !rfa_bad.audit().ok && rfa_bad.audit().violations[0u64].rule == "A010"
+}
+
+test "sdn_03_standalone_calendar_button_group_and_copy_button" {
+    let dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let light: ThemeTokens = resolve_theme_by_id("paper")
+
+    // 1. StandaloneCalendar
+    let scal: StandaloneCalendar = StandaloneCalendar.new("scal_1", "Schedule <Cal>", "April 2026", 2026u32, 4u8)
+    scal.populate_month(30u8, 3u8, 15u8, 10u8)
+    scal.base.with_radius(6u32)
+
+    let scal_d: str = scal.render_html(dark)
+    let scal_l: str = scal.render_html(light)
+    assert sdn_count_root_style_attrs(scal_d) == 1u64
+    assert scal_d.contains("ui-standalone-calendar") && scal_d.contains("April 2026")
+    assert scal_d.contains("is-selected") && scal_d.contains("is-today") && scal_d.contains("scal-grid")
+    assert scal_d != scal_l && scal.render_tui(dark).contains("\x1b[")
+    assert scal.render_ir_json().contains("\"kind\":\"standalone_calendar\"")
+    assert scal.control_kind() == "standalone_calendar" && scal.audit().ok
+
+    let scal_empty: StandaloneCalendar = StandaloneCalendar.new("scal_0", "Calendar", "Empty", 2026u32, 5u8)
+    assert scal_empty.render_html(dark).contains("scal-empty")
+
+    let scal_bad: StandaloneCalendar = StandaloneCalendar.new("scal_bad", "Calendar", "May", 2026u32, 5u8)
+    scal_bad.base.with_bg(Rgb { r: 24u8, g: 24u8, b: 24u8 })
+    scal_bad.base.with_fg(Rgb { r: 30u8, g: 30u8, b: 30u8 })
+    assert !scal_bad.audit().ok && scal_bad.audit().violations[0u64].rule == "A010"
+
+    // 2. ButtonGroup
+    let bg: ButtonGroup = ButtonGroup.new("bg_1", "Alignment <Bar>")
+    bg.with_orientation(ButtonGroupOrientation.Horizontal)
+    bg.with_attached(true)
+    bg.add_item("a1", "Save", "check", "act_save", false, false, ButtonTone.Primary)
+    bg.add_item("a2", "Edit <Draft>", "edit", "act_edit", true, false, ButtonTone.Secondary)
+    bg.add_item("a3", "Delete", "trash", "act_del", false, true, ButtonTone.Danger)
+    bg.base.with_radius(4u32)
+
+    let bg_d: str = bg.render_html(dark)
+    let bg_l: str = bg.render_html(light)
+    assert sdn_count_root_style_attrs(bg_d) == 1u64
+    assert bg_d.contains("ui-button-group") && bg_d.contains("is-attached") && bg_d.contains("role=\"group\"")
+    assert bg_d.contains("Alignment &lt;Bar&gt;") && bg_d.contains("Edit &lt;Draft&gt;")
+    assert bg_d.contains("is-primary") && bg_d.contains("is-active") && bg_d.contains("is-danger") && bg_d.contains("disabled")
+    assert sdn_count_substr(bg_d, "is-primary") <= 1u64
+    assert bg_d != bg_l && bg.render_tui(dark).contains("\x1b[")
+    assert bg.render_ir_json().contains("\"kind\":\"button_group\"")
+    assert bg.control_kind() == "button_group" && bg.audit().ok
+
+    bg.with_orientation(ButtonGroupOrientation.Vertical)
+    assert bg.render_html(dark).contains("is-vertical")
+
+    // Adversarial A002 (>1 Primary) & A010
+    let bg_two: ButtonGroup = ButtonGroup.new("bg_two", "Actions")
+    bg_two.add_item("p1", "One", "", "one", false, false, ButtonTone.Primary)
+    bg_two.add_item("p2", "Two", "", "two", false, false, ButtonTone.Primary)
+    let bg_two_rep: UiAuditReport = bg_two.audit()
+    assert !bg_two_rep.ok && bg_two_rep.violations[0u64].rule == "A002"
+
+    let bg_bad: ButtonGroup = ButtonGroup.new("bg_bad", "Actions")
+    bg_bad.base.with_bg(Rgb { r: 20u8, g: 20u8, b: 20u8 })
+    bg_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !bg_bad.audit().ok && bg_bad.audit().violations[0u64].rule == "A010"
+
+    // 3. CopyButton
+    let cp: CopyButton = CopyButton.new("cp_1", "Copy <Key>", "tok_\"<script>")
+    cp.with_copied_label("Copied")
+    cp.with_target_id("api_key_field")
+    cp.base.with_radius(4u32)
+
+    let cp_d: str = cp.render_html(dark)
+    let cp_l: str = cp.render_html(light)
+    assert sdn_count_root_style_attrs(cp_d) == 1u64
+    assert cp_d.contains("ui-copy-btn") && cp_d.contains("Copy &lt;Key&gt;")
+    assert cp_d.contains("tok_&quot;&lt;script&gt;") && !cp_d.contains("<script>")
+    assert cp_d.contains("data-copy-target=\"api_key_field\"")
+    assert cp_d != cp_l && cp.render_tui(dark).contains("\x1b[")
+    assert cp.render_ir_json().contains("\"kind\":\"copy_button\"")
+    assert cp.control_kind() == "copy_button" && cp.audit().ok
+
+    cp.with_copied(true)
+    cp.with_disabled(true)
+    let cp_c: str = cp.render_html(dark)
+    assert cp_c.contains("is-copied") && cp_c.contains("Copied") && cp_c.contains("disabled")
+
+    let cp_bad: CopyButton = CopyButton.new("cp_bad", "Copy", "abc")
+    cp_bad.base.with_bg(Rgb { r: 24u8, g: 24u8, b: 24u8 })
+    cp_bad.base.with_fg(Rgb { r: 30u8, g: 30u8, b: 30u8 })
+    assert !cp_bad.audit().ok && cp_bad.audit().violations[0u64].rule == "A010"
+}
+
+test "sdn_04_schema_data_form_hierarchical_grid_and_resource_list" {
+    let dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let light: ThemeTokens = resolve_theme_by_id("paper")
+
+    // 1. SchemaDataForm
+    let sdf: SchemaDataForm = SchemaDataForm.new("sdf_1", "Service <Config>")
+    sdf.with_description("Configure runtime options")
+    sdf.with_submit("Save", "save_cfg")
+    sdf.with_cancel("Cancel", "cancel_cfg")
+    sdf.add_field("f0", "name", "Name", SchemaFieldKind.Text, "api\"<script>", "Service name", true)
+    sdf.add_field("f1", "replicas", "Replicas", SchemaFieldKind.Number, "3", "Count", false)
+    sdf.add_field("f2", "region", "Region", SchemaFieldKind.Select, "us-east", "", true)
+    sdf.add_select_option(2u64, "us-east")
+    sdf.add_select_option(2u64, "eu-west")
+    sdf.add_field("f3", "tls", "Enable TLS", SchemaFieldKind.Checkbox, "true", "", false)
+    sdf.add_field("f4", "notes", "Notes", SchemaFieldKind.Textarea, "Details", "Short note", false)
+    sdf.add_field("f5", "launch", "Launch date", SchemaFieldKind.Date, "2026-05-01", "", false)
+    sdf.set_field_help(1u64, "Minimum 1 replica")
+    sdf.set_field_error(0u64, "Already exists")
+    sdf.set_field_disabled(1u64, true)
+    sdf.add_extra_action("ex1", "Preview", "preview_cfg", ButtonTone.Secondary)
+    sdf.base.with_radius(6u32)
+
+    let sdf_d: str = sdf.render_html(dark)
+    let sdf_l: str = sdf.render_html(light)
+    assert sdn_count_root_style_attrs(sdf_d) == 1u64
+    assert sdf_d.contains("ui-schema-data-form") && sdf_d.contains("Service &lt;Config&gt;")
+    assert sdf_d.contains("api&quot;&lt;script&gt;") && !sdf_d.contains("<script>")
+    assert sdf_d.contains("Already exists") && sdf_d.contains("Minimum 1 replica") && sdf_d.contains("sdf-select")
+    assert sdf_d.contains("sdf-textarea") && sdf_d.contains("sdf-checkbox") && sdf_d.contains("type=\"date\"")
+    assert sdn_count_substr(sdf_d, "sdf-submit") == 1u64
+    assert sdf_d != sdf_l && sdf.render_tui(dark).contains("\x1b[")
+    assert sdf.render_ir_json().contains("\"kind\":\"schema_data_form\"")
+    assert sdf.control_kind() == "schema_data_form" && sdf.audit().ok
+
+    // Disabled submit reason
+    sdf.with_submit_disabled(true, "Resolve validation errors")
+    assert sdf.render_html(dark).contains("Resolve validation errors")
+
+    // Adversarial A002, A003, A004, A010
+    let sdf_a2: SchemaDataForm = SchemaDataForm.new("sdf_a2", "Form")
+    sdf_a2.add_extra_action("x", "Publish", "pub", ButtonTone.Primary)
+    assert !sdf_a2.audit().ok && sdf_a2.audit().violations[0u64].rule == "A002"
+
+    let sdf_a3: SchemaDataForm = SchemaDataForm.new("sdf_a3", "Form")
+    sdf_a3.add_field("f", "k", "", SchemaFieldKind.Text, "", "Short", false)
+    assert !sdf_a3.audit().ok && sdf_a3.audit().violations[0u64].rule == "A003"
+
+    let sdf_a4: SchemaDataForm = SchemaDataForm.new("sdf_a4", "Form")
+    sdf_a4.add_field("f", "k", "Key", SchemaFieldKind.Text, "", "A placeholder description well over forty characters long", false)
+    assert !sdf_a4.audit().ok && sdf_a4.audit().violations[0u64].rule == "A004"
+
+    let sdf_bad: SchemaDataForm = SchemaDataForm.new("sdf_bad", "Form")
+    sdf_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    sdf_bad.base.with_fg(Rgb { r: 30u8, g: 30u8, b: 30u8 })
+    assert !sdf_bad.audit().ok && sdf_bad.audit().violations[0u64].rule == "A010"
+
+    // 2. HierarchicalGrid
+    let hgrd: HierarchicalGrid = HierarchicalGrid.new("hgrd_1", "Cluster <Nodes>")
+    hgrd.with_result_count(12u32)
+    hgrd.with_show_count(true)
+    hgrd.add_column("Name")
+    hgrd.add_column("Status")
+    hgrd.add_row("r0", "", 0u32, true, true, true)
+    hgrd.add_row_cell(0u64, "core\"<script>")
+    hgrd.add_row_cell(0u64, "Healthy")
+    hgrd.set_row_detail(0u64, "Metrics", "CPU 18%")
+    hgrd.add_row("r1", "r0", 1u32, false, false, false)
+    hgrd.add_row_cell(1u64, "worker-01")
+    hgrd.add_row_cell(1u64, "Ready")
+    hgrd.base.with_radius(6u32)
+
+    let hgrd_d: str = hgrd.render_html(dark)
+    let hgrd_l: str = hgrd.render_html(light)
+    assert sdn_count_root_style_attrs(hgrd_d) == 1u64
+    assert hgrd_d.contains("ui-hierarchical-grid") && hgrd_d.contains("role=\"treegrid\"")
+    assert hgrd_d.contains("core&quot;&lt;script&gt;") && !hgrd_d.contains("<script>")
+    assert hgrd_d.contains("hgrd-detail-card") && hgrd_d.contains("CPU 18%")
+    assert sdn_count_substr(hgrd_d, "hgrd-count") == 1u64
+    assert hgrd_d != hgrd_l && hgrd.render_tui(dark).contains("\x1b[")
+    assert hgrd.render_ir_json().contains("\"kind\":\"hierarchical_grid\"")
+    assert hgrd.control_kind() == "hierarchical_grid" && hgrd.audit().ok
+
+    let hgrd_empty: HierarchicalGrid = HierarchicalGrid.new("hgrd_0", "Empty grid")
+    hgrd_empty.with_empty_text("No rows available")
+    assert hgrd_empty.render_html(dark).contains("hgrd-empty") && hgrd_empty.render_html(dark).contains("No rows available")
+
+    let hgrd_bad: HierarchicalGrid = HierarchicalGrid.new("hgrd_bad", "Nodes")
+    hgrd_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    hgrd_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !hgrd_bad.audit().ok && hgrd_bad.audit().violations[0u64].rule == "A010"
+
+    // 3. ResourceList
+    let rlst: ResourceList = ResourceList.new("rlst_1", "Services <List>")
+    rlst.with_total_count(8u32)
+    rlst.with_selectable(true)
+    rlst.add_item("s1", "Billing <API>", "Primary service", "Active", "Core", "v2.4", "Open", "open_s1", true, false)
+    rlst.add_item("s2", "Legacy\"Job", "Nightly sync", "Idle", "Batch", "v1.0", "Inspect", "open_s2", false, true)
+    rlst.base.with_radius(6u32)
+
+    let rlst_d: str = rlst.render_html(dark)
+    let rlst_l: str = rlst.render_html(light)
+    assert sdn_count_root_style_attrs(rlst_d) == 1u64
+    assert rlst_d.contains("ui-resource-list") && rlst_d.contains("Services &lt;List&gt;")
+    assert rlst_d.contains("Billing &lt;API&gt;") && rlst_d.contains("Legacy&quot;Job")
+    assert rlst_d.contains("rlst-status") && rlst_d.contains("rlst-category")
+    assert sdn_count_substr(rlst_d, "rlst-count") == 1u64
+    assert rlst_d.contains("is-selected") && rlst_d.contains("is-disabled")
+    assert rlst_d != rlst_l && rlst.render_tui(dark).contains("\x1b[")
+    assert rlst.render_ir_json().contains("\"kind\":\"resource_list\"")
+    assert rlst.control_kind() == "resource_list" && rlst.audit().ok
+
+    let rlst_load: ResourceList = ResourceList.new("rlst_ld", "Services")
+    rlst_load.with_loading(true)
+    assert rlst_load.render_html(dark).contains("rlst-loading")
+
+    let rlst_empty: ResourceList = ResourceList.new("rlst_0", "Services")
+    rlst_empty.with_empty_text("No services found")
+    assert rlst_empty.render_html(dark).contains("rlst-empty")
+
+    let rlst_bad: ResourceList = ResourceList.new("rlst_bad", "Services")
+    rlst_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    rlst_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !rlst_bad.audit().ok && rlst_bad.audit().violations[0u64].rule == "A010"
+}
+
+test "sdn_05_record_crud_view_and_mega_menu_organisms" {
+    let dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let light: ThemeTokens = resolve_theme_by_id("paper")
+
+    // 1. RecordCrudView (List mode)
+    let rcrud: RecordCrudView = RecordCrudView.new("rc_1", "Users <Directory>", RecordCrudMode.List)
+    rcrud.with_subtitle("Manage workspace accounts")
+    rcrud.with_search("alice\"<script>", "Search users…")
+    rcrud.with_result_count(27u32)
+    rcrud.with_primary_action("New user", "create_user")
+    rcrud.with_notice("Synced 2m ago")
+    rcrud.add_secondary_action("s1", "Export", "export_users", ButtonTone.Secondary, false)
+    rcrud.base.with_radius(6u32)
+
+    let rc_d: str = rcrud.render_html(dark)
+    let rc_l: str = rcrud.render_html(light)
+    assert sdn_count_root_style_attrs(rc_d) == 1u64
+    assert rc_d.contains("ui-record-crud-view") && rc_d.contains("Users &lt;Directory&gt;")
+    assert rc_d.contains("alice&quot;&lt;script&gt;") && !rc_d.contains("<script>")
+    assert sdn_count_substr(rc_d, "rcrud-count") == 1u64
+    assert sdn_count_substr(rc_d, "rcrud-primary-btn") == 1u64
+    assert rc_d != rc_l && rcrud.render_tui(dark).contains("\x1b[")
+    assert rcrud.render_ir_json().contains("\"kind\":\"record_crud_view\"")
+    assert rcrud.control_kind() == "record_crud_view" && rcrud.audit().ok
+
+    // Create / Edit / View modes + disabled primary reason
+    let rc_create: RecordCrudView = RecordCrudView.new("rc_c", "Create User", RecordCrudMode.Create)
+    rc_create.with_primary_action("Save", "save_user")
+    rc_create.with_primary_disabled(true, "Missing email")
+    rc_create.add_field("email", "Email", "", "user@example.com", "Required", true)
+    let rcc_h: str = rc_create.render_html(dark)
+    assert rcc_h.contains("Missing email") && rcc_h.contains("rcrud-input") && rcc_h.contains("Required") && rc_create.audit().ok
+
+    let rc_view: RecordCrudView = RecordCrudView.new("rc_v", "View User", RecordCrudMode.View)
+    rc_view.add_field("email", "Email", "alice@example.com", "", "", false)
+    assert rc_view.render_html(dark).contains("rcrud-value") && rc_view.audit().ok
+
+    // Adversarial A002, A003, A004, A010
+    let rc_a2: RecordCrudView = RecordCrudView.new("rc_a2", "Users", RecordCrudMode.List)
+    rc_a2.with_primary_action("Create", "new")
+    rc_a2.add_secondary_action("x", "Import", "imp", ButtonTone.Primary, false)
+    assert !rc_a2.audit().ok && rc_a2.audit().violations[0u64].rule == "A002"
+
+    let rc_a3: RecordCrudView = RecordCrudView.new("rc_a3", "Edit", RecordCrudMode.Edit)
+    rc_a3.add_field("k", "", "v", "Short", "", false)
+    assert !rc_a3.audit().ok && rc_a3.audit().violations[0u64].rule == "A003"
+
+    let rc_a4: RecordCrudView = RecordCrudView.new("rc_a4", "Users", RecordCrudMode.List)
+    rc_a4.with_search("", "Search placeholder text intentionally exceeding forty characters")
+    assert !rc_a4.audit().ok && rc_a4.audit().violations[0u64].rule == "A004"
+
+    let rc_bad: RecordCrudView = RecordCrudView.new("rc_bad", "Users", RecordCrudMode.List)
+    rc_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    rc_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !rc_bad.audit().ok && rc_bad.audit().violations[0u64].rule == "A010"
+
+    // 2. MegaMenu
+    let mgm: MegaMenu = MegaMenu.new("mgm_1", "Primary <Navigation>")
+    mgm.add_trigger("t1", "Platform", true)
+    mgm.add_column(0u64, "c1", "Core <Modules>")
+    mgm.add_link(0u64, 0u64, "l1", "Routing\"Engine", "/routing", "Fast request dispatch", "New", false)
+    mgm.add_link(0u64, 0u64, "l2", "Legacy", "/legacy", "Deprecated", "", true)
+    mgm.set_trigger_feature(0u64, "Release <Notes>", "See latest updates.", "/releases", "Read more")
+    mgm.add_trigger("t2", "Docs", false)
+    mgm.base.with_radius(6u32)
+
+    let mgm_d: str = mgm.render_html(dark)
+    let mgm_l: str = mgm.render_html(light)
+    assert sdn_count_root_style_attrs(mgm_d) == 1u64
+    assert mgm_d.contains("ui-mega-menu") && mgm_d.contains("Primary &lt;Navigation&gt;")
+    assert mgm_d.contains("Core &lt;Modules&gt;") && mgm_d.contains("Routing&quot;Engine")
+    assert mgm_d.contains("mgm-feature") && mgm_d.contains("Release &lt;Notes&gt;")
+    assert mgm_d.contains("is-open") && mgm_d.contains("is-disabled")
+    assert mgm_d != mgm_l && mgm.render_tui(dark).contains("\x1b[")
+    assert mgm.render_ir_json().contains("\"kind\":\"mega_menu\"")
+    assert mgm.control_kind() == "mega_menu" && mgm.audit().ok
+
+    let mgm_bad: MegaMenu = MegaMenu.new("mgm_bad", "Nav")
+    mgm_bad.base.with_bg(Rgb { r: 20u8, g: 20u8, b: 20u8 })
+    mgm_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !mgm_bad.audit().ok && mgm_bad.audit().violations[0u64].rule == "A010"
+}
+
+test "sdn_06_css_emitter_and_rename_invariants" {
+    let css: str = emit_selection_data_nav_css()
+    assert css.contains(".ui-currency-unit-input")
+    assert css.contains(".ui-mention-input")
+    assert css.contains(".ui-cascader")
+    assert css.contains(".ui-reorderable-list")
+    assert css.contains(".ui-entity-picker")
+    assert css.contains(".ui-repeatable-fields")
+    assert css.contains(".ui-standalone-calendar")
+    assert css.contains(".ui-button-group")
+    assert css.contains(".ui-copy-btn")
+    assert css.contains(".ui-schema-data-form")
+    assert css.contains(".ui-hierarchical-grid")
+    assert css.contains(".ui-resource-list")
+    assert css.contains(".ui-record-crud-view")
+    assert css.contains(".ui-mega-menu")
+    assert css.contains("var(--ui-")
+    assert !sdn_has_hex_literal(css)
+
+    let prev_css: str = emit_forms_overlays_nav_css()
+    assert prev_css.contains(".ui-dropdown-btn") && prev_css.contains(".ui-menu-bar")
+    assert prev_css.contains("var(--ui-") && !sdn_has_hex_literal(prev_css)
+}
+
+test "sdn_07_selection_data_nav_render_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let cui: CurrencyUnitInput = CurrencyUnitInput.new("p_cui", "Price", "0.00")
+    cui.with_value("42.00")
+    let mnt: MentionInput = MentionInput.new("p_mnt", "Note", "Mention…")
+    mnt.add_suggestion("u1", "alex", "Alex", "Owner")
+    let csc: Cascader = Cascader.new("p_csc", "Region", "Select…")
+    csc.add_option("r1", "", "US", "us", false)
+    let rlb: ReorderableListBox = ReorderableListBox.new("p_rlb", "Order")
+    rlb.add_item("i1", "Item", "Meta", false, false)
+    let epk: EntityPicker = EntityPicker.new("p_epk", "Owner", "Search…")
+    epk.add_option("e1", "Alex", "eng", "User", true, false)
+    let rfa: RepeatableFieldArray = RepeatableFieldArray.new("p_rfa", "Pairs")
+    rfa.add_row("r1", "k", "v", "")
+    let scal: StandaloneCalendar = StandaloneCalendar.new("p_scal", "Cal", "April", 2026u32, 4u8)
+    scal.populate_month(30u8, 3u8, 15u8, 10u8)
+    let bg: ButtonGroup = ButtonGroup.new("p_bg", "Tools")
+    bg.add_item("b1", "Run", "", "run", false, false, ButtonTone.Primary)
+    let cp: CopyButton = CopyButton.new("p_cp", "Copy", "val")
+    let sdf: SchemaDataForm = SchemaDataForm.new("p_sdf", "Form")
+    sdf.add_field("f1", "name", "Name", SchemaFieldKind.Text, "a", "Enter", true)
+    let hgrd: HierarchicalGrid = HierarchicalGrid.new("p_hgrd", "Tree")
+    hgrd.add_column("Name")
+    hgrd.add_row("r0", "", 0u32, false, false, false)
+    hgrd.add_row_cell(0u64, "root")
+    let rlst: ResourceList = ResourceList.new("p_rlst", "Items")
+    rlst.add_item("s1", "Svc", "Sub", "Active", "Core", "v1", "Open", "open", false, false)
+    let rcrud: RecordCrudView = RecordCrudView.new("p_rcrud", "Users", RecordCrudMode.List)
+    rcrud.with_primary_action("New", "new")
+    let mgm: MegaMenu = MegaMenu.new("p_mgm", "Menu")
+    mgm.add_trigger("t1", "Platform", false)
+
+    let w: u64 = 0u64
+    while w < 6u64 {
+        let _ = cui.render_html(tok)
+        let _ = mgm.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 10u64 {
+            let s1: str = cui.render_html(tok)
+            let s2: str = mnt.render_html(tok)
+            let s3: str = csc.render_html(tok)
+            let s4: str = rlb.render_html(tok)
+            let s5: str = epk.render_html(tok)
+            let s6: str = rfa.render_html(tok)
+            let s7: str = scal.render_html(tok)
+            let s8: str = bg.render_html(tok)
+            let s9: str = cp.render_html(tok)
+            let s10: str = sdf.render_html(tok)
+            let s11: str = hgrd.render_html(tok)
+            let s12: str = rlst.render_html(tok)
+            let s13: str = rcrud.render_html(tok)
+            let s14: str = mgm.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() + s4.len() + s5.len() + s6.len() + s7.len() +
+                   s8.len() + s9.len() + s10.len() + s11.len() + s12.len() + s13.len() + s14.len() > 1200u64
+            k = k + 1u64
+        }
+        let dt_ns: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt_ns / 10u64)
+        bi = bi + 1u64
+    }
+    sdn_sort_u64(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 240000u64 } else { 120000u64 }
+    std.sys.Stdio.write_out("sdn_07 selection_data_nav_render_budget median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}

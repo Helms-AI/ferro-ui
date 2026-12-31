@@ -1,0 +1,363 @@
+// Ferro UI — RecordCrudView Organism (organisms/composites).
+// Integrated list/create/edit/view record workbench with single primary CTA & inline field validation.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub enum RecordCrudMode {
+    List,
+    Create,
+    Edit,
+    View,
+}
+
+pub struct RecordCrudAction {
+    pub id: str,
+    pub label: str,
+    pub action_id: str,
+    pub tone: ButtonTone,
+    pub disabled: bool,
+}
+
+pub struct RecordCrudField {
+    pub key: str,
+    pub label: str,
+    pub value: str,
+    pub placeholder: str,
+    pub error: str,
+    pub required: bool,
+}
+
+pub struct RecordCrudView {
+    pub base: ControlBase,
+    pub title: str,
+    pub subtitle: str,
+    pub mode: RecordCrudMode,
+    pub search_query: str,
+    pub search_placeholder: str,
+    pub result_count: u32,
+    pub primary_action_label: str,
+    pub primary_action_id: str,
+    pub primary_disabled: bool,
+    pub primary_disabled_reason: str,
+    pub notice: str,
+    pub empty_text: str,
+    pub secondary_actions: Vec<RecordCrudAction>,
+    pub fields: Vec<RecordCrudField>,
+}
+
+@noinline
+pub fn RecordCrudView.new(id: str, title: str, mode: RecordCrudMode) -> RecordCrudView {
+    RecordCrudView {
+        base: ControlBase.default(id),
+        title: title,
+        subtitle: "",
+        mode: mode,
+        search_query: "",
+        search_placeholder: "Search records…",
+        result_count: 0u32,
+        primary_action_label: "",
+        primary_action_id: "",
+        primary_disabled: false,
+        primary_disabled_reason: "",
+        notice: "",
+        empty_text: "No records match the current view",
+        secondary_actions: Vec.new(),
+        fields: Vec.new(),
+    }
+}
+
+impl RecordCrudView {
+    pub fn with_subtitle(mut self, subtitle: str) { self.subtitle = subtitle }
+    pub fn with_search(mut self, query: str, placeholder: str) {
+        self.search_query = query
+        self.search_placeholder = placeholder
+    }
+    pub fn with_result_count(mut self, count: u32) { self.result_count = count }
+    pub fn with_primary_action(mut self, label: str, action_id: str) {
+        self.primary_action_label = label
+        self.primary_action_id = action_id
+    }
+    pub fn with_primary_disabled(mut self, disabled: bool, reason: str) {
+        self.primary_disabled = disabled
+        self.primary_disabled_reason = reason
+    }
+    pub fn with_notice(mut self, notice: str) { self.notice = notice }
+    pub fn with_empty_text(mut self, empty_text: str) { self.empty_text = empty_text }
+
+    @noinline
+    pub fn add_secondary_action(mut self, id: str, label: str, action_id: str, tone: ButtonTone, disabled: bool) {
+        self.secondary_actions.push(RecordCrudAction {
+            id: id,
+            label: label,
+            action_id: action_id,
+            tone: tone,
+            disabled: disabled,
+        })
+    }
+
+    @noinline
+    pub fn add_field(mut self, key: str, label: str, value: str, placeholder: str, error: str, required: bool) {
+        self.fields.push(RecordCrudField {
+            key: key,
+            label: label,
+            value: value,
+            placeholder: placeholder,
+            error: error,
+            required: required,
+        })
+    }
+}
+
+@noinline
+priv fn rcrud_mode_str(mode: RecordCrudMode) -> str {
+    match mode {
+        .List => "list",
+        .Create => "create",
+        .Edit => "edit",
+        .View => "view",
+    }
+}
+
+@noinline
+priv fn rcrud_mode_label(mode: RecordCrudMode) -> str {
+    match mode {
+        .List => "List",
+        .Create => "Create",
+        .Edit => "Edit",
+        .View => "View",
+    }
+}
+
+@noinline
+priv fn rcrud_is_primary(tone: ButtonTone) -> bool {
+    match tone {
+        .Primary => true,
+        _ => false,
+    }
+}
+
+@noinline
+priv fn rcrud_tone_cls(tone: ButtonTone) -> str {
+    match tone {
+        .Primary => " ui-btn-primary",
+        .Ghost => " ui-btn-ghost",
+        .Danger => " ui-btn-danger",
+        _ => "",
+    }
+}
+
+@noinline
+pub fn push_record_crud_view_html(mut out: str, mut x: RecordCrudView, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-rcrud-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-rcrud-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-rcrud-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-rcrud-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let mstr: str = rcrud_mode_str(x.mode)
+    let is_list: bool = match x.mode { .List => true, _ => false }
+    let is_form: bool = match x.mode { .Create => true, .Edit => true, _ => false }
+
+    emit_control_base_open_styled(mut out, "section", "ui-record-crud-view", mut x.base, st)
+    out.push(" aria-label=\""); push_html_esc(mut out, x.title)
+    out.push("\" data-mode=\""); out.push(mstr)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"rcrud-header\"><div class=\"rcrud-heading\"><h2 class=\"rcrud-title\">")
+    push_html_esc(mut out, x.title)
+    out.push("</h2>")
+    if x.subtitle.len() > 0u64 {
+        out.push("<p class=\"rcrud-subtitle\">"); push_html_esc(mut out, x.subtitle); out.push("</p>")
+    }
+    out.push("<span class=\"rcrud-mode-tag\">"); out.push(rcrud_mode_label(x.mode)); out.push("</span></div>")
+
+    out.push("<div class=\"rcrud-actions\">")
+    let ai: u64 = 0u64
+    while ai < x.secondary_actions.len() {
+        let act: RecordCrudAction = x.secondary_actions[ai]
+        out.push("<button type=\"button\" class=\"ui-btn rcrud-action-btn")
+        out.push(rcrud_tone_cls(act.tone))
+        out.push("\" data-action=\""); push_html_esc(mut out, act.action_id)
+        out.push("\"")
+        if act.disabled { out.push(" disabled aria-disabled=\"true\"") }
+        out.push(">"); push_html_esc(mut out, act.label); out.push("</button>")
+        ai = ai + 1u64
+    }
+    if x.primary_action_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn ui-btn-primary rcrud-primary-btn\" data-action=\"")
+        push_html_esc(mut out, x.primary_action_id)
+        out.push("\"")
+        if x.primary_disabled { out.push(" disabled aria-disabled=\"true\"") }
+        out.push(">"); push_html_esc(mut out, x.primary_action_label); out.push("</button>")
+    }
+    out.push("</div></div>")
+
+    if x.primary_disabled && x.primary_disabled_reason.len() > 0u64 {
+        out.push("<div class=\"rcrud-disabled-reason\">")
+        push_html_esc(mut out, x.primary_disabled_reason)
+        out.push("</div>")
+    }
+
+    if x.notice.len() > 0u64 {
+        out.push("<div class=\"rcrud-notice\" role=\"status\" aria-live=\"polite\">")
+        push_html_esc(mut out, x.notice)
+        out.push("</div>")
+    }
+
+    if is_list {
+        out.push("<div class=\"rcrud-toolbar\"><input type=\"search\" class=\"rcrud-search\" aria-label=\"Search ")
+        push_html_esc(mut out, x.title)
+        out.push("\" value=\""); push_html_esc(mut out, x.search_query)
+        out.push("\" placeholder=\""); push_html_esc(mut out, x.search_placeholder)
+        out.push("\"><span class=\"rcrud-count\">")
+        out.push_u64(x.result_count.to_u64())
+        out.push(if x.result_count == 1u32 { " record" } else { " records" })
+        out.push("</span></div>")
+    }
+
+    out.push("<div class=\"rcrud-body\">")
+    if x.fields.len() == 0u64 {
+        out.push("<div class=\"rcrud-empty\">"); push_html_esc(mut out, x.empty_text); out.push("</div>")
+    } else {
+        out.push("<div class=\"rcrud-fields\">")
+        let fi: u64 = 0u64
+        while fi < x.fields.len() {
+            let f: RecordCrudField = x.fields[fi]
+            out.push("<div class=\"rcrud-field\" data-field-key=\""); push_html_esc(mut out, f.key); out.push("\">")
+            out.push("<label class=\"rcrud-label\">"); push_html_esc(mut out, f.label)
+            if f.required && is_form { out.push(" <span aria-hidden=\"true\">*</span>") }
+            out.push("</label>")
+            if is_form {
+                out.push("<input type=\"text\" class=\"rcrud-input\" name=\""); push_html_esc(mut out, f.key)
+                out.push("\" value=\""); push_html_esc(mut out, f.value)
+                out.push("\"")
+                if f.placeholder.len() > 0u64 { out.push(" placeholder=\""); push_html_esc(mut out, f.placeholder); out.push("\"") }
+                if f.required { out.push(" required aria-required=\"true\"") }
+                if f.error.len() > 0u64 { out.push(" aria-invalid=\"true\"") }
+                out.push(">")
+                if f.error.len() > 0u64 {
+                    out.push("<span class=\"rcrud-err\" role=\"alert\">"); push_html_esc(mut out, f.error); out.push("</span>")
+                }
+            } else {
+                out.push("<div class=\"rcrud-value\">"); push_html_esc(mut out, f.value); out.push("</div>")
+            }
+            out.push("</div>")
+            fi = fi + 1u64
+        }
+        out.push("</div>")
+    }
+    out.push("</div></section>")
+}
+
+@noinline
+priv fn rcrud_render_html(mut x: RecordCrudView, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_record_crud_view_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn rcrud_run_audit(mut x: RecordCrudView, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64 + x.fields.len()
+    audit_control_base(mut x.base, x.title, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+
+    let primary_count: u64 = if x.primary_action_label.trim().len() > 0u64 { 1u64 } else { 0u64 }
+    let ai: u64 = 0u64
+    while ai < x.secondary_actions.len() {
+        let act: RecordCrudAction = x.secondary_actions[ai]
+        if rcrud_is_primary(act.tone) {
+            primary_count = primary_count + 1u64
+            if primary_count > 1u64 {
+                v.push_violation("A002", act.id, "RecordCrudView exceeds single Primary CTA budget")
+            }
+        }
+        ai = ai + 1u64
+    }
+
+    if x.search_placeholder.len() > 40u64 {
+        v.push_violation("A004", x.base.id, "placeholder exceeds 40 characters")
+    }
+
+    let is_form: bool = match x.mode { .Create => true, .Edit => true, _ => false }
+    let fi: u64 = 0u64
+    while fi < x.fields.len() {
+        let f: RecordCrudField = x.fields[fi]
+        if is_form && f.label.trim().len() == 0u64 {
+            v.push_violation("A003", f.key, "RecordCrudView field missing persistent visible label")
+        }
+        if f.placeholder.len() > 40u64 {
+            v.push_violation("A004", f.key, "placeholder exceeds 40 characters")
+        }
+        fi = fi + 1u64
+    }
+}
+
+impl RecordCrudView {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: RecordCrudView = self; rcrud_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.title); out.push(" ["); out.push(rcrud_mode_label(self.mode)); out.push("]")
+        let i: u64 = 0u64
+        while i < self.fields.len() {
+            let f: RecordCrudField = self.fields[i]
+            out.push("\n  "); out.push(f.label); out.push(": "); out.push(f.value)
+            i = i + 1u64
+        }
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: RecordCrudView = self
+        let out: str = "{\"kind\":\"record_crud_view\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "title", x.title)
+        ir_kv(mut out, "mode", rcrud_mode_str(x.mode))
+        out.push(",\"result_count\":"); out.push_u64(x.result_count.to_u64())
+        out.push(",\"field_count\":"); out.push_u64(x.fields.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: RecordCrudView = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        rcrud_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for RecordCrudView {
+    fn control_kind(self) -> str { "record_crud_view" }
+    fn slot_name(self) -> str { "main.panel" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: RecordCrudView = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        rcrud_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: RecordCrudView = self
+        UiNode.Custom {
+            kind: "record_crud_view",
+            id: x.base.id,
+            slot: "main.panel",
+            props_json: x.render_ir_json(),
+            fallback_html: rcrud_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

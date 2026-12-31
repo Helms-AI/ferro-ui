@@ -1,0 +1,198 @@
+// Ferro UI — MenuBar Organism (organisms/navigation).
+// Horizontal application menubar with nested menus, keyboard shortcuts, dividers & disabled items.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct MenuBarItem {
+    pub id: str,
+    pub label: str,
+    pub action_id: str,
+    pub shortcut: str,
+    pub disabled: bool,
+    pub divider: bool,
+}
+
+pub struct MenuBarGroup {
+    pub id: str,
+    pub label: str,
+    pub open: bool,
+    pub items: Vec<MenuBarItem>,
+}
+
+pub struct MenuBar {
+    pub base: ControlBase,
+    pub aria_label: str,
+    pub menus: Vec<MenuBarGroup>,
+}
+
+@noinline
+pub fn MenuBar.new(id: str, aria_label: str) -> MenuBar {
+    MenuBar {
+        base: ControlBase.default(id),
+        aria_label: aria_label,
+        menus: Vec.new(),
+    }
+}
+
+impl MenuBar {
+    @noinline
+    pub fn add_menu(mut self, id: str, label: str, open: bool) {
+        self.menus.push(MenuBarGroup {
+            id: id,
+            label: label,
+            open: open,
+            items: Vec.new(),
+        })
+    }
+
+    @noinline
+    pub fn add_menu_item(mut self, menu_idx: u64, id: str, label: str, action_id: str, shortcut: str, disabled: bool) {
+        if menu_idx >= self.menus.len() { return () }
+        self.menus[menu_idx].items.push(MenuBarItem {
+            id: id,
+            label: label,
+            action_id: action_id,
+            shortcut: shortcut,
+            disabled: disabled,
+            divider: false,
+        })
+    }
+
+    @noinline
+    pub fn add_menu_divider(mut self, menu_idx: u64) {
+        if menu_idx >= self.menus.len() { return () }
+        self.menus[menu_idx].items.push(MenuBarItem {
+            id: "",
+            label: "",
+            action_id: "",
+            shortcut: "",
+            disabled: false,
+            divider: true,
+        })
+    }
+}
+
+@noinline
+pub fn push_menu_bar_html(mut out: str, mut x: MenuBar, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_elevated)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let st: str = "--ui-mb-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-mb-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-mb-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";")
+
+    emit_control_base_open_styled(mut out, "nav", "ui-menu-bar", mut x.base, st)
+    out.push(" role=\"menubar\" aria-label=\""); push_html_esc(mut out, x.aria_label)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\">")
+    let mi: u64 = 0u64
+    let mn: u64 = x.menus.len()
+    while mi < mn {
+        let g: MenuBarGroup = x.menus[mi]
+        out.push("<div class=\"mb-group\" data-menu-id=\""); push_html_esc(mut out, g.id)
+        out.push("\"><button type=\"button\" class=\"mb-trigger\" role=\"menuitem\" aria-haspopup=\"menu\" aria-expanded=\"")
+        out.push(if g.open { "true" } else { "false" })
+        out.push("\">"); push_html_esc(mut out, g.label)
+        out.push("</button><div class=\"mb-popup\" role=\"menu\"")
+        if !g.open { out.push(" hidden") }
+        out.push(">")
+        let ii: u64 = 0u64
+        while ii < g.items.len() {
+            let it: MenuBarItem = g.items[ii]
+            if it.divider {
+                out.push("<hr class=\"mb-sep\" role=\"separator\">")
+            } else {
+                out.push("<button type=\"button\" class=\"mb-item\" role=\"menuitem\"")
+                if it.id.len() > 0u64 { out.push(" data-item-id=\""); push_html_esc(mut out, it.id); out.push("\"") }
+                if it.action_id.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, it.action_id); out.push("\"") }
+                if it.disabled { out.push(" disabled aria-disabled=\"true\"") }
+                out.push("><span>"); push_html_esc(mut out, it.label); out.push("</span>")
+                if it.shortcut.len() > 0u64 {
+                    out.push("<kbd class=\"mb-kbd\">"); push_html_esc(mut out, it.shortcut); out.push("</kbd>")
+                }
+                out.push("</button>")
+            }
+            ii = ii + 1u64
+        }
+        out.push("</div></div>")
+        mi = mi + 1u64
+    }
+    out.push("</nav>")
+}
+
+@noinline
+priv fn mb_render_html(mut x: MenuBar, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_menu_bar_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn mb_run_audit(mut x: MenuBar, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.aria_label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl MenuBar {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: MenuBar = self; mb_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        let i: u64 = 0u64
+        while i < self.menus.len() {
+            if i > 0u64 { out.push("  ") }
+            out.push(self.menus[i].label)
+            i = i + 1u64
+        }
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: MenuBar = self
+        let out: str = "{\"kind\":\"menu_bar\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "aria_label", x.aria_label)
+        out.push(",\"menu_count\":"); out.push_u64(x.menus.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: MenuBar = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        mb_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for MenuBar {
+    fn control_kind(self) -> str { "menu_bar" }
+    fn slot_name(self) -> str { "header.nav" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: MenuBar = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        mb_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: MenuBar = self
+        UiNode.Custom {
+            kind: "menu_bar",
+            id: x.base.id,
+            slot: "header.nav",
+            props_json: x.render_ir_json(),
+            fallback_html: mb_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

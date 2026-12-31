@@ -1,0 +1,541 @@
+// Ferro UI — Authoring, Scheduling, Diagrams & Conversational AI TDD Suite.
+// Covers RecurrenceRuleEditor, InlineAiAssist, CitationInspector, BlockEditor,
+// DocumentProcessor, CodeEditor, MarkdownEditor, ReportViewer, ResourceTimelineScheduler,
+// MindMapCanvas, WhiteboardCanvas, InteractiveTerminal & CSS/Perf budgets.
+// 100% Pure Ferro, Zero Vtables, Zero JS.
+namespace ui.tests;
+
+priv fn asa_count_root_style_attrs(html: str) -> u64 {
+    let n: u64 = html.len()
+    let end: u64 = 0u64
+    while end < n && html.byte(end) != 62u8 {
+        end = end + 1u64
+    }
+    let count: u64 = 0u64
+    let i: u64 = 0u64
+    while i + 8u64 <= end {
+        if html.byte(i) == 32u8 && html.byte(i + 1u64) == 115u8 && html.byte(i + 2u64) == 116u8 &&
+           html.byte(i + 3u64) == 121u8 && html.byte(i + 4u64) == 108u8 && html.byte(i + 5u64) == 101u8 &&
+           html.byte(i + 6u64) == 61u8 && html.byte(i + 7u64) == 34u8 {
+            count = count + 1u64
+        }
+        i = i + 1u64
+    }
+    count
+}
+
+priv fn asa_count_substr(hay: str, needle: str) -> u64 {
+    let hn: u64 = hay.len()
+    let nn: u64 = needle.len()
+    if nn == 0u64 || hn < nn { return 0u64 }
+    let count: u64 = 0u64
+    let i: u64 = 0u64
+    while i + nn <= hn {
+        let eq: bool = true
+        let j: u64 = 0u64
+        while j < nn {
+            if hay.byte(i + j) != needle.byte(j) { eq = false; break }
+            j = j + 1u64
+        }
+        if eq { count = count + 1u64; i = i + nn } else { i = i + 1u64 }
+    }
+    count
+}
+
+priv fn asa_sort_u64(mut xs: Vec<u64>) {
+    let n: u64 = xs.len()
+    let i: u64 = 1u64
+    while i < n {
+        let key: u64 = xs[i]
+        let j: u64 = i
+        while j > 0u64 && xs[j - 1u64] > key {
+            xs[j] = xs[j - 1u64]
+            j = j - 1u64
+        }
+        xs[j] = key
+        i = i + 1u64
+    }
+}
+
+priv fn asa_has_hex_literal(css: str) -> bool {
+    let n: u64 = css.len()
+    let i: u64 = 0u64
+    while i + 3u64 < n {
+        if css.byte(i) == 35u8 {
+            let ok: bool = true
+            let k: u64 = 1u64
+            while k <= 3u64 {
+                let b: u8 = css.byte(i + k)
+                let is_hex: bool = (b >= 48u8 && b <= 57u8) || (b >= 65u8 && b <= 70u8) || (b >= 97u8 && b <= 102u8)
+                if !is_hex { ok = false; break }
+                k = k + 1u64
+            }
+            if ok { return true }
+        }
+        i = i + 1u64
+    }
+    false
+}
+
+test "asa_01_recurrence_inline_ai_and_citation_molecules" {
+    let dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let light: ThemeTokens = resolve_theme_by_id("paper")
+
+    // 1. RecurrenceRuleEditor
+    let rre: RecurrenceRuleEditor = RecurrenceRuleEditor.new("rre_1", "Repeat <Rule>")
+    rre.with_freq(RecurrenceFreq.Weekly)
+    rre.with_interval(2u32)
+    rre.with_weekdays_mask(21u8)
+    rre.with_end_date("2026-12-31")
+    rre.with_count_limit(10u32)
+    rre.with_summary("Every 2 weeks\"<script>")
+    rre.base.with_radius(6u32)
+
+    let rre_d: str = rre.render_html(dark)
+    let rre_l: str = rre.render_html(light)
+    assert asa_count_root_style_attrs(rre_d) == 1u64
+    assert rre_d.contains("ui-recurrence-editor") && rre_d.contains("data-rrule=")
+    assert rre_d.contains("data-theme=\"ferro\"") && rre_l.contains("data-theme=\"paper\"")
+    assert rre_d.contains("Repeat &lt;Rule&gt;") && rre_d.contains("Every 2 weeks&quot;&lt;script&gt;") && !rre_d.contains("<script>")
+    assert rre_d.contains("rre-day is-active") && rre_d != rre_l
+    assert rre.render_tui(dark).contains("\x1b[")
+    assert rre.render_ir_json().contains("\"kind\":\"recurrence_rule_editor\"")
+    assert rre.control_kind() == "recurrence_rule_editor" && rre.audit().ok
+
+    let rre_bad: RecurrenceRuleEditor = RecurrenceRuleEditor.new("rre_bad", "Repeat")
+    rre_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    rre_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !rre_bad.audit().ok && rre_bad.audit().violations[0u64].rule == "A010"
+
+    // 2. InlineAiAssist
+    let iaa: InlineAiAssist = InlineAiAssist.new("iaa_1", "Draft <Assist>", "Ask to revise…")
+    iaa.with_prompt("Tighten intro\"<script>")
+    iaa.with_suggestion("Clearer <draft>")
+    iaa.with_state(AiAssistState.Suggestion)
+    iaa.with_action_labels("Apply", "Discard")
+    iaa.base.with_radius(5u32)
+
+    let iaa_d: str = iaa.render_html(dark)
+    let iaa_l: str = iaa.render_html(light)
+    assert asa_count_root_style_attrs(iaa_d) == 1u64
+    assert iaa_d.contains("ui-inline-ai-assist") && iaa_d.contains("has-suggestion")
+    assert iaa_d.contains("Tighten intro&quot;&lt;script&gt;") && !iaa_d.contains("<script>")
+    assert iaa_d.contains("Clearer &lt;draft&gt;") && iaa_d.contains("Apply") && iaa_d.contains("Discard")
+    assert asa_count_substr(iaa_d, "ui-btn-primary") <= 1u64
+    assert iaa_d != iaa_l && iaa.render_tui(dark).contains("\x1b[")
+    assert iaa.render_ir_json().contains("\"kind\":\"inline_ai_assist\"")
+    assert iaa.control_kind() == "inline_ai_assist" && iaa.audit().ok
+
+    // Generating & Error states
+    iaa.with_state(AiAssistState.Generating)
+    assert iaa.render_html(dark).contains("is-generating") && iaa.render_html(dark).contains("iaa-status")
+    iaa.with_state(AiAssistState.Error)
+    iaa.with_error("Timeout")
+    assert iaa.render_html(dark).contains("has-error") && iaa.render_html(dark).contains("Timeout")
+
+    let iaa_ph: InlineAiAssist = InlineAiAssist.new("iaa_ph", "Assist", "Enter a prompt placeholder intentionally exceeding forty characters")
+    assert !iaa_ph.audit().ok && iaa_ph.audit().violations[0u64].rule == "A004"
+
+    let iaa_bad: InlineAiAssist = InlineAiAssist.new("iaa_bad", "Assist", "Ask…")
+    iaa_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    iaa_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !iaa_bad.audit().ok && iaa_bad.audit().violations[0u64].rule == "A010"
+
+    // 3. CitationInspector (including safe URL gating)
+    let ci: CitationInspector = CitationInspector.new("ci_1", "Sources <Ref>")
+    ci.with_active_index(1u32)
+    ci.add_entry(1u32, "Spec <Doc>", "RFC 9110", "Quoted\"text", "https://example.invalid/spec", "p. 12")
+    ci.add_entry(2u32, "Unsafe", "Notes", "Excerpt", "javascript:alert(1)", "sec 3")
+    ci.base.with_radius(4u32)
+
+    let ci_d: str = ci.render_html(dark)
+    let ci_l: str = ci.render_html(light)
+    assert asa_count_root_style_attrs(ci_d) == 1u64
+    assert ci_d.contains("ui-citation-inspector") && ci_d.contains("Sources &lt;Ref&gt;")
+    assert ci_d.contains("Spec &lt;Doc&gt;") && ci_d.contains("href=\"https://example.invalid/spec\"")
+    assert !ci_d.contains("href=\"javascript:") && ci_d.contains("<span class=\"cinsp-entry-title\">Unsafe</span>")
+    assert ci_d.contains("Quoted&quot;text") && ci_d.contains("is-active")
+    assert asa_count_substr(ci_d, "cinsp-count") == 1u64
+    assert ci_d != ci_l && ci.render_tui(dark).contains("\x1b[")
+    assert ci.render_ir_json().contains("\"kind\":\"citation_inspector\"")
+    assert ci.control_kind() == "citation_inspector" && ci.audit().ok
+
+    let ci_empty: CitationInspector = CitationInspector.new("ci_0", "Sources")
+    ci_empty.with_empty_text("No citations")
+    assert ci_empty.render_html(dark).contains("cinsp-empty") && ci_empty.render_html(dark).contains("No citations")
+
+    let ci_bad: CitationInspector = CitationInspector.new("ci_bad", "Sources")
+    ci_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    ci_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !ci_bad.audit().ok && ci_bad.audit().violations[0u64].rule == "A010"
+}
+
+test "asa_02_block_editor_document_processor_and_code_editor" {
+    let dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let light: ThemeTokens = resolve_theme_by_id("paper")
+
+    // 1. BlockEditor
+    let be: BlockEditor = BlockEditor.new("be_1", "Spec <Editor>", "Write here…")
+    be.with_active_block("b1")
+    be.add_block("b0", EditorBlockKind.Heading, "Overview", "h2")
+    be.add_block("b1", EditorBlockKind.Paragraph, "Hello\"<script>", "")
+    be.add_block("b2", EditorBlockKind.Quote, "Stay concise", "")
+    be.add_block("b3", EditorBlockKind.Code, "let x = 1", "ferro")
+    be.add_block("b4", EditorBlockKind.ListItem, "Item one", "")
+    be.add_block("b5", EditorBlockKind.Divider, "", "")
+    be.base.with_radius(6u32)
+
+    let be_d: str = be.render_html(dark)
+    let be_l: str = be.render_html(light)
+    assert asa_count_root_style_attrs(be_d) == 1u64
+    assert be_d.contains("ui-block-editor") && be_d.contains("Spec &lt;Editor&gt;")
+    assert be_d.contains("Hello&quot;&lt;script&gt;") && !be_d.contains("<script>")
+    assert be_d.contains("blke-heading") && be_d.contains("blke-quote") && be_d.contains("blke-code") && be_d.contains("blke-divider")
+    assert be_d != be_l && be.render_tui(dark).contains("\x1b[")
+    assert be.render_ir_json().contains("\"kind\":\"block_editor\"")
+    assert be.control_kind() == "block_editor" && be.audit().ok
+
+    let be_empty: BlockEditor = BlockEditor.new("be_0", "Empty", "Start…")
+    be_empty.with_readonly(true)
+    assert be_empty.render_html(dark).contains("blke-empty") && be_empty.render_html(dark).contains("is-readonly")
+
+    let be_ph: BlockEditor = BlockEditor.new("be_ph", "Editor", "Type content into a placeholder string that exceeds forty characters")
+    assert !be_ph.audit().ok && be_ph.audit().violations[0u64].rule == "A004"
+
+    let be_bad: BlockEditor = BlockEditor.new("be_bad", "Editor", "Type…")
+    be_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    be_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !be_bad.audit().ok && be_bad.audit().violations[0u64].rule == "A010"
+
+    // 2. DocumentProcessor
+    let dp: DocumentProcessor = DocumentProcessor.new("dp_1", "Proposal <Doc>")
+    dp.with_status("Draft")
+    dp.with_word_count(420u64)
+    dp.with_page(2u32, 5u32)
+    dp.add_section("s1", "Summary", "Content\"<script>")
+    dp.base.with_radius(6u32)
+
+    let dp_d: str = dp.render_html(dark)
+    let dp_l: str = dp.render_html(light)
+    assert asa_count_root_style_attrs(dp_d) == 1u64
+    assert dp_d.contains("ui-document-processor") && dp_d.contains("Proposal &lt;Doc&gt;")
+    assert dp_d.contains("Content&quot;&lt;script&gt;") && !dp_d.contains("<script>")
+    assert dp_d.contains("420") && dp_d.contains("Page 2 of 5")
+    assert dp_d != dp_l && dp.render_tui(dark).contains("\x1b[")
+    assert dp.render_ir_json().contains("\"kind\":\"document_processor\"")
+    assert dp.control_kind() == "document_processor" && dp.audit().ok
+
+    let dp_empty: DocumentProcessor = DocumentProcessor.new("dp_0", "Blank")
+    dp_empty.with_readonly(true)
+    assert dp_empty.render_html(dark).contains("docp-empty") && dp_empty.render_html(dark).contains("is-readonly")
+
+    let dp_bad: DocumentProcessor = DocumentProcessor.new("dp_bad", "Doc")
+    dp_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    dp_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !dp_bad.audit().ok && dp_bad.audit().violations[0u64].rule == "A010"
+
+    // 3. CodeEditor
+    let ce: CodeEditor = CodeEditor.new("ce_1", "main.ferro", "ferro", "fn main() {\n  // \"<script>\n}")
+    ce.with_placeholder("Enter code…")
+    ce.with_line_numbers(true)
+    ce.with_active_line(2u32)
+    ce.with_word_wrap(true)
+    ce.with_dirty(true)
+    ce.base.with_radius(4u32)
+
+    let ce_d: str = ce.render_html(dark)
+    let ce_l: str = ce.render_html(light)
+    assert asa_count_root_style_attrs(ce_d) == 1u64
+    assert ce_d.contains("ui-code-editor") && ce_d.contains("is-dirty") && ce_d.contains("is-wrap")
+    assert ce_d.contains("ced-gutter") && ce_d.contains("ced-ln is-active")
+    assert ce_d.contains("&quot;&lt;script&gt;") && !ce_d.contains("<script>")
+    assert ce_d != ce_l && ce.render_tui(dark).contains("\x1b[")
+    assert ce.render_ir_json().contains("\"kind\":\"code_editor\"")
+    assert ce.control_kind() == "code_editor" && ce.audit().ok
+
+    let ce_ph: CodeEditor = CodeEditor.new("ce_ph", "a.ferro", "ferro", "")
+    ce_ph.with_placeholder("A code editor placeholder text that is much longer than forty characters")
+    assert !ce_ph.audit().ok && ce_ph.audit().violations[0u64].rule == "A004"
+
+    let ce_bad: CodeEditor = CodeEditor.new("ce_bad", "a.ferro", "ferro", "")
+    ce_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    ce_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !ce_bad.audit().ok && ce_bad.audit().violations[0u64].rule == "A010"
+}
+
+test "asa_03_markdown_editor_report_viewer_and_resource_timeline" {
+    let dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let light: ThemeTokens = resolve_theme_by_id("paper")
+
+    // 1. MarkdownEditor
+    let mde: MarkdownEditor = MarkdownEditor.new("mde_1", "README.md", "# Title\n- item\"<script>")
+    mde.with_placeholder("Write markdown…")
+    mde.with_mode(MarkdownEditorMode.Split)
+    mde.with_error("Line 2 warning")
+    mde.base.with_radius(6u32)
+
+    let mde_d: str = mde.render_html(dark)
+    let mde_l: str = mde.render_html(light)
+    assert asa_count_root_style_attrs(mde_d) == 1u64
+    assert mde_d.contains("ui-markdown-editor") && mde_d.contains("has-error")
+    assert mde_d.contains("mde-write") && mde_d.contains("mde-preview")
+    assert mde_d.contains("&quot;&lt;script&gt;") && !mde_d.contains("<script>")
+    assert mde_d != mde_l && mde.render_tui(dark).contains("\x1b[")
+    assert mde.render_ir_json().contains("\"kind\":\"markdown_editor\"")
+    assert mde.control_kind() == "markdown_editor" && mde.audit().ok
+
+    mde.with_mode(MarkdownEditorMode.Write)
+    assert mde.render_html(dark).contains("mde-write") && !mde.render_html(dark).contains("mde-preview")
+    mde.with_mode(MarkdownEditorMode.Preview)
+    assert mde.render_html(dark).contains("mde-preview") && !mde.render_html(dark).contains("mde-write")
+
+    let mde_ph: MarkdownEditor = MarkdownEditor.new("mde_ph", "Doc", "")
+    mde_ph.with_placeholder("Markdown placeholder text that is intentionally over forty characters")
+    assert !mde_ph.audit().ok && mde_ph.audit().violations[0u64].rule == "A004"
+
+    let mde_bad: MarkdownEditor = MarkdownEditor.new("mde_bad", "Doc", "")
+    mde_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    mde_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !mde_bad.audit().ok && mde_bad.audit().violations[0u64].rule == "A010"
+
+    // 2. ReportViewer (pagination rules: hidden when <=1, omitted first/last when <=2)
+    let rpv: ReportViewer = ReportViewer.new("rpv_1", "Quarterly <Report>")
+    rpv.with_subtitle("Revenue & usage")
+    rpv.with_pagination(2u32, 4u32)
+    rpv.with_zoom(110u32)
+    rpv.with_export_label("Export PDF")
+    rpv.add_section("s1", "Highlights", "Strong\"<script>", "Total: 99")
+    rpv.base.with_radius(6u32)
+
+    let rpv_d: str = rpv.render_html(dark)
+    let rpv_l: str = rpv.render_html(light)
+    assert asa_count_root_style_attrs(rpv_d) == 1u64
+    assert rpv_d.contains("ui-report-viewer") && rpv_d.contains("Quarterly &lt;Report&gt;")
+    assert rpv_d.contains("Strong&quot;&lt;script&gt;") && !rpv_d.contains("<script>")
+    assert rpv_d.contains("rpv-pager") && rpv_d.contains("110%") && rpv_d.contains("Export PDF")
+    assert rpv_d != rpv_l && rpv.render_tui(dark).contains("\x1b[")
+    assert rpv.render_ir_json().contains("\"kind\":\"report_viewer\"")
+    assert rpv.control_kind() == "report_viewer" && rpv.audit().ok
+
+    // total_pages == 1 hides pager
+    let rpv_one: ReportViewer = ReportViewer.new("rpv_one", "Single")
+    rpv_one.with_pagination(1u32, 1u32)
+    rpv_one.with_empty_text("No sections")
+    let rpv_oh: str = rpv_one.render_html(dark)
+    assert !rpv_oh.contains("rpv-pager") && rpv_oh.contains("rpv-empty")
+
+    let rpv_bad: ReportViewer = ReportViewer.new("rpv_bad", "Report")
+    rpv_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    rpv_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !rpv_bad.audit().ok && rpv_bad.audit().violations[0u64].rule == "A010"
+
+    // 3. ResourceTimelineScheduler
+    let rts: ResourceTimelineScheduler = ResourceTimelineScheduler.new("rts_1", "Sprint <Schedule>", "Mon–Fri")
+    rts.add_slot("Mon")
+    rts.add_slot("Tue")
+    rts.add_slot("Wed")
+    rts.add_resource("res1", "Alice <Lead>", "Core")
+    rts.add_allocation("a1", "res1", "Deploy\"<script>", 0u32, 2u32, "Active", true)
+    rts.base.with_radius(6u32)
+
+    let rts_d: str = rts.render_html(dark)
+    let rts_l: str = rts.render_html(light)
+    assert asa_count_root_style_attrs(rts_d) == 1u64
+    assert rts_d.contains("ui-resource-timeline") && rts_d.contains("Sprint &lt;Schedule&gt;")
+    assert rts_d.contains("Deploy&quot;&lt;script&gt;") && !rts_d.contains("<script>")
+    assert rts_d.contains("is-conflict") && rts_d.contains("rts-conflict-flag")
+    assert asa_count_substr(rts_d, "rts-count") == 1u64
+    assert rts_d != rts_l && rts.render_tui(dark).contains("\x1b[")
+    assert rts.render_ir_json().contains("\"kind\":\"resource_timeline_scheduler\"")
+    assert rts.control_kind() == "resource_timeline_scheduler" && rts.audit().ok
+
+    let rts_empty: ResourceTimelineScheduler = ResourceTimelineScheduler.new("rts_0", "Empty", "None")
+    rts_empty.with_empty_text("No resources")
+    assert rts_empty.render_html(dark).contains("rts-empty")
+
+    let rts_bad: ResourceTimelineScheduler = ResourceTimelineScheduler.new("rts_bad", "Sched", "W1")
+    rts_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    rts_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !rts_bad.audit().ok && rts_bad.audit().violations[0u64].rule == "A010"
+}
+
+test "asa_04_mind_map_whiteboard_and_interactive_terminal" {
+    let dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let light: ThemeTokens = resolve_theme_by_id("paper")
+
+    // 1. MindMapCanvas
+    let mmc: MindMapCanvas = MindMapCanvas.new("mmc_1", "System <Map>")
+    mmc.with_selected("n2")
+    mmc.with_zoom(90u32)
+    mmc.add_node("n1", "", "Root", 0u32, false, "Top")
+    mmc.add_node("n2", "n1", "Branch\"<script>", 1u32, true, "Collapsed")
+    mmc.base.with_radius(6u32)
+
+    let mmc_d: str = mmc.render_html(dark)
+    let mmc_l: str = mmc.render_html(light)
+    assert asa_count_root_style_attrs(mmc_d) == 1u64
+    assert mmc_d.contains("ui-mind-map-canvas") && mmc_d.contains("System &lt;Map&gt;")
+    assert mmc_d.contains("Branch&quot;&lt;script&gt;") && !mmc_d.contains("<script>")
+    assert mmc_d.contains("is-root") && mmc_d.contains("is-selected") && mmc_d.contains("is-collapsed")
+    assert mmc_d.contains("90%") && mmc_d != mmc_l
+    assert mmc.render_tui(dark).contains("\x1b[")
+    assert mmc.render_ir_json().contains("\"kind\":\"mind_map_canvas\"")
+    assert mmc.control_kind() == "mind_map_canvas" && mmc.audit().ok
+
+    let mmc_empty: MindMapCanvas = MindMapCanvas.new("mmc_0", "Map")
+    assert mmc_empty.render_html(dark).contains("mmc-empty")
+
+    let mmc_bad: MindMapCanvas = MindMapCanvas.new("mmc_bad", "Map")
+    mmc_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    mmc_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !mmc_bad.audit().ok && mmc_bad.audit().violations[0u64].rule == "A010"
+
+    // 2. WhiteboardCanvas
+    let wbc: WhiteboardCanvas = WhiteboardCanvas.new("wbc_1", "Arch <Board>")
+    wbc.with_active_tool("rect")
+    wbc.with_zoom(125u32)
+    wbc.with_grid_visible(true)
+    wbc.add_element("e1", WhiteboardElementKind.Rect, "Box\"<script>", 10, 20, 120u32, 60u32, true)
+    wbc.add_element("e2", WhiteboardElementKind.Ellipse, "Orb", 150, 20, 80u32, 80u32, false)
+    wbc.add_element("e3", WhiteboardElementKind.Sticky, "Note", 10, 100, 90u32, 90u32, false)
+    wbc.add_element("e4", WhiteboardElementKind.Arrow, "Flow", 110, 50, 40u32, 4u32, false)
+    wbc.add_element("e5", WhiteboardElementKind.Text, "Label", 10, 210, 80u32, 24u32, false)
+    wbc.base.with_radius(6u32)
+
+    let wbc_d: str = wbc.render_html(dark)
+    let wbc_l: str = wbc.render_html(light)
+    assert asa_count_root_style_attrs(wbc_d) == 1u64
+    assert wbc_d.contains("ui-whiteboard-canvas") && wbc_d.contains("has-grid")
+    assert wbc_d.contains("Box&quot;&lt;script&gt;") && !wbc_d.contains("<script>")
+    assert wbc_d.contains("is-rect") && wbc_d.contains("is-ellipse") && wbc_d.contains("is-sticky") && wbc_d.contains("is-arrow") && wbc_d.contains("is-text")
+    assert wbc_d.contains("is-selected") && wbc_d.contains("125%") && wbc_d != wbc_l
+    assert wbc.render_tui(dark).contains("\x1b[")
+    assert wbc.render_ir_json().contains("\"kind\":\"whiteboard_canvas\"")
+    assert wbc.control_kind() == "whiteboard_canvas" && wbc.audit().ok
+
+    let wbc_empty: WhiteboardCanvas = WhiteboardCanvas.new("wbc_0", "Board")
+    wbc_empty.with_grid_visible(false)
+    assert wbc_empty.render_html(dark).contains("wbc-empty") && !wbc_empty.render_html(dark).contains("has-grid")
+
+    let wbc_bad: WhiteboardCanvas = WhiteboardCanvas.new("wbc_bad", "Board")
+    wbc_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    wbc_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !wbc_bad.audit().ok && wbc_bad.audit().violations[0u64].rule == "A010"
+
+    // 3. InteractiveTerminal
+    let itrm: InteractiveTerminal = InteractiveTerminal.new("itrm_1", "Shell <Session>", "/repo")
+    itrm.with_prompt("$")
+    itrm.with_input("ferro check", "Run command…")
+    itrm.with_running(true)
+    itrm.add_line(TerminalLineKind.Command, "ferro test .")
+    itrm.add_line(TerminalLineKind.Output, "ok\"<script>")
+    itrm.add_line(TerminalLineKind.Error, "stderr line")
+    itrm.add_line(TerminalLineKind.System, "ready")
+    itrm.base.with_radius(4u32)
+
+    let itrm_d: str = itrm.render_html(dark)
+    let itrm_l: str = itrm.render_html(light)
+    assert asa_count_root_style_attrs(itrm_d) == 1u64
+    assert itrm_d.contains("ui-interactive-terminal") && itrm_d.contains("is-running")
+    assert itrm_d.contains("ok&quot;&lt;script&gt;") && !itrm_d.contains("<script>")
+    assert itrm_d.contains("is-command") && itrm_d.contains("is-output") && itrm_d.contains("is-error") && itrm_d.contains("is-system")
+    assert itrm_d != itrm_l && itrm.render_tui(dark).contains("\x1b[")
+    assert itrm.render_ir_json().contains("\"kind\":\"interactive_terminal\"")
+    assert itrm.control_kind() == "interactive_terminal" && itrm.audit().ok
+
+    let itrm_empty: InteractiveTerminal = InteractiveTerminal.new("itrm_0", "Idle", "/")
+    itrm_empty.with_disabled(true)
+    assert itrm_empty.render_html(dark).contains("itrm-empty") && itrm_empty.render_html(dark).contains("is-disabled")
+
+    let itrm_ph: InteractiveTerminal = InteractiveTerminal.new("itrm_ph", "Shell", "/")
+    itrm_ph.with_input("", "Type a terminal command placeholder exceeding forty characters")
+    assert !itrm_ph.audit().ok && itrm_ph.audit().violations[0u64].rule == "A004"
+
+    let itrm_bad: InteractiveTerminal = InteractiveTerminal.new("itrm_bad", "Shell", "/")
+    itrm_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    itrm_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !itrm_bad.audit().ok && itrm_bad.audit().violations[0u64].rule == "A010"
+}
+
+test "asa_05_css_emitter_token_invariants" {
+    let css: str = emit_authoring_scheduling_ai_css()
+    assert css.contains(".ui-recurrence-editor")
+    assert css.contains(".ui-inline-ai-assist")
+    assert css.contains(".ui-citation-inspector")
+    assert css.contains(".ui-block-editor")
+    assert css.contains(".ui-document-processor")
+    assert css.contains(".ui-code-editor")
+    assert css.contains(".ui-markdown-editor")
+    assert css.contains(".ui-report-viewer")
+    assert css.contains(".ui-resource-timeline")
+    assert css.contains(".ui-mind-map-canvas")
+    assert css.contains(".ui-whiteboard-canvas")
+    assert css.contains(".ui-interactive-terminal")
+    assert css.contains("var(--ui-")
+    assert !asa_has_hex_literal(css)
+}
+
+test "asa_06_authoring_scheduling_ai_render_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let rre: RecurrenceRuleEditor = RecurrenceRuleEditor.new("p_rre", "Repeat")
+    let iaa: InlineAiAssist = InlineAiAssist.new("p_iaa", "Assist", "Ask…")
+    let ci: CitationInspector = CitationInspector.new("p_ci", "Sources")
+    ci.add_entry(1u32, "Spec", "RFC", "Text", "https://example.invalid", "p.1")
+    let be: BlockEditor = BlockEditor.new("p_be", "Editor", "Write…")
+    be.add_block("b1", EditorBlockKind.Paragraph, "Hello", "")
+    let dp: DocumentProcessor = DocumentProcessor.new("p_dp", "Doc")
+    dp.add_section("s1", "Intro", "Body")
+    let ce: CodeEditor = CodeEditor.new("p_ce", "a.ferro", "ferro", "let x = 1")
+    let mde: MarkdownEditor = MarkdownEditor.new("p_mde", "README.md", "# Hi")
+    let rpv: ReportViewer = ReportViewer.new("p_rpv", "Report")
+    rpv.add_section("s1", "H", "B", "S")
+    let rts: ResourceTimelineScheduler = ResourceTimelineScheduler.new("p_rts", "Sched", "Mon")
+    rts.add_slot("Mon")
+    rts.add_resource("r1", "Alex", "Eng")
+    rts.add_allocation("a1", "r1", "Task", 0u32, 1u32, "Active", false)
+    let mmc: MindMapCanvas = MindMapCanvas.new("p_mmc", "Map")
+    mmc.add_node("n1", "", "Root", 0u32, false, "")
+    let wbc: WhiteboardCanvas = WhiteboardCanvas.new("p_wbc", "Board")
+    wbc.add_element("e1", WhiteboardElementKind.Rect, "Box", 0, 0, 100u32, 60u32, false)
+    let itrm: InteractiveTerminal = InteractiveTerminal.new("p_itrm", "Shell", "/")
+    itrm.add_line(TerminalLineKind.Output, "ready")
+
+    let w: u64 = 0u64
+    while w < 6u64 {
+        let _ = rre.render_html(tok)
+        let _ = itrm.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 10u64 {
+            let s1: str = rre.render_html(tok)
+            let s2: str = iaa.render_html(tok)
+            let s3: str = ci.render_html(tok)
+            let s4: str = be.render_html(tok)
+            let s5: str = dp.render_html(tok)
+            let s6: str = ce.render_html(tok)
+            let s7: str = mde.render_html(tok)
+            let s8: str = rpv.render_html(tok)
+            let s9: str = rts.render_html(tok)
+            let s10: str = mmc.render_html(tok)
+            let s11: str = wbc.render_html(tok)
+            let s12: str = itrm.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() + s4.len() + s5.len() + s6.len() +
+                   s7.len() + s8.len() + s9.len() + s10.len() + s11.len() + s12.len() > 1000u64
+            k = k + 1u64
+        }
+        let dt_ns: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt_ns / 10u64)
+        bi = bi + 1u64
+    }
+    asa_sort_u64(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 240000u64 } else { 120000u64 }
+    std.sys.Stdio.write_out("asa_06 authoring_scheduling_ai_render_budget median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}

@@ -1,0 +1,212 @@
+// Ferro UI — FacetedFilterBar Organism (organisms/data).
+// Saved view tabs, facet trigger buttons, single result count & removable active filter chips.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct FilterViewTab {
+    pub id: str,
+    pub label: str,
+    pub active: bool,
+}
+
+pub struct FilterFacet {
+    pub id: str,
+    pub label: str,
+    pub selected_count: u32,
+}
+
+pub struct ActiveFilterChip {
+    pub id: str,
+    pub facet: str,
+    pub value: str,
+    pub remove_action: str,
+}
+
+pub struct FacetedFilterBar {
+    pub base: ControlBase,
+    pub result_count: u32,
+    pub clear_all_action: str,
+    pub views: Vec<FilterViewTab>,
+    pub facets: Vec<FilterFacet>,
+    pub active_chips: Vec<ActiveFilterChip>,
+}
+
+@noinline
+pub fn FacetedFilterBar.new(id: str, result_count: u32) -> FacetedFilterBar {
+    FacetedFilterBar {
+        base: ControlBase.default(id),
+        result_count: result_count,
+        clear_all_action: "clear_filters",
+        views: Vec.new(),
+        facets: Vec.new(),
+        active_chips: Vec.new(),
+    }
+}
+
+impl FacetedFilterBar {
+    pub fn with_clear_action(mut self, action: str) { self.clear_all_action = action }
+
+    @noinline
+    pub fn add_view(mut self, id: str, label: str, active: bool) {
+        self.views.push(FilterViewTab { id: id, label: label, active: active })
+    }
+
+    @noinline
+    pub fn add_facet(mut self, id: str, label: str, selected_count: u32) {
+        self.facets.push(FilterFacet { id: id, label: label, selected_count: selected_count })
+    }
+
+    @noinline
+    pub fn add_active_chip(mut self, id: str, facet: str, value: str, remove_action: str) {
+        self.active_chips.push(ActiveFilterChip { id: id, facet: facet, value: value, remove_action: remove_action })
+    }
+}
+
+@noinline
+pub fn push_faceted_filter_bar_html(mut out: str, mut x: FacetedFilterBar, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-ffb-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-ffb-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-ffb-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-ffb-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    emit_control_base_open_styled(mut out, "section", "ui-faceted-filter-bar", mut x.base, st)
+    out.push(" role=\"region\" aria-label=\"Filters\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"ffb-top\">")
+
+    if x.views.len() > 0u64 {
+        out.push("<div class=\"ffb-views\" role=\"tablist\">")
+        let vi: u64 = 0u64
+        while vi < x.views.len() {
+            let vw: FilterViewTab = x.views[vi]
+            out.push("<button type=\"button\" class=\"ffb-view")
+            if vw.active { out.push(" active") }
+            out.push("\" role=\"tab\" aria-selected=\"")
+            out.push(if vw.active { "true" } else { "false" })
+            out.push("\" data-view-id=\""); push_html_esc(mut out, vw.id)
+            out.push("\">"); push_html_esc(mut out, vw.label); out.push("</button>")
+            vi = vi + 1u64
+        }
+        out.push("</div>")
+    }
+
+    if x.facets.len() > 0u64 {
+        out.push("<div class=\"ffb-facets\">")
+        let fi: u64 = 0u64
+        while fi < x.facets.len() {
+            let fc: FilterFacet = x.facets[fi]
+            out.push("<button type=\"button\" class=\"ui-btn sz-xs ffb-facet\" aria-haspopup=\"listbox\" data-facet-id=\"")
+            push_html_esc(mut out, fc.id)
+            out.push("\"><span>"); push_html_esc(mut out, fc.label)
+            if fc.selected_count > 0u32 {
+                out.push(" ("); out.push_u64(fc.selected_count.to_u64()); out.push(")")
+            }
+            out.push("</span>"); push_inline_icon_svg(mut out, "chevron-down"); out.push("</button>")
+            fi = fi + 1u64
+        }
+        out.push("</div>")
+    }
+
+    out.push("<span class=\"ffb-count\">"); out.push_u64(x.result_count.to_u64())
+    out.push(if x.result_count == 1u32 { " result" } else { " results" })
+    out.push("</span></div>")
+
+    if x.active_chips.len() > 0u64 {
+        out.push("<div class=\"ffb-chips\">")
+        let ci: u64 = 0u64
+        while ci < x.active_chips.len() {
+            let ch: ActiveFilterChip = x.active_chips[ci]
+            out.push("<span class=\"ffb-chip\" data-chip-id=\""); push_html_esc(mut out, ch.id)
+            out.push("\"><span class=\"ffb-chip-k\">"); push_html_esc(mut out, ch.facet)
+            out.push(":</span> <span class=\"ffb-chip-v\">"); push_html_esc(mut out, ch.value)
+            out.push("</span><button type=\"button\" class=\"ffb-chip-rm\" data-action=\"")
+            push_html_esc(mut out, ch.remove_action)
+            out.push("\" aria-label=\"Remove "); push_html_esc(mut out, ch.facet)
+            out.push("\">"); push_inline_icon_svg(mut out, "close"); out.push("</button></span>")
+            ci = ci + 1u64
+        }
+        if x.clear_all_action.len() > 0u64 {
+            out.push("<button type=\"button\" class=\"ui-btn ui-btn-ghost sz-xs ffb-clear\" data-action=\"")
+            push_html_esc(mut out, x.clear_all_action)
+            out.push("\">Clear all</button>")
+        }
+        out.push("</div>")
+    }
+    out.push("</section>")
+}
+
+@noinline
+priv fn ffb_render_html(mut x: FacetedFilterBar, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_faceted_filter_bar_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn ffb_run_audit(mut x: FacetedFilterBar, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl FacetedFilterBar {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: FacetedFilterBar = self; ffb_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push("Filters ["); out.push_u64(self.active_chips.len())
+        out.push(" active] · "); out.push_u64(self.result_count.to_u64())
+        out.push(" results\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: FacetedFilterBar = self
+        let out: str = "{\"kind\":\"faceted_filter_bar\""
+        ir_kv(mut out, "id", x.base.id)
+        out.push(",\"result_count\":"); out.push_u64(x.result_count.to_u64())
+        out.push(",\"active_chip_count\":"); out.push_u64(x.active_chips.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: FacetedFilterBar = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        ffb_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for FacetedFilterBar {
+    fn control_kind(self) -> str { "faceted_filter_bar" }
+    fn slot_name(self) -> str { "toolbar.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: FacetedFilterBar = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        ffb_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: FacetedFilterBar = self
+        UiNode.Custom {
+            kind: "faceted_filter_bar",
+            id: x.base.id,
+            slot: "toolbar.main",
+            props_json: x.render_ir_json(),
+            fallback_html: ffb_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

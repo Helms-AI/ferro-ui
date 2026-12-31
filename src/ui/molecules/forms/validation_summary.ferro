@@ -1,0 +1,140 @@
+// Ferro UI — ValidationSummary Molecule (molecules/forms).
+// Accessible form error summary with field-anchor links; collapses cleanly when empty.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ValidationErrorItem {
+    pub field_id: str,
+    pub field_label: str,
+    pub message: str,
+}
+
+pub struct ValidationSummary {
+    pub base: ControlBase,
+    pub heading: str,
+    pub errors: Vec<ValidationErrorItem>,
+}
+
+@noinline
+pub fn ValidationSummary.new(id: str, heading: str) -> ValidationSummary {
+    ValidationSummary {
+        base: ControlBase.default(id),
+        heading: heading,
+        errors: Vec.new(),
+    }
+}
+
+impl ValidationSummary {
+    @noinline
+    pub fn add_error(mut self, field_id: str, field_label: str, message: str) {
+        self.errors.push(ValidationErrorItem {
+            field_id: field_id,
+            field_label: field_label,
+            message: message,
+        })
+    }
+}
+
+@noinline
+pub fn push_validation_summary_html(mut out: str, mut x: ValidationSummary, t: ThemeTokens) {
+    let n: u64 = x.errors.len()
+    if n == 0u64 { return () }
+
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let dng: Rgb = resolve_atom_border(t, x.base.theme, t.danger)
+    let st: str = "--ui-vs-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-vs-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-vs-accent:")
+    push_rgb_hex(mut st, dng)
+    st.push(";")
+
+    emit_control_base_open_styled(mut out, "section", "ui-validation-summary", mut x.base, st)
+    out.push(" role=\"alert\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"vs-hdr\">")
+    push_inline_icon_svg(mut out, "alert")
+    out.push("<span class=\"vs-title\">"); push_html_esc(mut out, x.heading)
+    out.push("</span><span class=\"vs-count\">"); out.push_u64(n)
+    out.push(if n == 1u64 { " error" } else { " errors" })
+    out.push("</span></div><ul class=\"vs-list\">")
+    let i: u64 = 0u64
+    while i < n {
+        let e: ValidationErrorItem = x.errors[i]
+        out.push("<li class=\"vs-item\"><a class=\"vs-link\" href=\"#")
+        push_html_esc(mut out, e.field_id)
+        out.push("\">"); push_html_esc(mut out, e.field_label)
+        out.push("</a>: <span class=\"vs-msg\">"); push_html_esc(mut out, e.message)
+        out.push("</span></li>")
+        i = i + 1u64
+    }
+    out.push("</ul></section>")
+}
+
+@noinline
+priv fn vs_render_html(mut x: ValidationSummary, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_validation_summary_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn vs_run_audit(mut x: ValidationSummary, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl ValidationSummary {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ValidationSummary = self; vs_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.danger)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.heading); out.push(" ("); out.push_u64(self.errors.len())
+        out.push(")\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: ValidationSummary = self
+        let out: str = "{\"kind\":\"validation_summary\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "heading", x.heading)
+        out.push(",\"error_count\":"); out.push_u64(x.errors.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: ValidationSummary = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        vs_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for ValidationSummary {
+    fn control_kind(self) -> str { "validation_summary" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: ValidationSummary = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        vs_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: ValidationSummary = self
+        UiNode.Custom {
+            kind: "validation_summary",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: vs_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

@@ -1,0 +1,174 @@
+// Ferro UI — ActionSheet Organism (organisms/overlays).
+// Stacked contextual action sheet with destructive item emphasis & cancel dismissal.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ActionSheetItem {
+    pub id: str,
+    pub label: str,
+    pub action_id: str,
+    pub destructive: bool,
+    pub disabled: bool,
+}
+
+pub struct ActionSheet {
+    pub base: ControlBase,
+    pub title: str,
+    pub description: str,
+    pub cancel_label: str,
+    pub open: bool,
+    pub items: Vec<ActionSheetItem>,
+}
+
+@noinline
+pub fn ActionSheet.new(id: str, title: str) -> ActionSheet {
+    ActionSheet {
+        base: ControlBase.default(id),
+        title: title,
+        description: "",
+        cancel_label: "Cancel",
+        open: true,
+        items: Vec.new(),
+    }
+}
+
+impl ActionSheet {
+    pub fn with_description(mut self, description: str) { self.description = description }
+    pub fn with_cancel_label(mut self, label: str) { self.cancel_label = label }
+    pub fn with_open(mut self, open: bool) { self.open = open }
+
+    @noinline
+    pub fn add_item(mut self, id: str, label: str, action_id: str, destructive: bool, disabled: bool) {
+        self.items.push(ActionSheetItem {
+            id: id,
+            label: label,
+            action_id: action_id,
+            destructive: destructive,
+            disabled: disabled,
+        })
+    }
+}
+
+@noinline
+pub fn push_action_sheet_html(mut out: str, mut x: ActionSheet, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_elevated)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-ash-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-ash-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-ash-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-ash-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let cls: str = "ui-action-sheet"
+    if x.open { cls.push(" is-open") }
+
+    emit_control_base_open_styled(mut out, "section", cls, mut x.base, st)
+    out.push(" role=\"dialog\" aria-modal=\"true\" aria-label=\""); push_html_esc(mut out, x.title)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"")
+    if !x.open { out.push(" hidden") }
+    out.push("><div class=\"ash-header\"><h3 class=\"ash-title\">")
+    push_html_esc(mut out, x.title); out.push("</h3>")
+    if x.description.len() > 0u64 {
+        out.push("<p class=\"ash-desc\">"); push_html_esc(mut out, x.description); out.push("</p>")
+    }
+    out.push("</div><div class=\"ash-items\" role=\"menu\">")
+    let i: u64 = 0u64
+    while i < x.items.len() {
+        let it: ActionSheetItem = x.items[i]
+        out.push("<button type=\"button\" class=\"ash-item")
+        if it.destructive { out.push(" is-destructive") }
+        out.push("\" role=\"menuitem\" data-item-id=\""); push_html_esc(mut out, it.id)
+        out.push("\" data-action=\""); push_html_esc(mut out, it.action_id); out.push("\"")
+        if it.disabled { out.push(" disabled aria-disabled=\"true\"") }
+        out.push(">"); push_html_esc(mut out, it.label); out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</div>")
+    if x.cancel_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ash-cancel\" data-action=\"cancel_sheet\">")
+        push_html_esc(mut out, x.cancel_label); out.push("</button>")
+    }
+    out.push("</section>")
+}
+
+@noinline
+priv fn ash_render_html(mut x: ActionSheet, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_action_sheet_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn ash_run_audit(mut x: ActionSheet, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64 + x.items.len()
+    audit_control_base(mut x.base, x.title, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl ActionSheet {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ActionSheet = self; ash_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.title)
+        let i: u64 = 0u64
+        while i < self.items.len() {
+            out.push("\n  "); out.push(self.items[i].label)
+            if self.items[i].destructive { out.push(" (!)") }
+            i = i + 1u64
+        }
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: ActionSheet = self
+        let out: str = "{\"kind\":\"action_sheet\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "title", x.title)
+        out.push(",\"open\":"); out.push(if x.open { "true" } else { "false" })
+        out.push(",\"item_count\":"); out.push_u64(x.items.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: ActionSheet = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        ash_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for ActionSheet {
+    fn control_kind(self) -> str { "action_sheet" }
+    fn slot_name(self) -> str { "overlay.modal" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: ActionSheet = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        ash_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: ActionSheet = self
+        UiNode.Custom {
+            kind: "action_sheet",
+            id: x.base.id,
+            slot: "overlay.modal",
+            props_json: x.render_ir_json(),
+            fallback_html: ash_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

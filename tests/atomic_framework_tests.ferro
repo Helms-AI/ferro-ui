@@ -1,0 +1,71 @@
+// Ferro UI — Atomic Framework, v0.5.1 Controls, Theme WCAG TCK & Multi-Renderer Parity Tests.
+namespace ui.tests;
+
+test "framework_01_version_and_contract_ids" {
+    let ver_file: str = if std.sys.Fs.exists("VERSION") { "VERSION" } else { "../VERSION" }
+    let v_raw: str = std.sys.Fs.read_str(ver_file).trim()
+    assert v_raw == ferro_ui_version()
+    assert ui_events_v1_contract_id() == "@ferro/ui-events@1"
+    assert ui_js_bridge_v1_contract_id() == "@ferro/js-bridge@1"
+    assert ui_realtime_v1_contract_id() == "@ferro/real-time@1"
+    assert ui_doc_ir_contract_id() == "@ferro/doc-ir@1"
+    assert ui_doc_format_v1_contract_id() == "@ferro/doc-format@1"
+}
+
+test "framework_02_all_seven_themes_pass_wcag_tck" {
+    assert run_theme_tck(FerroTheme.new()).ok
+    assert run_theme_tck(FerroLightTheme.new()).ok
+    assert run_theme_tck(ObsidianTheme.new()).ok
+    assert run_theme_tck(PaperTheme.new()).ok
+    assert run_theme_tck(CobaltTheme.new()).ok
+    assert run_theme_tck(CobaltLightTheme.new()).ok
+    assert run_theme_tck_aaa(HighContrastTheme.new()).ok
+}
+
+test "framework_03_v051_assistant_dock_splitter_and_multi_renderer" {
+    let tokens: ThemeTokens = FerroTheme.new().tokens()
+
+    let sh: SplitterHandle = SplitterHandle.new("s1", SplitterOrientation.Vertical, 260u32, 180u32, 420u32, 260u32, 16u32, "dock.left")
+    assert sh.render_html(tokens.clone()).contains("ui-splitter")
+
+    let eab: ExecutionAccessBadge = ExecutionAccessBadge.new("eab1", ExecutionAccessLevel.Workspace, "open_settings")
+    assert eab.render_html(tokens.clone()).contains("Workspace")
+
+    let csb: ConversationScopeBar = ConversationScopeBar.new("csb1", ConversationScope.Project, "ferro-ui", ConversationFilter.All)
+    assert csb.render_html(tokens.clone()).contains("ferro-ui")
+
+    let ct: ChatThread = ChatThread.new("ct1")
+    let ct_msg: ChatMessage = ChatMessage.assistant("m1", "Assistant", "now", "Ready to compose.")
+    ct_msg.with_streaming(true)
+    ct.messages.push(ct_msg)
+    let pc: PromptComposer = PromptComposer.new("pc1", "Ask...", "", "Auto", "a2ui/0.9", "0 tok", true)
+    let dock: AssistantDock = AssistantDock.new("ad1", "Assistant", DockPosition.Right, csb, ct, pc, eab)
+    let dock_html: str = dock.render_html(tokens.clone())
+    assert dock_html.contains("ui-assistant-dock")
+    assert dock_html.contains("is-streaming")
+
+    let b: AppShellBuilder = AppShellBuilder.new("Framework Check")
+    b.with_theme(tokens.id)
+    b.add_center_node(UiNode.Button(UiButton.primary("p1", "Primary", "go")))
+    b.add_inspector_node(dock.to_custom_node(tokens.clone()))
+    let sh_tpl: AppShellTemplate = b.build()
+
+    // Anti-AI-Slop audit passes with 0 violations
+    let rep: UiAuditReport = audit_app_shell(sh_tpl.clone())
+    assert rep.violations.len() == 0u64
+
+    // HTML renderer plugs BrowserDomJsRuntime bootstrap
+    let html: str = HtmlCssRenderer.new().render_shell(sh_tpl.clone(), tokens.clone())
+    assert html.contains("<!doctype html>")
+    assert html.contains("data-ferro-runtime=\"browser-dom\"")
+
+    // Swapping to InlineExprJsRuntime suppresses browser script
+    let html_no_boot: str = render_shell_with_runtime(sh_tpl.clone(), tokens.clone(), TextDir.Ltr, InlineExprJsRuntime.new(), "/api/realtime/sse", "sse")
+    assert !html_no_boot.contains("data-ferro-runtime=\"browser-dom\"")
+
+    // TUI ANSI & SwiftUI IR renderers succeed
+    let tui: str = TuiAnsiRenderer.new().render_shell(sh_tpl.clone(), tokens.clone())
+    assert tui.contains("Framework Check")
+    let ir: str = SwiftUiIrRenderer.new().render_shell(sh_tpl, tokens)
+    assert ir.contains("\"renderer\":\"swiftui-ir\"")
+}

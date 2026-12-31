@@ -1,0 +1,230 @@
+// Ferro UI — ResourceTimelineScheduler Organism (organisms/data).
+// Horizontal resource allocation lanes across time slots with conflict indicators & ARIA grid semantics.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct TimelineResource {
+    pub id: str,
+    pub name: str,
+    pub role: str,
+}
+
+pub struct TimelineAllocation {
+    pub id: str,
+    pub resource_id: str,
+    pub label: str,
+    pub start_slot: u32,
+    pub span: u32,
+    pub status: str,
+    pub conflict: bool,
+}
+
+pub struct ResourceTimelineScheduler {
+    pub base: ControlBase,
+    pub aria_label: str,
+    pub range_label: str,
+    pub empty_text: str,
+    pub slots: Vec<str>,
+    pub resources: Vec<TimelineResource>,
+    pub allocations: Vec<TimelineAllocation>,
+}
+
+@noinline
+pub fn ResourceTimelineScheduler.new(id: str, aria_label: str, range_label: str) -> ResourceTimelineScheduler {
+    ResourceTimelineScheduler {
+        base: ControlBase.default(id),
+        aria_label: aria_label,
+        range_label: range_label,
+        empty_text: "No scheduled resources",
+        slots: Vec.new(),
+        resources: Vec.new(),
+        allocations: Vec.new(),
+    }
+}
+
+impl ResourceTimelineScheduler {
+    pub fn with_empty_text(mut self, text: str) { self.empty_text = text }
+
+    @noinline
+    pub fn add_slot(mut self, label: str) {
+        self.slots.push(label)
+    }
+
+    @noinline
+    pub fn add_resource(mut self, id: str, name: str, role: str) {
+        self.resources.push(TimelineResource { id: id, name: name, role: role })
+    }
+
+    @noinline
+    pub fn add_allocation(mut self, id: str, resource_id: str, label: str, start_slot: u32, span: u32, status: str, conflict: bool) {
+        self.allocations.push(TimelineAllocation {
+            id: id,
+            resource_id: resource_id,
+            label: label,
+            start_slot: start_slot,
+            span: span,
+            status: status,
+            conflict: conflict,
+        })
+    }
+}
+
+@noinline
+pub fn push_resource_timeline_scheduler_html(mut out: str, mut x: ResourceTimelineScheduler, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-rts-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-rts-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-rts-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-rts-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    emit_control_base_open_styled(mut out, "section", "ui-resource-timeline", mut x.base, st)
+    out.push(" role=\"region\" aria-label=\""); push_html_esc(mut out, x.aria_label)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"rts-header\"><span class=\"rts-title\">")
+    push_html_esc(mut out, x.aria_label)
+    out.push("</span>")
+    if x.range_label.len() > 0u64 {
+        out.push("<span class=\"rts-range\">"); push_html_esc(mut out, x.range_label); out.push("</span>")
+    }
+    out.push("<span class=\"rts-count\">"); out.push_u64(x.allocations.len())
+    out.push(if x.allocations.len() == 1u64 { " booking" } else { " bookings" })
+    out.push("</span></div>")
+
+    if x.resources.len() == 0u64 {
+        out.push("<div class=\"rts-empty\">"); push_html_esc(mut out, x.empty_text); out.push("</div></section>")
+        return ()
+    }
+
+    out.push("<div class=\"rts-scroll\"><div class=\"rts-grid\" role=\"grid\" aria-label=\"")
+    push_html_esc(mut out, x.aria_label)
+    out.push("\"><div class=\"rts-slot-row\" role=\"row\"><div class=\"rts-corner\" role=\"columnheader\">Resource</div>")
+    let si: u64 = 0u64
+    while si < x.slots.len() {
+        out.push("<div class=\"rts-slot-hdr\" role=\"columnheader\">")
+        push_html_esc(mut out, x.slots[si])
+        out.push("</div>")
+        si = si + 1u64
+    }
+    out.push("</div>")
+
+    let ri: u64 = 0u64
+    while ri < x.resources.len() {
+        let res: TimelineResource = x.resources[ri]
+        out.push("<div class=\"rts-lane\" role=\"row\" data-resource-id=\""); push_html_esc(mut out, res.id)
+        out.push("\"><div class=\"rts-res\" role=\"rowheader\"><span class=\"rts-res-name\">")
+        push_html_esc(mut out, res.name); out.push("</span>")
+        if res.role.len() > 0u64 {
+            out.push("<span class=\"rts-res-role\">"); push_html_esc(mut out, res.role); out.push("</span>")
+        }
+        out.push("</div><div class=\"rts-track\" role=\"gridcell\">")
+        let ai: u64 = 0u64
+        while ai < x.allocations.len() {
+            let al: TimelineAllocation = x.allocations[ai]
+            if al.resource_id == res.id {
+                out.push("<div class=\"rts-bar")
+                if al.conflict { out.push(" is-conflict") }
+                out.push("\" data-alloc-id=\""); push_html_esc(mut out, al.id)
+                out.push("\" data-start=\""); out.push_u64(al.start_slot.to_u64())
+                out.push("\" data-span=\""); out.push_u64(al.span.to_u64())
+                out.push("\"")
+                if al.status.len() > 0u64 {
+                    out.push(" data-status=\""); push_html_esc(mut out, al.status); out.push("\"")
+                }
+                out.push("><span class=\"rts-bar-label\">"); push_html_esc(mut out, al.label)
+                out.push("</span>")
+                if al.conflict {
+                    out.push("<span class=\"rts-conflict-flag\" aria-label=\"Schedule conflict\">!</span>")
+                }
+                out.push("</div>")
+            }
+            ai = ai + 1u64
+        }
+        out.push("</div></div>")
+        ri = ri + 1u64
+    }
+    out.push("</div></div></section>")
+}
+
+@noinline
+priv fn rts_render_html(mut x: ResourceTimelineScheduler, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_resource_timeline_scheduler_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn rts_run_audit(mut x: ResourceTimelineScheduler, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64 + x.resources.len() + x.allocations.len()
+    audit_control_base(mut x.base, x.aria_label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl ResourceTimelineScheduler {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ResourceTimelineScheduler = self; rts_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.aria_label); out.push(" ["); out.push(self.range_label); out.push("]")
+        let i: u64 = 0u64
+        while i < self.resources.len() {
+            out.push("\n  "); out.push(self.resources[i].name)
+            i = i + 1u64
+        }
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: ResourceTimelineScheduler = self
+        let out: str = "{\"kind\":\"resource_timeline_scheduler\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "aria_label", x.aria_label)
+        ir_kv(mut out, "range_label", x.range_label)
+        out.push(",\"slot_count\":"); out.push_u64(x.slots.len())
+        out.push(",\"resource_count\":"); out.push_u64(x.resources.len())
+        out.push(",\"allocation_count\":"); out.push_u64(x.allocations.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: ResourceTimelineScheduler = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        rts_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for ResourceTimelineScheduler {
+    fn control_kind(self) -> str { "resource_timeline_scheduler" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: ResourceTimelineScheduler = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        rts_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: ResourceTimelineScheduler = self
+        UiNode.Custom {
+            kind: "resource_timeline_scheduler",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: rts_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

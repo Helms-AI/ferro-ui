@@ -1,0 +1,241 @@
+// Ferro UI — EntityPicker Molecule (molecules/forms).
+// Searchable single- or multi-select entity reference picker with ARIA combobox/listbox semantics.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct EntityOption {
+    pub id: str,
+    pub title: str,
+    pub subtitle: str,
+    pub kind: str,
+    pub selected: bool,
+    pub disabled: bool,
+}
+
+pub struct EntityPicker {
+    pub base: ControlBase,
+    pub label: str,
+    pub placeholder: str,
+    pub query: str,
+    pub multiple: bool,
+    pub open: bool,
+    pub options: Vec<EntityOption>,
+}
+
+@noinline
+pub fn EntityPicker.new(id: str, label: str, placeholder: str) -> EntityPicker {
+    EntityPicker {
+        base: ControlBase.default(id),
+        label: label,
+        placeholder: placeholder,
+        query: "",
+        multiple: false,
+        open: false,
+        options: Vec.new(),
+    }
+}
+
+impl EntityPicker {
+    pub fn with_query(mut self, q: str) { self.query = q }
+    pub fn with_multiple(mut self, m: bool) { self.multiple = m }
+    pub fn with_open(mut self, open: bool) { self.open = open }
+
+    @noinline
+    pub fn add_option(mut self, id: str, title: str, subtitle: str, kind: str, selected: bool, disabled: bool) {
+        self.options.push(EntityOption {
+            id: id,
+            title: title,
+            subtitle: subtitle,
+            kind: kind,
+            selected: selected,
+            disabled: disabled,
+        })
+    }
+}
+
+@noinline
+priv fn epk_selected_count(opts: Vec<EntityOption>) -> u64 {
+    let count: u64 = 0u64
+    let i: u64 = 0u64
+    while i < opts.len() {
+        if opts[i].selected { count = count + 1u64 }
+        i = i + 1u64
+    }
+    count
+}
+
+@noinline
+pub fn push_entity_picker_html(mut out: str, mut x: EntityPicker, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-epk-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-epk-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-epk-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-epk-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let n: u64 = x.options.len()
+    let disabled: bool = x.base.style.flags().is_disabled()
+    let cls: str = "ui-entity-picker"
+    if x.open { cls.push(" is-open") }
+    if x.multiple { cls.push(" is-multiple") }
+
+    emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><label class=\"epk-label\" for=\"epk_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\">"); push_html_esc(mut out, x.label)
+    out.push("</label><div class=\"epk-control\">")
+
+    if x.multiple {
+        let s: u64 = 0u64
+        while s < n {
+            let so: EntityOption = x.options[s]
+            if so.selected {
+                out.push("<span class=\"epk-chip\" data-entity-id=\"")
+                push_html_esc(mut out, so.id)
+                out.push("\">"); push_html_esc(mut out, so.title); out.push("</span>")
+            }
+            s = s + 1u64
+        }
+    }
+
+    out.push("<span class=\"epk-ic\" aria-hidden=\"true\">")
+    push_inline_icon_svg(mut out, "search")
+    out.push("</span><input class=\"epk-search\" id=\"epk_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\" type=\"text\" role=\"combobox\" aria-autocomplete=\"list\" aria-expanded=\"")
+    out.push(if x.open { "true" } else { "false" })
+    out.push("\" aria-controls=\"epk_list_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\" value=\""); push_html_esc(mut out, x.query)
+    out.push("\" placeholder=\""); push_html_esc(mut out, x.placeholder); out.push("\"")
+    if disabled { out.push(" disabled aria-disabled=\"true\"") }
+    out.push("></div><ul class=\"epk-list\" id=\"epk_list_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\" role=\"listbox\" aria-label=\"")
+    push_html_esc(mut out, x.label)
+    out.push("\"")
+    if x.multiple { out.push(" aria-multiselectable=\"true\"") }
+    if !x.open { out.push(" hidden") }
+    out.push(">")
+
+    if n == 0u64 {
+        out.push("<li class=\"epk-empty\" role=\"option\" aria-disabled=\"true\">No matching entities</li>")
+    } else {
+        let i: u64 = 0u64
+        while i < n {
+            let opt: EntityOption = x.options[i]
+            out.push("<li class=\"epk-option")
+            if opt.selected { out.push(" is-selected") }
+            if opt.disabled { out.push(" is-disabled") }
+            out.push("\" role=\"option\" aria-selected=\"")
+            out.push(if opt.selected { "true" } else { "false" })
+            out.push("\" data-entity-id=\""); push_html_esc(mut out, opt.id)
+            out.push("\"")
+            if opt.disabled { out.push(" aria-disabled=\"true\"") }
+            out.push("><span class=\"epk-text\"><span class=\"epk-title\">")
+            push_html_esc(mut out, opt.title)
+            out.push("</span>")
+            if opt.subtitle.len() > 0u64 {
+                out.push("<span class=\"epk-subtitle\">")
+                push_html_esc(mut out, opt.subtitle)
+                out.push("</span>")
+            }
+            out.push("</span>")
+            if opt.kind.len() > 0u64 {
+                out.push("<span class=\"epk-kind\">")
+                push_html_esc(mut out, opt.kind)
+                out.push("</span>")
+            }
+            out.push("</li>")
+            i = i + 1u64
+        }
+    }
+    out.push("</ul></div>")
+}
+
+@noinline
+priv fn epk_render_html(mut x: EntityPicker, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_entity_picker_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn epk_run_audit(mut x: EntityPicker, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.label, mut v)
+    if x.placeholder.len() > 40u64 {
+        v.push_violation("A004", x.base.id, "placeholder exceeds 40 characters")
+    }
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl EntityPicker {
+    @noinline fn render_html(self, t: ThemeTokens) -> str {
+        let x: EntityPicker = self
+        epk_render_html(mut x, t)
+    }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.label); out.push(" (")
+        out.push_u64(epk_selected_count(self.options))
+        out.push("/"); out.push_u64(self.options.len())
+        out.push(" selected)\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: EntityPicker = self
+        let out: str = "{\"kind\":\"entity_picker\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "label", x.label)
+        out.push(",\"multiple\":"); out.push(if x.multiple { "true" } else { "false" })
+        out.push(",\"open\":"); out.push(if x.open { "true" } else { "false" })
+        ir_ku(mut out, "option_count", x.options.len())
+        ir_ku(mut out, "selected_count", epk_selected_count(x.options))
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: EntityPicker = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        epk_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for EntityPicker {
+    fn control_kind(self) -> str { "entity_picker" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: EntityPicker = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        epk_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: EntityPicker = self
+        UiNode.Custom {
+            kind: "entity_picker",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: epk_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

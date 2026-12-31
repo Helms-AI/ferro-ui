@@ -1,0 +1,184 @@
+// Ferro UI — GuidedTour Organism (organisms/overlays).
+// Anchored multi-step walkthrough popover with step bounds, skip control & target reference.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct GuidedTourStep {
+    pub id: str,
+    pub target_id: str,
+    pub title: str,
+    pub body: str,
+    pub cta_label: str,
+}
+
+pub struct GuidedTour {
+    pub base: ControlBase,
+    pub aria_label: str,
+    pub active_step: u32,
+    pub open: bool,
+    pub steps: Vec<GuidedTourStep>,
+}
+
+@noinline
+pub fn GuidedTour.new(id: str, aria_label: str) -> GuidedTour {
+    GuidedTour {
+        base: ControlBase.default(id),
+        aria_label: aria_label,
+        active_step: 0u32,
+        open: true,
+        steps: Vec.new(),
+    }
+}
+
+impl GuidedTour {
+    pub fn with_active_step(mut self, step: u32) { self.active_step = step }
+    pub fn with_open(mut self, open: bool) { self.open = open }
+
+    @noinline
+    pub fn add_step(mut self, id: str, target_id: str, title: str, body: str, cta_label: str) {
+        self.steps.push(GuidedTourStep {
+            id: id,
+            target_id: target_id,
+            title: title,
+            body: body,
+            cta_label: cta_label,
+        })
+    }
+}
+
+@noinline
+pub fn push_guided_tour_html(mut out: str, mut x: GuidedTour, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_elevated)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-gtr-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-gtr-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-gtr-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-gtr-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let cls: str = "ui-guided-tour"
+    if x.open { cls.push(" is-open") }
+
+    emit_control_base_open_styled(mut out, "aside", cls, mut x.base, st)
+    out.push(" role=\"dialog\" aria-label=\""); push_html_esc(mut out, x.aria_label)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"")
+    if !x.open || x.steps.len() == 0u64 {
+        out.push(" hidden></aside>")
+        return ()
+    }
+
+    let total: u64 = x.steps.len()
+    let idx: u64 = if x.active_step.to_u64() >= total { total - 1u64 } else { x.active_step.to_u64() }
+    let step: GuidedTourStep = x.steps[idx]
+    let is_first: bool = idx == 0u64
+    let is_last: bool = idx + 1u64 == total
+    let next_label: str = if step.cta_label.len() > 0u64 {
+        step.cta_label
+    } else if is_last {
+        "Done"
+    } else {
+        "Next"
+    }
+
+    out.push(" data-step-id=\""); push_html_esc(mut out, step.id)
+    if step.target_id.len() > 0u64 {
+        out.push("\" data-target-id=\""); push_html_esc(mut out, step.target_id)
+    }
+    out.push("\"><div class=\"gtr-header\"><span class=\"gtr-progress\">Step ")
+    out.push_u64(idx + 1u64); out.push(" of "); out.push_u64(total)
+    out.push("</span><button type=\"button\" class=\"gtr-close\" aria-label=\"Dismiss tour\" data-action=\"dismiss_tour\">")
+    push_inline_icon_svg(mut out, "close")
+    out.push("</button></div><h3 class=\"gtr-title\">")
+    push_html_esc(mut out, step.title)
+    out.push("</h3><p class=\"gtr-body\">"); push_html_esc(mut out, step.body)
+    out.push("</p><div class=\"gtr-footer\">")
+    if !is_first {
+        out.push("<button type=\"button\" class=\"ui-btn ui-btn-ghost gtr-prev\" data-action=\"tour_prev\">Previous Step</button>")
+    }
+    out.push("<button type=\"button\" class=\"ui-btn ui-btn-primary gtr-next\" data-action=\"")
+    out.push(if is_last { "tour_finish" } else { "tour_next" })
+    out.push("\">"); push_html_esc(mut out, next_label)
+    out.push("</button></div></aside>")
+}
+
+@noinline
+priv fn gtr_render_html(mut x: GuidedTour, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_guided_tour_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn gtr_run_audit(mut x: GuidedTour, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64 + x.steps.len()
+    audit_control_base(mut x.base, x.aria_label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl GuidedTour {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: GuidedTour = self; gtr_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.aria_label)
+        if self.steps.len() > 0u64 {
+            let idx: u64 = if self.active_step.to_u64() >= self.steps.len() { self.steps.len() - 1u64 } else { self.active_step.to_u64() }
+            out.push(" ["); out.push_u64(idx + 1u64); out.push("/"); out.push_u64(self.steps.len()); out.push("] ")
+            out.push(self.steps[idx].title)
+        }
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: GuidedTour = self
+        let out: str = "{\"kind\":\"guided_tour\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "aria_label", x.aria_label)
+        out.push(",\"open\":"); out.push(if x.open { "true" } else { "false" })
+        out.push(",\"active_step\":"); out.push_u64(x.active_step.to_u64())
+        out.push(",\"step_count\":"); out.push_u64(x.steps.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: GuidedTour = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        gtr_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for GuidedTour {
+    fn control_kind(self) -> str { "guided_tour" }
+    fn slot_name(self) -> str { "overlay.modal" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: GuidedTour = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        gtr_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: GuidedTour = self
+        UiNode.Custom {
+            kind: "guided_tour",
+            id: x.base.id,
+            slot: "overlay.modal",
+            props_json: x.render_ir_json(),
+            fallback_html: gtr_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

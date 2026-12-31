@@ -1,0 +1,158 @@
+// Ferro UI — DescriptionsList Molecule (molecules/display).
+// Multi-column semantic key-value definition grid with span, bordered & compact modes.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DescriptionEntry {
+    pub term: str,
+    pub detail: str,
+    pub span: u8,
+}
+
+pub struct DescriptionsList {
+    pub base: ControlBase,
+    pub title: str,
+    pub columns: u8,
+    pub bordered: bool,
+    pub compact: bool,
+    pub entries: Vec<DescriptionEntry>,
+}
+
+@noinline
+pub fn DescriptionsList.new(id: str, title: str, columns: u8) -> DescriptionsList {
+    let cols: u8 = if columns == 0u8 { 1u8 } else if columns > 4u8 { 4u8 } else { columns }
+    DescriptionsList {
+        base: ControlBase.default(id),
+        title: title,
+        columns: cols,
+        bordered: false,
+        compact: false,
+        entries: Vec.new(),
+    }
+}
+
+impl DescriptionsList {
+    pub fn with_bordered(mut self, bordered: bool) { self.bordered = bordered }
+    pub fn with_compact(mut self, compact: bool) { self.compact = compact }
+
+    @noinline
+    pub fn add_entry(mut self, term: str, detail: str) {
+        self.entries.push(DescriptionEntry { term: term, detail: detail, span: 1u8 })
+    }
+
+    @noinline
+    pub fn add_entry_span(mut self, term: str, detail: str, span: u8) {
+        let sp: u8 = if span == 0u8 { 1u8 } else if span > 4u8 { 4u8 } else { span }
+        self.entries.push(DescriptionEntry { term: term, detail: detail, span: sp })
+    }
+}
+
+@noinline
+pub fn push_descriptions_list_html(mut out: str, mut x: DescriptionsList, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let st: str = "--ui-desc-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-desc-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-desc-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-desc-cols:"); st.push_u64(x.columns.to_u64())
+    st.push(";")
+
+    let cls: str = "ui-descriptions"
+    if x.bordered { cls.push(" is-bordered") }
+    if x.compact { cls.push(" is-compact") }
+    emit_control_base_open_styled(mut out, "section", cls, mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\">")
+    if x.title.len() > 0u64 {
+        out.push("<h3 class=\"desc-title\">"); push_html_esc(mut out, x.title); out.push("</h3>")
+    }
+    out.push("<dl class=\"desc-grid\" style=\"grid-template-columns:repeat(")
+    out.push_u64(x.columns.to_u64())
+    out.push(",minmax(0,1fr))\">")
+    let i: u64 = 0u64
+    let n: u64 = x.entries.len()
+    while i < n {
+        let e: DescriptionEntry = x.entries[i]
+        out.push("<div class=\"desc-cell\"")
+        if e.span > 1u8 {
+            out.push(" style=\"grid-column:span "); out.push_u64(e.span.to_u64()); out.push("\"")
+        }
+        out.push("><dt class=\"desc-term\">"); push_html_esc(mut out, e.term)
+        out.push("</dt><dd class=\"desc-detail\">"); push_html_esc(mut out, e.detail)
+        out.push("</dd></div>")
+        i = i + 1u64
+    }
+    out.push("</dl></section>")
+}
+
+@noinline
+priv fn dl_render_html(mut x: DescriptionsList, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_descriptions_list_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn dl_run_audit(mut x: DescriptionsList, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl DescriptionsList {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: DescriptionsList = self; dl_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.title); out.push(" ("); out.push_u64(self.entries.len())
+        out.push(" items)\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: DescriptionsList = self
+        let out: str = "{\"kind\":\"descriptions_list\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "title", x.title)
+        out.push(",\"columns\":"); out.push_u64(x.columns.to_u64())
+        out.push(",\"entry_count\":"); out.push_u64(x.entries.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: DescriptionsList = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        dl_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for DescriptionsList {
+    fn control_kind(self) -> str { "descriptions_list" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: DescriptionsList = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        dl_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: DescriptionsList = self
+        UiNode.Custom {
+            kind: "descriptions_list",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: dl_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

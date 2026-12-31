@@ -1,0 +1,135 @@
+// Ferro UI — WatermarkLayer Atom (atoms/layout).
+// Non-interactive angled text watermark overlay with theme-parameterized opacity and density.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct WatermarkLayer {
+    pub base: ControlBase,
+    pub text: str,
+    pub angle_deg: i32,
+    pub opacity_pct: u8,
+    pub dense: bool,
+}
+
+@noinline
+pub fn WatermarkLayer.new(id: str, text: str) -> WatermarkLayer {
+    WatermarkLayer {
+        base: ControlBase.default(id),
+        text: text,
+        angle_deg: -24i32,
+        opacity_pct: 12u8,
+        dense: false,
+    }
+}
+
+impl WatermarkLayer {
+    pub fn with_angle(mut self, deg: i32) { self.angle_deg = deg }
+    pub fn with_opacity(mut self, pct: u8) { self.opacity_pct = if pct > 100u8 { 100u8 } else { pct } }
+    pub fn with_dense(mut self, dense: bool) { self.dense = dense }
+}
+
+@noinline
+pub fn push_watermark_layer_html(mut out: str, mut x: WatermarkLayer, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_muted)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-wml-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-wml-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-wml-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-wml-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";--ui-wml-angle:")
+    ie_push_i32(mut st, x.angle_deg)
+    st.push("deg;--ui-wml-opacity:")
+    dsl_push_unit_frac(mut st, x.opacity_pct.to_u32())
+    st.push(";")
+
+    let cls: str = if x.dense { "ui-watermark-layer is-dense" } else { "ui-watermark-layer" }
+    emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\" aria-hidden=\"true\">")
+    let tiles: u64 = if x.dense { 12u64 } else { 6u64 }
+    let i: u64 = 0u64
+    while i < tiles {
+        out.push("<span class=\"wml-tile\"><span class=\"wml-text\">")
+        push_html_esc(mut out, x.text)
+        out.push("</span></span>")
+        i = i + 1u64
+    }
+    out.push("</div>")
+}
+
+@noinline
+priv fn wml_render_html(mut x: WatermarkLayer, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_watermark_layer_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn wml_run_audit(mut x: WatermarkLayer, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.text, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl WatermarkLayer {
+    @noinline fn render_html(self, t: ThemeTokens) -> str {
+        let x: WatermarkLayer = self
+        wml_render_html(mut x, t)
+    }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_muted)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push("[watermark: "); out.push(self.text); out.push("]\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: WatermarkLayer = self
+        let out: str = "{\"kind\":\"watermark_layer\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "text", x.text)
+        ir_ku(mut out, "opacity_pct", x.opacity_pct.to_u64())
+        out.push(",\"dense\":"); out.push(if x.dense { "true" } else { "false" })
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: WatermarkLayer = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        wml_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for WatermarkLayer {
+    fn control_kind(self) -> str { "watermark_layer" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: WatermarkLayer = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        wml_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: WatermarkLayer = self
+        UiNode.Custom {
+            kind: "watermark_layer",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: wml_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

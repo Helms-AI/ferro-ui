@@ -1,0 +1,210 @@
+// Ferro UI — InlineAiAssist Molecule (molecules/forms).
+// Inline contextual AI prompt bar with streaming status, reviewable suggestion & apply/dismiss actions.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum AiAssistState {
+    Idle,
+    Generating,
+    Suggestion,
+    Error,
+}
+
+pub struct InlineAiAssist {
+    pub base: ControlBase,
+    pub label: str,
+    pub placeholder: str,
+    pub prompt: str,
+    pub suggestion: str,
+    pub error: str,
+    pub state: AiAssistState,
+    pub accept_label: str,
+    pub dismiss_label: str,
+}
+
+@noinline
+pub fn InlineAiAssist.new(id: str, label: str, placeholder: str) -> InlineAiAssist {
+    InlineAiAssist {
+        base: ControlBase.default(id),
+        label: label,
+        placeholder: placeholder,
+        prompt: "",
+        suggestion: "",
+        error: "",
+        state: AiAssistState.Idle,
+        accept_label: "Apply",
+        dismiss_label: "Dismiss",
+    }
+}
+
+impl InlineAiAssist {
+    pub fn with_prompt(mut self, p: str) { self.prompt = p }
+    pub fn with_suggestion(mut self, s: str) { self.suggestion = s }
+    pub fn with_error(mut self, e: str) { self.error = e }
+    pub fn with_state(mut self, st: AiAssistState) { self.state = st }
+    pub fn with_action_labels(mut self, accept: str, dismiss: str) {
+        self.accept_label = accept
+        self.dismiss_label = dismiss
+    }
+}
+
+@noinline
+priv fn iaa_state_str(st: AiAssistState) -> str {
+    match st {
+        .Idle => "idle",
+        .Generating => "generating",
+        .Suggestion => "suggestion",
+        .Error => "error",
+    }
+}
+
+@noinline
+pub fn push_inline_ai_assist_html(mut out: str, mut x: InlineAiAssist, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-iaa-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-iaa-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-iaa-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-iaa-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let st_str: str = iaa_state_str(x.state)
+    let is_gen: bool = match x.state { .Generating => true, _ => false }
+    let is_sug: bool = match x.state { .Suggestion => true, _ => false }
+    let is_err: bool = match x.state { .Error => true, _ => false }
+    let disabled: bool = x.base.style.flags().is_disabled() || is_gen
+
+    let cls: str = "ui-inline-ai-assist"
+    if is_gen { cls.push(" is-generating") }
+    if is_sug { cls.push(" has-suggestion") }
+    if is_err || x.error.len() > 0u64 { cls.push(" has-error") }
+
+    emit_control_base_open_styled(mut out, "section", cls, mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\" data-state=\""); out.push(st_str)
+    out.push("\" aria-label=\""); push_html_esc(mut out, x.label)
+    out.push("\"><div class=\"iaa-header\">")
+    push_inline_icon_svg(mut out, "sparkle")
+    out.push("<label class=\"iaa-label\" for=\"iaa_in_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\">"); push_html_esc(mut out, x.label)
+    out.push("</label></div><div class=\"iaa-form\"><input class=\"iaa-input\" id=\"iaa_in_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\" type=\"text\" value=\"")
+    push_html_esc(mut out, x.prompt)
+    out.push("\" placeholder=\"")
+    push_html_esc(mut out, x.placeholder)
+    out.push("\"")
+    if disabled { out.push(" disabled aria-disabled=\"true\"") }
+    out.push("><button type=\"button\" class=\"iaa-submit\" data-action=\"generate\"")
+    if disabled { out.push(" disabled aria-disabled=\"true\"") }
+    out.push(">")
+    push_inline_icon_svg(mut out, "send")
+    out.push("<span>Ask</span></button></div>")
+
+    if is_gen {
+        out.push("<div class=\"iaa-status\" role=\"status\" aria-live=\"polite\">Generating draft…</div>")
+    }
+    if is_sug && x.suggestion.len() > 0u64 {
+        out.push("<div class=\"iaa-suggestion\" role=\"region\" aria-label=\"Suggested revision\"><div class=\"iaa-diff-text\">")
+        push_html_esc(mut out, x.suggestion)
+        out.push("</div><div class=\"iaa-actions\"><button type=\"button\" class=\"iaa-accept ui-btn-primary\" data-action=\"accept\">")
+        push_html_esc(mut out, x.accept_label)
+        out.push("</button><button type=\"button\" class=\"iaa-dismiss\" data-action=\"dismiss\">")
+        push_html_esc(mut out, x.dismiss_label)
+        out.push("</button></div></div>")
+    }
+    if is_err || x.error.len() > 0u64 {
+        out.push("<p class=\"iaa-error\" role=\"alert\">")
+        if x.error.len() > 0u64 {
+            push_html_esc(mut out, x.error)
+        } else {
+            out.push("Unable to generate suggestion")
+        }
+        out.push("</p>")
+    }
+    out.push("</section>")
+}
+
+@noinline
+priv fn iaa_render_html(mut x: InlineAiAssist, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_inline_ai_assist_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn iaa_run_audit(mut x: InlineAiAssist, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.label, mut v)
+    if x.placeholder.len() > 40u64 {
+        v.push_violation("A004", x.base.id, "placeholder exceeds 40 characters")
+    }
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl InlineAiAssist {
+    @noinline fn render_html(self, t: ThemeTokens) -> str {
+        let x: InlineAiAssist = self
+        iaa_render_html(mut x, t)
+    }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.label); out.push(" ["); out.push(iaa_state_str(self.state))
+        out.push("]: "); out.push(self.prompt)
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: InlineAiAssist = self
+        let out: str = "{\"kind\":\"inline_ai_assist\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "label", x.label)
+        ir_kv(mut out, "state", iaa_state_str(x.state))
+        out.push(",\"has_suggestion\":"); out.push(if x.suggestion.len() > 0u64 { "true" } else { "false" })
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: InlineAiAssist = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        iaa_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for InlineAiAssist {
+    fn control_kind(self) -> str { "inline_ai_assist" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: InlineAiAssist = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        iaa_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: InlineAiAssist = self
+        UiNode.Custom {
+            kind: "inline_ai_assist",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: iaa_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

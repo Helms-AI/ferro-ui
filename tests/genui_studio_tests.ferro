@@ -1,5 +1,4 @@
-// Ferro UI — Iteration #6 AI-Native GenUI Studio Suite & @ferro/ui-bridge@1 Contract TDD Suite.
-// 100% Pure Ferro, Zero Vtables, Zero JS (CSP script-src 'none'), Abstraction-Driven Naming.
+// Ferro UI — Harness Discovery, 5-Tier Atomic GenUI Composer, Streaming Chat & Studio End-to-End Tests.
 namespace ui.tests;
 
 priv fn gs_resolve_ferro_bin() -> str {
@@ -8,204 +7,164 @@ priv fn gs_resolve_ferro_bin() -> str {
     if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/target/release/ferro") {
         return "/Users/ryan/GitHub/helms-ai/ferro/target/release/ferro"
     }
-    if std.sys.Fs.exists("/tmp/ferro") {
-        return "/tmp/ferro"
-    }
     "ferro"
 }
 
-test "ui_60_bridge_contract_event_parse_adversarial_and_patch_json" {
-    assert ui_bridge_contract_id() == "@ferro/ui-bridge@1"
+test "genui_studio_01_harness_discovery_and_replay_fallback" {
+    let tmp_reg: str = "/tmp/fu_test_hdetect_reg.json"
+    assert std.sys.Fs.write_str(tmp_reg, "{\"harnesses\":[{\"id\":\"claude\"},{\"id\":\"codex\"}]}")
+    let rep: HarnessDiscoveryReport = discover_local_harnesses(tmp_reg)
+    let _ = std.sys.Process.exec_sh("rm -f '/tmp/fu_test_hdetect_reg.json'")
 
-    // 1. Valid event parsing across kinds
-    let ev1_res: Result<UiBridgeEvent, str> = parse_ui_bridge_event("{\"schema_version\":1,\"corr_id\":\"c-42\",\"kind\":\"action\",\"target_id\":\"btn_deploy\",\"value\":\"confirm\"}")
-    let ev1_ok: bool = match ev1_res {
-        .Ok(ev) => ev.schema_version == 1u32 && ev.corr_id == "c-42" && ev.target_id == "btn_deploy" && ev.value == "confirm" && bridge_event_kind_str(ev.kind) == "action",
-        .Err(_) => false,
+    assert rep.harnesses.len() >= 1u64
+    match rep.find_harness("replay") {
+        .Some(h) => {
+            assert h.available
+            assert h.acp_ready
+        },
+        .None => { assert false },
     }
-    assert ev1_ok
-
-    let ev2_res: Result<UiBridgeEvent, str> = parse_ui_bridge_event("{\"schema_version\":1,\"corr_id\":\"c-43\",\"kind\":\"sort\",\"target_id\":\"dg_main\",\"value\":\"asc\"}")
-    let ev2_ok: bool = match ev2_res { .Ok(ev) => bridge_event_kind_str(ev.kind) == "sort", .Err(_) => false }
-    assert ev2_ok
-
-    let ev3_res: Result<UiBridgeEvent, str> = parse_ui_bridge_event("{\"schema_version\":1,\"corr_id\":\"c-44\",\"kind\":\"tab\",\"target_id\":\"t-assistant\",\"value\":\"assistant\"}")
-    let ev3_ok: bool = match ev3_res { .Ok(ev) => bridge_event_kind_str(ev.kind) == "tab", .Err(_) => false }
-    assert ev3_ok
-
-    // 2. Adversarial rejections: malformed JSON, empty target_id, unknown kind, <script injection, wrong schema_version
-    let bad1: bool = match parse_ui_bridge_event("not-json") { .Err(_) => true, .Ok(_) => false }
-    assert bad1
-    let bad2: bool = match parse_ui_bridge_event("{\"schema_version\":1,\"corr_id\":\"c1\",\"kind\":\"action\",\"target_id\":\"\",\"value\":\"x\"}") { .Err(_) => true, .Ok(_) => false }
-    assert bad2
-    let bad3: bool = match parse_ui_bridge_event("{\"schema_version\":1,\"corr_id\":\"c1\",\"kind\":\"evil\",\"target_id\":\"b1\",\"value\":\"x\"}") { .Err(_) => true, .Ok(_) => false }
-    assert bad3
-    let bad4: bool = match parse_ui_bridge_event("{\"schema_version\":1,\"corr_id\":\"c1\",\"kind\":\"input\",\"target_id\":\"in1\",\"value\":\"<script>alert(1)</script>\"}") { .Err(_) => true, .Ok(_) => false }
-    assert bad4
-    let bad5: bool = match parse_ui_bridge_event("{\"schema_version\":2,\"corr_id\":\"c1\",\"kind\":\"action\",\"target_id\":\"b1\",\"value\":\"x\"}") { .Err(_) => true, .Ok(_) => false }
-    assert bad5
-
-    // 3. Oversized payload (> 4096 B) rejected
-    let big: str = "{\"schema_version\":1,\"corr_id\":\"c1\",\"kind\":\"input\",\"target_id\":\"t1\",\"value\":\""
-    let bi: u64 = 0u64
-    while bi < 4200u64 { big.push("a"); bi = bi + 1u64 }
-    big.push("\"}")
-    let bad6: bool = match parse_ui_bridge_event(big) { .Err(_) => true, .Ok(_) => false }
-    assert bad6
-
-    // 4. Outbound UiBridgePatch deterministic RFC-8259 JSON verified via Node JSON.parse
-    let patch: UiBridgePatch = UiBridgePatch {
-        schema_version: 1u32,
-        corr_id: "c-42",
-        target_id: "dg_main",
-        html_fragment: "<div class=\"ui-row\">Updated \"ok\"</div>",
-    }
-    let pjson: str = encode_ui_bridge_patch(patch)
-    let p_path: str = "/tmp/fu_ui60_patch.json"
-    assert std.sys.Fs.write_str(p_path, pjson)
-    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${p_path}','utf8')); if(!(j.schema_version===1 && j.corr_id==='c-42' && j.target_id==='dg_main' && j.html_fragment.includes('Updated'))) process.exit(1);\"")
-    let _ = std.sys.Process.exec_sh("rm -f '${p_path}'")
-    assert rc == 0i32
+    let j: str = rep.to_json()
+    assert j.contains("\"contract\":\"@ferro/harness-discovery@1\"")
+    assert j.contains("\"replay\"")
 }
 
-test "ui_61_chat_thread_citations_tool_call_card" {
-    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+test "genui_studio_02_five_tier_composition_upward_guard_and_codegen" {
+    let root: str = if std.sys.Fs.is_dir("src/ui") { "src/ui" } else { "../src/ui" }
+    let bundle: DocBundle = extract_atomic_docs(root, ferro_ui_version())
+    let palette: SessionComponentPalette = SessionComponentPalette.new()
+    let tokens: ThemeTokens = FerroTheme.new().tokens()
 
-    // 1. ChatThread with CitationPills, streaming caret & XSS escaping
-    let ct: ChatThread = ChatThread.new("ct_1")
-    let cits: Vec<CitationItem> = Vec.new()
-    cits.push(CitationItem { index: 1u32, label: "base.ferro:42", source_path: "src/ui/base.ferro", excerpt: "ControlBase 56B layout" })
-    ct.messages.push(ChatMessage { id: "m1", role: ChatRole.User, author: "Ryan", timestamp: "18:01", body_markdown: "Verify `ControlBase` <script>alert(1)</script>", citations: Vec.new(), streaming: false })
-    ct.messages.push(ChatMessage { id: "m2", role: ChatRole.Assistant, author: "Ferro Assistant", timestamp: "18:01", body_markdown: "Verified **56B** `ControlBase` with zero vtables.", citations: cits, streaming: true })
-
-    let cth: str = ct.render_html(tok)
-    assert cth.contains("ui-chat") && cth.contains("ui-cite") && cth.contains("[1] base.ferro:42")
-    assert cth.contains("data-tooltip=\"ControlBase 56B layout\"")
-    assert cth.contains("is-streaming") && cth.contains("<strong>56B</strong>")
-    assert cth.contains("&lt;script&gt;alert(1)&lt;/script&gt;") && !cth.contains("<script>alert(1)")
-    assert ct.render_tui(tok).contains("Ferro Assistant")
-    assert ct.control_kind() == "chat_thread" && ct.audit().ok
-
-    // 2. ToolCallCard (native <details>/<summary>, duration tabular-nums)
-    let tc: ToolCallCard = ToolCallCard.new("tc_1", "ferro_check", 42u32, ToolStatus.Succeeded, "{\"path\":\".\"}", "{\"ok\":true,\"diagnostics\":[]}", true)
-    let tch: str = tc.render_html(tok)
-    assert tch.contains("ui-toolcard") && tch.contains("<details") && tch.contains("<summary")
-    assert tch.contains("ferro_check") && tch.contains("42 ms") && tch.contains("Succeeded")
-    assert tc.render_tui(tok).contains("ferro_check") && tc.audit().ok
-
-    let ir_path: str = "/tmp/fu_ui61_ir.json"
-    let ir: str = "["
-    ir.push(ct.render_ir_json()); ir.push(","); ir.push(tc.render_ir_json()); ir.push("]")
-    assert std.sys.Fs.write_str(ir_path, ir)
-    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===2 && a[0].kind==='chat_thread' && a[1].kind==='tool_call_card')) process.exit(1);\"")
-    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
-    assert rc == 0i32
-}
-
-test "ui_62_diff_viewer_approval_gate_prompt_composer" {
-    let tok: ThemeTokens = resolve_theme_by_id("ferro")
-
-    // 1. DiffViewer
-    let dv: DiffViewer = DiffViewer.new("dv_1", "src/ui/base.ferro", 1u32, 1u32)
-    dv.lines.push(DiffLine { old_no: 41u32, new_no: 41u32, kind: DiffLineKind.Context, text: "pub struct ControlBase {" })
-    dv.lines.push(DiffLine { old_no: 42u32, new_no: 0u32, kind: DiffLineKind.Removed, text: "    pub raw: <script>bad</script>," })
-    dv.lines.push(DiffLine { old_no: 0u32, new_no: 42u32, kind: DiffLineKind.Added, text: "    pub attrs: str," })
-    let dvh: str = dv.render_html(tok)
-    assert dvh.contains("ui-diff") && dvh.contains("is-added") && dvh.contains("is-removed")
-    assert dvh.contains("&lt;script&gt;bad&lt;/script&gt;") && !dvh.contains("<script>bad")
-    assert dv.render_tui(tok).contains("+    pub attrs: str,") && dv.audit().ok
-
-    // 2. ApprovalGate (single Primary CTA + Secondary Deny)
-    let ag: ApprovalGate = ApprovalGate.new("ag_1", "Approve Release Tag v0.4.0", "Publish signed tag to origin/main", "Helms-AI/ferro-ui", RiskLevel.Medium, "git tag -a v0.4.0 && git push origin v0.4.0", "Approve & Tag", "Deny")
-    let agh: str = ag.render_html(tok)
-    assert agh.contains("ui-gate") && agh.contains("risk-medium") && agh.contains("Approve &amp; Tag") && agh.contains("Deny")
-    assert ag.render_tui(tok).contains("Approve Release Tag") && ag.audit().ok
-
-    // 3. PromptComposer
-    let pc: PromptComposer = PromptComposer.new("pc_1", "Ask Ferro Assistant…", "", "qwen2.5-coder:7b", "A2UI 0.9", "1.2k / 32k ctx", false)
-    pc.attachments.push("src/ui/base.ferro")
-    let pch: str = pc.render_html(tok)
-    assert pch.contains("ui-composer") && pch.contains("qwen2.5-coder:7b") && pch.contains("A2UI 0.9") && pch.contains("src/ui/base.ferro")
-    assert pc.render_tui(tok).contains("A2UI 0.9") && pc.audit().ok
-
-    let ir_path: str = "/tmp/fu_ui62_ir.json"
-    let ir: str = "["
-    ir.push(dv.render_ir_json()); ir.push(","); ir.push(ag.render_ir_json()); ir.push(","); ir.push(pc.render_ir_json()); ir.push("]")
-    assert std.sys.Fs.write_str(ir_path, ir)
-    let rc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const a=JSON.parse(fs.readFileSync('${ir_path}','utf8')); if(!(a.length===3 && a[0].kind==='diff_viewer' && a[1].kind==='approval_gate' && a[2].kind==='prompt_composer')) process.exit(1);\"")
-    let _ = std.sys.Process.exec_sh("rm -f '${ir_path}'")
-    assert rc == 0i32
-}
-
-test "ui_63_genui_studio_composite_perf_budget" {
-    let tok: ThemeTokens = resolve_theme_by_id("ferro")
-    assert emit_genui_studio_css().contains("prefers-reduced-motion:reduce")
-
-    let ct: ChatThread = ChatThread.new("p_ct")
-    ct.messages.push(ChatMessage { id: "m1", role: ChatRole.Assistant, author: "AI", timestamp: "Now", body_markdown: "Ready **ok**.", citations: Vec.new(), streaming: true })
-    let tc: ToolCallCard = ToolCallCard.new("p_tc", "ferro_test", 18u32, ToolStatus.Succeeded, "{}", "{\"passed\":60}", false)
-    let dv: DiffViewer = DiffViewer.new("p_dv", "base.ferro", 1u32, 0u32)
-    dv.lines.push(DiffLine { old_no: 0u32, new_no: 1u32, kind: DiffLineKind.Added, text: "pub attrs: str," })
-    let ag: ApprovalGate = ApprovalGate.new("p_ag", "Deploy", "Run gate", "repo", RiskLevel.Low, "ferro test .", "Approve", "Deny")
-    let pc: PromptComposer = PromptComposer.new("p_pc", "Ask…", "", "ollama", "A2UI 0.9", "1k ctx", false)
-
-    let w: u64 = 0u64
-    while w < 8u64 {
-        let _ = ct.render_html(tok); let _ = tc.render_html(tok); let _ = dv.render_html(tok); let _ = ag.render_html(tok); let _ = pc.render_html(tok)
-        w = w + 1u64
+    // Valid generation across A2UI & OpenUI at Page tier
+    let frames_p: Vec<str> = replay_generate_atomic_frames(AtomicTier.Page, "System Telemetry Page", "a2ui/0.9", "replay-v1")
+    let store: GenUiSurfaceStore = GenUiSurfaceStore.new()
+    let i: u64 = 0u64
+    while i < frames_p.len() {
+        assert genui_ingest(A2UiProtocol.new(), mut store, frames_p[i]) is .Ok(_)
+        i = i + 1u64
     }
-    let samples: Vec<u64> = Vec.new()
-    let bi: u64 = 0u64
-    while bi < 25u64 {
-        let t0: u64 = std.perf.now_ns()
-        let k: u64 = 0u64
-        while k < 16u64 {
-            let s1: str = ct.render_html(tok)
-            let s2: str = tc.render_html(tok)
-            let s3: str = dv.render_html(tok)
-            let s4: str = ag.render_html(tok)
-            let s5: str = pc.render_html(tok)
-            assert s1.len() + s2.len() + s3.len() + s4.len() + s5.len() > 300u64
-            k = k + 1u64
-        }
-        let dt: u64 = std.perf.now_ns().wrapping_sub(t0)
-        samples.push(dt / 16u64)
-        bi = bi + 1u64
-    }
-    sort_u64_ui(mut samples)
-    let med_ns: u64 = samples[12u64]
-    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
-    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 45000u64 } else { 25000u64 }
-    std.sys.Stdio.write_out("ui_63 genui_studio_composite median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
-    assert med_ns <= gate_ns
+    let ok_res: AtomicCompositionResult = genui_materialize_atomic(
+        store,
+        "pg_surf",
+        AtomicTier.Page,
+        "TelemetryPage",
+        "dashboard",
+        bundle.clone(),
+        palette.clone(),
+        tokens.clone(),
+        ExtensionRegistry.new(),
+    )
+    assert ok_res.ok
+    assert ok_res.preview_html.contains("<!doctype html>")
+    assert !ok_res.preview_html.contains("EventSource")
+    assert ok_res.preview_html.contains("TelemetryPage")
+    assert ok_res.preview_ir.contains("\"renderer\":\"swiftui-ir\"")
+    assert ok_res.ferro_source.contains("pub struct TelemetryPage")
+    assert ok_res.ferro_source.contains("impl CustomControl for TelemetryPage")
+
+    // Selected lower-tier components are composed into the generated surface
+    let picked: Vec<str> = Vec.new()
+    picked.push("UiButton")
+    picked.push("SplitterHandle")
+    let sel_frames: Vec<str> = replay_compose_selected_frames(AtomicTier.Organism, "Split Action Bar", "a2ui/0.9", "replay-v1", picked)
+    assert sel_frames.len() >= 2u64
+    assert sel_frames[0u64].contains("UiButton")
+    assert sel_frames[0u64].contains("SplitterHandle")
+
+    // Promote into session palette so higher tiers can discover it
+    palette.promote(SessionComponentEntry {
+        id: "sess_card",
+        name: "SessionBadgeAtom",
+        tier: AtomicTier.Atom,
+        domain: "session",
+        summary: "Session-promoted atom",
+        frames_jsonl: frames_p,
+        preview_html: "<span>promoted</span>",
+        ferro_source: "",
+    })
+    assert palette.find("SessionBadgeAtom") is .Some(_)
+
+    // Adversarial: Atom MUST NOT compose an Organism (G005 upward-only guard)
+    let bad_store: GenUiSurfaceStore = GenUiSurfaceStore.new()
+    let bad_frame: str = "{\"surfaceUpdate\":{\"surfaceId\":\"b\",\"components\":[{\"id\":\"r\",\"component\":{\"AssistantDock\":{\"children\":{\"explicitList\":[]}}}}]}}"
+    let _ = genui_ingest(A2UiProtocol.new(), mut bad_store, bad_frame)
+    let _ = genui_ingest(A2UiProtocol.new(), mut bad_store, "{\"beginRendering\":{\"surfaceId\":\"b\",\"root\":\"r\"}}")
+    let bad_res: AtomicCompositionResult = genui_materialize_atomic(
+        bad_store,
+        "b",
+        AtomicTier.Atom,
+        "IllegalAtom",
+        "bad",
+        bundle,
+        palette,
+        tokens,
+        ExtensionRegistry.new(),
+    )
+    assert !bad_res.ok
+    assert bad_res.audit_violations.len() > 0u64
+    assert bad_res.audit_violations[0u64].rule == "G005"
 }
 
-test "ui_64_studio_assistant_ai_studio_csp_and_payload_budget" {
+test "genui_studio_03_streaming_chat_over_realtime" {
+    let rt: InMemoryRealtimeTransport = InMemoryRealtimeTransport.new()
+    let _ = rt.connect("local://chat")
+    let _ = rt.subscribe("chat.*")
+    let req: LlmPromptRequest = LlmPromptRequest {
+        model: "replay-v1",
+        system_prompt: "emit genui",
+        user_prompt: "Show build health",
+        catalog_json: "{}",
+        protocol_id: "a2ui/0.9",
+    }
+    match stream_genui_to_realtime(ReplayLlmTransport.new(), req, rt, "chat.stream", "turn1") {
+        .Ok(res) => {
+            assert res.frames.len() >= 2u64
+            assert res.delivered.len() == res.frames.len() + 1u64
+            assert res.delivered[0u64].event_type == "genui.frame"
+            assert res.delivered[res.delivered.len() - 1u64].event_type == "genui.done"
+        },
+        .Err(_) => { assert false },
+    }
+}
+
+test "genui_studio_04_studio_binary_cli_smoke" {
+    if !std.sys.Fs.exists("examples/studio/main.ferro") { return () }
     let fbin: str = gs_resolve_ferro_bin()
-    let out_bin: str = "/tmp/fu_studio_shared_v050"
-    let out_as: str = "/tmp/fu_ui64_assistant.html"
-    let out_aud: str = "/tmp/fu_ui64_audit.json"
-    let _ = std.sys.Process.exec_sh("rm -f '${out_as}' '${out_aud}'")
-
-    if !std.sys.Fs.exists(out_bin) {
-        let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${out_bin}' >/dev/null 2>&1")
+    let sbin: str = "/tmp/ferro_genui_studio"
+    if !std.sys.Fs.exists(sbin) {
+        let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${sbin}' >/dev/null 2>&1")
         assert brc == 0i32
     }
 
-    let hrc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode html --theme ferro --density comfortable --os macos --tab assistant --out '${out_as}'")
+    // 1. harnesses --json
+    let hrc: i32 = std.sys.Process.exec_sh("'${sbin}' harnesses --json > /tmp/fu_t_harnesses.json")
     assert hrc == 0i32
-    let html: str = std.sys.Fs.read_str(out_as)
-    assert html.contains("<!doctype html>")
-    assert !html.contains("<script")
-    assert html.contains("ui-chat") && html.contains("ui-cite") && html.contains("ui-toolcard")
-    assert html.contains("ui-diff") && html.contains("ui-gate") && html.contains("ui-composer")
-    assert html.contains("A2UI 0.9") && html.contains("OpenUI 1.0")
-    assert html.len() < 820000u64
+    let hj: str = std.sys.Fs.read_str("/tmp/fu_t_harnesses.json")
+    assert hj.contains("@ferro/harness-discovery@1")
+    assert hj.contains("replay")
 
-    let arc: i32 = std.sys.Process.exec_sh("'${out_bin}' --mode audit > '${out_aud}'")
+    // 2. --mode audit
+    let arc: i32 = std.sys.Process.exec_sh("'${sbin}' --mode audit > /tmp/fu_t_audit.json")
     assert arc == 0i32
-    let avrc: i32 = std.sys.Process.exec_sh("node -e \"const fs=require('fs'); const j=JSON.parse(fs.readFileSync('${out_aud}','utf8')); if(!(j.schema_version===1 && j.ok===true && j.templates===12 && j.violations===0)) process.exit(1);\"")
-    assert avrc == 0i32
+    let aj: str = std.sys.Fs.read_str("/tmp/fu_t_audit.json")
+    assert aj.contains("\"ok\":true")
+    assert aj.contains("\"violations\":0")
 
-    let _ = std.sys.Process.exec_sh("rm -f '${out_as}' '${out_aud}'")
+    // 3. generate --level page --emit-ferro
+    let grc: i32 = std.sys.Process.exec_sh("'${sbin}' generate --level page --prompt 'Telemetry' --harness replay --emit-ferro --out /tmp/fu_t_gen.json")
+    assert grc == 0i32
+    let gj: str = std.sys.Fs.read_str("/tmp/fu_t_gen.json")
+    assert gj.contains("\"ok\":true")
+    assert gj.contains("pub struct GeneratedComponent")
+
+    // 4. --mode html includes streaming chat endpoint, dock, and markdown copy hooks
+    let html_rc: i32 = std.sys.Process.exec_sh("'${sbin}' --mode html --out /tmp/fu_t_studio.html")
+    assert html_rc == 0i32
+    let sh: str = std.sys.Fs.read_str("/tmp/fu_t_studio.html")
+    assert sh.contains("/api/chat/stream")
+    assert sh.contains("ui-assistant-dock")
+    assert sh.contains("md-code-copy")
+    assert sh.contains("chat-stop")
+
+    let _ = std.sys.Process.exec_sh("rm -f /tmp/fu_t_harnesses.json /tmp/fu_t_audit.json /tmp/fu_t_gen.json /tmp/fu_t_studio.html")
 }

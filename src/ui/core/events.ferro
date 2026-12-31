@@ -1,0 +1,312 @@
+// Ferro UI — Typed Component Event Model (`@ferro/ui-events@1`).
+// Zero-vtable Capture -> Target -> Bubble dispatcher with wire-tap and dead-letter routing.
+namespace ui;
+
+pub fn ui_events_contract_id() -> str { "@ferro/ui-events@1" }
+
+@derive(Copy, Eq)
+pub enum UiEventKind {
+    Click,
+    Input,
+    Change,
+    Submit,
+    Focus,
+    Blur,
+    KeyDown,
+    Select,
+    Toggle,
+    Resize,
+    StreamChunk,
+    StreamDone,
+    Custom,
+}
+
+@derive(Copy, Eq)
+pub enum UiEventPhase {
+    Capture,
+    Target,
+    Bubble,
+}
+
+pub fn ui_event_kind_str(k: UiEventKind) -> str {
+    match k {
+        .Click => "click",
+        .Input => "input",
+        .Change => "change",
+        .Submit => "submit",
+        .Focus => "focus",
+        .Blur => "blur",
+        .KeyDown => "keydown",
+        .Select => "select",
+        .Toggle => "toggle",
+        .Resize => "resize",
+        .StreamChunk => "stream-chunk",
+        .StreamDone => "stream-done",
+        .Custom => "custom",
+    }
+}
+
+pub fn parse_ui_event_kind(s: str) -> UiEventKind {
+    if s == "click" { return UiEventKind.Click }
+    if s == "input" { return UiEventKind.Input }
+    if s == "change" { return UiEventKind.Change }
+    if s == "submit" { return UiEventKind.Submit }
+    if s == "focus" { return UiEventKind.Focus }
+    if s == "blur" { return UiEventKind.Blur }
+    if s == "keydown" { return UiEventKind.KeyDown }
+    if s == "select" { return UiEventKind.Select }
+    if s == "toggle" { return UiEventKind.Toggle }
+    if s == "resize" { return UiEventKind.Resize }
+    if s == "stream-chunk" { return UiEventKind.StreamChunk }
+    if s == "stream-done" { return UiEventKind.StreamDone }
+    UiEventKind.Custom
+}
+
+pub fn ui_event_phase_str(p: UiEventPhase) -> str {
+    match p {
+        .Capture => "capture",
+        .Target => "target",
+        .Bubble => "bubble",
+    }
+}
+
+pub struct UiEvent {
+    pub id: str,
+    pub kind: UiEventKind,
+    pub phase: UiEventPhase,
+    pub target_id: str,
+    pub current_target_id: str,
+    pub value: str,
+    pub payload_json: str,
+    pub timestamp_ms: u64,
+    pub bubbles: bool,
+    pub propagation_stopped: bool,
+    pub default_prevented: bool,
+}
+
+@noinline
+pub fn UiEvent.new(id: str, kind: UiEventKind, target_id: str, value: str) -> UiEvent {
+    UiEvent {
+        id: id,
+        kind: kind,
+        phase: UiEventPhase.Target,
+        target_id: target_id,
+        current_target_id: target_id,
+        value: value,
+        payload_json: "{}",
+        timestamp_ms: 0u64,
+        bubbles: true,
+        propagation_stopped: false,
+        default_prevented: false,
+    }
+}
+
+impl UiEvent {
+    fn stop_propagation(mut self) {
+        self.propagation_stopped = true
+    }
+
+    fn prevent_default(mut self) {
+        self.default_prevented = true
+    }
+
+    @noinline
+    fn to_json(self) -> str {
+        let out: str = "{\"id\":\""
+        push_ui_json_esc(mut out, self.id)
+        out.push("\",\"kind\":\"")
+        push_ui_json_esc(mut out, ui_event_kind_str(self.kind))
+        out.push("\",\"phase\":\"")
+        push_ui_json_esc(mut out, ui_event_phase_str(self.phase))
+        out.push("\",\"target_id\":\"")
+        push_ui_json_esc(mut out, self.target_id)
+        out.push("\",\"current_target_id\":\"")
+        push_ui_json_esc(mut out, self.current_target_id)
+        out.push("\",\"value\":\"")
+        push_ui_json_esc(mut out, self.value)
+        out.push("\",\"payload\":")
+        let pl: str = self.payload_json.trim()
+        out.push(if pl.len() > 0u64 { pl } else { "{}" })
+        out.push(",\"timestamp_ms\":")
+        out.push_u64(self.timestamp_ms)
+        out.push(",\"bubbles\":")
+        out.push(if self.bubbles { "true" } else { "false" })
+        out.push(",\"propagation_stopped\":")
+        out.push(if self.propagation_stopped { "true" } else { "false" })
+        out.push(",\"default_prevented\":")
+        out.push(if self.default_prevented { "true" } else { "false" })
+        out.push("}")
+        out
+    }
+}
+
+pub struct UiEventBinding {
+    pub kind: UiEventKind,
+    pub action_id: str,
+    pub js_expr: str,
+    pub realtime_topic: str,
+    pub debounce_ms: u32,
+}
+
+pub struct UiEventResult {
+    pub handled: bool,
+    pub action_id: str,
+    pub next_value: str,
+    pub emitted_topic: str,
+    pub error_msg: str,
+}
+
+pub fn UiEventResult.unhandled() -> UiEventResult {
+    UiEventResult { handled: false, action_id: "", next_value: "", emitted_topic: "", error_msg: "" }
+}
+
+pub fn UiEventResult.handled(action_id: str, next_value: str) -> UiEventResult {
+    UiEventResult { handled: true, action_id: action_id, next_value: next_value, emitted_topic: "", error_msg: "" }
+}
+
+pub fn UiEventResult.error(msg: str) -> UiEventResult {
+    UiEventResult { handled: false, action_id: "", next_value: "", emitted_topic: "", error_msg: msg }
+}
+
+pub trait UiEventHandler {
+    fn handler_id(self) -> str
+    fn on_event(mut self, mut evt: UiEvent) -> UiEventResult
+}
+
+pub struct UiEventTapEntry {
+    pub event_id: str,
+    pub target_id: str,
+    pub current_target_id: str,
+    pub kind_str: str,
+    pub phase_str: str,
+    pub handled: bool,
+}
+
+pub struct UiEventDeadLetter {
+    pub event_id: str,
+    pub target_id: str,
+    pub reason: str,
+}
+
+pub struct UiEventDispatcher {
+    pub tap_log: Vec<UiEventTapEntry>,
+    pub dead_letters: Vec<UiEventDeadLetter>,
+    pub dispatched_count: u64,
+}
+
+pub fn UiEventDispatcher.new() -> UiEventDispatcher {
+    UiEventDispatcher {
+        tap_log: Vec.new(),
+        dead_letters: Vec.new(),
+        dispatched_count: 0u64,
+    }
+}
+
+@noinline
+pub fn ui_event_dispatch_path<H: UiEventHandler>(
+    mut bus: UiEventDispatcher,
+    mut handler: H,
+    mut evt: UiEvent,
+    ancestor_ids: Vec<str>,
+) -> UiEventResult {
+    if evt.target_id.trim().len() == 0u64 {
+        bus.dead_letters.push(UiEventDeadLetter {
+            event_id: evt.id.clone(),
+            target_id: evt.target_id.clone(),
+            reason: "E_EVENT_EMPTY_TARGET",
+        })
+        return UiEventResult.error("E_EVENT_EMPTY_TARGET")
+    }
+    bus.dispatched_count = bus.dispatched_count + 1u64
+    let final_res: UiEventResult = UiEventResult.unhandled()
+    let k_s: str = ui_event_kind_str(evt.kind)
+
+    // 1. Capture phase: outermost ancestor -> innermost ancestor
+    let ci: u64 = 0u64
+    while ci < ancestor_ids.len() {
+        if evt.propagation_stopped { break }
+        evt.phase = UiEventPhase.Capture
+        evt.current_target_id = ancestor_ids[ci].clone()
+        let r: UiEventResult = handler.on_event(mut evt)
+        bus.tap_log.push(UiEventTapEntry {
+            event_id: evt.id.clone(),
+            target_id: evt.target_id.clone(),
+            current_target_id: evt.current_target_id.clone(),
+            kind_str: k_s.clone(),
+            phase_str: "capture",
+            handled: r.handled,
+        })
+        if r.handled { final_res = r }
+        if r.error_msg.len() > 0u64 {
+            bus.dead_letters.push(UiEventDeadLetter {
+                event_id: evt.id.clone(),
+                target_id: evt.current_target_id.clone(),
+                reason: r.error_msg.clone(),
+            })
+            return r
+        }
+        ci = ci + 1u64
+    }
+
+    // 2. Target phase
+    if !evt.propagation_stopped {
+        evt.phase = UiEventPhase.Target
+        evt.current_target_id = evt.target_id.clone()
+        let tr: UiEventResult = handler.on_event(mut evt)
+        bus.tap_log.push(UiEventTapEntry {
+            event_id: evt.id.clone(),
+            target_id: evt.target_id.clone(),
+            current_target_id: evt.target_id.clone(),
+            kind_str: k_s.clone(),
+            phase_str: "target",
+            handled: tr.handled,
+        })
+        if tr.handled { final_res = tr }
+        if tr.error_msg.len() > 0u64 {
+            bus.dead_letters.push(UiEventDeadLetter {
+                event_id: evt.id.clone(),
+                target_id: evt.target_id.clone(),
+                reason: tr.error_msg.clone(),
+            })
+            return tr
+        }
+    }
+
+    // 3. Bubble phase: innermost ancestor -> outermost ancestor
+    if evt.bubbles && !evt.propagation_stopped {
+        let bi: u64 = ancestor_ids.len()
+        while bi > 0u64 {
+            if evt.propagation_stopped { break }
+            bi = bi - 1u64
+            evt.phase = UiEventPhase.Bubble
+            evt.current_target_id = ancestor_ids[bi].clone()
+            let br: UiEventResult = handler.on_event(mut evt)
+            bus.tap_log.push(UiEventTapEntry {
+                event_id: evt.id.clone(),
+                target_id: evt.target_id.clone(),
+                current_target_id: evt.current_target_id.clone(),
+                kind_str: k_s.clone(),
+                phase_str: "bubble",
+                handled: br.handled,
+            })
+            if br.handled { final_res = br }
+            if br.error_msg.len() > 0u64 {
+                bus.dead_letters.push(UiEventDeadLetter {
+                    event_id: evt.id.clone(),
+                    target_id: evt.current_target_id.clone(),
+                    reason: br.error_msg.clone(),
+                })
+                return br
+            }
+        }
+    }
+
+    if !final_res.handled {
+        bus.dead_letters.push(UiEventDeadLetter {
+            event_id: evt.id.clone(),
+            target_id: evt.target_id.clone(),
+            reason: "E_EVENT_UNHANDLED",
+        })
+    }
+    final_res
+}

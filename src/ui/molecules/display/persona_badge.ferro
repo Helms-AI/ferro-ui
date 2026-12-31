@@ -1,0 +1,193 @@
+// Ferro UI — PersonaBadge Molecule (molecules/display).
+// Compact identity badge with safe avatar fallback, role subtitle & single status indicator.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct PersonaBadge {
+    pub base: ControlBase,
+    pub name: str,
+    pub role: str,
+    pub status: str,
+    pub initials: str,
+    pub avatar_src: str,
+    pub compact: bool,
+}
+
+@noinline
+pub fn PersonaBadge.new(id: str, name: str, role: str) -> PersonaBadge {
+    PersonaBadge {
+        base: ControlBase.default(id),
+        name: name,
+        role: role,
+        status: "",
+        initials: "",
+        avatar_src: "",
+        compact: false,
+    }
+}
+
+impl PersonaBadge {
+    pub fn with_status(mut self, s: str) { self.status = s }
+    pub fn with_initials(mut self, init: str) { self.initials = init }
+    pub fn with_avatar(mut self, src: str) { self.avatar_src = src }
+    pub fn with_compact(mut self, c: bool) { self.compact = c }
+}
+
+@noinline
+priv fn prsb_starts_with(s: str, prefix: str) -> bool {
+    let pn: u64 = prefix.len()
+    if s.len() < pn { return false }
+    let i: u64 = 0u64
+    while i < pn {
+        if s.byte(i) != prefix.byte(i) { return false }
+        i = i + 1u64
+    }
+    true
+}
+
+@noinline
+priv fn prsb_is_safe_url(url: str) -> bool {
+    if url.len() == 0u64 { return false }
+    prsb_starts_with(url, "https://") || prsb_starts_with(url, "http://") || prsb_starts_with(url, "/") || prsb_starts_with(url, "data:image/")
+}
+
+@noinline
+priv fn prsb_derive_initials(name: str, explicit: str) -> str {
+    if explicit.len() > 0u64 { return explicit }
+    let out: str = ""
+    let n: u64 = name.len()
+    if n == 0u64 { return "?" }
+    out.push_byte(name.byte(0u64))
+    let i: u64 = 1u64
+    while i + 1u64 < n {
+        if name.byte(i) == 32u8 && name.byte(i + 1u64) != 32u8 {
+            out.push_byte(name.byte(i + 1u64))
+            break
+        }
+        i = i + 1u64
+    }
+    out
+}
+
+@noinline
+pub fn push_persona_badge_html(mut out: str, mut x: PersonaBadge, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-prsb-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-prsb-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-prsb-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-prsb-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let cls: str = if x.compact { "ui-persona-badge is-compact" } else { "ui-persona-badge" }
+    emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><span class=\"prsb-avatar\">")
+    if prsb_is_safe_url(x.avatar_src) {
+        out.push("<img class=\"prsb-img\" src=\"")
+        push_html_esc(mut out, x.avatar_src)
+        out.push("\" alt=\"")
+        push_html_esc(mut out, x.name)
+        out.push("\">")
+    } else {
+        let init: str = prsb_derive_initials(x.name, x.initials)
+        out.push("<span class=\"prsb-initials\" aria-hidden=\"true\">")
+        push_html_esc(mut out, init)
+        out.push("</span>")
+    }
+    out.push("</span><span class=\"prsb-info\"><span class=\"prsb-name\">")
+    push_html_esc(mut out, x.name)
+    out.push("</span>")
+    if x.role.len() > 0u64 {
+        out.push("<span class=\"prsb-role\">")
+        push_html_esc(mut out, x.role)
+        out.push("</span>")
+    }
+    out.push("</span>")
+    if x.status.len() > 0u64 {
+        out.push("<span class=\"prsb-status\">")
+        push_html_esc(mut out, x.status)
+        out.push("</span>")
+    }
+    out.push("</div>")
+}
+
+@noinline
+priv fn prsb_render_html(mut x: PersonaBadge, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_persona_badge_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn prsb_run_audit(mut x: PersonaBadge, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.name, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl PersonaBadge {
+    @noinline fn render_html(self, t: ThemeTokens) -> str {
+        let x: PersonaBadge = self
+        prsb_render_html(mut x, t)
+    }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.name)
+        if self.role.len() > 0u64 { out.push(" · "); out.push(self.role) }
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: PersonaBadge = self
+        let out: str = "{\"kind\":\"persona_badge\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "name", x.name)
+        ir_kv(mut out, "role", x.role)
+        ir_kv(mut out, "status", x.status)
+        out.push(",\"compact\":"); out.push(if x.compact { "true" } else { "false" })
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: PersonaBadge = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        prsb_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for PersonaBadge {
+    fn control_kind(self) -> str { "persona_badge" }
+    fn slot_name(self) -> str { "inline" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: PersonaBadge = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        prsb_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: PersonaBadge = self
+        UiNode.Custom {
+            kind: "persona_badge",
+            id: x.base.id,
+            slot: "inline",
+            props_json: x.render_ir_json(),
+            fallback_html: prsb_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}
