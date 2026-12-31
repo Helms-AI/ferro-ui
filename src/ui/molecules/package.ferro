@@ -1,0 +1,10 @@
+/// `ui.molecules`: single-component-per-file Atomic Design molecules.
+Package {
+    name: "ui.molecules"
+    version: "0.6.0"
+    caps: []
+    deps: [
+        Dep { name: "ui.core" }
+        Dep { name: "ui.atoms" }
+    ]
+}
