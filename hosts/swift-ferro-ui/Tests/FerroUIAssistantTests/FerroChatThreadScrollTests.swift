@@ -565,13 +565,19 @@ struct FerroChatThreadScrollTests {
 
     @Test("A vertical wheel over a code block or a table scrolls the transcript")
     func verticalWheelOverNestedScrollAreas() async throws {
+        // Each piece has a stated type: one long concatenation takes the compiler too long to check.
         let wide = String(repeating: "let value = compute(a, b, c) + another(d, e, f) ", count: 6)
-        let code = "```swift\n" + (0..<10).map { "\($0): \(wide)" }.joined(separator: "\n") + "\n```"
-        let columns = (0..<14).map { "Column \($0)" }
-        let table = "| " + columns.joined(separator: " | ") + " |\n"
-            + "|" + String(repeating: " --- |", count: columns.count) + "\n"
-            + (0..<8).map { row in "| " + columns.map { "\($0) row \(row)" }.joined(separator: " | ") + " |" }
-            .joined(separator: "\n")
+        let codeLines: [String] = (0..<10).map { "\($0): \(wide)" }
+        let code: String = "```swift\n\(codeLines.joined(separator: "\n"))\n```"
+
+        let columns: [String] = (0..<14).map { "Column \($0)" }
+        let header: String = "| \(columns.joined(separator: " | ")) |"
+        let divider: String = "|\(String(repeating: " --- |", count: columns.count))"
+        let rows: [String] = (0..<8).map { (row: Int) -> String in
+            let cells: [String] = columns.map { "\($0) row \(row)" }
+            return "| \(cells.joined(separator: " | ")) |"
+        }
+        let table: String = ([header, divider] + rows).joined(separator: "\n")
 
         for (name, block) in [("code block", code), ("table", table)] {
             let messages = TranscriptFixtures.conversation(count: 30)
