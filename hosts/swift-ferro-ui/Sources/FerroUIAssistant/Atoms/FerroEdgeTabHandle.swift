@@ -1,0 +1,86 @@
+import FerroUIKit
+import SwiftUI
+
+/// Edge handle tab shown when a docked assistant pane is collapsed.
+public struct FerroEdgeTabHandle: View {
+    public let title: String
+    public let count: Int
+    public let vertical: Bool
+    public let tokens: FerroThemeTokens
+    public let action: () -> Void
+
+    @State private var isHovering = false
+
+    public init(
+        title: String,
+        count: Int = 0,
+        vertical: Bool = false,
+        tokens: FerroThemeTokens,
+        action: @escaping () -> Void
+    ) {
+        self.title = title
+        self.count = count
+        self.vertical = vertical
+        self.tokens = tokens
+        self.action = action
+    }
+
+    public var body: some View {
+        Button(action: action) {
+            if vertical {
+                VStack(spacing: 8) {
+                    Image(systemName: "line.3.horizontal")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(tokens.textMutedColor)
+                    Text(title)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(tokens.textPrimaryColor)
+                        .fixedSize()
+                        .rotationEffect(.degrees(-90))
+                        .frame(width: 16, height: max(56, CGFloat(title.count) * 7.2))
+                    if count > 0 {
+                        Text("\(count)")
+                            .font(.system(size: 10, design: .monospaced))
+                            .foregroundStyle(tokens.textMutedColor)
+                            .fixedSize()
+                    }
+                }
+                .padding(.vertical, 10)
+                .padding(.horizontal, 6)
+                .frame(maxHeight: .infinity)
+                .background(isHovering ? tokens.bgElevatedColor : tokens.bgSurfaceColor)
+                .overlay(
+                    Rectangle()
+                        .stroke(tokens.borderSubtleColor, lineWidth: 1)
+                )
+            } else {
+                HStack(spacing: 8) {
+                    Image(systemName: "line.3.horizontal")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(tokens.textMutedColor)
+                    Text(title)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(tokens.textPrimaryColor)
+                        .fixedSize()
+                    if count > 0 {
+                        Text("\(count)")
+                            .font(.system(size: 10, design: .monospaced))
+                            .foregroundStyle(tokens.textMutedColor)
+                            .fixedSize()
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(isHovering ? tokens.bgElevatedColor : tokens.bgSurfaceColor)
+                .overlay(
+                    RoundedRectangle(cornerRadius: tokens.cornerRadius)
+                        .stroke(tokens.borderSubtleColor, lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+            }
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovering = $0 }
+        .accessibilityLabel(count > 0 ? "Expand \(title), \(count) items" : "Expand \(title)")
+    }
+}
