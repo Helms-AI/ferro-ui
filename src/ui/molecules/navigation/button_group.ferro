@@ -1,0 +1,240 @@
+// Ferro UI — ButtonGroup Molecule (molecules/navigation).
+// Grouped action controls with horizontal/vertical layout, attached borders & ARIA group semantics.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub enum ButtonGroupOrientation {
+    Horizontal,
+    Vertical,
+}
+
+pub struct ButtonGroupItem {
+    pub id: str,
+    pub label: str,
+    pub icon: str,
+    pub action_id: str,
+    pub active: bool,
+    pub disabled: bool,
+    pub tone: ButtonTone,
+}
+
+pub struct ButtonGroup {
+    pub base: ControlBase,
+    pub aria_label: str,
+    pub orientation: ButtonGroupOrientation,
+    pub attached: bool,
+    pub items: Vec<ButtonGroupItem>,
+}
+
+@noinline
+pub fn ButtonGroup.new(id: str, aria_label: str) -> ButtonGroup {
+    ButtonGroup {
+        base: ControlBase.default(id),
+        aria_label: aria_label,
+        orientation: ButtonGroupOrientation.Horizontal,
+        attached: true,
+        items: Vec.new(),
+    }
+}
+
+impl ButtonGroup {
+    pub fn with_orientation(mut self, orientation: ButtonGroupOrientation) {
+        self.orientation = orientation
+    }
+
+    pub fn with_attached(mut self, attached: bool) {
+        self.attached = attached
+    }
+
+    @noinline
+    pub fn add_item(mut self, id: str, label: str, icon: str, action_id: str, active: bool, disabled: bool, tone: ButtonTone) {
+        self.items.push(ButtonGroupItem {
+            id: id,
+            label: label,
+            icon: icon,
+            action_id: action_id,
+            active: active,
+            disabled: disabled,
+            tone: tone,
+        })
+    }
+}
+
+@noinline
+priv fn btngrp_tone_cls(tone: ButtonTone) -> str {
+    match tone {
+        .Primary => " is-primary",
+        .Ghost => " is-ghost",
+        .Danger => " is-danger",
+        _ => "",
+    }
+}
+
+@noinline
+priv fn btngrp_is_primary(tone: ButtonTone) -> bool {
+    match tone {
+        .Primary => true,
+        _ => false,
+    }
+}
+
+@noinline
+priv fn btngrp_is_vertical(o: ButtonGroupOrientation) -> bool {
+    match o {
+        .Vertical => true,
+        _ => false,
+    }
+}
+
+@noinline
+pub fn push_button_group_html(mut out: str, mut x: ButtonGroup, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-btngrp-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-btngrp-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-btngrp-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-btngrp-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let cls: str = "ui-button-group"
+    if btngrp_is_vertical(x.orientation) { cls.push(" is-vertical") }
+    if x.attached { cls.push(" is-attached") }
+
+    emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
+    out.push(" role=\"group\" aria-label=\""); push_html_esc(mut out, x.aria_label)
+    out.push("\" data-orientation=\"")
+    out.push(if btngrp_is_vertical(x.orientation) { "vertical" } else { "horizontal" })
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\">")
+
+    let i: u64 = 0u64
+    let n: u64 = x.items.len()
+    while i < n {
+        let it: ButtonGroupItem = x.items[i]
+        out.push("<button type=\"button\" class=\"btngrp-btn")
+        out.push(btngrp_tone_cls(it.tone))
+        if it.active { out.push(" is-active") }
+        out.push("\" aria-pressed=\"")
+        out.push(if it.active { "true" } else { "false" })
+        out.push("\"")
+        if it.id.len() > 0u64 { out.push(" data-item-id=\""); push_html_esc(mut out, it.id); out.push("\"") }
+        if it.action_id.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, it.action_id); out.push("\"") }
+        if it.disabled { out.push(" disabled aria-disabled=\"true\"") }
+        out.push(">")
+        if it.icon.len() > 0u64 {
+            out.push("<span class=\"btngrp-icon\">")
+            push_inline_icon_svg(mut out, it.icon)
+            out.push("</span>")
+        }
+        if it.label.len() > 0u64 {
+            out.push("<span class=\"btngrp-label\">")
+            push_html_esc(mut out, it.label)
+            out.push("</span>")
+        }
+        out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</div>")
+}
+
+@noinline
+priv fn btngrp_render_html(mut x: ButtonGroup, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_button_group_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn btngrp_run_audit(mut x: ButtonGroup, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.aria_label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+    let primary_count: u64 = 0u64
+    let i: u64 = 0u64
+    while i < x.items.len() {
+        let it: ButtonGroupItem = x.items[i]
+        v.nodes_visited = v.nodes_visited + 1u64
+        if btngrp_is_primary(it.tone) {
+            primary_count = primary_count + 1u64
+            if primary_count > 1u64 {
+                v.push_violation("A002", it.id, "ButtonGroup exceeds single Primary CTA budget")
+            }
+        }
+        if it.label.trim().len() == 0u64 && it.icon.trim().len() == 0u64 {
+            v.push_violation("A009", it.id, "ButtonGroup item missing visible label or icon")
+        }
+        i = i + 1u64
+    }
+}
+
+impl ButtonGroup {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ButtonGroup = self; btngrp_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        let i: u64 = 0u64
+        while i < self.items.len() {
+            if i > 0u64 {
+                out.push(if btngrp_is_vertical(self.orientation) { "\n" } else { " | " })
+            }
+            let it: ButtonGroupItem = self.items[i]
+            out.push(if it.active { "[*" } else { "[ " })
+            out.push(it.label)
+            out.push(if it.active { "*]" } else { " ]" })
+            i = i + 1u64
+        }
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: ButtonGroup = self
+        let out: str = "{\"kind\":\"button_group\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "aria_label", x.aria_label)
+        ir_kv(mut out, "orientation", if btngrp_is_vertical(x.orientation) { "vertical" } else { "horizontal" })
+        out.push(",\"attached\":"); out.push(if x.attached { "true" } else { "false" })
+        out.push(",\"item_count\":"); out.push_u64(x.items.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: ButtonGroup = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        btngrp_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for ButtonGroup {
+    fn control_kind(self) -> str { "button_group" }
+    fn slot_name(self) -> str { "toolbar.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: ButtonGroup = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        btngrp_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: ButtonGroup = self
+        UiNode.Custom {
+            kind: "button_group",
+            id: x.base.id,
+            slot: "toolbar.main",
+            props_json: x.render_ir_json(),
+            fallback_html: btngrp_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

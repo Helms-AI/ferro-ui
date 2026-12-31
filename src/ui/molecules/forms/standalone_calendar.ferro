@@ -1,0 +1,244 @@
+// Ferro UI — StandaloneCalendar Molecule (molecules/forms).
+// Inline accessible month calendar grid with navigation controls, event dots & selected/today states.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CalendarDay {
+    pub day: u8,
+    pub in_month: bool,
+    pub selected: bool,
+    pub today: bool,
+    pub disabled: bool,
+    pub has_event: bool,
+}
+
+pub struct StandaloneCalendar {
+    pub base: ControlBase,
+    pub label: str,
+    pub month_label: str,
+    pub year: u32,
+    pub month: u8,
+    pub days: Vec<CalendarDay>,
+}
+
+@noinline
+pub fn StandaloneCalendar.new(id: str, label: str, month_label: str, year: u32, month: u8) -> StandaloneCalendar {
+    StandaloneCalendar {
+        base: ControlBase.default(id),
+        label: label,
+        month_label: month_label,
+        year: year,
+        month: month,
+        days: Vec.new(),
+    }
+}
+
+impl StandaloneCalendar {
+    @noinline
+    pub fn add_day(mut self, day: u8, in_month: bool, selected: bool, today: bool, disabled: bool, has_event: bool) {
+        self.days.push(CalendarDay {
+            day: day,
+            in_month: in_month,
+            selected: selected,
+            today: today,
+            disabled: disabled,
+            has_event: has_event,
+        })
+    }
+
+    @noinline
+    pub fn populate_month(mut self, days_in_month: u8, start_dow: u8, selected_day: u8, today_day: u8) {
+        let lead: u8 = if start_dow > 6u8 { 0u8 } else { start_dow }
+        let p: u8 = 0u8
+        while p < lead {
+            self.days.push(CalendarDay {
+                day: 0u8,
+                in_month: false,
+                selected: false,
+                today: false,
+                disabled: true,
+                has_event: false,
+            })
+            p = p + 1u8
+        }
+        let d: u8 = 1u8
+        while d <= days_in_month {
+            self.days.push(CalendarDay {
+                day: d,
+                in_month: true,
+                selected: d == selected_day,
+                today: d == today_day,
+                disabled: false,
+                has_event: false,
+            })
+            d = d + 1u8
+        }
+    }
+}
+
+@noinline
+pub fn push_standalone_calendar_html(mut out: str, mut x: StandaloneCalendar, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-scal-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-scal-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-scal-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-scal-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let disabled_cal: bool = x.base.style.flags().is_disabled()
+    emit_control_base_open_styled(mut out, "section", "ui-standalone-calendar", mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\" role=\"region\" aria-label=\""); push_html_esc(mut out, x.label)
+    out.push("\"><div class=\"scal-header\">")
+    out.push("<button type=\"button\" class=\"scal-nav\" data-action=\"prev-month\" aria-label=\"Previous month\"")
+    if disabled_cal { out.push(" disabled aria-disabled=\"true\"") }
+    out.push(">")
+    push_inline_icon_svg(mut out, "chevron-left")
+    out.push("</button><span class=\"scal-title\" aria-live=\"polite\">")
+    push_html_esc(mut out, x.month_label)
+    out.push(" ")
+    out.push_u64(x.year.to_u64())
+    out.push("</span><button type=\"button\" class=\"scal-nav\" data-action=\"next-month\" aria-label=\"Next month\"")
+    if disabled_cal { out.push(" disabled aria-disabled=\"true\"") }
+    out.push(">")
+    push_inline_icon_svg(mut out, "chevron-right")
+    out.push("</button></div>")
+
+    let n: u64 = x.days.len()
+    if n == 0u64 {
+        out.push("<div class=\"scal-empty\">No dates configured</div>")
+    } else {
+        out.push("<div class=\"scal-grid\" role=\"grid\" aria-label=\"")
+        push_html_esc(mut out, x.label)
+        out.push("\"><div class=\"scal-dow-row\" role=\"row\">")
+        out.push("<span class=\"scal-dow\" role=\"columnheader\">Su</span>")
+        out.push("<span class=\"scal-dow\" role=\"columnheader\">Mo</span>")
+        out.push("<span class=\"scal-dow\" role=\"columnheader\">Tu</span>")
+        out.push("<span class=\"scal-dow\" role=\"columnheader\">We</span>")
+        out.push("<span class=\"scal-dow\" role=\"columnheader\">Th</span>")
+        out.push("<span class=\"scal-dow\" role=\"columnheader\">Fr</span>")
+        out.push("<span class=\"scal-dow\" role=\"columnheader\">Sa</span>")
+        out.push("</div>")
+
+        let i: u64 = 0u64
+        while i < n {
+            if (i % 7u64) == 0u64 {
+                out.push("<div class=\"scal-week\" role=\"row\">")
+            }
+            let d: CalendarDay = x.days[i]
+            let is_dis: bool = disabled_cal || d.disabled
+            out.push("<span class=\"scal-day")
+            if !d.in_month { out.push(" is-outside") }
+            if d.selected { out.push(" is-selected") }
+            if d.today { out.push(" is-today") }
+            if is_dis { out.push(" is-disabled") }
+            if d.has_event { out.push(" has-event") }
+            out.push("\" role=\"gridcell\" aria-selected=\"")
+            out.push(if d.selected { "true" } else { "false" })
+            out.push("\">")
+            if d.day > 0u8 {
+                out.push("<button type=\"button\" class=\"scal-day-btn\" data-day=\"")
+                out.push_u64(d.day.to_u64())
+                out.push("\"")
+                if d.today { out.push(" aria-current=\"date\"") }
+                if is_dis { out.push(" disabled aria-disabled=\"true\"") }
+                out.push(">")
+                out.push_u64(d.day.to_u64())
+                if d.has_event {
+                    out.push("<span class=\"scal-dot\" aria-hidden=\"true\"></span>")
+                }
+                out.push("</button>")
+            }
+            out.push("</span>")
+            if (i % 7u64) == 6u64 || (i + 1u64) == n {
+                out.push("</div>")
+            }
+            i = i + 1u64
+        }
+        out.push("</div>")
+    }
+    out.push("</section>")
+}
+
+@noinline
+priv fn scal_render_html(mut x: StandaloneCalendar, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_standalone_calendar_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn scal_run_audit(mut x: StandaloneCalendar, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl StandaloneCalendar {
+    @noinline fn render_html(self, t: ThemeTokens) -> str {
+        let x: StandaloneCalendar = self
+        scal_render_html(mut x, t)
+    }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.month_label); out.push(" ")
+        out.push_u64(self.year.to_u64())
+        out.push(" ("); out.push_u64(self.days.len())
+        out.push(" days)\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: StandaloneCalendar = self
+        let out: str = "{\"kind\":\"standalone_calendar\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "label", x.label)
+        ir_kv(mut out, "month_label", x.month_label)
+        ir_ku(mut out, "year", x.year.to_u64())
+        ir_ku(mut out, "month", x.month.to_u64())
+        ir_ku(mut out, "day_count", x.days.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: StandaloneCalendar = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        scal_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for StandaloneCalendar {
+    fn control_kind(self) -> str { "standalone_calendar" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: StandaloneCalendar = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        scal_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: StandaloneCalendar = self
+        UiNode.Custom {
+            kind: "standalone_calendar",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: scal_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

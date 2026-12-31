@@ -1,10 +1,10 @@
-// Ferro UI — Wave 1A Enterprise Components TDD Suite.
+// Ferro UI — Forms, Overlays & Navigation Components TDD Suite.
 // Covers DropdownButton, PasswordInput, CheckboxGroup, InPlaceEditable, ValidationSummary,
 // DescriptionsList, Popconfirm, BlockingLoadPanel, FacetedFilterBar, MenuBar & CSS/Perf budgets.
 // 100% Pure Ferro, Zero Vtables, Zero JS.
 namespace ui.tests;
 
-priv fn w1_count_root_style_attrs(html: str) -> u64 {
+priv fn count_root_style_attrs(html: str) -> u64 {
     let n: u64 = html.len()
     let end: u64 = 0u64
     while end < n && html.byte(end) != 62u8 {
@@ -23,7 +23,7 @@ priv fn w1_count_root_style_attrs(html: str) -> u64 {
     count
 }
 
-priv fn w1_count_substr(hay: str, needle: str) -> u64 {
+priv fn count_substr(hay: str, needle: str) -> u64 {
     let hn: u64 = hay.len()
     let nn: u64 = needle.len()
     if nn == 0u64 || hn < nn { return 0u64 }
@@ -41,7 +41,7 @@ priv fn w1_count_substr(hay: str, needle: str) -> u64 {
     count
 }
 
-priv fn w1_sort_u64(mut xs: Vec<u64>) {
+priv fn sort_u64_samples(mut xs: Vec<u64>) {
     let n: u64 = xs.len()
     let i: u64 = 1u64
     while i < n {
@@ -56,7 +56,7 @@ priv fn w1_sort_u64(mut xs: Vec<u64>) {
     }
 }
 
-priv fn w1_has_hex_literal(css: str) -> bool {
+priv fn has_hex_literal(css: str) -> bool {
     let n: u64 = css.len()
     let i: u64 = 0u64
     while i + 3u64 < n {
@@ -90,7 +90,7 @@ test "ui_263_dropdown_button_and_password_input_atoms" {
 
     let ddb_dark: str = ddb.render_html(dark)
     let ddb_light: str = ddb.render_html(light)
-    assert w1_count_root_style_attrs(ddb_dark) == 1u64
+    assert count_root_style_attrs(ddb_dark) == 1u64
     assert ddb_dark.contains("ui-dropdown-btn") && ddb_dark.contains("data-theme=\"ferro\"") && ddb_light.contains("data-theme=\"paper\"")
     assert ddb_dark.contains("aria-haspopup=\"menu\"") && ddb_dark.contains("aria-expanded=\"true\"")
     assert ddb_dark.contains("Export &lt;CSV&gt;") && !ddb_dark.contains("<script>") && ddb_dark.contains("Archive &lt;script&gt;")
@@ -120,7 +120,7 @@ test "ui_263_dropdown_button_and_password_input_atoms" {
 
     let pw_h: str = pw.render_html(dark)
     let pw_l: str = pw.render_html(light)
-    assert w1_count_root_style_attrs(pw_h) == 1u64
+    assert count_root_style_attrs(pw_h) == 1u64
     assert pw_h.contains("ui-password-input") && pw_h.contains("for=\"pw_1-input\"") && pw_h.contains("API Token")
     assert pw_h.contains("type=\"password\"") && pw_h.contains("aria-pressed=\"false\"")
     assert pw_h.contains("s3cr3t&quot;&lt;x&gt;") && !pw_h.contains("<x>")
@@ -152,7 +152,7 @@ test "ui_264_checkbox_group_in_place_editable_and_validation_summary" {
     cbg.add_item("p2", "Write", "write", false, false)
     cbg.add_item("p3", "Delete", "delete", false, true)
     let cbg_h: str = cbg.render_html(dark)
-    assert w1_count_root_style_attrs(cbg_h) == 1u64
+    assert count_root_style_attrs(cbg_h) == 1u64
     assert cbg_h.contains("<fieldset") && cbg_h.contains("Permissions &lt;All&gt;")
     assert cbg_h.contains("data-indeterminate=\"true\"") && cbg_h.contains("aria-checked=\"mixed\"")
     assert cbg_h.contains("is-horizontal") && cbg_h.contains("checked") && cbg_h.contains("disabled")
@@ -170,7 +170,7 @@ test "ui_264_checkbox_group_in_place_editable_and_validation_summary" {
     let ipe: InPlaceEditable = InPlaceEditable.new("ipe_1", "Service Name", "Billing <API>", "Untitled")
     ipe.with_actions("save_name", "cancel_name")
     let ipe_v: str = ipe.render_html(dark)
-    assert w1_count_root_style_attrs(ipe_v) == 1u64
+    assert count_root_style_attrs(ipe_v) == 1u64
     assert ipe_v.contains("ui-in-place-editable") && ipe_v.contains("role=\"button\"") && ipe_v.contains("Billing &lt;API&gt;")
     assert ipe_v != ipe.render_html(light) && ipe.render_tui(dark).contains("\x1b[")
     assert ipe.render_ir_json().contains("\"kind\":\"in_place_editable\"") && ipe.control_kind() == "in_place_editable"
@@ -192,7 +192,7 @@ test "ui_264_checkbox_group_in_place_editable_and_validation_summary" {
     vs.add_error("email_field", "Email", "Invalid <address>")
     vs.add_error("name_field", "Name", "Required")
     let vs_h: str = vs.render_html(dark)
-    assert w1_count_root_style_attrs(vs_h) == 1u64
+    assert count_root_style_attrs(vs_h) == 1u64
     assert vs_h.contains("ui-validation-summary") && vs_h.contains("role=\"alert\"")
     assert vs_h.contains("href=\"#email_field\"") && vs_h.contains("Invalid &lt;address&gt;")
     assert vs_h.contains("href=\"#name_field\"") && vs_h.contains("2 errors")
@@ -212,7 +212,7 @@ test "ui_265_descriptions_list_popconfirm_and_blocking_load_panel" {
     dl.add_entry("Region", "us-east-1")
     dl.add_entry_span("Endpoint", "https://api.example.invalid", 2u8)
     let dl_h: str = dl.render_html(dark)
-    assert w1_count_root_style_attrs(dl_h) == 1u64
+    assert count_root_style_attrs(dl_h) == 1u64
     assert dl_h.contains("ui-descriptions") && dl_h.contains("<dl") && dl_h.contains("<dt class=\"desc-term\">") && dl_h.contains("<dd class=\"desc-detail\">")
     assert dl_h.contains("Cluster &lt;Info&gt;") && dl_h.contains("is-bordered") && dl_h.contains("is-compact")
     assert dl_h.contains("grid-column:span 2") && dl_h != dl.render_html(light)
@@ -225,10 +225,10 @@ test "ui_265_descriptions_list_popconfirm_and_blocking_load_panel" {
     pc.with_confirm("Delete", "confirm_del")
     pc.with_cancel("Keep", "cancel_del")
     let pc_h: str = pc.render_html(dark)
-    assert w1_count_root_style_attrs(pc_h) == 1u64
+    assert count_root_style_attrs(pc_h) == 1u64
     assert pc_h.contains("ui-popconfirm") && pc_h.contains("role=\"alertdialog\"")
     assert pc_h.contains("Delete &lt;node&gt;?") && pc_h.contains("data-action=\"confirm_del\"") && pc_h.contains("data-action=\"cancel_del\"")
-    assert w1_count_substr(pc_h, "ui-btn-primary") <= 1u64
+    assert count_substr(pc_h, "ui-btn-primary") <= 1u64
     assert pc_h != pc.render_html(light) && pc.render_tui(dark).contains("\x1b[")
     assert pc.render_ir_json().contains("\"kind\":\"popconfirm\"") && pc.control_kind() == "popconfirm"
     assert pc.audit().ok
@@ -242,7 +242,7 @@ test "ui_265_descriptions_list_popconfirm_and_blocking_load_panel" {
     blp.with_cancel("Cancel", "cancel_sync")
     blp.with_content_html("<div class=\"inner\">Table</div>")
     let blp_h: str = blp.render_html(dark)
-    assert w1_count_root_style_attrs(blp_h) == 1u64
+    assert count_root_style_attrs(blp_h) == 1u64
     assert blp_h.contains("ui-load-panel") && blp_h.contains("aria-busy=\"true\"")
     assert blp_h.contains("Syncing &lt;records&gt;…") && blp_h.contains("aria-valuenow=\"68\"")
     assert blp_h.contains("data-action=\"cancel_sync\"") && blp_h.contains("blp-veil")
@@ -271,10 +271,10 @@ test "ui_266_faceted_filter_bar_and_menu_bar_organisms" {
     ffb.with_clear_action("clear_filters")
 
     let ffb_h: str = ffb.render_html(dark)
-    assert w1_count_root_style_attrs(ffb_h) == 1u64
+    assert count_root_style_attrs(ffb_h) == 1u64
     assert ffb_h.contains("ui-faceted-filter-bar") && ffb_h.contains("role=\"tablist\"")
     assert ffb_h.contains("chevron-down") && ffb_h.contains("Active &lt;Prod&gt;")
-    assert w1_count_substr(ffb_h, "42 results") == 1u64
+    assert count_substr(ffb_h, "42 results") == 1u64
     assert ffb_h.contains("data-action=\"rm_c1\"") && ffb_h.contains("data-action=\"clear_filters\"")
     assert ffb_h != ffb.render_html(light) && ffb.render_tui(dark).contains("\x1b[")
     assert ffb.render_ir_json().contains("\"kind\":\"faceted_filter_bar\"") && ffb.control_kind() == "faceted_filter_bar"
@@ -295,7 +295,7 @@ test "ui_266_faceted_filter_bar_and_menu_bar_organisms" {
     mb.add_menu_item(1u64, "mi_undo", "Undo", "edit_undo", "Cmd+Z", false)
 
     let mb_h: str = mb.render_html(dark)
-    assert w1_count_root_style_attrs(mb_h) == 1u64
+    assert count_root_style_attrs(mb_h) == 1u64
     assert mb_h.contains("ui-menu-bar") && mb_h.contains("role=\"menubar\"")
     assert mb_h.contains("aria-expanded=\"true\"") && mb_h.contains("aria-expanded=\"false\"")
     assert mb_h.contains("New &lt;Doc&gt;") && mb_h.contains("<kbd class=\"mb-kbd\">Cmd+N</kbd>")
@@ -305,18 +305,18 @@ test "ui_266_faceted_filter_bar_and_menu_bar_organisms" {
     assert mb.audit().ok
 }
 
-test "ui_267_wave1_css_and_theme_invariants" {
-    let css: str = emit_wave1_enterprise_css()
+test "ui_267_forms_overlays_nav_css_and_theme_invariants" {
+    let css: str = emit_forms_overlays_nav_css()
     assert css.contains(".ui-dropdown-btn") && css.contains(".ui-password-input")
     assert css.contains(".ui-checkbox-group") && css.contains(".ui-in-place-editable")
     assert css.contains(".ui-validation-summary") && css.contains(".ui-descriptions")
     assert css.contains(".ui-popconfirm") && css.contains(".ui-load-panel")
     assert css.contains(".ui-faceted-filter-bar") && css.contains(".ui-menu-bar")
-    assert !w1_has_hex_literal(css)
+    assert !has_hex_literal(css)
     assert css.contains("var(--ui-")
 }
 
-test "ui_268_wave1_render_perf_budget" {
+test "ui_268_forms_overlays_nav_render_perf_budget" {
     let tok: ThemeTokens = resolve_theme_by_id("ferro")
     let ddb: DropdownButton = DropdownButton.new("p_ddb", "Export", ButtonTone.Secondary)
     ddb.add_item("i1", "PDF", "pdf", false)
@@ -364,10 +364,10 @@ test "ui_268_wave1_render_perf_budget" {
         samples.push(dt_ns / 10u64)
         bi = bi + 1u64
     }
-    w1_sort_u64(mut samples)
+    sort_u64_samples(mut samples)
     let med_ns: u64 = samples[12u64]
     let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
     let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 120000u64 } else { 60000u64 }
-    std.sys.Stdio.write_out("ui_268 wave1_10_components median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    std.sys.Stdio.write_out("ui_268 forms_overlays_nav_render_budget median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
     assert med_ns <= gate_ns
 }
