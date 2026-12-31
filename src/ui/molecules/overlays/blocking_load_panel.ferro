@@ -1,0 +1,157 @@
+// Ferro UI — BlockingLoadPanel Molecule (molecules/overlays).
+// Busy veil overlay with spinner, status message, optional progress bar & cancel trigger.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct BlockingLoadPanel {
+    pub base: ControlBase,
+    pub active: bool,
+    pub message: str,
+    pub progress_pct: u8,
+    pub has_progress: bool,
+    pub cancel_label: str,
+    pub cancel_action: str,
+    pub content_html: str,
+}
+
+@noinline
+pub fn BlockingLoadPanel.new(id: str, message: str, active: bool) -> BlockingLoadPanel {
+    BlockingLoadPanel {
+        base: ControlBase.default(id),
+        active: active,
+        message: message,
+        progress_pct: 0u8,
+        has_progress: false,
+        cancel_label: "",
+        cancel_action: "",
+        content_html: "",
+    }
+}
+
+impl BlockingLoadPanel {
+    pub fn with_progress(mut self, pct: u8) {
+        self.progress_pct = if pct > 100u8 { 100u8 } else { pct }
+        self.has_progress = true
+    }
+    pub fn with_cancel(mut self, label: str, action: str) {
+        self.cancel_label = label
+        self.cancel_action = action
+    }
+    pub fn with_content_html(mut self, html: str) { self.content_html = html }
+}
+
+@noinline
+pub fn push_blocking_load_panel_html(mut out: str, mut x: BlockingLoadPanel, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-blp-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-blp-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-blp-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let cls: str = if x.active { "ui-load-panel is-busy" } else { "ui-load-panel" }
+    emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
+    out.push(" aria-busy=\""); out.push(if x.active { "true" } else { "false" })
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"blp-content\">"); out.push(x.content_html)
+    out.push("</div>")
+    if x.active {
+        out.push("<div class=\"blp-veil\" role=\"status\" aria-live=\"polite\"><div class=\"blp-card\"><span class=\"blp-spinner\" aria-hidden=\"true\"></span><span class=\"blp-msg\">")
+        push_html_esc(mut out, x.message)
+        out.push("</span>")
+        if x.has_progress {
+            let pct: u8 = if x.progress_pct > 100u8 { 100u8 } else { x.progress_pct }
+            out.push("<div class=\"blp-progress\" role=\"progressbar\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-valuenow=\"")
+            out.push_u64(pct.to_u64())
+            out.push("\"><span class=\"blp-bar\" style=\"width:")
+            out.push_u64(pct.to_u64())
+            out.push("%\"></span></div>")
+        }
+        if x.cancel_label.len() > 0u64 && x.cancel_action.len() > 0u64 {
+            out.push("<button type=\"button\" class=\"ui-btn sz-xs blp-cancel\" data-action=\"")
+            push_html_esc(mut out, x.cancel_action)
+            out.push("\">"); push_html_esc(mut out, x.cancel_label)
+            out.push("</button>")
+        }
+        out.push("</div></div>")
+    }
+    out.push("</div>")
+}
+
+@noinline
+priv fn blp_render_html(mut x: BlockingLoadPanel, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_blocking_load_panel_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn blp_run_audit(mut x: BlockingLoadPanel, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl BlockingLoadPanel {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: BlockingLoadPanel = self; blp_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_accent(t, self.base.theme)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(if self.active { "[...] " } else { "[ok] " })
+        out.push(self.message)
+        if self.has_progress && self.active {
+            out.push(" "); out.push_u64(self.progress_pct.to_u64()); out.push("%")
+        }
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: BlockingLoadPanel = self
+        let out: str = "{\"kind\":\"blocking_load_panel\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "message", x.message)
+        out.push(",\"active\":"); out.push(if x.active { "true" } else { "false" })
+        if x.has_progress {
+            out.push(",\"progress_pct\":"); out.push_u64(x.progress_pct.to_u64())
+        }
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: BlockingLoadPanel = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        blp_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for BlockingLoadPanel {
+    fn control_kind(self) -> str { "blocking_load_panel" }
+    fn slot_name(self) -> str { "overlay" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: BlockingLoadPanel = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        blp_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: BlockingLoadPanel = self
+        UiNode.Custom {
+            kind: "blocking_load_panel",
+            id: x.base.id,
+            slot: "overlay",
+            props_json: x.render_ir_json(),
+            fallback_html: blp_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

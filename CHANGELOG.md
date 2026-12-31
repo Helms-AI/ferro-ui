@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **Enterprise Component Roadmap (`docs/ENTERPRISE_COMPONENT_ROADMAP.md`):** Deduplicated 16-category catalog spanning Infragistics, Telerik/Kendo UI, DevExpress, Syncfusion, Bryntum, AG Grid, Prime, Ant Design, MUI X, Vaadin, and major design systems, mapped to the Ferro 5-layer DAG (`ferro-ui`, peer `ferro-charts`, downstream `ferro-designer`).
+- **Wave 1A Enterprise Components (10 new single-file pure-Ferro components, theme-parameterized via `ThemeTokens` & `ControlBase`):**
+  - `DropdownButton` (`src/ui/atoms/actions/dropdown_button.ferro`)
+  - `PasswordInput` (`src/ui/atoms/inputs/password_input.ferro`)
+  - `CheckboxGroup` (`src/ui/molecules/forms/checkbox_group.ferro`)
+  - `InPlaceEditable` (`src/ui/molecules/forms/in_place_editable.ferro`)
+  - `ValidationSummary` (`src/ui/molecules/forms/validation_summary.ferro`)
+  - `DescriptionsList` (`src/ui/molecules/display/descriptions_list.ferro`)
+  - `Popconfirm` (`src/ui/molecules/overlays/popconfirm.ferro`)
+  - `BlockingLoadPanel` (`src/ui/molecules/overlays/blocking_load_panel.ferro`)
+  - `FacetedFilterBar` (`src/ui/organisms/data/faceted_filter_bar.ferro`)
+  - `MenuBar` (`src/ui/organisms/navigation/menu_bar.ferro`)
+- **`emit_wave1_enterprise_css()` (`src/ui/renderers/controls_css.ferro`)** token-only stylesheet (zero `#hex` literals) and TDD suite `tests/enterprise_wave1_tests.ferro` (`ui_263`–`ui_268`).
+
 ## [0.5.1] - 2026-12-31
 
 Dockable Panel & Assistant Dock Release — adopts `Helms-AI/ferro-theme@v0.3.0` (`SplitterTheme`, `AutonomyBadgeTheme`), expands `DockPosition` to `{ Left, Right, Bottom, Floating }`, adds `SplitterHandle`, `ConversationScopeBar`, `ExecutionAccessBadge`, and `AssistantDock`, upgrades `DockablePanelContainer`, and eliminates ignored `_t: ThemeTokens` across refactored split and GenUI organisms (`267/267` tests passing, `339` Atomic Design files).

@@ -1,0 +1,373 @@
+// Ferro UI — Wave 1A Enterprise Components TDD Suite.
+// Covers DropdownButton, PasswordInput, CheckboxGroup, InPlaceEditable, ValidationSummary,
+// DescriptionsList, Popconfirm, BlockingLoadPanel, FacetedFilterBar, MenuBar & CSS/Perf budgets.
+// 100% Pure Ferro, Zero Vtables, Zero JS.
+namespace ui.tests;
+
+priv fn w1_count_root_style_attrs(html: str) -> u64 {
+    let n: u64 = html.len()
+    let end: u64 = 0u64
+    while end < n && html.byte(end) != 62u8 {
+        end = end + 1u64
+    }
+    let count: u64 = 0u64
+    let i: u64 = 0u64
+    while i + 8u64 <= end {
+        if html.byte(i) == 32u8 && html.byte(i + 1u64) == 115u8 && html.byte(i + 2u64) == 116u8 &&
+           html.byte(i + 3u64) == 121u8 && html.byte(i + 4u64) == 108u8 && html.byte(i + 5u64) == 101u8 &&
+           html.byte(i + 6u64) == 61u8 && html.byte(i + 7u64) == 34u8 {
+            count = count + 1u64
+        }
+        i = i + 1u64
+    }
+    count
+}
+
+priv fn w1_count_substr(hay: str, needle: str) -> u64 {
+    let hn: u64 = hay.len()
+    let nn: u64 = needle.len()
+    if nn == 0u64 || hn < nn { return 0u64 }
+    let count: u64 = 0u64
+    let i: u64 = 0u64
+    while i + nn <= hn {
+        let eq: bool = true
+        let j: u64 = 0u64
+        while j < nn {
+            if hay.byte(i + j) != needle.byte(j) { eq = false; break }
+            j = j + 1u64
+        }
+        if eq { count = count + 1u64; i = i + nn } else { i = i + 1u64 }
+    }
+    count
+}
+
+priv fn w1_sort_u64(mut xs: Vec<u64>) {
+    let n: u64 = xs.len()
+    let i: u64 = 1u64
+    while i < n {
+        let key: u64 = xs[i]
+        let j: u64 = i
+        while j > 0u64 && xs[j - 1u64] > key {
+            xs[j] = xs[j - 1u64]
+            j = j - 1u64
+        }
+        xs[j] = key
+        i = i + 1u64
+    }
+}
+
+priv fn w1_has_hex_literal(css: str) -> bool {
+    let n: u64 = css.len()
+    let i: u64 = 0u64
+    while i + 3u64 < n {
+        if css.byte(i) == 35u8 {
+            let ok: bool = true
+            let k: u64 = 1u64
+            while k <= 3u64 {
+                let b: u8 = css.byte(i + k)
+                let is_hex: bool = (b >= 48u8 && b <= 57u8) || (b >= 65u8 && b <= 70u8) || (b >= 97u8 && b <= 102u8)
+                if !is_hex { ok = false; break }
+                k = k + 1u64
+            }
+            if ok { return true }
+        }
+        i = i + 1u64
+    }
+    false
+}
+
+test "ui_263_dropdown_button_and_password_input_atoms" {
+    let dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let light: ThemeTokens = resolve_theme_by_id("paper")
+
+    // 1. DropdownButton
+    let ddb: DropdownButton = DropdownButton.new("ddb_1", "Export <CSV>", ButtonTone.Secondary)
+    ddb.open = true
+    ddb.add_item("i1", "Download PDF", "export_pdf", false)
+    ddb.add_divider()
+    ddb.add_item("i2", "Archive <script>", "archive_row", true)
+    ddb.base.with_radius(6u32)
+
+    let ddb_dark: str = ddb.render_html(dark)
+    let ddb_light: str = ddb.render_html(light)
+    assert w1_count_root_style_attrs(ddb_dark) == 1u64
+    assert ddb_dark.contains("ui-dropdown-btn") && ddb_dark.contains("data-theme=\"ferro\"") && ddb_light.contains("data-theme=\"paper\"")
+    assert ddb_dark.contains("aria-haspopup=\"menu\"") && ddb_dark.contains("aria-expanded=\"true\"")
+    assert ddb_dark.contains("Export &lt;CSV&gt;") && !ddb_dark.contains("<script>") && ddb_dark.contains("Archive &lt;script&gt;")
+    assert ddb_dark.contains("role=\"menu\"") && ddb_dark.contains("role=\"menuitem\"") && ddb_dark.contains("role=\"separator\"")
+    assert ddb_dark.contains("disabled") && ddb_dark != ddb_light
+    assert ddb.render_tui(dark).contains("\x1b[") && ddb.render_tui(dark).contains("Export <CSV>")
+    assert ddb.render_ir_json().contains("\"kind\":\"dropdown_button\"") && ddb.render_ir_json().contains("\"radius_px\":6")
+    assert ddb.control_kind() == "dropdown_button" && ddb.audit().ok
+
+    // Closed state hides menu
+    ddb.open = false
+    assert ddb.render_html(dark).contains("aria-expanded=\"false\"") && ddb.render_html(dark).contains("hidden")
+
+    // Adversarial low-contrast override fails A010
+    let bad_ddb: DropdownButton = DropdownButton.new("ddb_bad", "Actions", ButtonTone.Secondary)
+    bad_ddb.base.with_bg(Rgb { r: 20u8, g: 20u8, b: 20u8 })
+    bad_ddb.base.with_fg(Rgb { r: 30u8, g: 30u8, b: 30u8 })
+    let rep_bad: UiAuditReport = bad_ddb.audit()
+    assert !rep_bad.ok && rep_bad.violations[0u64].rule == "A010"
+
+    // 2. PasswordInput
+    let pw: PasswordInput = PasswordInput.new("pw_1", "API Token", "Enter token…")
+    pw.with_value("s3cr3t\"<x>")
+    pw.with_strength(3u8)
+    pw.with_error("Must be 12+ chars")
+    pw.base.with_radius(4u32)
+
+    let pw_h: str = pw.render_html(dark)
+    let pw_l: str = pw.render_html(light)
+    assert w1_count_root_style_attrs(pw_h) == 1u64
+    assert pw_h.contains("ui-password-input") && pw_h.contains("for=\"pw_1-input\"") && pw_h.contains("API Token")
+    assert pw_h.contains("type=\"password\"") && pw_h.contains("aria-pressed=\"false\"")
+    assert pw_h.contains("s3cr3t&quot;&lt;x&gt;") && !pw_h.contains("<x>")
+    assert pw_h.contains("data-strength=\"3\"") && pw_h.contains("Must be 12+ chars") && pw_h.contains("role=\"alert\"")
+    assert pw_h != pw_l && pw.render_tui(dark).contains("\x1b[")
+    assert pw.render_ir_json().contains("\"kind\":\"password_input\"") && pw.control_kind() == "password_input"
+    assert pw.audit().ok
+
+    // Revealed state switches input type to text
+    pw.with_revealed(true)
+    let pw_rev: str = pw.render_html(dark)
+    assert pw_rev.contains("type=\"text\"") && pw_rev.contains("aria-pressed=\"true\"") && pw_rev.contains("eye-off")
+
+    // Adversarial >40-char placeholder fails A004
+    let bad_pw: PasswordInput = PasswordInput.new("pw_bad", "Password", "This placeholder text is intentionally far longer than forty characters")
+    let pw_bad_rep: UiAuditReport = bad_pw.audit()
+    assert !pw_bad_rep.ok && pw_bad_rep.violations[0u64].rule == "A004"
+}
+
+test "ui_264_checkbox_group_in_place_editable_and_validation_summary" {
+    let dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let light: ThemeTokens = resolve_theme_by_id("paper")
+
+    // 1. CheckboxGroup (tri-state indeterminate)
+    let cbg: CheckboxGroup = CheckboxGroup.new("cbg_1", "Permissions <All>")
+    cbg.with_select_all(true)
+    cbg.with_horizontal(true)
+    cbg.add_item("p1", "Read", "read", true, false)
+    cbg.add_item("p2", "Write", "write", false, false)
+    cbg.add_item("p3", "Delete", "delete", false, true)
+    let cbg_h: str = cbg.render_html(dark)
+    assert w1_count_root_style_attrs(cbg_h) == 1u64
+    assert cbg_h.contains("<fieldset") && cbg_h.contains("Permissions &lt;All&gt;")
+    assert cbg_h.contains("data-indeterminate=\"true\"") && cbg_h.contains("aria-checked=\"mixed\"")
+    assert cbg_h.contains("is-horizontal") && cbg_h.contains("checked") && cbg_h.contains("disabled")
+    assert cbg_h != cbg.render_html(light) && cbg.render_tui(dark).contains("\x1b[")
+    assert cbg.render_ir_json().contains("\"kind\":\"checkbox_group\"") && cbg.control_kind() == "checkbox_group"
+    assert cbg.audit().ok
+
+    // All checked clears indeterminate
+    let cbg_all: CheckboxGroup = CheckboxGroup.new("cbg_all", "Roles")
+    cbg_all.with_select_all(true)
+    cbg_all.add_item("r1", "Admin", "admin", true, false)
+    assert cbg_all.render_html(dark).contains("data-indeterminate=\"false\"") && cbg_all.render_html(dark).contains("aria-checked=\"true\"")
+
+    // 2. InPlaceEditable (view vs editing)
+    let ipe: InPlaceEditable = InPlaceEditable.new("ipe_1", "Service Name", "Billing <API>", "Untitled")
+    ipe.with_actions("save_name", "cancel_name")
+    let ipe_v: str = ipe.render_html(dark)
+    assert w1_count_root_style_attrs(ipe_v) == 1u64
+    assert ipe_v.contains("ui-in-place-editable") && ipe_v.contains("role=\"button\"") && ipe_v.contains("Billing &lt;API&gt;")
+    assert ipe_v != ipe.render_html(light) && ipe.render_tui(dark).contains("\x1b[")
+    assert ipe.render_ir_json().contains("\"kind\":\"in_place_editable\"") && ipe.control_kind() == "in_place_editable"
+    assert ipe.audit().ok
+
+    ipe.with_editing(true)
+    let ipe_e: str = ipe.render_html(dark)
+    assert ipe_e.contains("<input") && ipe_e.contains("data-action=\"save_name\"") && ipe_e.contains("data-action=\"cancel_name\"")
+
+    // Empty value displays placeholder in view mode
+    let ipe_empty: InPlaceEditable = InPlaceEditable.new("ipe_2", "Owner", "", "Unassigned")
+    assert ipe_empty.render_html(dark).contains("Unassigned")
+
+    // 3. ValidationSummary (empty collapse + populated alert links)
+    let vs_empty: ValidationSummary = ValidationSummary.new("vs_0", "Fix errors")
+    assert vs_empty.render_html(dark) == "" && vs_empty.audit().ok
+
+    let vs: ValidationSummary = ValidationSummary.new("vs_1", "Please fix")
+    vs.add_error("email_field", "Email", "Invalid <address>")
+    vs.add_error("name_field", "Name", "Required")
+    let vs_h: str = vs.render_html(dark)
+    assert w1_count_root_style_attrs(vs_h) == 1u64
+    assert vs_h.contains("ui-validation-summary") && vs_h.contains("role=\"alert\"")
+    assert vs_h.contains("href=\"#email_field\"") && vs_h.contains("Invalid &lt;address&gt;")
+    assert vs_h.contains("href=\"#name_field\"") && vs_h.contains("2 errors")
+    assert vs_h != vs.render_html(light) && vs.render_tui(dark).contains("\x1b[")
+    assert vs.render_ir_json().contains("\"kind\":\"validation_summary\"") && vs.control_kind() == "validation_summary"
+    assert vs.audit().ok
+}
+
+test "ui_265_descriptions_list_popconfirm_and_blocking_load_panel" {
+    let dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let light: ThemeTokens = resolve_theme_by_id("paper")
+
+    // 1. DescriptionsList
+    let dl: DescriptionsList = DescriptionsList.new("dl_1", "Cluster <Info>", 3u8)
+    dl.with_bordered(true)
+    dl.with_compact(true)
+    dl.add_entry("Region", "us-east-1")
+    dl.add_entry_span("Endpoint", "https://api.example.invalid", 2u8)
+    let dl_h: str = dl.render_html(dark)
+    assert w1_count_root_style_attrs(dl_h) == 1u64
+    assert dl_h.contains("ui-descriptions") && dl_h.contains("<dl") && dl_h.contains("<dt class=\"desc-term\">") && dl_h.contains("<dd class=\"desc-detail\">")
+    assert dl_h.contains("Cluster &lt;Info&gt;") && dl_h.contains("is-bordered") && dl_h.contains("is-compact")
+    assert dl_h.contains("grid-column:span 2") && dl_h != dl.render_html(light)
+    assert dl.render_tui(dark).contains("\x1b[") && dl.render_ir_json().contains("\"kind\":\"descriptions_list\"")
+    assert dl.control_kind() == "descriptions_list" && dl.audit().ok
+
+    // 2. Popconfirm
+    let pc: Popconfirm = Popconfirm.new("pc_1", "Delete <node>?", "This action cannot be undone.", PopconfirmTone.Danger)
+    pc.with_open(true)
+    pc.with_confirm("Delete", "confirm_del")
+    pc.with_cancel("Keep", "cancel_del")
+    let pc_h: str = pc.render_html(dark)
+    assert w1_count_root_style_attrs(pc_h) == 1u64
+    assert pc_h.contains("ui-popconfirm") && pc_h.contains("role=\"alertdialog\"")
+    assert pc_h.contains("Delete &lt;node&gt;?") && pc_h.contains("data-action=\"confirm_del\"") && pc_h.contains("data-action=\"cancel_del\"")
+    assert w1_count_substr(pc_h, "ui-btn-primary") <= 1u64
+    assert pc_h != pc.render_html(light) && pc.render_tui(dark).contains("\x1b[")
+    assert pc.render_ir_json().contains("\"kind\":\"popconfirm\"") && pc.control_kind() == "popconfirm"
+    assert pc.audit().ok
+
+    pc.with_open(false)
+    assert pc.render_html(dark).contains("hidden")
+
+    // 3. BlockingLoadPanel
+    let blp: BlockingLoadPanel = BlockingLoadPanel.new("blp_1", "Syncing <records>…", true)
+    blp.with_progress(68u8)
+    blp.with_cancel("Cancel", "cancel_sync")
+    blp.with_content_html("<div class=\"inner\">Table</div>")
+    let blp_h: str = blp.render_html(dark)
+    assert w1_count_root_style_attrs(blp_h) == 1u64
+    assert blp_h.contains("ui-load-panel") && blp_h.contains("aria-busy=\"true\"")
+    assert blp_h.contains("Syncing &lt;records&gt;…") && blp_h.contains("aria-valuenow=\"68\"")
+    assert blp_h.contains("data-action=\"cancel_sync\"") && blp_h.contains("blp-veil")
+    assert blp_h != blp.render_html(light) && blp.render_tui(dark).contains("\x1b[")
+    assert blp.render_ir_json().contains("\"kind\":\"blocking_load_panel\"") && blp.control_kind() == "blocking_load_panel"
+    assert blp.audit().ok
+
+    // Inactive renders content without veil
+    let blp_off: BlockingLoadPanel = BlockingLoadPanel.new("blp_off", "Idle", false)
+    blp_off.with_content_html("<div class=\"inner\">Ready</div>")
+    let off_h: str = blp_off.render_html(dark)
+    assert off_h.contains("aria-busy=\"false\"") && !off_h.contains("blp-veil")
+}
+
+test "ui_266_faceted_filter_bar_and_menu_bar_organisms" {
+    let dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let light: ThemeTokens = resolve_theme_by_id("paper")
+
+    // 1. FacetedFilterBar
+    let ffb: FacetedFilterBar = FacetedFilterBar.new("ffb_1", 42u32)
+    ffb.add_view("v_all", "All", true)
+    ffb.add_view("v_open", "Open", false)
+    ffb.add_facet("f_status", "Status", 1u32)
+    ffb.add_facet("f_owner", "Owner", 0u32)
+    ffb.add_active_chip("c1", "Status", "Active <Prod>", "rm_c1")
+    ffb.with_clear_action("clear_filters")
+
+    let ffb_h: str = ffb.render_html(dark)
+    assert w1_count_root_style_attrs(ffb_h) == 1u64
+    assert ffb_h.contains("ui-faceted-filter-bar") && ffb_h.contains("role=\"tablist\"")
+    assert ffb_h.contains("chevron-down") && ffb_h.contains("Active &lt;Prod&gt;")
+    assert w1_count_substr(ffb_h, "42 results") == 1u64
+    assert ffb_h.contains("data-action=\"rm_c1\"") && ffb_h.contains("data-action=\"clear_filters\"")
+    assert ffb_h != ffb.render_html(light) && ffb.render_tui(dark).contains("\x1b[")
+    assert ffb.render_ir_json().contains("\"kind\":\"faceted_filter_bar\"") && ffb.control_kind() == "faceted_filter_bar"
+    assert ffb.audit().ok
+
+    // Empty active chips omits chip row
+    let ffb_empty: FacetedFilterBar = FacetedFilterBar.new("ffb_empty", 1u32)
+    let ffb_eh: str = ffb_empty.render_html(dark)
+    assert !ffb_eh.contains("ffb-chips") && ffb_eh.contains("1 result")
+
+    // 2. MenuBar
+    let mb: MenuBar = MenuBar.new("mb_1", "Application Menu")
+    mb.add_menu("m_file", "File", true)
+    mb.add_menu_item(0u64, "mi_new", "New <Doc>", "file_new", "Cmd+N", false)
+    mb.add_menu_divider(0u64)
+    mb.add_menu_item(0u64, "mi_exp", "Export", "file_exp", "Cmd+E", true)
+    mb.add_menu("m_edit", "Edit", false)
+    mb.add_menu_item(1u64, "mi_undo", "Undo", "edit_undo", "Cmd+Z", false)
+
+    let mb_h: str = mb.render_html(dark)
+    assert w1_count_root_style_attrs(mb_h) == 1u64
+    assert mb_h.contains("ui-menu-bar") && mb_h.contains("role=\"menubar\"")
+    assert mb_h.contains("aria-expanded=\"true\"") && mb_h.contains("aria-expanded=\"false\"")
+    assert mb_h.contains("New &lt;Doc&gt;") && mb_h.contains("<kbd class=\"mb-kbd\">Cmd+N</kbd>")
+    assert mb_h.contains("role=\"separator\"") && mb_h.contains("disabled")
+    assert mb_h != mb.render_html(light) && mb.render_tui(dark).contains("\x1b[")
+    assert mb.render_ir_json().contains("\"kind\":\"menu_bar\"") && mb.control_kind() == "menu_bar"
+    assert mb.audit().ok
+}
+
+test "ui_267_wave1_css_and_theme_invariants" {
+    let css: str = emit_wave1_enterprise_css()
+    assert css.contains(".ui-dropdown-btn") && css.contains(".ui-password-input")
+    assert css.contains(".ui-checkbox-group") && css.contains(".ui-in-place-editable")
+    assert css.contains(".ui-validation-summary") && css.contains(".ui-descriptions")
+    assert css.contains(".ui-popconfirm") && css.contains(".ui-load-panel")
+    assert css.contains(".ui-faceted-filter-bar") && css.contains(".ui-menu-bar")
+    assert !w1_has_hex_literal(css)
+    assert css.contains("var(--ui-")
+}
+
+test "ui_268_wave1_render_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let ddb: DropdownButton = DropdownButton.new("p_ddb", "Export", ButtonTone.Secondary)
+    ddb.add_item("i1", "PDF", "pdf", false)
+    let pw: PasswordInput = PasswordInput.new("p_pw", "Secret", "Enter…")
+    let cbg: CheckboxGroup = CheckboxGroup.new("p_cbg", "Opts")
+    cbg.add_item("o1", "A", "a", true, false)
+    let ipe: InPlaceEditable = InPlaceEditable.new("p_ipe", "Name", "Alpha", "Empty")
+    let vs: ValidationSummary = ValidationSummary.new("p_vs", "Errors")
+    vs.add_error("f1", "Field", "Invalid")
+    let dl: DescriptionsList = DescriptionsList.new("p_dl", "Meta", 2u8)
+    dl.add_entry("Env", "Prod")
+    let pc: Popconfirm = Popconfirm.new("p_pc", "Confirm?", "Sure?", PopconfirmTone.Warning)
+    let blp: BlockingLoadPanel = BlockingLoadPanel.new("p_blp", "Loading…", true)
+    let ffb: FacetedFilterBar = FacetedFilterBar.new("p_ffb", 12u32)
+    ffb.add_view("v1", "All", true)
+    let mb: MenuBar = MenuBar.new("p_mb", "Main")
+    mb.add_menu("m1", "File", false)
+
+    let w: u64 = 0u64
+    while w < 6u64 {
+        let _ = ddb.render_html(tok)
+        let _ = mb.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 10u64 {
+            let s1: str = ddb.render_html(tok)
+            let s2: str = pw.render_html(tok)
+            let s3: str = cbg.render_html(tok)
+            let s4: str = ipe.render_html(tok)
+            let s5: str = vs.render_html(tok)
+            let s6: str = dl.render_html(tok)
+            let s7: str = pc.render_html(tok)
+            let s8: str = blp.render_html(tok)
+            let s9: str = ffb.render_html(tok)
+            let s10: str = mb.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() + s4.len() + s5.len() + s6.len() + s7.len() + s8.len() + s9.len() + s10.len() > 800u64
+            k = k + 1u64
+        }
+        let dt_ns: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt_ns / 10u64)
+        bi = bi + 1u64
+    }
+    w1_sort_u64(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 120000u64 } else { 60000u64 }
+    std.sys.Stdio.write_out("ui_268 wave1_10_components median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}

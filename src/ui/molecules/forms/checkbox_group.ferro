@@ -1,0 +1,178 @@
+// Ferro UI — CheckboxGroup Molecule (molecules/forms).
+// Accessible fieldset multi-select checkbox group with optional Select All tri-state.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CheckboxGroupItem {
+    pub id: str,
+    pub label: str,
+    pub value: str,
+    pub checked: bool,
+    pub disabled: bool,
+}
+
+pub struct CheckboxGroup {
+    pub base: ControlBase,
+    pub legend: str,
+    pub horizontal: bool,
+    pub show_select_all: bool,
+    pub items: Vec<CheckboxGroupItem>,
+}
+
+@noinline
+pub fn CheckboxGroup.new(id: str, legend: str) -> CheckboxGroup {
+    CheckboxGroup {
+        base: ControlBase.default(id),
+        legend: legend,
+        horizontal: false,
+        show_select_all: false,
+        items: Vec.new(),
+    }
+}
+
+impl CheckboxGroup {
+    pub fn with_horizontal(mut self, h: bool) { self.horizontal = h }
+    pub fn with_select_all(mut self, s: bool) { self.show_select_all = s }
+
+    @noinline
+    pub fn add_item(mut self, id: str, label: str, value: str, checked: bool, disabled: bool) {
+        self.items.push(CheckboxGroupItem {
+            id: id,
+            label: label,
+            value: value,
+            checked: checked,
+            disabled: disabled,
+        })
+    }
+}
+
+@noinline
+priv fn chkgrp_checked_count(items: Vec<CheckboxGroupItem>) -> u64 {
+    let count: u64 = 0u64
+    let i: u64 = 0u64
+    while i < items.len() {
+        if items[i].checked { count = count + 1u64 }
+        i = i + 1u64
+    }
+    count
+}
+
+@noinline
+pub fn push_checkbox_group_html(mut out: str, mut x: CheckboxGroup, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let st: str = "--ui-cbg-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-cbg-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-cbg-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";")
+
+    let cls: str = if x.horizontal { "ui-checkbox-group is-horizontal" } else { "ui-checkbox-group" }
+    emit_control_base_open_styled(mut out, "fieldset", cls, mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><legend class=\"cbg-legend\">"); push_html_esc(mut out, x.legend)
+    out.push("</legend>")
+
+    let n: u64 = x.items.len()
+    let checked_n: u64 = chkgrp_checked_count(x.items)
+    if x.show_select_all {
+        let all_on: bool = n > 0u64 && checked_n == n
+        let indet: bool = checked_n > 0u64 && checked_n < n
+        let aria_chk: str = if indet { "mixed" } else if all_on { "true" } else { "false" }
+        out.push("<label class=\"cbg-select-all\"><input type=\"checkbox\" data-select-all=\"true\" data-indeterminate=\"")
+        out.push(if indet { "true" } else { "false" })
+        out.push("\" aria-checked=\""); out.push(aria_chk)
+        out.push("\"")
+        if all_on { out.push(" checked") }
+        out.push("><span>Select all</span></label>")
+    }
+
+    out.push("<div class=\"cbg-items\">")
+    let i: u64 = 0u64
+    while i < n {
+        let it: CheckboxGroupItem = x.items[i]
+        out.push("<label class=\"cbg-item\"><input type=\"checkbox\"")
+        if it.id.len() > 0u64 { out.push(" id=\""); push_html_esc(mut out, it.id); out.push("\"") }
+        if it.value.len() > 0u64 { out.push(" value=\""); push_html_esc(mut out, it.value); out.push("\"") }
+        if it.checked { out.push(" checked") }
+        if it.disabled { out.push(" disabled aria-disabled=\"true\"") }
+        out.push("><span>"); push_html_esc(mut out, it.label)
+        out.push("</span></label>")
+        i = i + 1u64
+    }
+    out.push("</div></fieldset>")
+}
+
+@noinline
+priv fn chkgrp_render_html(mut x: CheckboxGroup, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_checkbox_group_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn chkgrp_run_audit(mut x: CheckboxGroup, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.legend, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl CheckboxGroup {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: CheckboxGroup = self; chkgrp_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.legend); out.push(" (")
+        out.push_u64(chkgrp_checked_count(self.items))
+        out.push("/"); out.push_u64(self.items.len())
+        out.push(" selected)\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: CheckboxGroup = self
+        let out: str = "{\"kind\":\"checkbox_group\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "legend", x.legend)
+        out.push(",\"item_count\":"); out.push_u64(x.items.len())
+        out.push(",\"checked_count\":"); out.push_u64(chkgrp_checked_count(x.items))
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: CheckboxGroup = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        chkgrp_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for CheckboxGroup {
+    fn control_kind(self) -> str { "checkbox_group" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: CheckboxGroup = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        chkgrp_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: CheckboxGroup = self
+        UiNode.Custom {
+            kind: "checkbox_group",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: chkgrp_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

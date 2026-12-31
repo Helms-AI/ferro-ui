@@ -11,12 +11,12 @@ test "docs_01_live_extraction_covers_all_307_atomic_components" {
     let n_tmps: u64 = bundle.count_by_tier(AtomicTier.Template)
     let n_pgs: u64 = bundle.count_by_tier(AtomicTier.Page)
 
-    assert n_atoms == 61u64
-    assert n_mols == 79u64
-    assert n_orgs == 147u64
+    assert n_atoms == 63u64
+    assert n_mols == 85u64
+    assert n_orgs == 149u64
     assert n_tmps == 11u64
     assert n_pgs == 9u64
-    assert bundle.components.len() == 307u64
+    assert bundle.components.len() == 317u64
 
     // Verify new v0.5.1 PR #82 components are extracted with SHA-256 digests
     match bundle.find_by_name("SplitterHandle") {
