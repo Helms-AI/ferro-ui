@@ -192,6 +192,10 @@ priv fn st_inject_studio_app_html(base_html: str, transport_kind: str, bundle: D
     css.push(".st-rt-ind[data-rt-state=\"disconnected\"] .rt-dot{background:var(--ui-danger,#ef4444)}")
     css.push(".st-rt-ind[data-rt-state=\"connecting\"] .rt-dot,.st-rt-ind[data-rt-state=\"reconnecting\"] .rt-dot{background:var(--ui-warning,#f59e0b)}")
     css.push(emit_streaming_assistant_css())
+    css.push(emit_forms_overlays_nav_css())
+    css.push(emit_selection_data_nav_css())
+    css.push(emit_authoring_scheduling_ai_css())
+    css.push(emit_media_overlays_utilities_css())
     css.push(".st-chat-shell{display:flex;flex-direction:column;gap:8px}.st-chat-hdr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.st-chat-atts{display:flex;flex-wrap:wrap;gap:6px}.st-chat-slash{display:flex;flex-direction:column;gap:2px;padding:4px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-canvas)}.st-chat-cite-drawer{padding:10px;border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-sm);background:var(--ui-bg-canvas);font-size:12px}.st-chat-usage{font:11px var(--ui-font-mono);color:var(--ui-text-muted);margin-left:auto}.ui-nav-item{cursor:pointer}.ui-nav-item:hover{background:var(--ui-bg-elevated);color:var(--ui-text-primary)}")
     css.push("</style>\n")
 
