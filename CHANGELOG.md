@@ -6,6 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-31
+
+Dockable Panel & Assistant Dock Release — adopts `Helms-AI/ferro-theme@v0.3.0` (`SplitterTheme`, `AutonomyBadgeTheme`), expands `DockPosition` to `{ Left, Right, Bottom, Floating }`, adds `SplitterHandle`, `ConversationScopeBar`, `ExecutionAccessBadge`, and `AssistantDock`, upgrades `DockablePanelContainer`, and eliminates ignored `_t: ThemeTokens` across refactored split and GenUI organisms (`267/267` tests passing, `339` Atomic Design files).
+
+### Added
+
+- **`SplitterHandle` Atom (`src/ui/atoms/layout/splitter_handle.ferro`):** Horizontal/vertical resize sash reading `t.atoms.splitter` (`hairline`, `hover_track`, `active_accent`, `hit_target_px`, `visual_px`), with `role="separator"`, `aria-orientation`, `aria-valuenow`/`min`/`max`, `data-default-px`, `data-step-px`, `data-key-step`, `data-dblclick-reset`, XSS-escaped `data-persist-key`, `A011` bounds audit, and zero-copy `push_splitter_handle_html`.
+- **`ConversationScopeBar` Molecule (`src/ui/molecules/navigation/conversation_scope_bar.ferro`):** `Project (<name>)` vs `Global (No Project)` scope toggle, thread picker, `+ New Thread`, and `All | Assistant | MCP` filter with zero-copy `push_conv_scope_bar_html`.
+- **`ExecutionAccessBadge` Molecule (`src/ui/molecules/display/execution_access_badge.ferro`):** `Read-Only` / `Workspace` / `Unrestricted` badge reading `t.atoms.autonomy_badge` with visually distinct Settings trigger button and zero-copy `push_exec_access_badge_html`.
+- **`AssistantDock` Organism (`src/ui/organisms/genui/assistant_dock.ferro`):** Composes `DockablePanelContainer`, `SplitterHandle`, `ConversationScopeBar`, `ChatThread`, `PromptComposer`, `ExecutionAccessBadge`, and `EdgeTabHandle` (`ui_262` median `17.9 us` CI / `19.3 us` local).
+- **`emit_dock_assistant_css()` (`src/ui/renderers/controls_css.ferro`)** and regression suite `tests/dock_splitter_assistant_tests.ferro` (`ui_257`–`ui_262`).
+
+### Changed
+
+- **Expanded `DockPosition` (`src/ui/core/base.ferro`, `src/ui/renderers/contract.ferro`):** Added `Left` and `Floating` alongside `Right` and `Bottom`, with `dock_position_str` and exhaustive `HtmlCssRenderer` dock classes (`ui-inspector-left`, `ui-inspector-right`, `ui-inspector`, `ui-inspector-floating`).
+- **Upgraded `DockablePanelContainer` (`src/ui/organisms/workspace/dockable_panel_container.ferro`):** Added `pinned` (distinct from `policy.locked`), `resizable`, `collapsed`, `size_px`, `min_px`, `max_px`, `default_px`, `persist_key`, inward `SplitterHandle`, header dock-edge (`Left | Right | Bottom`) controls disabled when locked, pin/unpin toggle, and collapse-to-`EdgeTabHandle`, plus zero-copy `push_dockable_panel_html`.
+- **Full `ThemeTokens` parameterization & `SplitterHandle` composition:** Refactored `ResizableSplitPane`, `SplitterStack3`, and `DockSplitTree` to compose `SplitterHandle` and read `ThemeTokens`; updated `ChatThread` (adding `push_chat_thread_html`) and `AiAssistPromptView` to read `ThemeTokens` across HTML and ANSI TUI output (zero ignored `_t: ThemeTokens`).
+- **Upstream `Helms-AI/ferro-theme@v0.3.0` adoption:** Bumped `.github/workflows/ferro.yml` `deps` to `Helms-AI/ferro-theme@v0.3.0`, registered `splitter_handle.ferro` in `examples/studio/plugger.lock`, and updated `run_theme_tck` gate assertions in `atomic_audit_tests.ferro`, `design_system_controls_tests.ferro`, and `theme_tests.ferro` from `9` to `12` WCAG checks.
+
 ## [0.5.0] - 2026-12-30
 
 Enterprise Atomic Design Architecture & Standalone `@ferro/theme@2` Integration — strictly 1 component per `.ferro` file across 315 pure-Ferro source files, zero cycles, full `AtomThemeOverride` parameterization on `ControlBase`, 12 new foundational atoms, 2 new reusable templates, 9 standalone `UiPage` views, and mechanical `ferro-architect audit-atomic` CI enforcement.
