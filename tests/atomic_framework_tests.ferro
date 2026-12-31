@@ -35,15 +35,9 @@ test "framework_03_v051_assistant_dock_splitter_and_multi_renderer" {
     assert csb.render_html(tokens.clone()).contains("ferro-ui")
 
     let ct: ChatThread = ChatThread.new("ct1")
-    ct.messages.push(ChatMessage {
-        id: "m1",
-        role: ChatRole.Assistant,
-        author: "Assistant",
-        timestamp: "now",
-        body_markdown: "Ready to compose.",
-        citations: Vec.new(),
-        streaming: true,
-    })
+    let ct_msg: ChatMessage = ChatMessage.assistant("m1", "Assistant", "now", "Ready to compose.")
+    ct_msg.with_streaming(true)
+    ct.messages.push(ct_msg)
     let pc: PromptComposer = PromptComposer.new("pc1", "Ask...", "", "Auto", "a2ui/0.9", "0 tok", true)
     let dock: AssistantDock = AssistantDock.new("ad1", "Assistant", DockPosition.Right, csb, ct, pc, eab)
     let dock_html: str = dock.render_html(tokens.clone())

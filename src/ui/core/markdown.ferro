@@ -1,0 +1,447 @@
+// Ferro UI — Shared Rich Streaming-Safe Markdown Engine (core).
+// Pure Ferro, zero vtables, strict XSS sanitization, safe URL gating, streaming fence closure.
+namespace ui;
+
+@noinline
+priv fn md_byte_lower(b: u8) -> u8 {
+    if b >= 65u8 && b <= 90u8 { b + 32u8 } else { b }
+}
+
+@noinline
+priv fn md_slice(s: str, start: u64, end_pos: u64) -> str {
+    let out: str = ""
+    let i: u64 = start
+    while i < end_pos && i < s.len() {
+        out.push_byte(s.byte(i))
+        i = i + 1u64
+    }
+    out
+}
+
+@noinline
+priv fn md_starts_with_ci(s: str, prefix_lower: str) -> bool {
+    let pn: u64 = prefix_lower.len()
+    if s.len() < pn { return false }
+    let i: u64 = 0u64
+    while i < pn {
+        if md_byte_lower(s.byte(i)) != prefix_lower.byte(i) { return false }
+        i = i + 1u64
+    }
+    true
+}
+
+@noinline
+pub fn md_is_safe_url(url: str) -> bool {
+    let t: str = url.trim()
+    let n: u64 = t.len()
+    if n == 0u64 { return false }
+    let i: u64 = 0u64
+    while i < n {
+        if t.byte(i) < 32u8 { return false }
+        i = i + 1u64
+    }
+    if md_starts_with_ci(t, "javascript:") || md_starts_with_ci(t, "data:") || md_starts_with_ci(t, "vbscript:") {
+        return false
+    }
+    if md_starts_with_ci(t, "https://") || md_starts_with_ci(t, "http://") || md_starts_with_ci(t, "mailto:") {
+        return true
+    }
+    if t.byte(0u64) == 47u8 || t.byte(0u64) == 35u8 { return true }
+    false
+}
+
+@noinline
+priv fn md_push_esc_char(mut out: str, b: u8) {
+    if b == 60u8 { out.push("&lt;") }
+    else if b == 62u8 { out.push("&gt;") }
+    else if b == 38u8 { out.push("&amp;") }
+    else if b == 34u8 { out.push("&quot;") }
+    else if b == 39u8 { out.push("&#39;") }
+    else { out.push_byte(b) }
+}
+
+@noinline
+priv fn md_push_esc_range(mut out: str, s: str, start: u64, end_pos: u64) {
+    let i: u64 = start
+    while i < end_pos && i < s.len() {
+        md_push_esc_char(mut out, s.byte(i))
+        i = i + 1u64
+    }
+}
+
+@noinline
+pub fn push_markdown_inline_html(mut out: str, line: str, start: u64, end_pos: u64) {
+    let i: u64 = start
+    while i < end_pos && i < line.len() {
+        let b: u8 = line.byte(i)
+
+        // Inline `code`
+        if b == 96u8 {
+            let j: u64 = i + 1u64
+            while j < end_pos && line.byte(j) != 96u8 { j = j + 1u64 }
+            if j < end_pos {
+                out.push("<code>")
+                md_push_esc_range(mut out, line, i + 1u64, j)
+                out.push("</code>")
+                i = j + 1u64
+                continue
+            }
+        }
+
+        // Link [label](url) with safe URL gating
+        if b == 91u8 {
+            let rb: u64 = i + 1u64
+            while rb < end_pos && line.byte(rb) != 93u8 { rb = rb + 1u64 }
+            if rb + 2u64 < end_pos && line.byte(rb) == 93u8 && line.byte(rb + 1u64) == 40u8 {
+                let rp: u64 = rb + 2u64
+                while rp < end_pos && line.byte(rp) != 41u8 { rp = rp + 1u64 }
+                if rp < end_pos {
+                    let url: str = md_slice(line, rb + 2u64, rp)
+                    if md_is_safe_url(url) {
+                        out.push("<a class=\"md-link\" href=\"")
+                        push_html_esc(mut out, url.trim())
+                        out.push("\" target=\"_blank\" rel=\"noopener noreferrer\">")
+                        md_push_esc_range(mut out, line, i + 1u64, rb)
+                        out.push("</a>")
+                    } else {
+                        md_push_esc_range(mut out, line, i + 1u64, rb)
+                    }
+                    i = rp + 1u64
+                    continue
+                }
+            }
+        }
+
+        // Strikethrough ~~text~~
+        if b == 126u8 && i + 1u64 < end_pos && line.byte(i + 1u64) == 126u8 {
+            let j: u64 = i + 2u64
+            while j + 1u64 < end_pos && !(line.byte(j) == 126u8 && line.byte(j + 1u64) == 126u8) { j = j + 1u64 }
+            if j + 1u64 < end_pos && j > i + 2u64 {
+                out.push("<del>")
+                md_push_esc_range(mut out, line, i + 2u64, j)
+                out.push("</del>")
+                i = j + 2u64
+                continue
+            }
+        }
+
+        // Bold **text**
+        if b == 42u8 && i + 1u64 < end_pos && line.byte(i + 1u64) == 42u8 {
+            let j: u64 = i + 2u64
+            while j + 1u64 < end_pos && !(line.byte(j) == 42u8 && line.byte(j + 1u64) == 42u8) { j = j + 1u64 }
+            if j + 1u64 < end_pos && j > i + 2u64 {
+                out.push("<strong>")
+                md_push_esc_range(mut out, line, i + 2u64, j)
+                out.push("</strong>")
+                i = j + 2u64
+                continue
+            }
+        }
+
+        // Italic *text* (skip **)
+        if b == 42u8 && !(i + 1u64 < end_pos && line.byte(i + 1u64) == 42u8) {
+            let j: u64 = i + 1u64
+            while j < end_pos && line.byte(j) != 42u8 { j = j + 1u64 }
+            if j < end_pos && j > i + 1u64 {
+                out.push("<em>")
+                md_push_esc_range(mut out, line, i + 1u64, j)
+                out.push("</em>")
+                i = j + 1u64
+                continue
+            }
+        }
+
+        md_push_esc_char(mut out, b)
+        i = i + 1u64
+    }
+}
+
+@noinline
+priv fn md_is_fence_line(s: str, pos: u64, eol: u64) -> bool {
+    eol - pos >= 3u64 && s.byte(pos) == 96u8 && s.byte(pos + 1u64) == 96u8 && s.byte(pos + 2u64) == 96u8
+}
+
+@noinline
+priv fn md_is_hr_line(s: str, pos: u64, eol: u64) -> bool {
+    let t: str = md_slice(s, pos, eol).trim()
+    if t.len() < 3u64 { return false }
+    let ch: u8 = t.byte(0u64)
+    if ch != 45u8 && ch != 42u8 && ch != 95u8 { return false }
+    let i: u64 = 0u64
+    while i < t.len() {
+        let b: u8 = t.byte(i)
+        if b != ch && b != 32u8 { return false }
+        i = i + 1u64
+    }
+    true
+}
+
+@noinline
+priv fn md_ordered_list_text_start(s: str, pos: u64, eol: u64) -> u64 {
+    let i: u64 = pos
+    let digits: u64 = 0u64
+    while i < eol && s.byte(i) >= 48u8 && s.byte(i) <= 57u8 {
+        digits = digits + 1u64
+        i = i + 1u64
+    }
+    if digits > 0u64 && i + 1u64 < eol && s.byte(i) == 46u8 && s.byte(i + 1u64) == 32u8 {
+        return i + 2u64
+    }
+    0u64
+}
+
+@noinline
+priv fn md_line_has_pipe(s: str, pos: u64, eol: u64) -> bool {
+    let i: u64 = pos
+    while i < eol {
+        if s.byte(i) == 124u8 { return true }
+        i = i + 1u64
+    }
+    false
+}
+
+@noinline
+priv fn md_is_table_delim_line(s: str, pos: u64, eol: u64) -> bool {
+    if !md_line_has_pipe(s, pos, eol) { return false }
+    let dashes: u64 = 0u64
+    let i: u64 = pos
+    while i < eol {
+        let b: u8 = s.byte(i)
+        if b == 45u8 { dashes = dashes + 1u64 }
+        else if b != 124u8 && b != 58u8 && b != 32u8 && b != 9u8 { return false }
+        i = i + 1u64
+    }
+    dashes >= 3u64
+}
+
+@noinline
+priv fn md_split_table_cells(s: str, pos: u64, eol: u64) -> Vec<str> {
+    let t: str = md_slice(s, pos, eol).trim()
+    let start: u64 = 0u64
+    let end_p: u64 = t.len()
+    if end_p > 0u64 && t.byte(0u64) == 124u8 { start = 1u64 }
+    if end_p > start && t.byte(end_p - 1u64) == 124u8 { end_p = end_p - 1u64 }
+    let cells: Vec<str> = Vec.new()
+    let cs: u64 = start
+    let i: u64 = start
+    while i <= end_p {
+        if i == end_p || t.byte(i) == 124u8 {
+            cells.push(md_slice(t, cs, i).trim())
+            cs = i + 1u64
+        }
+        i = i + 1u64
+    }
+    cells
+}
+
+@noinline
+priv fn md_close_lists(mut out: str, mut in_ul: bool, mut in_ol: bool, mut in_task: bool, mut in_quote: bool, mut in_p: bool) {
+    if in_p { out.push("</p>"); in_p = false }
+    if in_ul { out.push("</ul>"); in_ul = false }
+    if in_ol { out.push("</ol>"); in_ol = false }
+    if in_task { out.push("</ul>"); in_task = false }
+    if in_quote { out.push("</blockquote>"); in_quote = false }
+}
+
+@noinline
+pub fn push_markdown_blocks_html(mut out: str, md: str, streaming: bool) {
+    let n: u64 = md.len()
+    let pos: u64 = 0u64
+    let in_code: bool = false
+    let in_ul: bool = false
+    let in_ol: bool = false
+    let in_task: bool = false
+    let in_quote: bool = false
+    let in_table: bool = false
+    let in_p: bool = false
+
+    while pos <= n {
+        let eol: u64 = pos
+        while eol < n && md.byte(eol) != 10u8 { eol = eol + 1u64 }
+        let line_len: u64 = eol - pos
+        let trim_end: u64 = if line_len > 0u64 && md.byte(eol - 1u64) == 13u8 { eol - 1u64 } else { eol }
+        let eff_len: u64 = trim_end - pos
+
+        // Code fence toggle
+        if md_is_fence_line(md, pos, trim_end) {
+            if in_table { out.push("</tbody></table></div>"); in_table = false }
+            md_close_lists(mut out, mut in_ul, mut in_ol, mut in_task, mut in_quote, mut in_p)
+            if !in_code {
+                let lang: str = md_slice(md, pos + 3u64, trim_end).trim()
+                let disp_lang: str = if lang.len() > 0u64 { lang } else { "text" }
+                out.push("<div class=\"md-codeblock\" data-lang=\"")
+                push_html_esc(mut out, disp_lang)
+                out.push("\"")
+                if streaming { out.push(" data-streaming-fence=\"true\"") }
+                out.push("><div class=\"md-code-hdr\"><span class=\"md-code-lang\">")
+                push_html_esc(mut out, disp_lang)
+                out.push("</span><button type=\"button\" class=\"md-code-copy\" data-action=\"copy_code\">Copy</button></div><pre class=\"md-pre\"><code>")
+                in_code = true
+            } else {
+                out.push("</code></pre></div>")
+                in_code = false
+            }
+            if eol >= n { break }
+            pos = eol + 1u64
+            continue
+        }
+
+        if in_code {
+            md_push_esc_range(mut out, md, pos, trim_end)
+            out.push("\n")
+            if eol >= n { break }
+            pos = eol + 1u64
+            continue
+        }
+
+        // Blank line closes open block containers
+        if md_slice(md, pos, trim_end).trim().len() == 0u64 {
+            if in_table { out.push("</tbody></table></div>"); in_table = false }
+            md_close_lists(mut out, mut in_ul, mut in_ol, mut in_task, mut in_quote, mut in_p)
+            if eol >= n { break }
+            pos = eol + 1u64
+            continue
+        }
+
+        // Table body row
+        if in_table {
+            if md_line_has_pipe(md, pos, trim_end) {
+                let row_cells: Vec<str> = md_split_table_cells(md, pos, trim_end)
+                out.push("<tr>")
+                let ci: u64 = 0u64
+                while ci < row_cells.len() {
+                    out.push("<td>")
+                    push_markdown_inline_html(mut out, row_cells[ci], 0u64, row_cells[ci].len())
+                    out.push("</td>")
+                    ci = ci + 1u64
+                }
+                out.push("</tr>")
+                if eol >= n { break }
+                pos = eol + 1u64
+                continue
+            } else {
+                out.push("</tbody></table></div>")
+                in_table = false
+            }
+        }
+
+        // Table header detection (current line has | and next line is delimiter row)
+        if md_line_has_pipe(md, pos, trim_end) && eol < n {
+            let nx_start: u64 = eol + 1u64
+            let nx_eol: u64 = nx_start
+            while nx_eol < n && md.byte(nx_eol) != 10u8 { nx_eol = nx_eol + 1u64 }
+            let nx_trim: u64 = if nx_eol > nx_start && md.byte(nx_eol - 1u64) == 13u8 { nx_eol - 1u64 } else { nx_eol }
+            if md_is_table_delim_line(md, nx_start, nx_trim) {
+                md_close_lists(mut out, mut in_ul, mut in_ol, mut in_task, mut in_quote, mut in_p)
+                let hdr_cells: Vec<str> = md_split_table_cells(md, pos, trim_end)
+                out.push("<div class=\"md-table-wrap\"><table class=\"md-table\"><thead><tr>")
+                let hi: u64 = 0u64
+                while hi < hdr_cells.len() {
+                    out.push("<th>")
+                    push_markdown_inline_html(mut out, hdr_cells[hi], 0u64, hdr_cells[hi].len())
+                    out.push("</th>")
+                    hi = hi + 1u64
+                }
+                out.push("</tr></thead><tbody>")
+                in_table = true
+                if nx_eol >= n { break }
+                pos = nx_eol + 1u64
+                continue
+            }
+        }
+
+        // Horizontal rule
+        if md_is_hr_line(md, pos, trim_end) {
+            md_close_lists(mut out, mut in_ul, mut in_ol, mut in_task, mut in_quote, mut in_p)
+            out.push("<hr class=\"md-hr\" />")
+            if eol >= n { break }
+            pos = eol + 1u64
+            continue
+        }
+
+        // Headings # .. ####
+        if eff_len >= 5u64 && md.byte(pos) == 35u8 && md.byte(pos + 1u64) == 35u8 && md.byte(pos + 2u64) == 35u8 && md.byte(pos + 3u64) == 35u8 && md.byte(pos + 4u64) == 32u8 {
+            md_close_lists(mut out, mut in_ul, mut in_ol, mut in_task, mut in_quote, mut in_p)
+            out.push("<h4>"); push_markdown_inline_html(mut out, md, pos + 5u64, trim_end); out.push("</h4>")
+        } else if eff_len >= 4u64 && md.byte(pos) == 35u8 && md.byte(pos + 1u64) == 35u8 && md.byte(pos + 2u64) == 35u8 && md.byte(pos + 3u64) == 32u8 {
+            md_close_lists(mut out, mut in_ul, mut in_ol, mut in_task, mut in_quote, mut in_p)
+            out.push("<h3>"); push_markdown_inline_html(mut out, md, pos + 4u64, trim_end); out.push("</h3>")
+        } else if eff_len >= 3u64 && md.byte(pos) == 35u8 && md.byte(pos + 1u64) == 35u8 && md.byte(pos + 2u64) == 32u8 {
+            md_close_lists(mut out, mut in_ul, mut in_ol, mut in_task, mut in_quote, mut in_p)
+            out.push("<h2>"); push_markdown_inline_html(mut out, md, pos + 3u64, trim_end); out.push("</h2>")
+        } else if eff_len >= 2u64 && md.byte(pos) == 35u8 && md.byte(pos + 1u64) == 32u8 {
+            md_close_lists(mut out, mut in_ul, mut in_ol, mut in_task, mut in_quote, mut in_p)
+            out.push("<h1>"); push_markdown_inline_html(mut out, md, pos + 2u64, trim_end); out.push("</h1>")
+        }
+        // Blockquote >
+        else if eff_len >= 1u64 && md.byte(pos) == 62u8 {
+            if in_p { out.push("</p>"); in_p = false }
+            if in_ul { out.push("</ul>"); in_ul = false }
+            if in_ol { out.push("</ol>"); in_ol = false }
+            if in_task { out.push("</ul>"); in_task = false }
+            if !in_quote { out.push("<blockquote class=\"md-quote\">"); in_quote = true }
+            else { out.push("<br />") }
+            let q_start: u64 = if eff_len >= 2u64 && md.byte(pos + 1u64) == 32u8 { pos + 2u64 } else { pos + 1u64 }
+            push_markdown_inline_html(mut out, md, q_start, trim_end)
+        }
+        // Task list - [x] / - [ ] / * [x] / * [ ] (clean check, NO strikethrough!)
+        else if eff_len >= 6u64 && (md.byte(pos) == 45u8 || md.byte(pos) == 42u8) && md.byte(pos + 1u64) == 32u8 && md.byte(pos + 2u64) == 91u8 && (md.byte(pos + 3u64) == 120u8 || md.byte(pos + 3u64) == 88u8 || md.byte(pos + 3u64) == 32u8) && md.byte(pos + 4u64) == 93u8 && md.byte(pos + 5u64) == 32u8 {
+            if in_p { out.push("</p>"); in_p = false }
+            if in_ul { out.push("</ul>"); in_ul = false }
+            if in_ol { out.push("</ol>"); in_ol = false }
+            if in_quote { out.push("</blockquote>"); in_quote = false }
+            if !in_task { out.push("<ul class=\"md-task-list\">"); in_task = true }
+            let is_done: bool = md.byte(pos + 3u64) == 120u8 || md.byte(pos + 3u64) == 88u8
+            if is_done {
+                out.push("<li class=\"md-task-item is-done\"><span class=\"md-task-box\" aria-hidden=\"true\">&#10003;</span><span class=\"md-task-text\">")
+            } else {
+                out.push("<li class=\"md-task-item\"><span class=\"md-task-box\" aria-hidden=\"true\"></span><span class=\"md-task-text\">")
+            }
+            push_markdown_inline_html(mut out, md, pos + 6u64, trim_end)
+            out.push("</span></li>")
+        }
+        // Unordered list - / *
+        else if eff_len >= 2u64 && (md.byte(pos) == 45u8 || md.byte(pos) == 42u8) && md.byte(pos + 1u64) == 32u8 {
+            if in_p { out.push("</p>"); in_p = false }
+            if in_ol { out.push("</ol>"); in_ol = false }
+            if in_task { out.push("</ul>"); in_task = false }
+            if in_quote { out.push("</blockquote>"); in_quote = false }
+            if !in_ul { out.push("<ul>"); in_ul = true }
+            out.push("<li>"); push_markdown_inline_html(mut out, md, pos + 2u64, trim_end); out.push("</li>")
+        }
+        // Ordered list 1.
+        else {
+            let ol_start: u64 = md_ordered_list_text_start(md, pos, trim_end)
+            if ol_start > 0u64 {
+                if in_p { out.push("</p>"); in_p = false }
+                if in_ul { out.push("</ul>"); in_ul = false }
+                if in_task { out.push("</ul>"); in_task = false }
+                if in_quote { out.push("</blockquote>"); in_quote = false }
+                if !in_ol { out.push("<ol>"); in_ol = true }
+                out.push("<li>"); push_markdown_inline_html(mut out, md, ol_start, trim_end); out.push("</li>")
+            } else {
+                if in_ul { out.push("</ul>"); in_ul = false }
+                if in_ol { out.push("</ol>"); in_ol = false }
+                if in_task { out.push("</ul>"); in_task = false }
+                if in_quote { out.push("</blockquote>"); in_quote = false }
+                if !in_p { out.push("<p>"); in_p = true }
+                else { out.push("<br />") }
+                push_markdown_inline_html(mut out, md, pos, trim_end)
+            }
+        }
+
+        if eol >= n { break }
+        pos = eol + 1u64
+    }
+
+    if in_table { out.push("</tbody></table></div>") }
+    md_close_lists(mut out, mut in_ul, mut in_ol, mut in_task, mut in_quote, mut in_p)
+    if in_code { out.push("</code></pre></div>") }
+}
+
+@noinline
+pub fn render_markdown_html(md: str, streaming: bool) -> str {
+    let out: str = ""
+    push_markdown_blocks_html(mut out, md, streaming)
+    out
+}

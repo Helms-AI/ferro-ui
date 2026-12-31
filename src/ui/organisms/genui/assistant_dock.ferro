@@ -1,6 +1,6 @@
 // Ferro UI — AssistantDock Organism (organisms/genui).
 // Composes DockablePanelContainer + SplitterHandle + ConversationScopeBar + ChatThread +
-// PromptComposer + ExecutionAccessBadge + EdgeTabHandle.
+// CitationInspector + PromptComposer + ExecutionAccessBadge + EdgeTabHandle.
 namespace ui;
 
 pub struct AssistantDock {
@@ -18,6 +18,11 @@ pub struct AssistantDock {
     pub thread: ChatThread,
     pub composer: PromptComposer,
     pub access_badge: ExecutionAccessBadge,
+    pub stream_status: str,
+    pub transcript_query: str,
+    pub show_citations: bool,
+    pub citation_inspector: CitationInspector,
+    pub starter_prompts: Vec<str>,
 }
 
 @noinline
@@ -36,6 +41,8 @@ pub fn AssistantDock.new(
     let max_sz: u32 = if is_bot { 520u32 } else { 640u32 }
     let pk: str = "assistant."
     pk.push(id)
+    let ci_id: str = id.clone()
+    ci_id.push("_citations")
     AssistantDock {
         base: ControlBase.default(id),
         title: title,
@@ -51,6 +58,23 @@ pub fn AssistantDock.new(
         thread: thread,
         composer: composer,
         access_badge: access_badge,
+        stream_status: "",
+        transcript_query: "",
+        show_citations: false,
+        citation_inspector: CitationInspector.new(ci_id, "Sources"),
+        starter_prompts: Vec.new(),
+    }
+}
+
+impl AssistantDock {
+    pub fn with_stream_status(mut self, status: str) { self.stream_status = status }
+    pub fn with_transcript_query(mut self, q: str) { self.transcript_query = q }
+    pub fn with_citations(mut self, inspector: CitationInspector) {
+        self.citation_inspector = inspector
+        self.show_citations = true
+    }
+    pub fn add_starter_prompt(mut self, prompt: str) {
+        self.starter_prompts.push(prompt)
     }
 }
 
@@ -81,11 +105,38 @@ priv fn ad_render_html(mut x: AssistantDock, t: ThemeTokens) -> str {
 
     let body: str = ""
     push_conv_scope_bar_html(mut body, mut x.scope_bar, t)
+
+    // State-gated transcript toolbar: only shown when messages exist
+    if x.thread.messages.len() > 0u64 {
+        body.push("<div class=\"ui-ad-tools\"><input class=\"ui-input ui-ad-search\" type=\"search\" data-transcript-search=\"1\" aria-label=\"Search transcript\" placeholder=\"Search transcript…\" value=\"")
+        push_html_esc(mut body, x.transcript_query)
+        body.push("\" /><button type=\"button\" class=\"ui-btn ui-btn-ghost\" data-action=\"export_markdown\">Export .md</button><button type=\"button\" class=\"ui-btn ui-btn-ghost\" data-action=\"clear_thread\">Clear</button></div>")
+    } else if x.thread.starter_prompts.len() == 0u64 && x.starter_prompts.len() > 0u64 {
+        let si: u64 = 0u64
+        while si < x.starter_prompts.len() {
+            x.thread.starter_prompts.push(x.starter_prompts[si])
+            si = si + 1u64
+        }
+    }
+
     body.push("<div class=\"ui-ad-thread\">")
     push_chat_thread_html(mut body, mut x.thread, t)
-    body.push("</div><div class=\"ui-ad-footer\">")
+    body.push("</div>")
+
+    if x.show_citations && x.citation_inspector.entries.len() > 0u64 {
+        body.push("<div class=\"ui-ad-citations\">")
+        push_citation_inspector_html(mut body, mut x.citation_inspector, t)
+        body.push("</div>")
+    }
+
+    body.push("<div class=\"ui-ad-footer\">")
     body.push(x.composer.render_html(t))
     body.push("<div class=\"ui-ad-meta\">")
+    if x.stream_status.len() > 0u64 {
+        body.push("<span class=\"ui-ad-stream\" role=\"status\" aria-live=\"polite\"><i class=\"ui-ad-dot\" aria-hidden=\"true\"></i>")
+        push_html_esc(mut body, x.stream_status)
+        body.push("</span>")
+    }
     push_exec_access_badge_html(mut body, mut x.access_badge, t)
     body.push("</div></div>")
 
@@ -143,6 +194,8 @@ impl AssistantDock {
         ir_ku(mut out, "default_px", x.default_px.to_u64())
         ir_kv(mut out, "persist_key", x.persist_key)
         ir_kv(mut out, "access_level", execution_access_slug(x.access_badge.level))
+        ir_kv(mut out, "stream_status", x.stream_status)
+        ir_kb(mut out, "show_citations", x.show_citations)
         push_control_base_ir(mut out, mut x.base)
         out.push("}")
         out

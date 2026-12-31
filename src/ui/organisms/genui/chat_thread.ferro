@@ -1,15 +1,41 @@
 // Ferro UI — ChatThread (organisms/genui).
 // 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+// Supports streaming-safe rich Markdown, collapsible reasoning, inline tool-call traces,
+// inline GenUI/artifact cards, citations, feedback/actions, stream folding & Markdown export.
 namespace ui;
 
 @derive(Copy)
 pub enum ChatRole { User, Assistant, System }
+
+@derive(Copy)
+pub enum MessageStreamState { Complete, Thinking, Streaming, Cancelled, Error }
+
+@derive(Copy)
+pub enum MessageFeedback { None, Up, Down }
 
 pub struct CitationItem {
     pub index: u32,
     pub label: str,
     pub source_path: str,
     pub excerpt: str,
+}
+
+pub struct ChatToolTrace {
+    pub id: str,
+    pub tool_name: str,
+    pub status: ToolStatus,
+    pub duration_ms: u32,
+    pub input_json: str,
+    pub output_json: str,
+    pub open: bool,
+    pub requires_approval: bool,
+}
+
+pub struct ChatArtifactCard {
+    pub kind: str,
+    pub title: str,
+    pub summary: str,
+    pub payload: str,
 }
 
 pub struct ChatMessage {
@@ -20,21 +46,467 @@ pub struct ChatMessage {
     pub body_markdown: str,
     pub citations: Vec<CitationItem>,
     pub streaming: bool,
+    pub stream_state: MessageStreamState,
+    pub thinking_markdown: str,
+    pub thinking_ms: u32,
+    pub tool_calls: Vec<ChatToolTrace>,
+    pub artifacts: Vec<ChatArtifactCard>,
+    pub model_label: str,
+    pub prompt_tokens: u32,
+    pub completion_tokens: u32,
+    pub latency_ms: u32,
+    pub error_message: str,
+    pub feedback: MessageFeedback,
 }
 
 pub struct ChatThread {
     pub base: ControlBase,
     pub messages: Vec<ChatMessage>,
+    pub empty_title: str,
+    pub empty_subtitle: str,
+    pub starter_prompts: Vec<str>,
+}
+
+@noinline
+pub fn ChatMessage.new(id: str, role: ChatRole, author: str, timestamp: str, body_markdown: str) -> ChatMessage {
+    ChatMessage {
+        id: id,
+        role: role,
+        author: author,
+        timestamp: timestamp,
+        body_markdown: body_markdown,
+        citations: Vec.new(),
+        streaming: false,
+        stream_state: MessageStreamState.Complete,
+        thinking_markdown: "",
+        thinking_ms: 0u32,
+        tool_calls: Vec.new(),
+        artifacts: Vec.new(),
+        model_label: "",
+        prompt_tokens: 0u32,
+        completion_tokens: 0u32,
+        latency_ms: 0u32,
+        error_message: "",
+        feedback: MessageFeedback.None,
+    }
+}
+
+@noinline
+pub fn ChatMessage.user(id: str, author: str, timestamp: str, body_markdown: str) -> ChatMessage {
+    ChatMessage.new(id, ChatRole.User, author, timestamp, body_markdown)
+}
+
+@noinline
+pub fn ChatMessage.assistant(id: str, author: str, timestamp: str, body_markdown: str) -> ChatMessage {
+    ChatMessage.new(id, ChatRole.Assistant, author, timestamp, body_markdown)
+}
+
+impl ChatMessage {
+    pub fn with_streaming(mut self, streaming: bool) {
+        self.streaming = streaming
+        if streaming { self.stream_state = MessageStreamState.Streaming }
+        else if self.stream_state == MessageStreamState.Streaming || self.stream_state == MessageStreamState.Thinking {
+            self.stream_state = MessageStreamState.Complete
+        }
+    }
+
+    pub fn with_thinking(mut self, markdown: str, duration_ms: u32) {
+        self.thinking_markdown = markdown
+        self.thinking_ms = duration_ms
+    }
+
+    pub fn add_tool_call(mut self, id: str, tool_name: str, status: ToolStatus, duration_ms: u32, input_json: str, output_json: str, requires_approval: bool) {
+        self.tool_calls.push(ChatToolTrace {
+            id: id,
+            tool_name: tool_name,
+            status: status,
+            duration_ms: duration_ms,
+            input_json: input_json,
+            output_json: output_json,
+            open: false,
+            requires_approval: requires_approval,
+        })
+    }
+
+    pub fn add_citation(mut self, index: u32, label: str, source_path: str, excerpt: str) {
+        let i: u64 = 0u64
+        while i < self.citations.len() {
+            if self.citations[i].index == index {
+                let c: CitationItem = self.citations[i]
+                c.label = label
+                c.source_path = source_path
+                c.excerpt = excerpt
+                self.citations[i] = c
+                return ()
+            }
+            i = i + 1u64
+        }
+        self.citations.push(CitationItem { index: index, label: label, source_path: source_path, excerpt: excerpt })
+    }
+
+    pub fn add_artifact(mut self, kind: str, title: str, summary: str, payload: str) {
+        self.artifacts.push(ChatArtifactCard { kind: kind, title: title, summary: summary, payload: payload })
+    }
+
+    pub fn with_usage(mut self, model_label: str, prompt_tokens: u32, completion_tokens: u32, latency_ms: u32) {
+        self.model_label = model_label
+        self.prompt_tokens = prompt_tokens
+        self.completion_tokens = completion_tokens
+        self.latency_ms = latency_ms
+    }
+
+    pub fn with_error(mut self, msg: str) {
+        self.error_message = msg
+        self.streaming = false
+        self.stream_state = MessageStreamState.Error
+    }
+
+    pub fn with_feedback(mut self, fb: MessageFeedback) {
+        self.feedback = fb
+    }
 }
 
 @noinline
 pub fn ChatThread.new(id: str) -> ChatThread {
-    ChatThread { base: ControlBase.default(id), messages: Vec.new() }
+    ChatThread {
+        base: ControlBase.default(id),
+        messages: Vec.new(),
+        empty_title: "",
+        empty_subtitle: "",
+        starter_prompts: Vec.new(),
+    }
 }
 
 @noinline
 priv fn gs_role_str(r: ChatRole) -> str {
     match r { .User => "user", .Assistant => "assistant", .System => "system" }
+}
+
+@noinline
+priv fn ct_stream_state_str(s: MessageStreamState) -> str {
+    match s {
+        .Complete => "complete",
+        .Thinking => "thinking",
+        .Streaming => "streaming",
+        .Cancelled => "cancelled",
+        .Error => "error",
+    }
+}
+
+@noinline
+priv fn ct_parse_tool_status(s: str) -> ToolStatus {
+    if s == "running" { return ToolStatus.Running }
+    if s == "denied" { return ToolStatus.Denied }
+    if s == "failed" { return ToolStatus.Failed }
+    ToolStatus.Succeeded
+}
+
+@noinline
+priv fn ct_ensure_msg_index(mut ct: ChatThread, msg_id: str, model_label: str) -> u64 {
+    let i: u64 = 0u64
+    while i < ct.messages.len() {
+        if ct.messages[i].id == msg_id { return i }
+        i = i + 1u64
+    }
+    let author: str = if model_label.len() > 0u64 { model_label.clone() } else { "Assistant" }
+    let m: ChatMessage = ChatMessage.assistant(msg_id, author, "live", "")
+    m.model_label = model_label
+    m.streaming = true
+    m.stream_state = MessageStreamState.Streaming
+    ct.messages.push(m)
+    ct.messages.len() - 1u64
+}
+
+@noinline
+pub fn apply_assistant_stream_event(mut ct: ChatThread, ev: AssistantStreamEvent) -> bool {
+    if ev.message_id.len() == 0u64 { return false }
+    let idx: u64 = ct_ensure_msg_index(mut ct, ev.message_id.clone(), ev.model_label.clone())
+    let m: ChatMessage = ct.messages[idx]
+    match ev.kind {
+        .TurnStart => {
+            if ev.model_label.len() > 0u64 {
+                m.author = ev.model_label.clone()
+                m.model_label = ev.model_label.clone()
+            }
+            m.streaming = true
+            m.stream_state = MessageStreamState.Streaming
+        },
+        .ThinkingDelta => {
+            m.thinking_markdown.push(ev.delta)
+            if ev.duration_ms > 0u32 { m.thinking_ms = m.thinking_ms + ev.duration_ms }
+            if m.body_markdown.len() == 0u64 {
+                m.stream_state = MessageStreamState.Thinking
+            }
+            m.streaming = true
+        },
+        .TextDelta => {
+            m.body_markdown.push(ev.delta)
+            m.streaming = true
+            m.stream_state = MessageStreamState.Streaming
+        },
+        .ToolStart => {
+            m.tool_calls.push(ChatToolTrace {
+                id: ev.tool_id.clone(),
+                tool_name: ev.tool_name.clone(),
+                status: ToolStatus.Running,
+                duration_ms: 0u32,
+                input_json: ev.tool_input_json.clone(),
+                output_json: "",
+                open: false,
+                requires_approval: false,
+            })
+        },
+        .ToolResult => {
+            let ti: u64 = 0u64
+            let found: bool = false
+            while ti < m.tool_calls.len() {
+                if m.tool_calls[ti].id == ev.tool_id && ev.tool_id.len() > 0u64 {
+                    let tc: ChatToolTrace = m.tool_calls[ti]
+                    tc.status = ct_parse_tool_status(ev.tool_status)
+                    tc.output_json = ev.tool_output_json.clone()
+                    tc.duration_ms = ev.duration_ms
+                    m.tool_calls[ti] = tc
+                    found = true
+                    break
+                }
+                ti = ti + 1u64
+            }
+            if !found {
+                m.tool_calls.push(ChatToolTrace {
+                    id: ev.tool_id.clone(),
+                    tool_name: ev.tool_name.clone(),
+                    status: ct_parse_tool_status(ev.tool_status),
+                    duration_ms: ev.duration_ms,
+                    input_json: ev.tool_input_json.clone(),
+                    output_json: ev.tool_output_json.clone(),
+                    open: false,
+                    requires_approval: false,
+                })
+            }
+        },
+        .CitationAdded => {
+            let ci: u64 = 0u64
+            let dup: bool = false
+            while ci < m.citations.len() {
+                if m.citations[ci].index == ev.citation_index {
+                    let c: CitationItem = m.citations[ci]
+                    c.label = ev.citation_label.clone()
+                    c.source_path = ev.citation_source.clone()
+                    c.excerpt = ev.citation_excerpt.clone()
+                    m.citations[ci] = c
+                    dup = true
+                    break
+                }
+                ci = ci + 1u64
+            }
+            if !dup {
+                m.citations.push(CitationItem {
+                    index: ev.citation_index,
+                    label: ev.citation_label.clone(),
+                    source_path: ev.citation_source.clone(),
+                    excerpt: ev.citation_excerpt.clone(),
+                })
+            }
+        },
+        .ArtifactReady => {
+            m.artifacts.push(ChatArtifactCard {
+                kind: ev.artifact_kind.clone(),
+                title: ev.artifact_title.clone(),
+                summary: ev.artifact_summary.clone(),
+                payload: ev.artifact_payload.clone(),
+            })
+        },
+        .UsageUpdate => {
+            if ev.model_label.len() > 0u64 { m.model_label = ev.model_label.clone() }
+            if ev.prompt_tokens > 0u32 { m.prompt_tokens = ev.prompt_tokens }
+            if ev.completion_tokens > 0u32 { m.completion_tokens = ev.completion_tokens }
+            if ev.latency_ms > 0u32 { m.latency_ms = ev.latency_ms }
+        },
+        .TurnDone => {
+            m.streaming = false
+            m.stream_state = MessageStreamState.Complete
+            if ev.latency_ms > 0u32 { m.latency_ms = ev.latency_ms }
+        },
+        .TurnCancelled => {
+            m.streaming = false
+            m.stream_state = MessageStreamState.Cancelled
+        },
+        .TurnError => {
+            m.streaming = false
+            m.stream_state = MessageStreamState.Error
+            m.error_message = ev.error_message.clone()
+        },
+    }
+    ct.messages[idx] = m
+    true
+}
+
+@noinline
+pub fn export_chat_thread_markdown(ct: ChatThread, title: str) -> str {
+    let out: str = "# "
+    out.push(if title.len() > 0u64 { title } else { "Conversation Transcript" })
+    out.push("\n\n")
+    let i: u64 = 0u64
+    while i < ct.messages.len() {
+        let m: ChatMessage = ct.messages[i]
+        out.push("## ")
+        out.push(m.author)
+        if m.timestamp.len() > 0u64 {
+            out.push(" · ")
+            out.push(m.timestamp)
+        }
+        out.push("\n\n")
+        if m.thinking_markdown.len() > 0u64 {
+            out.push("> **Reasoning:** ")
+            out.push(m.thinking_markdown)
+            out.push("\n\n")
+        }
+        if m.tool_calls.len() > 0u64 {
+            let ti: u64 = 0u64
+            while ti < m.tool_calls.len() {
+                let tc: ChatToolTrace = m.tool_calls[ti]
+                out.push("- Tool `")
+                out.push(tc.tool_name)
+                out.push("` (")
+                out.push_u64(tc.duration_ms.to_u64())
+                out.push(" ms)\n")
+                ti = ti + 1u64
+            }
+            out.push("\n")
+        }
+        if m.body_markdown.len() > 0u64 {
+            out.push(m.body_markdown)
+            out.push("\n\n")
+        }
+        if m.citations.len() > 0u64 {
+            out.push("**Sources:**\n")
+            let ci: u64 = 0u64
+            while ci < m.citations.len() {
+                out.push("- [")
+                out.push_u64(m.citations[ci].index.to_u64())
+                out.push("] ")
+                out.push(m.citations[ci].label)
+                if m.citations[ci].source_path.len() > 0u64 {
+                    out.push(" (`")
+                    out.push(m.citations[ci].source_path)
+                    out.push("`)")
+                }
+                out.push("\n")
+                ci = ci + 1u64
+            }
+            out.push("\n")
+        }
+        i = i + 1u64
+    }
+    out
+}
+
+@noinline
+priv fn ct_push_reasoning_html(mut out: str, msg: ChatMessage) {
+    if msg.thinking_markdown.len() == 0u64 { return () }
+    let is_thinking: bool = match msg.stream_state { .Thinking => true, _ => false }
+    out.push("<details class=\"ui-reasoning\"")
+    if is_thinking { out.push(" open") }
+    out.push("><summary class=\"ui-reasoning-sum\">")
+    push_inline_icon_svg(mut out, "sparkle")
+    out.push("<span>")
+    if is_thinking {
+        out.push("Thinking…")
+    } else if msg.thinking_ms > 0u32 {
+        out.push("Thought for ")
+        let secs: u64 = msg.thinking_ms.to_u64() / 1000u64
+        let tenths: u64 = (msg.thinking_ms.to_u64() % 1000u64) / 100u64
+        out.push_u64(secs); out.push("."); out.push_u64(tenths); out.push("s")
+    } else {
+        out.push("Reasoning trace")
+    }
+    out.push("</span></summary><div class=\"ui-reasoning-body\">")
+    push_markdown_blocks_html(mut out, msg.thinking_markdown, is_thinking)
+    out.push("</div></details>")
+}
+
+@noinline
+priv fn ct_push_tools_html(mut out: str, mut msg: ChatMessage, t: ThemeTokens) {
+    if msg.tool_calls.len() == 0u64 { return () }
+    out.push("<div class=\"ui-msg-tools\">")
+    let ti: u64 = 0u64
+    while ti < msg.tool_calls.len() {
+        let tr: ChatToolTrace = msg.tool_calls[ti]
+        let cid: str = msg.id.clone()
+        cid.push("_tc_")
+        cid.push_u64(ti)
+        let card: ToolCallCard = ToolCallCard.new(cid, tr.tool_name, tr.duration_ms, tr.status, tr.input_json, tr.output_json, tr.open)
+        push_tool_call_card_html(mut out, mut card, t)
+        if tr.requires_approval {
+            out.push("<div class=\"ui-tool-approval\"><button type=\"button\" class=\"ui-btn\" data-action=\"approve_tool\" data-tool-id=\"")
+            push_html_esc(mut out, tr.id)
+            out.push("\">Approve</button><button type=\"button\" class=\"ui-btn ui-btn-ghost\" data-action=\"deny_tool\" data-tool-id=\"")
+            push_html_esc(mut out, tr.id)
+            out.push("\">Deny</button></div>")
+        }
+        ti = ti + 1u64
+    }
+    out.push("</div>")
+}
+
+@noinline
+priv fn ct_push_artifacts_html(mut out: str, msg: ChatMessage) {
+    if msg.artifacts.len() == 0u64 { return () }
+    let ai: u64 = 0u64
+    while ai < msg.artifacts.len() {
+        let art: ChatArtifactCard = msg.artifacts[ai]
+        out.push("<div class=\"ui-artifact-card\" data-artifact-kind=\"")
+        push_html_esc(mut out, art.kind)
+        out.push("\"><div class=\"ui-art-hdr\"><span class=\"ui-art-title\">")
+        push_html_esc(mut out, art.title)
+        out.push("</span><span class=\"ui-art-kind\">")
+        push_html_esc(mut out, art.kind)
+        out.push("</span></div>")
+        if art.summary.len() > 0u64 {
+            out.push("<div class=\"ui-art-sum\">"); push_html_esc(mut out, art.summary); out.push("</div>")
+        }
+        out.push("<div class=\"ui-art-acts\"><button type=\"button\" class=\"ui-btn\" data-action=\"inspect_artifact\">Inspect</button><button type=\"button\" class=\"ui-btn ui-btn-ghost\" data-action=\"apply_artifact\">Apply</button></div></div>")
+        ai = ai + 1u64
+    }
+}
+
+@noinline
+priv fn ct_push_msg_actions(mut out: str, msg: ChatMessage) {
+    let is_user: bool = match msg.role { .User => true, _ => false }
+    let is_asst: bool = match msg.role { .Assistant => true, _ => false }
+    out.push("<div class=\"ui-msg-actions\">")
+    out.push("<button type=\"button\" class=\"ui-msg-act\" data-action=\"copy_message\" data-msg-id=\"")
+    push_html_esc(mut out, msg.id); out.push("\">Copy</button>")
+    if is_user {
+        out.push("<button type=\"button\" class=\"ui-msg-act\" data-action=\"edit_message\" data-msg-id=\"")
+        push_html_esc(mut out, msg.id); out.push("\">Edit</button>")
+    }
+    if is_asst && !msg.streaming {
+        out.push("<button type=\"button\" class=\"ui-msg-act\" data-action=\"regenerate_message\" data-msg-id=\"")
+        push_html_esc(mut out, msg.id); out.push("\">Regenerate</button>")
+        out.push("<button type=\"button\" class=\"ui-msg-act\" data-action=\"branch_message\" data-msg-id=\"")
+        push_html_esc(mut out, msg.id); out.push("\">Branch</button>")
+        let up_cls: str = if msg.feedback == MessageFeedback.Up { "ui-msg-act is-active" } else { "ui-msg-act" }
+        let dn_cls: str = if msg.feedback == MessageFeedback.Down { "ui-msg-act is-active" } else { "ui-msg-act" }
+        out.push("<button type=\"button\" class=\""); out.push(up_cls); out.push("\" data-action=\"feedback_up\" data-msg-id=\"")
+        push_html_esc(mut out, msg.id); out.push("\">Helpful</button>")
+        out.push("<button type=\"button\" class=\""); out.push(dn_cls); out.push("\" data-action=\"feedback_down\" data-msg-id=\"")
+        push_html_esc(mut out, msg.id); out.push("\">Not helpful</button>")
+    }
+    if msg.prompt_tokens > 0u32 || msg.completion_tokens > 0u32 || msg.latency_ms > 0u32 {
+        out.push("<span class=\"ui-msg-usage\">")
+        if msg.prompt_tokens > 0u32 || msg.completion_tokens > 0u32 {
+            out.push_u64((msg.prompt_tokens + msg.completion_tokens).to_u64())
+            out.push(" tok")
+        }
+        if msg.latency_ms > 0u32 {
+            if msg.prompt_tokens > 0u32 || msg.completion_tokens > 0u32 { out.push(" · ") }
+            out.push_u64(msg.latency_ms.to_u64())
+            out.push(" ms")
+        }
+        out.push("</span>")
+    }
+    out.push("</div>")
 }
 
 @noinline
@@ -50,34 +522,82 @@ pub fn push_chat_thread_html(mut out: str, mut ct: ChatThread, t: ThemeTokens) {
     st.push(";--ui-chat-accent:"); push_rgb_hex(mut st, acc); st.push(";")
     emit_control_base_open_styled(mut out, "div", "ui-chat", mut ct.base, st)
     out.push(" role=\"log\" aria-label=\"Conversation\" data-theme=\""); push_html_esc(mut out, t.id); out.push("\">")
+
+    if ct.messages.len() == 0u64 && (ct.empty_title.len() > 0u64 || ct.starter_prompts.len() > 0u64) {
+        out.push("<div class=\"ui-chat-empty\">")
+        if ct.empty_title.len() > 0u64 {
+            out.push("<div class=\"ui-chat-empty-title\">"); push_html_esc(mut out, ct.empty_title); out.push("</div>")
+        }
+        if ct.empty_subtitle.len() > 0u64 {
+            out.push("<div class=\"ui-chat-empty-sub\">"); push_html_esc(mut out, ct.empty_subtitle); out.push("</div>")
+        }
+        if ct.starter_prompts.len() > 0u64 {
+            out.push("<div class=\"ui-starter-grid\">")
+            let si: u64 = 0u64
+            while si < ct.starter_prompts.len() {
+                out.push("<button type=\"button\" class=\"ui-starter-chip\" data-action=\"starter_prompt\" data-prompt=\"")
+                push_html_esc(mut out, ct.starter_prompts[si])
+                out.push("\">")
+                push_html_esc(mut out, ct.starter_prompts[si])
+                out.push("</button>")
+                si = si + 1u64
+            }
+            out.push("</div>")
+        }
+        out.push("</div>")
+    }
+
     let i: u64 = 0u64
     while i < ct.messages.len() {
-        let r_s: str = gs_role_str(ct.messages[i].role)
+        let msg: ChatMessage = ct.messages[i]
+        let r_s: str = gs_role_str(msg.role)
         out.push("<article class=\"ui-msg ui-msg-"); out.push(r_s)
-        if ct.messages[i].streaming { out.push(" is-streaming") }
-        out.push("\" id=\""); push_html_esc(mut out, ct.messages[i].id)
+        if msg.streaming { out.push(" is-streaming") }
+        out.push("\" id=\""); push_html_esc(mut out, msg.id)
+        out.push("\" data-stream-state=\""); out.push(ct_stream_state_str(msg.stream_state))
         out.push("\"><div class=\"ui-msg-av\">")
-        let ic: str = match ct.messages[i].role { .User => "user", .Assistant => "bot", .System => "shield" }
+        let ic: str = match msg.role { .User => "user", .Assistant => "bot", .System => "shield" }
         push_inline_icon_svg(mut out, ic)
         out.push("</div><div class=\"ui-msg-main\"><div class=\"ui-msg-hdr\"><span class=\"ui-msg-author\">")
-        push_html_esc(mut out, ct.messages[i].author); out.push("</span><span class=\"ui-msg-ts\">")
-        push_html_esc(mut out, ct.messages[i].timestamp); out.push("</span></div><div class=\"ui-msg-body\">")
-        gs_push_safe_inline_md(mut out, ct.messages[i].body_markdown)
-        if ct.messages[i].streaming { out.push("<span class=\"ui-caret\" aria-hidden=\"true\"></span>") }
+        push_html_esc(mut out, msg.author); out.push("</span><span class=\"ui-msg-ts\">")
+        push_html_esc(mut out, msg.timestamp); out.push("</span></div>")
+
+        ct_push_reasoning_html(mut out, msg.clone())
+        ct_push_tools_html(mut out, mut msg, t)
+
+        out.push("<div class=\"ui-msg-body\">")
+        push_markdown_blocks_html(mut out, msg.body_markdown, msg.streaming)
+        if msg.streaming { out.push("<span class=\"ui-caret\" aria-hidden=\"true\"></span>") }
         out.push("</div>")
-        if ct.messages[i].citations.len() > 0u64 {
+
+        ct_push_artifacts_html(mut out, msg.clone())
+
+        if msg.stream_state == MessageStreamState.Error && msg.error_message.len() > 0u64 {
+            out.push("<div class=\"ui-msg-error\" role=\"alert\"><span>")
+            push_html_esc(mut out, msg.error_message)
+            out.push("</span><button type=\"button\" class=\"ui-btn\" data-action=\"retry_message\" data-msg-id=\"")
+            push_html_esc(mut out, msg.id); out.push("\">Retry</button></div>")
+        } else if msg.stream_state == MessageStreamState.Cancelled {
+            out.push("<div class=\"ui-msg-cancelled\">Response stopped.</div>")
+        }
+
+        if msg.citations.len() > 0u64 {
             out.push("<div class=\"ui-cite-row\">")
             let ci: u64 = 0u64
-            while ci < ct.messages[i].citations.len() {
-                out.push("<span class=\"ui-cite\" data-tooltip=\"")
-                push_html_esc(mut out, ct.messages[i].citations[ci].excerpt)
-                out.push("\" title=\""); push_html_esc(mut out, ct.messages[i].citations[ci].source_path)
-                out.push("\">["); out.push_u64(ct.messages[i].citations[ci].index.to_u64()); out.push("] ")
-                push_html_esc(mut out, ct.messages[i].citations[ci].label); out.push("</span>")
+            while ci < msg.citations.len() {
+                out.push("<button type=\"button\" class=\"ui-cite\" data-action=\"open_citation\" data-citation-index=\"")
+                out.push_u64(msg.citations[ci].index.to_u64())
+                out.push("\" data-tooltip=\"")
+                push_html_esc(mut out, msg.citations[ci].excerpt)
+                out.push("\" title=\""); push_html_esc(mut out, msg.citations[ci].source_path)
+                out.push("\">["); out.push_u64(msg.citations[ci].index.to_u64()); out.push("] ")
+                push_html_esc(mut out, msg.citations[ci].label); out.push("</button>")
                 ci = ci + 1u64
             }
             out.push("</div>")
         }
+
+        ct_push_msg_actions(mut out, msg)
         out.push("</div></article>")
         i = i + 1u64
     }

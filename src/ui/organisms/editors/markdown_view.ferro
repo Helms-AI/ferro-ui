@@ -1,5 +1,6 @@
 // Ferro UI — MarkdownView (organisms/editors).
 // 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+// Delegates block & inline rendering to the shared streaming-safe core Markdown engine.
 namespace ui;
 
 pub struct MarkdownView {
@@ -14,101 +15,29 @@ pub fn MarkdownView.new(id: str, title: str, markdown: str) -> MarkdownView {
 }
 
 @noinline
-priv fn ie_push_md_inline(mut out: str, line: str, start: u64, end_pos: u64) {
-    let i: u64 = start
-    while i < end_pos {
-        let b: u8 = line.byte(i)
-        // Inline `code`
-        if b == 96u8 {
-            let j: u64 = i + 1u64
-            while j < end_pos && line.byte(j) != 96u8 { j = j + 1u64 }
-            if j < end_pos {
-                out.push("<code>")
-                let seg: str = ""
-                let k: u64 = i + 1u64
-                while k < j { seg.push_byte(line.byte(k)); k = k + 1u64 }
-                push_html_esc(mut out, seg)
-                out.push("</code>")
-                i = j + 1u64
-                continue
-            }
-        }
-        // Inline **bold**
-        if b == 42u8 && i + 1u64 < end_pos && line.byte(i + 1u64) == 42u8 {
-            let j: u64 = i + 2u64
-            while j + 1u64 < end_pos && !(line.byte(j) == 42u8 && line.byte(j + 1u64) == 42u8) { j = j + 1u64 }
-            if j + 1u64 < end_pos {
-                out.push("<strong>")
-                let seg: str = ""
-                let k: u64 = i + 2u64
-                while k < j { seg.push_byte(line.byte(k)); k = k + 1u64 }
-                push_html_esc(mut out, seg)
-                out.push("</strong>")
-                i = j + 2u64
-                continue
-            }
-        }
-        if b == 60u8 { out.push("&lt;") }
-        else if b == 62u8 { out.push("&gt;") }
-        else if b == 38u8 { out.push("&amp;") }
-        else if b == 34u8 { out.push("&quot;") }
-        else if b == 39u8 { out.push("&#39;") }
-        else { out.push_byte(b) }
-        i = i + 1u64
-    }
-}
+priv fn ie_render_md_html(mut md: MarkdownView, t: ThemeTokens) -> str {
+    let bg: Rgb = resolve_atom_bg(t, md.base.theme, t.bg_surface)
+    let fg: Rgb = resolve_atom_fg(t, md.base.theme, t.text_primary)
+    let brd: Rgb = resolve_atom_border(t, md.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, md.base.theme)
+    let st: str = "background:"
+    push_rgb_hex(mut st, bg)
+    st.push(";color:"); push_rgb_hex(mut st, fg)
+    st.push(";border-color:"); push_rgb_hex(mut st, brd)
+    st.push(";--ui-md-accent:"); push_rgb_hex(mut st, acc); st.push(";")
 
-@noinline
-priv fn ie_render_md_html(mut md: MarkdownView) -> str {
     let out: str = ""
-    emit_control_base_open(mut out, "article", "ui-md", mut md.base)
-    out.push(">")
+    emit_control_base_open_styled(mut out, "article", "ui-md", mut md.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id); out.push("\">")
     if md.title.len() > 0u64 { out.push("<div class=\"ui-md-hdr\">"); push_html_esc(mut out, md.title); out.push("</div>") }
     out.push("<div class=\"ui-md-body\">")
-    let n: u64 = md.markdown.len()
-    let pos: u64 = 0u64
-    let in_code: bool = false
-    let in_ul: bool = false
-    while pos <= n {
-        let eol: u64 = pos
-        while eol < n && md.markdown.byte(eol) != 10u8 { eol = eol + 1u64 }
-        let len: u64 = eol - pos
-        let is_fence: bool = len >= 3u64 && md.markdown.byte(pos) == 96u8 && md.markdown.byte(pos + 1u64) == 96u8 && md.markdown.byte(pos + 2u64) == 96u8
-        if is_fence {
-            if in_ul { out.push("</ul>"); in_ul = false }
-            if !in_code { out.push("<pre class=\"md-pre\"><code>"); in_code = true }
-            else { out.push("</code></pre>"); in_code = false }
-        } else if in_code {
-            let seg: str = ""
-            let k: u64 = pos
-            while k < eol { seg.push_byte(md.markdown.byte(k)); k = k + 1u64 }
-            push_html_esc(mut out, seg); out.push("\n")
-        } else if len >= 2u64 && md.markdown.byte(pos) == 45u8 && md.markdown.byte(pos + 1u64) == 32u8 {
-            if !in_ul { out.push("<ul>"); in_ul = true }
-            out.push("<li>"); ie_push_md_inline(mut out, md.markdown, pos + 2u64, eol); out.push("</li>")
-        } else {
-            if in_ul { out.push("</ul>"); in_ul = false }
-            if len >= 4u64 && md.markdown.byte(pos) == 35u8 && md.markdown.byte(pos + 1u64) == 35u8 && md.markdown.byte(pos + 2u64) == 35u8 && md.markdown.byte(pos + 3u64) == 32u8 {
-                out.push("<h3>"); ie_push_md_inline(mut out, md.markdown, pos + 4u64, eol); out.push("</h3>")
-            } else if len >= 3u64 && md.markdown.byte(pos) == 35u8 && md.markdown.byte(pos + 1u64) == 35u8 && md.markdown.byte(pos + 2u64) == 32u8 {
-                out.push("<h2>"); ie_push_md_inline(mut out, md.markdown, pos + 3u64, eol); out.push("</h2>")
-            } else if len >= 2u64 && md.markdown.byte(pos) == 35u8 && md.markdown.byte(pos + 1u64) == 32u8 {
-                out.push("<h1>"); ie_push_md_inline(mut out, md.markdown, pos + 2u64, eol); out.push("</h1>")
-            } else if len > 0u64 {
-                out.push("<p>"); ie_push_md_inline(mut out, md.markdown, pos, eol); out.push("</p>")
-            }
-        }
-        if eol >= n { break }
-        pos = eol + 1u64
-    }
-    if in_ul { out.push("</ul>") }
-    if in_code { out.push("</code></pre>") }
+    push_markdown_blocks_html(mut out, md.markdown, false)
     out.push("</div></article>")
     out
 }
 
 impl MarkdownView {
-    @noinline fn render_html(self, _t: ThemeTokens) -> str { let m: MarkdownView = self; ie_render_md_html(mut m) }
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let m: MarkdownView = self; ie_render_md_html(mut m, t) }
     @noinline fn render_tui(self, _t: ThemeTokens) -> str { self.markdown }
     @noinline fn render_ir_json(self) -> str { let m: MarkdownView = self; let o: str = "{\"kind\":\"markdown_view\""; ir_kv(mut o, "id", m.base.id); ir_kv(mut o, "title", m.title); o.push("}"); o }
     @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
@@ -118,5 +47,5 @@ impl CustomControl for MarkdownView {
     fn control_kind(self) -> str { "markdown_view" }
     fn slot_name(self) -> str { "center.main" }
     @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
-    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let m: MarkdownView = self; UiNode.Custom { kind: "markdown_view", id: m.base.id, slot: "center.main", props_json: m.render_ir_json(), fallback_html: ie_render_md_html(mut m), fallback_text: m.render_tui(t) } }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let m: MarkdownView = self; UiNode.Custom { kind: "markdown_view", id: m.base.id, slot: "center.main", props_json: m.render_ir_json(), fallback_html: ie_render_md_html(mut m, t), fallback_text: m.render_tui(t) } }
 }

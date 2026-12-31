@@ -19,3 +19,4 @@ pub fn ui_js_bridge_v1_contract_id() -> str { ui_js_bridge_contract_id() }
 pub fn ui_realtime_v1_contract_id() -> str { "@ferro/real-time@1" }
 pub fn ui_doc_ir_contract_id() -> str { "@ferro/doc-ir@1" }
 pub fn ui_doc_format_v1_contract_id() -> str { "@ferro/doc-format@1" }
+pub fn ui_assistant_stream_v1_contract_id() -> str { "@ferro/assistant-stream@1" }

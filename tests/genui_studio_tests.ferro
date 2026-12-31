@@ -157,5 +157,14 @@ test "genui_studio_04_studio_binary_cli_smoke" {
     assert gj.contains("\"ok\":true")
     assert gj.contains("pub struct GeneratedComponent")
 
-    let _ = std.sys.Process.exec_sh("rm -f /tmp/fu_t_harnesses.json /tmp/fu_t_audit.json /tmp/fu_t_gen.json")
+    // 4. --mode html includes streaming chat endpoint, dock, and markdown copy hooks
+    let html_rc: i32 = std.sys.Process.exec_sh("'${sbin}' --mode html --out /tmp/fu_t_studio.html")
+    assert html_rc == 0i32
+    let sh: str = std.sys.Fs.read_str("/tmp/fu_t_studio.html")
+    assert sh.contains("/api/chat/stream")
+    assert sh.contains("ui-assistant-dock")
+    assert sh.contains("md-code-copy")
+    assert sh.contains("chat-stop")
+
+    let _ = std.sys.Process.exec_sh("rm -f /tmp/fu_t_harnesses.json /tmp/fu_t_audit.json /tmp/fu_t_gen.json /tmp/fu_t_studio.html")
 }

@@ -1,6 +1,19 @@
 // Ferro UI — PromptComposer (molecules/forms).
 // 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+// Supports model/mode pickers, slash commands, context attachments, pressure meter & Stop streaming.
 namespace ui;
+
+pub struct ComposerOption {
+    pub id: str,
+    pub label: str,
+    pub detail: str,
+    pub active: bool,
+}
+
+pub struct SlashCommandHint {
+    pub command: str,
+    pub description: str,
+}
 
 pub struct PromptComposer {
     pub base: ControlBase,
@@ -11,53 +24,185 @@ pub struct PromptComposer {
     pub token_hint: str,
     pub attachments: Vec<str>,
     pub streaming: bool,
+    pub mode_label: str,
+    pub model_options: Vec<ComposerOption>,
+    pub mode_options: Vec<ComposerOption>,
+    pub slash_commands: Vec<SlashCommandHint>,
+    pub context_pct: u8,
+    pub disabled_reason: str,
 }
 
 @noinline
 pub fn PromptComposer.new(id: str, placeholder: str, draft: str, model_label: str, protocol_label: str, token_hint: str, streaming: bool) -> PromptComposer {
-    PromptComposer { base: ControlBase.default(id), placeholder: placeholder, draft: draft, model_label: model_label, protocol_label: protocol_label, token_hint: token_hint, attachments: Vec.new(), streaming: streaming }
+    PromptComposer {
+        base: ControlBase.default(id),
+        placeholder: placeholder,
+        draft: draft,
+        model_label: model_label,
+        protocol_label: protocol_label,
+        token_hint: token_hint,
+        attachments: Vec.new(),
+        streaming: streaming,
+        mode_label: "",
+        model_options: Vec.new(),
+        mode_options: Vec.new(),
+        slash_commands: Vec.new(),
+        context_pct: 0u8,
+        disabled_reason: "",
+    }
+}
+
+impl PromptComposer {
+    pub fn with_mode(mut self, label: str) { self.mode_label = label }
+    pub fn add_model_option(mut self, id: str, label: str, detail: str, active: bool) {
+        self.model_options.push(ComposerOption { id: id, label: label, detail: detail, active: active })
+    }
+    pub fn add_mode_option(mut self, id: str, label: str, detail: str, active: bool) {
+        self.mode_options.push(ComposerOption { id: id, label: label, detail: detail, active: active })
+    }
+    pub fn add_slash_command(mut self, command: str, description: str) {
+        self.slash_commands.push(SlashCommandHint { command: command, description: description })
+    }
+    pub fn add_attachment(mut self, name: str) {
+        self.attachments.push(name)
+    }
+    pub fn with_context_pct(mut self, pct: u8) {
+        self.context_pct = if pct > 100u8 { 100u8 } else { pct }
+    }
+    pub fn with_disabled_reason(mut self, reason: str) {
+        self.disabled_reason = reason
+    }
 }
 
 @noinline
-priv fn gs_render_composer_html(mut pc: PromptComposer) -> str {
+priv fn gs_render_composer_html(mut pc: PromptComposer, t: ThemeTokens) -> str {
+    let bg: Rgb = resolve_atom_bg(t, pc.base.theme, t.bg_surface)
+    let fg: Rgb = resolve_atom_fg(t, pc.base.theme, t.text_primary)
+    let brd: Rgb = resolve_atom_border(t, pc.base.theme, t.border_strong)
+    let acc: Rgb = resolve_atom_accent(t, pc.base.theme)
+    let st: str = "background:"
+    push_rgb_hex(mut st, bg)
+    st.push(";color:"); push_rgb_hex(mut st, fg)
+    st.push(";border-color:"); push_rgb_hex(mut st, brd)
+    st.push(";--ui-comp-accent:"); push_rgb_hex(mut st, acc); st.push(";")
+
     let out: str = ""
-    emit_control_base_open(mut out, "div", "ui-composer", mut pc.base)
-    out.push(">")
+    emit_control_base_open_styled(mut out, "div", "ui-composer", mut pc.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id); out.push("\">")
+
     if pc.attachments.len() > 0u64 {
         out.push("<div class=\"ui-comp-atts\">")
         let i: u64 = 0u64
         while i < pc.attachments.len() {
             out.push("<span class=\"ui-chip\">"); push_inline_icon_svg(mut out, "file")
-            out.push("<span>"); push_html_esc(mut out, pc.attachments[i]); out.push("</span></span>")
+            out.push("<span>"); push_html_esc(mut out, pc.attachments[i])
+            out.push("</span><button type=\"button\" class=\"ui-chip-x\" aria-label=\"Remove attachment\" data-action=\"remove_attachment\" data-attachment=\"")
+            push_html_esc(mut out, pc.attachments[i]); out.push("\">&times;</button></span>")
             i = i + 1u64
         }
         out.push("</div>")
     }
+
+    if pc.slash_commands.len() > 0u64 {
+        out.push("<div class=\"ui-comp-slash\" role=\"listbox\" aria-label=\"Slash commands\">")
+        let si: u64 = 0u64
+        while si < pc.slash_commands.len() {
+            out.push("<button type=\"button\" class=\"ui-comp-slash-item\" data-action=\"slash_command\" data-command=\"")
+            push_html_esc(mut out, pc.slash_commands[si].command)
+            out.push("\"><span class=\"ui-comp-slash-cmd\">"); push_html_esc(mut out, pc.slash_commands[si].command)
+            out.push("</span><span class=\"ui-comp-slash-desc\">"); push_html_esc(mut out, pc.slash_commands[si].description)
+            out.push("</span></button>")
+            si = si + 1u64
+        }
+        out.push("</div>")
+    }
+
+    let is_disabled: bool = pc.disabled_reason.len() > 0u64
     out.push("<textarea class=\"ui-comp-in\" rows=\"2\" aria-label=\"Prompt composer\" placeholder=\"")
-    push_html_esc(mut out, pc.placeholder); out.push("\">"); push_html_esc(mut out, pc.draft)
+    push_html_esc(mut out, pc.placeholder); out.push("\"")
+    if is_disabled { out.push(" disabled") }
+    out.push(">"); push_html_esc(mut out, pc.draft)
     out.push("</textarea><div class=\"ui-comp-bar\"><div class=\"ui-comp-pills\">")
-    out.push("<span class=\"ui-comp-pill\">"); push_inline_icon_svg(mut out, "bot"); push_html_esc(mut out, pc.model_label); out.push("</span>")
+
+    if pc.model_options.len() > 0u64 {
+        out.push("<select class=\"ui-comp-sel\" aria-label=\"Select model\" data-action=\"select_model\">")
+        let mi: u64 = 0u64
+        while mi < pc.model_options.len() {
+            let mo: ComposerOption = pc.model_options[mi]
+            out.push("<option value=\""); push_html_esc(mut out, mo.id); out.push("\"")
+            if mo.active { out.push(" selected") }
+            out.push(">"); push_html_esc(mut out, mo.label); out.push("</option>")
+            mi = mi + 1u64
+        }
+        out.push("</select>")
+    } else {
+        out.push("<span class=\"ui-comp-pill\">"); push_inline_icon_svg(mut out, "bot"); push_html_esc(mut out, pc.model_label); out.push("</span>")
+    }
+
+    if pc.mode_options.len() > 0u64 {
+        out.push("<select class=\"ui-comp-sel\" aria-label=\"Select mode\" data-action=\"select_mode\">")
+        let di: u64 = 0u64
+        while di < pc.mode_options.len() {
+            let md_o: ComposerOption = pc.mode_options[di]
+            out.push("<option value=\""); push_html_esc(mut out, md_o.id); out.push("\"")
+            if md_o.active { out.push(" selected") }
+            out.push(">"); push_html_esc(mut out, md_o.label); out.push("</option>")
+            di = di + 1u64
+        }
+        out.push("</select>")
+    } else if pc.mode_label.len() > 0u64 {
+        out.push("<span class=\"ui-comp-pill\">"); push_html_esc(mut out, pc.mode_label); out.push("</span>")
+    }
+
     out.push("<span class=\"ui-comp-pill\">"); push_inline_icon_svg(mut out, "sparkle"); push_html_esc(mut out, pc.protocol_label); out.push("</span>")
-    out.push("</div><div class=\"ui-comp-r\"><span class=\"ui-comp-tok\">"); push_html_esc(mut out, pc.token_hint); out.push("</span>")
+    out.push("<button type=\"button\" class=\"ui-comp-tool\" data-action=\"attach_context\" title=\"Attach context\">Attach</button>")
+    out.push("</div><div class=\"ui-comp-r\">")
+    if pc.context_pct > 0u8 {
+        out.push("<span class=\"ui-comp-meter\" title=\"Context usage\">")
+        out.push_u64(pc.context_pct.to_u64()); out.push("%</span>")
+    }
+    if pc.token_hint.len() > 0u64 {
+        out.push("<span class=\"ui-comp-tok\">"); push_html_esc(mut out, pc.token_hint); out.push("</span>")
+    }
     if pc.streaming {
         out.push("<button type=\"button\" class=\"ui-btn\" data-action=\"stop_stream\">Stop</button>")
     } else {
-        out.push("<button type=\"button\" class=\"ui-btn\" data-action=\"send_prompt\">"); push_inline_icon_svg(mut out, "send"); out.push("Send</button>")
+        out.push("<button type=\"button\" class=\"ui-btn ui-btn-primary\" data-action=\"send_prompt\"")
+        if is_disabled { out.push(" disabled") }
+        out.push(">"); push_inline_icon_svg(mut out, "send"); out.push("Send</button>")
     }
-    out.push("</div></div></div>")
+    out.push("</div></div>")
+    if is_disabled {
+        out.push("<div class=\"ui-comp-disabled-reason\" role=\"status\">"); push_html_esc(mut out, pc.disabled_reason); out.push("</div>")
+    }
+    out.push("</div>")
     out
 }
 
 impl PromptComposer {
-    @noinline fn render_html(self, _t: ThemeTokens) -> str { let p: PromptComposer = self; gs_render_composer_html(mut p) }
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let p: PromptComposer = self; gs_render_composer_html(mut p, t) }
     @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "> ["; o.push(self.model_label); o.push(" · "); o.push(self.protocol_label); o.push("] "); o.push(self.placeholder); o }
-    @noinline fn render_ir_json(self) -> str { let p: PromptComposer = self; let o: str = "{\"kind\":\"prompt_composer\""; ir_kv(mut o, "id", p.base.id); ir_kv(mut o, "model", p.model_label); ir_kv(mut o, "protocol", p.protocol_label); o.push("}"); o }
+    @noinline fn render_ir_json(self) -> str {
+        let p: PromptComposer = self
+        let o: str = "{\"kind\":\"prompt_composer\""
+        ir_kv(mut o, "id", p.base.id)
+        ir_kv(mut o, "model", p.model_label)
+        ir_kv(mut o, "protocol", p.protocol_label)
+        ir_kv(mut o, "mode", p.mode_label)
+        ir_ku(mut o, "context_pct", p.context_pct.to_u64())
+        ir_ku(mut o, "attachments", p.attachments.len())
+        o.push("}")
+        o
+    }
     @noinline fn audit(self) -> UiAuditReport {
+        let p: PromptComposer = self
+        let tok: ThemeTokens = resolve_theme_by_id("ferro")
         let v: UiAuditVisitor = UiAuditVisitor.new()
         v.nodes_visited = 1u64
-        if self.placeholder.len() > 40u64 {
-            v.push_violation("A003", self.base.id, "PromptComposer placeholder exceeds 40 chars")
+        if p.placeholder.len() > 40u64 {
+            v.push_violation("A003", p.base.id, "PromptComposer placeholder exceeds 40 chars")
         }
+        audit_control_base_theme(mut p.base, tok, mut v)
         v.finish()
     }
 }
@@ -66,5 +211,5 @@ impl CustomControl for PromptComposer {
     fn control_kind(self) -> str { "prompt_composer" }
     fn slot_name(self) -> str { "center.bottom" }
     @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
-    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let p: PromptComposer = self; UiNode.Custom { kind: "prompt_composer", id: p.base.id, slot: "center.bottom", props_json: p.render_ir_json(), fallback_html: gs_render_composer_html(mut p), fallback_text: p.render_tui(t) } }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let p: PromptComposer = self; UiNode.Custom { kind: "prompt_composer", id: p.base.id, slot: "center.bottom", props_json: p.render_ir_json(), fallback_html: gs_render_composer_html(mut p, t), fallback_text: p.render_tui(t) } }
 }
