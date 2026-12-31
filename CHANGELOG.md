@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **Example lockfiles & UI Studio stylesheets:** Updated `examples/studio/plugger.lock`, `examples/showcase/plugger.lock`, and `examples/workbench/plugger.lock` to register all 359 atomic components across all 4 targets, wired `emit_forms_overlays_nav_css()`, `emit_selection_data_nav_css()`, `emit_authoring_scheduling_ai_css()`, and `emit_media_overlays_utilities_css()` into `examples/studio/main.ferro`, and added corresponding smoke assertions to `tests/genui_studio_tests.ferro`.
+
 ## [0.6.0] - 2026-12-31
 
 ### Added

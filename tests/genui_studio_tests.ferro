@@ -165,6 +165,11 @@ test "genui_studio_04_studio_binary_cli_smoke" {
     assert sh.contains("ui-assistant-dock")
     assert sh.contains("md-code-copy")
     assert sh.contains("chat-stop")
+    assert sh.contains("Atomic Docs (359)")
+    assert sh.contains(".ui-dropdown-btn")
+    assert sh.contains(".ui-schema-data-form")
+    assert sh.contains(".ui-block-editor")
+    assert sh.contains(".ui-guided-tour")
 
     let _ = std.sys.Process.exec_sh("rm -f /tmp/fu_t_harnesses.json /tmp/fu_t_audit.json /tmp/fu_t_gen.json /tmp/fu_t_studio.html")
 }
