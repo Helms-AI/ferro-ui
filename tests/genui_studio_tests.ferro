@@ -165,6 +165,97 @@ test "genui_studio_04_studio_binary_cli_smoke" {
     assert sh.contains("ui-assistant-dock")
     assert sh.contains("md-code-copy")
     assert sh.contains("chat-stop")
+    assert sh.contains("Atomic Docs (359)")
+    assert sh.contains(".ui-dropdown-btn")
+    assert sh.contains(".ui-schema-data-form")
+    assert sh.contains(".ui-block-editor")
+    assert sh.contains(".ui-guided-tour")
 
     let _ = std.sys.Process.exec_sh("rm -f /tmp/fu_t_harnesses.json /tmp/fu_t_audit.json /tmp/fu_t_gen.json /tmp/fu_t_studio.html")
+}
+
+priv fn gs_parse_pid(raw: str) -> u64 {
+    let t: str = raw.trim()
+    if t.len() == 0u64 { return 0u64 }
+    let acc: u64 = 0u64
+    let i: u64 = 0u64
+    while i < t.len() {
+        let b: u8 = t.byte(i)
+        if b < 48u8 || b > 57u8 { return 0u64 }
+        acc = acc * 10u64 + (b - 48u8).to_u64()
+        i = i + 1u64
+    }
+    acc
+}
+
+test "genui_studio_05_single_instance_pid_reload" {
+    if !std.sys.Fs.exists("examples/studio/main.ferro") { return () }
+    let fbin: str = gs_resolve_ferro_bin()
+    let sbin: str = "/tmp/ferro_genui_studio"
+    if !std.sys.Fs.exists(sbin) {
+        let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${sbin}' >/dev/null 2>&1")
+        assert brc == 0i32
+    }
+
+    let pid_path: str = "/tmp/fu_t_studio_reload.pid"
+    let log1: str = "/tmp/fu_t_s1.log"
+    let log2: str = "/tmp/fu_t_s2.log"
+    let _ = std.sys.Process.exec_sh("rm -f '/tmp/fu_t_studio_reload.pid' '/tmp/fu_t_s1.log' '/tmp/fu_t_s2.log'")
+
+    // 1. Start instance 1
+    let rc1: i32 = std.sys.Process.exec_sh("'${sbin}' serve --port 4197 --pid-file '${pid_path}' >'${log1}' 2>&1 &")
+    assert rc1 == 0i32
+    let pid1: u64 = 0u64
+    let w1: u32 = 0u32
+    while w1 < 60u32 {
+        if std.sys.Fs.exists(pid_path) {
+            let p: u64 = gs_parse_pid(std.sys.Fs.read_str(pid_path))
+            if p > 1u64 {
+                pid1 = p
+                break
+            }
+        }
+        std.tasks.sleep(50_000_000u64)
+        w1 = w1 + 1u32
+    }
+    assert pid1 > 1u64
+    let chk1_cmd: str = "kill -0 "
+    chk1_cmd.push_u64(pid1)
+    chk1_cmd.push(" 2>/dev/null")
+    assert std.sys.Process.exec_sh(chk1_cmd) == 0i32
+
+    // 2. Start instance 2 on same port & pid file — must stop instance 1 and take over
+    let rc2: i32 = std.sys.Process.exec_sh("'${sbin}' serve --port 4197 --pid-file '${pid_path}' >'${log2}' 2>&1 &")
+    assert rc2 == 0i32
+    let pid2: u64 = 0u64
+    let w2: u32 = 0u32
+    while w2 < 80u32 {
+        if std.sys.Fs.exists(pid_path) {
+            let p: u64 = gs_parse_pid(std.sys.Fs.read_str(pid_path))
+            if p > 1u64 && p != pid1 {
+                pid2 = p
+                break
+            }
+        }
+        std.tasks.sleep(50_000_000u64)
+        w2 = w2 + 1u32
+    }
+    assert pid2 > 1u64 && pid2 != pid1
+    assert std.sys.Process.exec_sh(chk1_cmd) != 0i32
+
+    let chk2_cmd: str = "kill -0 "
+    chk2_cmd.push_u64(pid2)
+    chk2_cmd.push(" 2>/dev/null")
+    assert std.sys.Process.exec_sh(chk2_cmd) == 0i32
+
+    let l2: str = std.sys.Fs.read_str(log2)
+    assert l2.contains("listening at http://127.0.0.1:4197")
+    assert l2.contains("components=359")
+
+    // Cleanup instance 2 and temp files
+    let stop2_cmd: str = "kill -TERM "
+    stop2_cmd.push_u64(pid2)
+    stop2_cmd.push(" 2>/dev/null || true")
+    let _ = std.sys.Process.exec_sh(stop2_cmd)
+    let _ = std.sys.Process.exec_sh("rm -f '/tmp/fu_t_studio_reload.pid' '/tmp/fu_t_s1.log' '/tmp/fu_t_s2.log'")
 }

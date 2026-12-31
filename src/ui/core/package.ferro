@@ -1,0 +1,10 @@
+/// `ui.core`: core Atomic Design contracts, ControlBase, events, state store, JS runtime, Markdown.
+/// `src` is omitted because `parse_package_manifest` forbids `src: "."` via `pkg_git_path_confined`.
+Package {
+    name: "ui.core"
+    version: "0.6.1"
+    caps: [.Fs, .Process]
+    deps: [
+        Dep { name: "theme", source: .Git { url: "github:Helms-AI/ferro-theme@v0.3.1" } }
+    ]
+}
