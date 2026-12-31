@@ -1,0 +1,224 @@
+// Ferro UI — CitationInspector Molecule (molecules/display).
+// Source citation panel with safe URL gating, numbered markers, excerpts & active highlight.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CitationEntry {
+    pub index: u32,
+    pub title: str,
+    pub source: str,
+    pub excerpt: str,
+    pub url: str,
+    pub locator: str,
+}
+
+pub struct CitationInspector {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_index: u32,
+    pub empty_text: str,
+    pub entries: Vec<CitationEntry>,
+}
+
+@noinline
+pub fn CitationInspector.new(id: str, title: str) -> CitationInspector {
+    CitationInspector {
+        base: ControlBase.default(id),
+        title: title,
+        active_index: 0u32,
+        empty_text: "No citations attached",
+        entries: Vec.new(),
+    }
+}
+
+impl CitationInspector {
+    pub fn with_active_index(mut self, idx: u32) { self.active_index = idx }
+    pub fn with_empty_text(mut self, txt: str) { self.empty_text = txt }
+
+    @noinline
+    pub fn add_entry(mut self, index: u32, title: str, source: str, excerpt: str, url: str, locator: str) {
+        self.entries.push(CitationEntry {
+            index: index,
+            title: title,
+            source: source,
+            excerpt: excerpt,
+            url: url,
+            locator: locator,
+        })
+    }
+}
+
+@noinline
+priv fn cinsp_starts_with(s: str, prefix: str) -> bool {
+    let pn: u64 = prefix.len()
+    if s.len() < pn { return false }
+    let i: u64 = 0u64
+    while i < pn {
+        if s.byte(i) != prefix.byte(i) { return false }
+        i = i + 1u64
+    }
+    true
+}
+
+@noinline
+priv fn cinsp_is_safe_url(url: str) -> bool {
+    if url.len() == 0u64 { return false }
+    cinsp_starts_with(url, "https://") || cinsp_starts_with(url, "http://") || cinsp_starts_with(url, "/")
+}
+
+@noinline
+pub fn push_citation_inspector_html(mut out: str, mut x: CitationInspector, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-cinsp-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-cinsp-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-cinsp-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-cinsp-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let n: u64 = x.entries.len()
+    emit_control_base_open_styled(mut out, "aside", "ui-citation-inspector", mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\" aria-label=\""); push_html_esc(mut out, x.title)
+    out.push("\"><div class=\"cinsp-header\"><span class=\"cinsp-title\">")
+    push_html_esc(mut out, x.title)
+    out.push("</span><span class=\"cinsp-count\">")
+    out.push_u64(n)
+    out.push(if n == 1u64 { " source" } else { " sources" })
+    out.push("</span></div>")
+
+    if n == 0u64 {
+        out.push("<div class=\"cinsp-empty\">")
+        push_html_esc(mut out, x.empty_text)
+        out.push("</div>")
+    } else {
+        out.push("<ol class=\"cinsp-list\" role=\"list\">")
+        let i: u64 = 0u64
+        while i < n {
+            let e: CitationEntry = x.entries[i]
+            let is_act: bool = x.active_index > 0u32 && e.index == x.active_index
+            out.push("<li class=\"cinsp-item")
+            if is_act { out.push(" is-active") }
+            out.push("\" role=\"listitem\" data-citation-index=\"")
+            out.push_u64(e.index.to_u64())
+            out.push("\"><span class=\"cinsp-marker\" aria-hidden=\"true\">[")
+            out.push_u64(e.index.to_u64())
+            out.push("]</span><div class=\"cinsp-body\">")
+
+            if cinsp_is_safe_url(e.url) {
+                out.push("<a class=\"cinsp-entry-title\" href=\"")
+                push_html_esc(mut out, e.url)
+                out.push("\" rel=\"noopener noreferrer\">")
+                push_html_esc(mut out, e.title)
+                out.push("</a>")
+            } else {
+                out.push("<span class=\"cinsp-entry-title\">")
+                push_html_esc(mut out, e.title)
+                out.push("</span>")
+            }
+
+            if e.source.len() > 0u64 || e.locator.len() > 0u64 {
+                out.push("<div class=\"cinsp-meta\">")
+                if e.source.len() > 0u64 {
+                    out.push("<span class=\"cinsp-source\">")
+                    push_html_esc(mut out, e.source)
+                    out.push("</span>")
+                }
+                if e.locator.len() > 0u64 {
+                    out.push("<span class=\"cinsp-locator\">")
+                    push_html_esc(mut out, e.locator)
+                    out.push("</span>")
+                }
+                out.push("</div>")
+            }
+
+            if e.excerpt.len() > 0u64 {
+                out.push("<blockquote class=\"cinsp-excerpt\">")
+                push_html_esc(mut out, e.excerpt)
+                out.push("</blockquote>")
+            }
+            out.push("</div></li>")
+            i = i + 1u64
+        }
+        out.push("</ol>")
+    }
+    out.push("</aside>")
+}
+
+@noinline
+priv fn cinsp_render_html(mut x: CitationInspector, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_citation_inspector_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn cinsp_run_audit(mut x: CitationInspector, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.title, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl CitationInspector {
+    @noinline fn render_html(self, t: ThemeTokens) -> str {
+        let x: CitationInspector = self
+        cinsp_render_html(mut x, t)
+    }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.title); out.push(" (")
+        out.push_u64(self.entries.len()); out.push(" sources)\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: CitationInspector = self
+        let out: str = "{\"kind\":\"citation_inspector\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "title", x.title)
+        ir_ku(mut out, "active_index", x.active_index.to_u64())
+        ir_ku(mut out, "entry_count", x.entries.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: CitationInspector = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        cinsp_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for CitationInspector {
+    fn control_kind(self) -> str { "citation_inspector" }
+    fn slot_name(self) -> str { "inspector.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: CitationInspector = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        cinsp_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: CitationInspector = self
+        UiNode.Custom {
+            kind: "citation_inspector",
+            id: x.base.id,
+            slot: "inspector.main",
+            props_json: x.render_ir_json(),
+            fallback_html: cinsp_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

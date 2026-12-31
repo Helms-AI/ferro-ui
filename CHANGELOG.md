@@ -37,6 +37,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - `RecordCrudView` (`src/ui/organisms/composites/record_crud_view.ferro`)
   - `MegaMenu` (`src/ui/organisms/navigation/mega_menu.ferro`)
 - **`emit_selection_data_nav_css()` (`src/ui/renderers/controls_css.ferro`)** token-only stylesheet (zero `#hex` literals) and TDD suite `tests/selection_data_nav_tests.ferro`.
+- **Authoring, Scheduling & AI Components (12 single-file pure-Ferro components, theme-parameterized via `ThemeTokens` & `ControlBase`):**
+  - `RecurrenceRuleEditor` (`src/ui/molecules/forms/recurrence_rule_editor.ferro`)
+  - `InlineAiAssist` (`src/ui/molecules/forms/inline_ai_assist.ferro`)
+  - `CitationInspector` (`src/ui/molecules/display/citation_inspector.ferro`)
+  - `BlockEditor` (`src/ui/organisms/editors/block_editor.ferro`)
+  - `DocumentProcessor` (`src/ui/organisms/editors/document_processor.ferro`)
+  - `CodeEditor` (`src/ui/organisms/editors/code_editor.ferro`)
+  - `MarkdownEditor` (`src/ui/organisms/editors/markdown_editor.ferro`)
+  - `ReportViewer` (`src/ui/organisms/editors/report_viewer.ferro`)
+  - `ResourceTimelineScheduler` (`src/ui/organisms/data/resource_timeline_scheduler.ferro`)
+  - `MindMapCanvas` (`src/ui/organisms/diagrams/mind_map_canvas.ferro`)
+  - `WhiteboardCanvas` (`src/ui/organisms/diagrams/whiteboard_canvas.ferro`)
+  - `InteractiveTerminal` (`src/ui/organisms/workspace/interactive_terminal.ferro`)
+- **`emit_authoring_scheduling_ai_css()` (`src/ui/renderers/controls_css.ferro`)** token-only stylesheet (zero `#hex` literals) and TDD suite `tests/authoring_scheduling_ai_tests.ferro`.
 
 ## [0.5.1] - 2026-12-31
 

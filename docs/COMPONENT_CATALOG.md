@@ -8,15 +8,15 @@ Every canonical component appears **once** (vendor aliases merged) and maps stri
 - **Layer 1B — `Helms-AI/ferro-charts`** (Category 15): Strict peer library; composes into `ferro-ui` via `UiNode.Custom` + `ExtensionRegistry` (zero cross-imports).
 - **Layer 2 — `Helms-AI/ferro-designer`** (Category 16): Downstream visual studio & authoring layer.
 
-Baseline: `v0.5.1` (`4ccbbb3`) + **Forms, Overlays & Navigation** (10 components) + **Selection, Data & Navigation** (14 components).
+Baseline: `v0.5.1` (`4ccbbb3`) + **Forms, Overlays & Navigation** (10) + **Selection, Data & Navigation** (14) + **Authoring, Scheduling & AI** (12).
 
 ---
 
 ## Summary Snapshot
 
-| Owning Layer | Total Canonical Components | Built (`v0.5.1` + Forms/Selection/Data/Nav) | Partial / Viewer-Only | Remaining To Build |
+| Owning Layer | Total Canonical Components | Built (`v0.5.1` + 36 domain additions) | Partial / Viewer-Only | Remaining To Build |
 | :--- | :---: | :---: | :---: | :---: |
-| **Layer 1A — `ferro-ui`** (Categories 1–14) | **128** | **107** *(83 baseline + 10 Forms/Overlays/Nav + 14 Selection/Data/Nav)* | **7** | **14** |
+| **Layer 1A — `ferro-ui`** (Categories 1–14) | **128** | **119** *(83 baseline + 10 Forms/Overlays/Nav + 14 Selection/Data/Nav + 12 Authoring/Scheduling/AI)* | **4** | **5** |
 | **Layer 1B — `ferro-charts`** (Category 15) | **12** | — *(peer repo)* | — | *(track in `ferro-charts`)* |
 | **Layer 2 — `ferro-designer`** (Category 16) | **4** | — *(downstream)* | — | *(track in `ferro-designer`)* |
 
@@ -94,9 +94,9 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Forms, Overlays & Navigation** (10 components
 | **Date Range Picker** | Molecule | DateRangePicker (Telerik, Syncfusion, DevExpress, MUI X, Ant) | Built (`src/ui/molecules/forms/date_range_picker.ferro`) |
 | **Time Duration Picker** | Molecule | TimeDurationPicker, TimeSpanEditor (Telerik, DevExpress) | Built (`src/ui/molecules/forms/time_duration_picker.ferro`) |
 | **Event Scheduler** | Organism | Scheduler, Calendar Suite (Telerik, DevExpress, Syncfusion, Bryntum, MUI X) | Built (`src/ui/organisms/data/calendar_scheduler.ferro`) |
-| **Resource Timeline Scheduler** | Organism | Scheduler Timeline, Resource Timeline Grid (Bryntum, Syncfusion, DevExpress) | To Build (Authoring, Scheduling & AI) |
+| **Resource Timeline Scheduler** | Organism | Scheduler Timeline, Resource Timeline Grid (Bryntum, Syncfusion, DevExpress) | Built (Authoring, Scheduling & AI — `src/ui/organisms/data/resource_timeline_scheduler.ferro`) |
 | **Gantt Chart** | Organism | Gantt, RadGanttView, dxGantt (Telerik, DevExpress, Syncfusion, Infragistics, Bryntum) | Built (`src/ui/organisms/data/gantt_chart_panel.ferro`) |
-| **Recurrence / Cron Rule Editor** | Molecule | RecurrenceEditor, CronBuilder (Syncfusion, Telerik, DevExpress) | To Build (Authoring, Scheduling & AI) |
+| **Recurrence / Cron Rule Editor** | Molecule | RecurrenceEditor, CronBuilder (Syncfusion, Telerik, DevExpress) | Built (Authoring, Scheduling & AI — `src/ui/molecules/forms/recurrence_rule_editor.ferro`) |
 
 ## 5. Data Grids, Tables & Structured Data Management (`ferro-ui`)
 
@@ -211,15 +211,15 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Forms, Overlays & Navigation** (10 components
 | Component | Type | Vendor Aliases / Sources | Status |
 | :--- | :--- | :--- | :--- |
 | **Rich Text Editor (WYSIWYG)** | Organism | Editor, HtmlEditor, RichTextEditor (Telerik, DevExpress, Syncfusion, Prime) | Built (`src/ui/organisms/editors/rich_text_editor.ferro`) |
-| **Block Document Editor** | Organism | BlockEditor (Syncfusion, TipTap) | To Build (Authoring, Scheduling & AI) |
-| **Paginated Word Processor** | Organism | DocumentEditor, RichEditControl (Syncfusion, DevExpress, Telerik) | To Build (Authoring, Scheduling & AI) |
-| **Markdown Split Editor** | Organism | MarkdownEditor | Partial (`src/ui/organisms/editors/markdown_view.ferro` viewer only) |
-| **Code / Syntax Editor** | Organism | SyntaxEditor, CodeEditor (Infragistics, Monaco, CodeMirror) | Partial (`src/ui/organisms/editors/code_view.ferro` viewer only) |
+| **Block Document Editor** | Organism | BlockEditor (Syncfusion, TipTap) | Built (Authoring, Scheduling & AI — `src/ui/organisms/editors/block_editor.ferro`) |
+| **Paginated Word Processor** | Organism | DocumentEditor, RichEditControl (Syncfusion, DevExpress, Telerik) | Built (Authoring, Scheduling & AI — `src/ui/organisms/editors/document_processor.ferro`) |
+| **Markdown Split Editor** | Organism | MarkdownEditor | Built (Authoring, Scheduling & AI — `src/ui/organisms/editors/markdown_editor.ferro`; viewer: `markdown_view.ferro`) |
+| **Code / Syntax Editor** | Organism | SyntaxEditor, CodeEditor (Infragistics, Monaco, CodeMirror) | Built (Authoring, Scheduling & AI — `src/ui/organisms/editors/code_editor.ferro`; viewer: `code_view.ferro`) |
 | **Diff Viewer** | Organism | DiffViewer, SplitDiff (GitHub, VS Code, JetBrains) | Built (`src/ui/organisms/editors/diff_viewer.ferro`, `file_tree_diff.ferro`) |
 | **PDF Viewer & Annotator** | Organism | PdfViewer, RadPdfViewer (Telerik, DevExpress, Syncfusion) | Built (`src/ui/organisms/editors/pdf_document_viewer.ferro`) |
 | **File Manager / Explorer** | Organism | FileManager, FileExplorer (Syncfusion, DevExpress, Telerik) | Built (`src/ui/organisms/editors/file_manager_explorer.ferro`) |
-| **Report Viewer** | Organism | DocumentViewer, ReportViewer (Telerik Reporting, DevExpress) | To Build (Authoring, Scheduling & AI) |
-| **Interactive Terminal Surface** | Organism | Terminal, ConsoleView (Prime Terminal, VS Code) | Partial (`src/ui/organisms/workspace/console_dock.ferro`) |
+| **Report Viewer** | Organism | DocumentViewer, ReportViewer (Telerik Reporting, DevExpress) | Built (Authoring, Scheduling & AI — `src/ui/organisms/editors/report_viewer.ferro`) |
+| **Interactive Terminal Surface** | Organism | Terminal, ConsoleView (Prime Terminal, VS Code) | Built (Authoring, Scheduling & AI — `src/ui/organisms/workspace/interactive_terminal.ferro`; dock: `console_dock.ferro`) |
 
 ## 12. Diagrams, Boards & Visual Workflows (`ferro-ui`)
 
@@ -227,9 +227,9 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Forms, Overlays & Navigation** (10 components
 | :--- | :--- | :--- | :--- |
 | **Diagram / Flowchart Canvas** | Organism | Diagram, RadDiagram, dxDiagram, NodeGraph (Telerik, DevExpress, Syncfusion, Infragistics) | Built (`src/ui/organisms/diagrams/diagram_flow_canvas.ferro`) |
 | **Organization Chart** | Organism | OrgChart, OrganizationChart (Prime, Syncfusion, Telerik) | Built (`src/ui/organisms/diagrams/org_chart_view.ferro`) |
-| **Mind Map Canvas** | Organism | MindMap (Syncfusion, Telerik) | To Build (Authoring, Scheduling & AI) |
+| **Mind Map Canvas** | Organism | MindMap (Syncfusion, Telerik) | Built (Authoring, Scheduling & AI — `src/ui/organisms/diagrams/mind_map_canvas.ferro`) |
 | **Kanban / Task Board** | Organism | Kanban, TaskBoard (Syncfusion, Bryntum, Telerik) | Built (`src/ui/organisms/diagrams/kanban_board.ferro`, `task_board_view.ferro`) |
-| **Infinite Whiteboard Canvas** | Organism | Whiteboard, Freehand Canvas | To Build (Authoring, Scheduling & AI) |
+| **Infinite Whiteboard Canvas** | Organism | Whiteboard, Freehand Canvas | Built (Authoring, Scheduling & AI — `src/ui/organisms/diagrams/whiteboard_canvas.ferro`) |
 
 ## 13. Media, Imaging & Creative Tools (`ferro-ui`)
 
@@ -250,11 +250,11 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Forms, Overlays & Navigation** (10 components
 | **Prompt Composer** | Molecule | ChatInput, PromptBox | Built (`src/ui/molecules/forms/prompt_composer.ferro`) |
 | **AI Assist / Prompt Studio** | Organism | AIPrompt, AIAssistView (Kendo, Syncfusion) | Built (`src/ui/organisms/genui/ai_assist_prompt_view.ferro`) |
 | **Assistant Dock** | Organism | Dockable AI Assistant shell (`v0.5.1`) | Built (`src/ui/organisms/genui/assistant_dock.ferro`) |
-| **Inline AI Assist / Smart Paste** | Molecule | InlineAIAssist, SmartPaste (Syncfusion, Telerik, DevExpress) | To Build (Authoring, Scheduling & AI) |
+| **Inline AI Assist / Smart Paste** | Molecule | InlineAIAssist, SmartPaste (Syncfusion, Telerik, DevExpress) | Built (Authoring, Scheduling & AI — `src/ui/molecules/forms/inline_ai_assist.ferro`) |
 | **Agent Trace / Tool Call Card** | Mol / Org | ReasoningTrace, ToolCallCard | Built (`src/ui/molecules/display/tool_call_card.ferro`, `src/ui/organisms/genui/agent_stage.ferro`) |
 | **Human-in-the-Loop Approval Gate** | Molecule | ApprovalCard, ActionReview | Built (`src/ui/molecules/display/approval_gate.ferro`) |
 | **Generative UI Protocol Surface** | Organism | A2UI / OpenUI Surface | Built (`src/ui/genui/`) |
-| **Citation & Source Inspector** | Molecule | InlineCitation, GroundingDrawer | To Build (Authoring, Scheduling & AI) |
+| **Citation & Source Inspector** | Molecule | InlineCitation, GroundingDrawer | Built (Authoring, Scheduling & AI — `src/ui/molecules/display/citation_inspector.ferro`) |
 
 ## 15. Data Visualization, Gauges & Geospatial *(Peer Repo: `Helms-AI/ferro-charts` — Layer 1B)*
 
@@ -290,7 +290,7 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Forms, Overlays & Navigation** (10 components
 
 - **Forms, Overlays & Navigation (Built — 10 components):** `DropdownButton`, `PasswordInput`, `CheckboxGroup`, `InPlaceEditable`, `ValidationSummary`, `DescriptionsList`, `Popconfirm`, `BlockingLoadPanel`, `FacetedFilterBar`, `MenuBar`.
 - **Selection, Data & Navigation (Built — 14 components):** `ButtonGroup`, `CopyButton`, `CurrencyUnitInput`, `MentionInput`, `Cascader`, `ReorderableListBox`, `EntityPicker`, `SchemaDataForm`, `RepeatableFieldArray`, `StandaloneCalendar`, `HierarchicalGrid`, `ResourceList`, `RecordCrudView`, `MegaMenu`.
-- **Authoring, Scheduling & AI (12 items):** `BlockEditor`, `CodeEditor` (editable), `MarkdownEditor` (split editable), `ReportViewer`, `PaginatedWordProcessor`, `InteractiveTerminal`, `ResourceTimelineScheduler`, `RecurrenceCronEditor`, `MindMapCanvas`, `InfiniteWhiteboardCanvas`, `InlineAiAssist`, `CitationSourceInspector`.
+- **Authoring, Scheduling & AI (Built — 12 components):** `RecurrenceRuleEditor`, `InlineAiAssist`, `CitationInspector`, `BlockEditor`, `DocumentProcessor`, `CodeEditor`, `MarkdownEditor`, `ReportViewer`, `ResourceTimelineScheduler`, `MindMapCanvas`, `WhiteboardCanvas`, `InteractiveTerminal`.
 - **Media, Overlays & Utilities (16 items):** `GuidedTour`, `Tearsheet`, `ActionSheet`, `HoverPreviewCard`, `ResultStatusPage`, `BarcodeQrCode`, `WatermarkLayer`, `ImageViewerLightbox`, `MediaGallery`, `BeforeAfterImageCompare`, `ColorWheelArea`, `PersonaBadge`, `BackToTop`, `PhoneInput`, `MarqueeTicker`, `AudioWaveformScrubber`.
 
 ## Overlap & Consolidation Notes

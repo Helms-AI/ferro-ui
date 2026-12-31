@@ -1,7 +1,7 @@
 // Ferro UI — Pluggable Source-to-OKF Documentation & Catalog Engine Tests (`@ferro/doc-ir@1` + `@ferro/doc-format@1`).
 namespace ui.tests;
 
-test "docs_01_live_extraction_covers_all_331_atomic_components" {
+test "docs_01_live_extraction_covers_all_343_atomic_components" {
     let root: str = if std.sys.Fs.is_dir("src/ui") { "src/ui" } else { "../src/ui" }
     let bundle: DocBundle = extract_atomic_docs(root, ferro_ui_version())
 
@@ -12,11 +12,11 @@ test "docs_01_live_extraction_covers_all_331_atomic_components" {
     let n_pgs: u64 = bundle.count_by_tier(AtomicTier.Page)
 
     assert n_atoms == 63u64
-    assert n_mols == 94u64
-    assert n_orgs == 154u64
+    assert n_mols == 97u64
+    assert n_orgs == 163u64
     assert n_tmps == 11u64
     assert n_pgs == 9u64
-    assert bundle.components.len() == 331u64
+    assert bundle.components.len() == 343u64
 
     // Verify new v0.5.1 PR #82 components are extracted with SHA-256 digests
     match bundle.find_by_name("SplitterHandle") {
