@@ -19,7 +19,16 @@ pub enum ElevationLevel { Flat, Raised, Floating, Overlay }
 pub enum ControlAlign { Auto, Start, Center, End, Stretch }
 
 @derive(Copy)
-pub enum DockPosition { Right, Bottom }
+pub enum DockPosition { Left, Right, Bottom, Floating }
+
+pub fn dock_position_str(pos: DockPosition) -> str {
+    match pos {
+        .Left => "left",
+        .Right => "right",
+        .Bottom => "bottom",
+        .Floating => "floating",
+    }
+}
 
 // 1-byte bitfield: 0=disabled, 1=loading, 2=readonly, 3=selected, 4=invalid, 5=hidden, 6=full_width, 7=protected_lock
 @derive(Copy)

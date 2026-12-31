@@ -156,11 +156,11 @@ test "ui_05_ferro_brand_themes_icons_and_default_fallback" {
 
     let r_ferro: ThemeTckReport = run_theme_tck(FerroTheme.new())
     assert r_ferro.theme_id == "ferro"
-    assert r_ferro.ok && r_ferro.passed == 9u64 && r_ferro.failed == 0u64
+    assert r_ferro.ok && r_ferro.passed == 12u64 && r_ferro.failed == 0u64
 
     let r_light: ThemeTckReport = run_theme_tck(FerroLightTheme.new())
     assert r_light.theme_id == "ferro-light"
-    assert r_light.ok && r_light.passed == 9u64 && r_light.failed == 0u64
+    assert r_light.ok && r_light.passed == 12u64 && r_light.failed == 0u64
 
     let t_f: ThemeTokens = resolve_theme_by_id("ferro")
     let t_fl: ThemeTokens = resolve_theme_by_id("ferro-light")

@@ -1,5 +1,5 @@
 // Ferro UI — SplitterStack3 (organisms/workspace).
-// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+// 100% Pure Ferro, Zero Vtables, Composes SplitterHandle & Reads ThemeTokens.
 namespace ui;
 
 pub struct SplitterStack3 {
@@ -22,18 +22,33 @@ pub fn SplitterStack3.new(id: str, left_px: u32, right_px: u32, min_px: u32, max
 }
 
 @noinline
-priv fn sf_render_split3_html(mut sp: SplitterStack3) -> str {
+priv fn sf_render_split3_html(mut sp: SplitterStack3, t: ThemeTokens) -> str {
+    let bg: Rgb = resolve_atom_bg(t, sp.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, sp.base.theme, t.border_subtle)
+    let st: str = "background:"
+    push_rgb_hex(mut st, bg)
+    st.push(";border-color:"); push_rgb_hex(mut st, brd); st.push(";")
+
+    let lid: str = sp.base.id; lid.push("_left")
+    let lpk: str = "split3."; lpk.push(sp.base.id); lpk.push(".left")
+    let lh: SplitterHandle = SplitterHandle.new(lid, SplitterOrientation.Vertical, sp.left_px, sp.min_px, sp.max_px, sp.left_px, 16u32, lpk)
+    lh.with_side("left")
+
+    let rid: str = sp.base.id; rid.push("_right")
+    let rpk: str = "split3."; rpk.push(sp.base.id); rpk.push(".right")
+    let rh: SplitterHandle = SplitterHandle.new(rid, SplitterOrientation.Vertical, sp.right_px, sp.min_px, sp.max_px, sp.right_px, 16u32, rpk)
+    rh.with_side("right")
+
     let out: str = ""
-    emit_control_base_open(mut out, "section", "ui-split3", mut sp.base)
-    out.push("><div class=\"s3-row\"><div class=\"s3-pane s3-left\" style=\"flex:0 0 "); out.push_u64(sp.left_px.to_u64())
+    emit_control_base_open_styled(mut out, "section", "ui-split3", mut sp.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"s3-row\"><div class=\"s3-pane s3-left\" style=\"flex:0 0 "); out.push_u64(sp.left_px.to_u64())
     out.push("px\"><div class=\"s3-hdr\">"); push_html_esc(mut out, sp.left_title)
     out.push("</div><div class=\"s3-body\">"); out.push(sp.left_html); out.push("</div></div>")
-    out.push("<div class=\"ui-split-handle s3-handle\" role=\"separator\" aria-orientation=\"vertical\" data-split-axis=\"h\" data-split-side=\"left\" data-min-left=\"")
-    out.push_u64(sp.min_px.to_u64()); out.push("\" data-max-left=\""); out.push_u64(sp.max_px.to_u64()); out.push("\"></div>")
+    push_splitter_handle_html(mut out, mut lh, t)
     out.push("<div class=\"s3-pane s3-center\"><div class=\"s3-hdr\">"); push_html_esc(mut out, sp.center_title)
     out.push("</div><div class=\"s3-body\">"); out.push(sp.center_html); out.push("</div></div>")
-    out.push("<div class=\"ui-split-handle s3-handle\" role=\"separator\" aria-orientation=\"vertical\" data-split-axis=\"h\" data-split-side=\"right\" data-min-right=\"")
-    out.push_u64(sp.min_px.to_u64()); out.push("\" data-max-right=\""); out.push_u64(sp.max_px.to_u64()); out.push("\"></div>")
+    push_splitter_handle_html(mut out, mut rh, t)
     out.push("<div class=\"s3-pane s3-right\" style=\"flex:0 0 "); out.push_u64(sp.right_px.to_u64())
     out.push("px\"><div class=\"s3-hdr\">"); push_html_esc(mut out, sp.right_title)
     out.push("</div><div class=\"s3-body\">"); out.push(sp.right_html); out.push("</div></div></div></section>")
@@ -41,8 +56,12 @@ priv fn sf_render_split3_html(mut sp: SplitterStack3) -> str {
 }
 
 impl SplitterStack3 {
-    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitterStack3 = self; sf_render_split3_html(mut x) }
-    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SplitterStack3: "; o.push(self.center_title); o }
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: SplitterStack3 = self; sf_render_split3_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let o: str = ""
+        push_ansi_fg(mut o, resolve_atom_fg(t, self.base.theme, t.text_primary))
+        o.push("SplitterStack3: "); o.push(self.center_title); o.push("\x1b[0m"); o
+    }
     @noinline fn render_ir_json(self) -> str { let x: SplitterStack3 = self; let o: str = "{\"kind\":\"splitter_stack_3\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "left_px", x.left_px.to_u64()); o.push("}"); o }
     @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
 }
@@ -51,5 +70,5 @@ impl CustomControl for SplitterStack3 {
     fn control_kind(self) -> str { "splitter_stack_3" }
     fn slot_name(self) -> str { "center.main" }
     @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
-    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitterStack3 = self; UiNode.Custom { kind: "splitter_stack_3", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: sf_render_split3_html(mut x), fallback_text: x.render_tui(t) } }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitterStack3 = self; UiNode.Custom { kind: "splitter_stack_3", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: sf_render_split3_html(mut x, t), fallback_text: x.render_tui(t) } }
 }

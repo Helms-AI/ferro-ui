@@ -1,0 +1,171 @@
+// Ferro UI — SplitterHandle Atom (atoms/layout).
+// Horizontal/vertical resize sash reading ThemeTokens.atoms.splitter (@ferro/theme@2 v0.3.0),
+// with ARIA separator semantics, keyboard arrow step, double-click reset & persistence key.
+namespace ui;
+
+@derive(Copy)
+pub enum SplitterOrientation { Vertical, Horizontal }
+
+pub fn splitter_orientation_str(o: SplitterOrientation) -> str {
+    match o { .Vertical => "vertical", .Horizontal => "horizontal" }
+}
+
+pub struct SplitterHandle {
+    pub base: ControlBase,
+    pub orientation: SplitterOrientation,
+    pub value_px: u32,
+    pub min_px: u32,
+    pub max_px: u32,
+    pub default_px: u32,
+    pub step_px: u32,
+    pub persist_key: str,
+    pub side: str,
+}
+
+@noinline
+pub fn SplitterHandle.new(
+    id: str,
+    orientation: SplitterOrientation,
+    value_px: u32,
+    min_px: u32,
+    max_px: u32,
+    default_px: u32,
+    step_px: u32,
+    persist_key: str,
+) -> SplitterHandle {
+    SplitterHandle {
+        base: ControlBase.default(id),
+        orientation: orientation,
+        value_px: value_px,
+        min_px: min_px,
+        max_px: max_px,
+        default_px: default_px,
+        step_px: if step_px == 0u32 { 16u32 } else { step_px },
+        persist_key: persist_key,
+        side: "",
+    }
+}
+
+@noinline
+pub fn push_splitter_handle_html(mut out: str, mut x: SplitterHandle, t: ThemeTokens) {
+    let is_v: bool = match x.orientation { .Vertical => true, .Horizontal => false }
+    let hair: Rgb = resolve_atom_bg(t, x.base.theme, t.atoms.splitter.hairline)
+    let hover: Rgb = resolve_atom_border(t, x.base.theme, t.atoms.splitter.hover_track)
+    let active: Rgb = if x.base.theme.has_accent { x.base.theme.accent } else { t.atoms.splitter.active_accent }
+    let hair_hex: str = ""
+    push_rgb_hex(mut hair_hex, hair)
+    let st: str = "--ui-splitter-hairline:"
+    st.push(hair_hex)
+    st.push(";--ui-splitter-hover:")
+    push_rgb_hex(mut st, hover)
+    st.push(";--ui-splitter-active:")
+    push_rgb_hex(mut st, active)
+    st.push(";--ui-splitter-hit:"); st.push_u64(t.atoms.splitter.hit_target_px.to_u64())
+    st.push("px;--ui-splitter-visual:"); st.push_u64(t.atoms.splitter.visual_px.to_u64())
+    st.push("px;background:"); st.push(hair_hex); st.push(";")
+
+    let cls: str = if is_v { "ui-split-handle ui-split-handle-v" } else { "ui-split-handle ui-split-handle-h" }
+    emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
+    out.push(" role=\"separator\" aria-orientation=\"")
+    out.push(if is_v { "vertical" } else { "horizontal" })
+    if attr_get(x.base.attrs, "al").len() == 0u64 {
+        out.push("\" aria-label=\"Resize panes")
+    }
+    out.push("\" aria-valuenow=\""); out.push_u64(x.value_px.to_u64())
+    out.push("\" aria-valuemin=\""); out.push_u64(x.min_px.to_u64())
+    out.push("\" aria-valuemax=\""); out.push_u64(x.max_px.to_u64())
+    out.push("\" tabindex=\"0\" data-split-handle=\""); push_html_esc(mut out, x.base.id)
+    out.push("\" data-split-axis=\""); out.push(if is_v { "h" } else { "v" })
+    if x.side.len() > 0u64 {
+        out.push("\" data-split-side=\""); push_html_esc(mut out, x.side)
+        if x.side == "left" {
+            out.push("\" data-min-left=\""); out.push_u64(x.min_px.to_u64())
+            out.push("\" data-max-left=\""); out.push_u64(x.max_px.to_u64())
+        } else if x.side == "right" {
+            out.push("\" data-min-right=\""); out.push_u64(x.min_px.to_u64())
+            out.push("\" data-max-right=\""); out.push_u64(x.max_px.to_u64())
+        } else if x.side == "top" {
+            out.push("\" data-min-top=\""); out.push_u64(x.min_px.to_u64())
+            out.push("\" data-max-top=\""); out.push_u64(x.max_px.to_u64())
+        } else if x.side == "bottom" {
+            out.push("\" data-min-bottom=\""); out.push_u64(x.min_px.to_u64())
+            out.push("\" data-max-bottom=\""); out.push_u64(x.max_px.to_u64())
+        }
+    }
+    let step: u32 = if x.step_px == 0u32 { 16u32 } else { x.step_px }
+    out.push("\" data-default-px=\""); out.push_u64(x.default_px.to_u64())
+    out.push("\" data-step-px=\""); out.push_u64(step.to_u64())
+    out.push("\" data-key-step=\"true\" data-dblclick-reset=\"true")
+    if x.persist_key.len() > 0u64 {
+        out.push("\" data-persist-key=\""); push_html_esc(mut out, x.persist_key)
+    }
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"></div>")
+}
+
+@noinline
+priv fn sh_render_html(mut x: SplitterHandle, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_splitter_handle_html(mut out, mut x, t)
+    out
+}
+
+impl SplitterHandle {
+    fn with_side(mut self, side: str) {
+        self.side = side
+    }
+
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: SplitterHandle = self; sh_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_border(t, self.base.theme, t.atoms.splitter.hover_track)
+        let glyph: str = match self.orientation { .Vertical => "│", .Horizontal => "─" }
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(glyph)
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: SplitterHandle = self
+        let out: str = "{\"kind\":\"splitter_handle\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "orientation", splitter_orientation_str(x.orientation))
+        ir_ku(mut out, "value_px", x.value_px.to_u64())
+        ir_ku(mut out, "min_px", x.min_px.to_u64())
+        ir_ku(mut out, "max_px", x.max_px.to_u64())
+        ir_ku(mut out, "default_px", x.default_px.to_u64())
+        ir_ku(mut out, "step_px", (if x.step_px == 0u32 { 16u32 } else { x.step_px }).to_u64())
+        if x.persist_key.len() > 0u64 { ir_kv(mut out, "persist_key", x.persist_key) }
+        if x.side.len() > 0u64 { ir_kv(mut out, "side", x.side) }
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+}
+
+impl CustomControl for SplitterHandle {
+    fn control_kind(self) -> str { "splitter_handle" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        if self.min_px > self.max_px {
+            v.push_violation("A011", self.base.id, "SplitterHandle min_px exceeds max_px")
+        } else if self.max_px > 0u32 && (self.default_px < self.min_px || self.default_px > self.max_px) {
+            v.push_violation("A011", self.base.id, "SplitterHandle default_px outside [min_px, max_px]")
+        }
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: SplitterHandle = self
+        UiNode.Custom {
+            kind: "splitter_handle",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: sh_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}
