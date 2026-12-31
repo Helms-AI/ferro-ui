@@ -1,0 +1,60 @@
+// Ferro UI — ChipInput (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ChipInput {
+    pub base: ControlBase,
+    pub label: str,
+    pub placeholder: str,
+    pub chips: Vec<str>,
+    pub suggestions: Vec<str>,
+    pub max_chips: u32,
+}
+
+@noinline
+pub fn ChipInput.new(id: str, label: str, placeholder: str) -> ChipInput {
+    ChipInput { base: ControlBase.default(id), label: label, placeholder: placeholder, chips: Vec.new(), suggestions: Vec.new(), max_chips: 0u32 }
+}
+
+@noinline
+priv fn ie_render_chipin_html(mut ci: ChipInput) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-field ui-chip-in", mut ci.base)
+    out.push("><label class=\"ui-label\" for=\"ci_"); push_html_esc(mut out, ci.base.id); out.push("\">")
+    push_html_esc(mut out, ci.label); out.push("</label><div class=\"ui-chip-frame\">")
+    let i: u64 = 0u64
+    while i < ci.chips.len() {
+        out.push("<span class=\"ui-chip is-selected\"><span>"); push_html_esc(mut out, ci.chips[i])
+        out.push("</span><span class=\"ui-chip-x\" aria-hidden=\"true\">"); push_inline_icon_svg(mut out, "close"); out.push("</span></span>")
+        i = i + 1u64
+    }
+    out.push("<input class=\"ui-chip-slot\" id=\"ci_"); push_html_esc(mut out, ci.base.id)
+    out.push("\" type=\"text\" placeholder=\""); push_html_esc(mut out, ci.placeholder); out.push("\" /></div>")
+    if ci.max_chips > 0u32 {
+        ie_push_field_meta(mut out, "", "Tokenized multi-value input", ci.chips.len(), ci.max_chips)
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn ie_render_chipin_tui(mut ci: ChipInput) -> str {
+    let o: str = ci.label; o.push(": ")
+    let i: u64 = 0u64
+    while i < ci.chips.len() { o.push("["); o.push(ci.chips[i]); o.push("] "); i = i + 1u64 }
+    o
+}
+
+impl ChipInput {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let c: ChipInput = self; ie_render_chipin_html(mut c) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let c: ChipInput = self; ie_render_chipin_tui(mut c) }
+    @noinline fn render_ir_json(self) -> str { let c: ChipInput = self; let o: str = "{\"kind\":\"chip_input\""; ir_kv(mut o, "id", c.base.id); ir_ku(mut o, "count", c.chips.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; ie_audit_label_placeholder(self.base.id, self.label, self.placeholder, mut v); v.finish() }
+}
+
+impl CustomControl for ChipInput {
+    fn control_kind(self) -> str { "chip_input" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let c: ChipInput = self; UiNode.Custom { kind: "chip_input", id: c.base.id, slot: "center.main", props_json: c.render_ir_json(), fallback_html: ie_render_chipin_html(mut c), fallback_text: c.render_tui(t) } }
+}

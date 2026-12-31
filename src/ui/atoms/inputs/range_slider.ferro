@@ -1,0 +1,58 @@
+// Ferro UI — RangeSlider (atoms/inputs).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct RangeSlider {
+    pub base: ControlBase,
+    pub title: str,
+    pub lo: u32,
+    pub hi: u32,
+    pub max_val: u32,
+}
+
+@noinline
+pub fn RangeSlider.new(id: str, title: str, lo: u32, hi: u32, max_val: u32) -> RangeSlider {
+    RangeSlider { base: ControlBase.default(id), title: title, lo: lo, hi: hi, max_val: max_val }
+}
+
+@noinline
+priv fn sel_render_rsl_html(mut rsl: RangeSlider) -> str {
+    let lo: u32 = rsl.lo
+    let hi: u32 = rsl.hi
+    let mx: u32 = if rsl.max_val > 0u32 { rsl.max_val } else { 200u32 }
+    let span: u32 = if hi >= lo { hi - lo } else { 0u32 }
+    let left_pct: u32 = (lo * 100u32) / mx
+    let width_pct: u32 = (span * 100u32) / mx
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-rangeslide", mut rsl.base)
+    out.push(" data-rsl-lo=\"${lo}\" data-rsl-hi=\"${hi}\" data-rsl-max=\"${mx}\"><div class=\"rsl-hdr\"><span class=\"rsl-title\">")
+    push_html_esc(mut out, rsl.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Range presets\">")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-rsl-pre=\"tight\" aria-pressed=\"false\">Tight</button>")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-rsl-pre=\"balanced\" aria-pressed=\"true\">Balanced</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-rsl-pre=\"wide\" aria-pressed=\"false\">Wide</button>")
+    out.push("</div></div><div class=\"rsl-body\"><div class=\"rsl-readout dg-num\" data-rsl-out>${lo} ms – ${hi} ms (span ${span} ms)</div>")
+    out.push("<div class=\"rsl-ctrl\"><div class=\"rsl-grp\"><span class=\"rsl-elbl\">Min</span>")
+    out.push("<button type=\"button\" class=\"rsl-step\" data-rsl-end=\"lo\" data-rsl-dir=\"-10\" aria-label=\"Decrease min\">&#8722;</button>")
+    out.push("<button type=\"button\" class=\"rsl-step\" data-rsl-end=\"lo\" data-rsl-dir=\"10\" aria-label=\"Increase min\">+</button></div>")
+    out.push("<div class=\"rsl-track\"><div class=\"rsl-fill\" data-rsl-fill style=\"left:${left_pct}%;width:${width_pct}%\"></div></div>")
+    out.push("<div class=\"rsl-grp\"><span class=\"rsl-elbl\">Max</span>")
+    out.push("<button type=\"button\" class=\"rsl-step\" data-rsl-end=\"hi\" data-rsl-dir=\"-10\" aria-label=\"Decrease max\">&#8722;</button>")
+    out.push("<button type=\"button\" class=\"rsl-step\" data-rsl-end=\"hi\" data-rsl-dir=\"10\" aria-label=\"Increase max\">+</button></div></div>")
+    out.push("<div class=\"rsl-ticks dg-num\"><span>0</span><span>50</span><span>100</span><span>150</span><span>200 ms</span></div></div></section>")
+    out
+}
+
+impl RangeSlider {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: RangeSlider = self; sel_render_rsl_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let o: str = "RangeSlider: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: RangeSlider = self; let o: str = "{\"kind\":\"range_slider\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for RangeSlider {
+    fn control_kind(self) -> str { "range_slider" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: RangeSlider = self; UiNode.Custom { kind: "range_slider", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: sel_render_rsl_html(mut x), fallback_text: x.render_tui(t) } }
+}

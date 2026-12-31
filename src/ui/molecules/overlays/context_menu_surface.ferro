@@ -1,0 +1,53 @@
+// Ferro UI — ContextMenuSurface (molecules/overlays).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ContextMenuSurface {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn ContextMenuSurface.new(id: str, title: str) -> ContextMenuSurface {
+    ContextMenuSurface { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn cxm_push_cmd(mut h: str, cmd: str, lbl: str, kbd: str) {
+    h.push("<button type=\"button\" class=\"cxm-item\" data-cxm-cmd=\""); h.push(cmd)
+    h.push("\" data-cxm-lbl=\""); h.push(lbl); h.push("\" role=\"menuitem\"><span>")
+    h.push(lbl); h.push("</span><kbd class=\"cxm-kbd\">"); h.push(kbd); h.push("</kbd></button>")
+}
+
+@noinline
+priv fn nc_render_ctxsurf_html(mut cxm: ContextMenuSurface) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-ctxsurf", mut cxm.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, cxm.title); h.push("\">")
+    nc_hdr(mut h, "cxm-hdr", "cxm-title", cxm.title)
+    h.push("<span class=\"cxm-out\" data-cxm-out>Last command · Inspect Element</span></div>")
+    h.push("<div class=\"cxm-body\"><button type=\"button\" class=\"cxm-target\" data-cxm-open aria-expanded=\"true\">")
+    h.push("<span class=\"cxm-tlbl\">@ferro/ui-control@1</span><span class=\"cxm-thint\">Toggle Menu ▾</span></button>")
+    h.push("<div class=\"cxm-menu\" data-cxm-menu role=\"menu\" aria-label=\"Context commands\">")
+    cxm_push_cmd(mut h, "inspect", "Inspect Element", "Cmd+I")
+    cxm_push_cmd(mut h, "copy", "Copy Contract ID", "Cmd+C")
+    h.push("<div class=\"cxm-sep\" role=\"separator\"></div>")
+    cxm_push_cmd(mut h, "dup", "Duplicate Node", "Cmd+D")
+    cxm_push_cmd(mut h, "reset", "Reset Defaults", "Cmd+R")
+    h.push("</div></div></section>")
+    h
+}
+
+impl ContextMenuSurface {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ContextMenuSurface = self; nc_render_ctxsurf_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ContextMenuSurface: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ContextMenuSurface = self; let o: str = "{\"kind\":\"context_menu_surface\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "commands", 4u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ContextMenuSurface {
+    fn control_kind(self) -> str { "context_menu_surface" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ContextMenuSurface = self; UiNode.Custom { kind: "context_menu_surface", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: nc_render_ctxsurf_html(mut x), fallback_text: x.render_tui(t) } }
+}

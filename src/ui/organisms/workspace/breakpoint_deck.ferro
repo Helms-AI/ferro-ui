@@ -1,0 +1,61 @@
+// Ferro UI — BreakpointDeck (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct BreakpointCard {
+    pub title: str,
+    pub tag: str,
+    pub body: str,
+}
+
+pub struct BreakpointDeck {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_width: str,
+    pub cards: Vec<BreakpointCard>,
+}
+
+@noinline
+pub fn BreakpointDeck.new(id: str, title: str, active_width: str) -> BreakpointDeck {
+    BreakpointDeck { base: ControlBase.default(id), title: title, active_width: active_width, cards: Vec.new() }
+}
+
+@noinline
+priv fn es_render_bpdeck_html(mut bp: BreakpointDeck) -> str {
+    let w: str = if bp.active_width.len() == 0u64 { "100%" } else { bp.active_width }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-bpdeck", mut bp.base)
+    out.push("><div class=\"bp-hdr\"><span class=\"bp-title\">"); push_html_esc(mut out, bp.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Container preview width\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if w == "100%" { out.push(" active") }
+    out.push("\" data-bp-width=\"100%\" aria-pressed=\""); out.push(if w == "100%" { "true" } else { "false" }); out.push("\">Desktop</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if w == "700px" { out.push(" active") }
+    out.push("\" data-bp-width=\"700px\" aria-pressed=\""); out.push(if w == "700px" { "true" } else { "false" }); out.push("\">Tablet</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if w == "460px" { out.push(" active") }
+    out.push("\" data-bp-width=\"460px\" aria-pressed=\""); out.push(if w == "460px" { "true" } else { "false" }); out.push("\">Compact</button>")
+    out.push("</div></div><div class=\"bp-canvas\"><div class=\"bp-stage\" data-bp-stage=\""); push_html_esc(mut out, bp.base.id)
+    out.push("\" style=\"width:"); push_html_esc(mut out, w); out.push("\"><div class=\"bp-grid\">")
+    let i: u64 = 0u64
+    while i < bp.cards.len() {
+        out.push("<article class=\"bp-card\"><div class=\"bp-chdr\"><span class=\"bp-ct\">"); push_html_esc(mut out, bp.cards[i].title)
+        out.push("</span><span class=\"bp-tag dg-num\">"); push_html_esc(mut out, bp.cards[i].tag)
+        out.push("</span></div><div class=\"bp-cb\">"); push_html_esc(mut out, bp.cards[i].body); out.push("</div></article>")
+        i = i + 1u64
+    }
+    out.push("</div></div></div></section>")
+    out
+}
+
+impl BreakpointDeck {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: BreakpointDeck = self; es_render_bpdeck_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "BreakpointDeck: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: BreakpointDeck = self; let o: str = "{\"kind\":\"breakpoint_deck\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "cards", x.cards.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for BreakpointDeck {
+    fn control_kind(self) -> str { "breakpoint_deck" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: BreakpointDeck = self; UiNode.Custom { kind: "breakpoint_deck", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: es_render_bpdeck_html(mut x), fallback_text: x.render_tui(t) } }
+}

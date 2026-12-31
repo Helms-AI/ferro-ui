@@ -1,0 +1,22 @@
+// Ferro UI — progress.
+namespace ui;
+
+pub enum ProgressStyle {
+    Linear,
+    Radial,
+}
+
+pub struct UiProgress {
+    pub flags: ControlFlags,
+    pub id: str,
+    pub label: str,
+    pub value: u32,
+    pub max_value: u32,
+    pub style: ProgressStyle,
+    pub detail: str,
+}
+
+@noinline
+pub fn UiProgress.new(id: str, label: str, value: u32, max_value: u32, style: ProgressStyle, detail: str) -> UiProgress {
+    UiProgress { flags: ControlFlags.empty(), id: id, label: label, value: value, max_value: max_value, style: style, detail: detail }
+}

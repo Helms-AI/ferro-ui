@@ -1,0 +1,393 @@
+// Ferro UI — Base Foundation v2 (Ultra-Compact 56-Byte ControlBase, Zero Vtables).
+// ControlStyle (8 bytes @derive(Copy): bits: u32 + max_width_px: u32) + packed attrs string (0x1f sep)
+// cascades sizing, tones, variants, elevation, icons, tooltips, flags & ARIA across all controls.
+namespace ui;
+
+@derive(Copy)
+pub enum ControlSize { Xs, Sm, Md, Lg, Xl }
+
+@derive(Copy)
+pub enum ControlTone { Neutral, Accent, Success, Warning, Danger, Info }
+
+@derive(Copy)
+pub enum ControlVariant { Solid, Soft, Outline, Ghost, Subtle }
+
+@derive(Copy)
+pub enum ElevationLevel { Flat, Raised, Floating, Overlay }
+
+@derive(Copy)
+pub enum ControlAlign { Auto, Start, Center, End, Stretch }
+
+@derive(Copy)
+pub enum DockPosition { Right, Bottom }
+
+// 1-byte bitfield: 0=disabled, 1=loading, 2=readonly, 3=selected, 4=invalid, 5=hidden, 6=full_width, 7=protected_lock
+@derive(Copy)
+pub struct ControlFlags {
+    pub bits: u8,
+}
+
+pub fn ControlFlags.empty() -> ControlFlags { ControlFlags { bits: 0u8 } }
+
+priv fn cf_set(bits: u8, mask: u8, on: bool) -> ControlFlags {
+    if on { ControlFlags { bits: bits | mask } }
+    else { ControlFlags { bits: bits & (255u8 - mask) } }
+}
+
+impl ControlFlags {
+    fn is_disabled(self) -> bool { (self.bits & 1u8) != 0u8 }
+    fn is_loading(self) -> bool { (self.bits & 2u8) != 0u8 }
+    fn is_readonly(self) -> bool { (self.bits & 4u8) != 0u8 }
+    fn is_selected(self) -> bool { (self.bits & 8u8) != 0u8 }
+    fn is_invalid(self) -> bool { (self.bits & 16u8) != 0u8 }
+    fn is_hidden(self) -> bool { (self.bits & 32u8) != 0u8 }
+    fn is_full_width(self) -> bool { (self.bits & 64u8) != 0u8 }
+    fn is_protected_lock(self) -> bool { (self.bits & 128u8) != 0u8 }
+
+    fn with_disabled(self, on: bool) -> ControlFlags { cf_set(self.bits, 1u8, on) }
+    fn with_loading(self, on: bool) -> ControlFlags { cf_set(self.bits, 2u8, on) }
+    fn with_readonly(self, on: bool) -> ControlFlags { cf_set(self.bits, 4u8, on) }
+    fn with_selected(self, on: bool) -> ControlFlags { cf_set(self.bits, 8u8, on) }
+    fn with_invalid(self, on: bool) -> ControlFlags { cf_set(self.bits, 16u8, on) }
+    fn with_hidden(self, on: bool) -> ControlFlags { cf_set(self.bits, 32u8, on) }
+    fn with_full_width(self, on: bool) -> ControlFlags { cf_set(self.bits, 64u8, on) }
+    fn with_protected_lock(self, on: bool) -> ControlFlags { cf_set(self.bits, 128u8, on) }
+}
+
+// 8-byte @derive(Copy) ControlStyle:
+// bits 0..7   = ControlFlags (u8)
+// bits 8..10  = ControlSize (0=Md, 1=Xs, 2=Sm, 3=Lg, 4=Xl)
+// bits 11..13 = ControlTone (0=Neutral, 1=Accent, 2=Success, 3=Warning, 4=Danger, 5=Info)
+// bits 14..16 = ControlVariant (0=Outline, 1=Solid, 2=Soft, 3=Ghost, 4=Subtle)
+// bits 17..18 = ElevationLevel (0=Flat, 1=Raised, 2=Floating, 3=Overlay)
+// bits 19..21 = ControlAlign (0=Auto, 1=Start, 2=Center, 3=End, 4=Stretch)
+@derive(Copy)
+pub struct ControlStyle {
+    pub bits: u32,
+    pub max_width_px: u32,
+}
+
+pub fn ControlStyle.default() -> ControlStyle {
+    ControlStyle { bits: 0u32, max_width_px: 0u32 }
+}
+
+priv fn cs_put(bits: u32, shift: u32, mask: u32, val: u32) -> u32 {
+    (bits & (4294967295u32 - (mask << shift))) | ((val & mask) << shift)
+}
+
+impl ControlStyle {
+    fn flags(self) -> ControlFlags { ControlFlags { bits: (self.bits & 255u32).to_u8() } }
+    fn with_flags(self, f: ControlFlags) -> ControlStyle { ControlStyle { bits: cs_put(self.bits, 0u32, 255u32, f.bits.to_u32()), max_width_px: self.max_width_px } }
+
+    fn size(self) -> ControlSize {
+        let v: u32 = (self.bits >> 8u32) & 7u32
+        if v == 1u32 { ControlSize.Xs } else if v == 2u32 { ControlSize.Sm } else if v == 3u32 { ControlSize.Lg } else if v == 4u32 { ControlSize.Xl } else { ControlSize.Md }
+    }
+    fn with_size(self, s: ControlSize) -> ControlStyle {
+        let v: u32 = match s { .Md => 0u32, .Xs => 1u32, .Sm => 2u32, .Lg => 3u32, .Xl => 4u32 }
+        ControlStyle { bits: cs_put(self.bits, 8u32, 7u32, v), max_width_px: self.max_width_px }
+    }
+
+    fn tone(self) -> ControlTone {
+        let v: u32 = (self.bits >> 11u32) & 7u32
+        if v == 1u32 { ControlTone.Accent } else if v == 2u32 { ControlTone.Success } else if v == 3u32 { ControlTone.Warning } else if v == 4u32 { ControlTone.Danger } else if v == 5u32 { ControlTone.Info } else { ControlTone.Neutral }
+    }
+    fn with_tone(self, t: ControlTone) -> ControlStyle {
+        let v: u32 = match t { .Neutral => 0u32, .Accent => 1u32, .Success => 2u32, .Warning => 3u32, .Danger => 4u32, .Info => 5u32 }
+        ControlStyle { bits: cs_put(self.bits, 11u32, 7u32, v), max_width_px: self.max_width_px }
+    }
+
+    fn variant(self) -> ControlVariant {
+        let v: u32 = (self.bits >> 14u32) & 7u32
+        if v == 1u32 { ControlVariant.Solid } else if v == 2u32 { ControlVariant.Soft } else if v == 3u32 { ControlVariant.Ghost } else if v == 4u32 { ControlVariant.Subtle } else { ControlVariant.Outline }
+    }
+    fn with_variant(self, vr: ControlVariant) -> ControlStyle {
+        let v: u32 = match vr { .Outline => 0u32, .Solid => 1u32, .Soft => 2u32, .Ghost => 3u32, .Subtle => 4u32 }
+        ControlStyle { bits: cs_put(self.bits, 14u32, 7u32, v), max_width_px: self.max_width_px }
+    }
+
+    fn elevation(self) -> ElevationLevel {
+        let v: u32 = (self.bits >> 17u32) & 3u32
+        if v == 1u32 { ElevationLevel.Raised } else if v == 2u32 { ElevationLevel.Floating } else if v == 3u32 { ElevationLevel.Overlay } else { ElevationLevel.Flat }
+    }
+    fn with_elevation(self, e: ElevationLevel) -> ControlStyle {
+        let v: u32 = match e { .Flat => 0u32, .Raised => 1u32, .Floating => 2u32, .Overlay => 3u32 }
+        ControlStyle { bits: cs_put(self.bits, 17u32, 3u32, v), max_width_px: self.max_width_px }
+    }
+
+    fn align(self) -> ControlAlign {
+        let v: u32 = (self.bits >> 19u32) & 7u32
+        if v == 1u32 { ControlAlign.Start } else if v == 2u32 { ControlAlign.Center } else if v == 3u32 { ControlAlign.End } else if v == 4u32 { ControlAlign.Stretch } else { ControlAlign.Auto }
+    }
+    fn with_align(self, a: ControlAlign) -> ControlStyle {
+        let v: u32 = match a { .Auto => 0u32, .Start => 1u32, .Center => 2u32, .End => 3u32, .Stretch => 4u32 }
+        ControlStyle { bits: cs_put(self.bits, 19u32, 7u32, v), max_width_px: self.max_width_px }
+    }
+
+    fn with_max_width(self, px: u32) -> ControlStyle { ControlStyle { bits: self.bits, max_width_px: px } }
+}
+
+// ---- Packed Optional Attrs ("k=v\x1fk2=v2", 0x1f = 31u8) ----
+
+@noinline
+pub fn attr_get(attrs: str, key: str) -> str {
+    let n: u64 = attrs.len()
+    let kn: u64 = key.len()
+    if n == 0u64 || kn == 0u64 { return "" }
+    let pos: u64 = 0u64
+    while pos < n {
+        let sep: u64 = pos
+        while sep < n && attrs.byte(sep) != 31u8 { sep = sep + 1u64 }
+        if sep > pos + kn && attrs.byte(pos + kn) == 61u8 {
+            let eq: bool = true
+            let j: u64 = 0u64
+            while j < kn {
+                if attrs.byte(pos + j) != key.byte(j) { eq = false; break }
+                j = j + 1u64
+            }
+            if eq {
+                let out: str = ""
+                let k: u64 = pos + kn + 1u64
+                while k < sep { out.push_byte(attrs.byte(k)); k = k + 1u64 }
+                return out
+            }
+        }
+        pos = sep + 1u64
+    }
+    ""
+}
+
+@noinline
+pub fn attr_set(attrs: str, key: str, val: str) -> str {
+    let out: str = ""
+    let n: u64 = attrs.len()
+    let kn: u64 = key.len()
+    let pos: u64 = 0u64
+    while pos < n {
+        let sep: u64 = pos
+        while sep < n && attrs.byte(sep) != 31u8 { sep = sep + 1u64 }
+        let skip: bool = false
+        if sep > pos + kn && attrs.byte(pos + kn) == 61u8 {
+            skip = true
+            let j: u64 = 0u64
+            while j < kn {
+                if attrs.byte(pos + j) != key.byte(j) { skip = false; break }
+                j = j + 1u64
+            }
+        }
+        if !skip && sep > pos {
+            if out.len() > 0u64 { out.push_byte(31u8) }
+            let k: u64 = pos
+            while k < sep { out.push_byte(attrs.byte(k)); k = k + 1u64 }
+        }
+        pos = sep + 1u64
+    }
+    if val.len() > 0u64 {
+        if out.len() > 0u64 { out.push_byte(31u8) }
+        out.push(key); out.push_byte(61u8); out.push(val)
+    }
+    out
+}
+
+// ---- Ultra-Compact 56-Byte ControlBase ----
+
+pub struct ControlBase {
+    pub id: str,
+    pub attrs: str,
+    pub style: ControlStyle,
+    pub theme: AtomThemeOverride,
+}
+
+@noinline
+pub fn ControlBase.default(id: str) -> ControlBase {
+    ControlBase { id: id, attrs: "", style: ControlStyle.default(), theme: AtomThemeOverride.none() }
+}
+
+impl ControlBase {
+    fn leading_icon(self) -> str { attr_get(self.attrs, "li") }
+    fn trailing_icon(self) -> str { attr_get(self.attrs, "ti") }
+    fn tooltip(self) -> str { attr_get(self.attrs, "tt") }
+    fn aria_label(self) -> str { attr_get(self.attrs, "al") }
+    fn test_id(self) -> str { attr_get(self.attrs, "tid") }
+    fn class_name(self) -> str { attr_get(self.attrs, "cls") }
+
+    @noinline
+    fn with_leading_icon(mut self, ic: str) { self.attrs = attr_set(self.attrs, "li", ic) }
+    @noinline
+    fn with_trailing_icon(mut self, ic: str) { self.attrs = attr_set(self.attrs, "ti", ic) }
+    @noinline
+    fn with_tooltip(mut self, s: str) { self.attrs = attr_set(self.attrs, "tt", s) }
+    @noinline
+    fn with_aria_label(mut self, s: str) { self.attrs = attr_set(self.attrs, "al", s) }
+    @noinline
+    fn with_test_id(mut self, s: str) { self.attrs = attr_set(self.attrs, "tid", s) }
+    @noinline
+    fn with_class(mut self, s: str) { self.attrs = attr_set(self.attrs, "cls", s) }
+
+    fn with_theme_override(mut self, ov: AtomThemeOverride) { self.theme = ov }
+    fn with_bg(mut self, c: Rgb) { self.theme = self.theme.with_bg(c) }
+    fn with_fg(mut self, c: Rgb) { self.theme = self.theme.with_fg(c) }
+    fn with_border_color(mut self, c: Rgb) { self.theme = self.theme.with_border(c) }
+    fn with_accent(mut self, c: Rgb) { self.theme = self.theme.with_accent(c) }
+    fn with_radius(mut self, px: u32) { self.theme = self.theme.with_radius(px) }
+    fn with_border_width(mut self, px: u32) { self.theme = self.theme.with_border_width(px) }
+    fn with_padding(mut self, pad_x: u32, pad_y: u32) { self.theme = self.theme.with_padding(pad_x, pad_y) }
+    fn with_font_size(mut self, px: u32) { self.theme = self.theme.with_font_size(px) }
+    fn with_font_weight(mut self, weight: u32) { self.theme = self.theme.with_font_weight(weight) }
+    fn with_focus_ring(mut self, px: u32) { self.theme = self.theme.with_focus_ring(px) }
+}
+
+pub fn control_size_str(s: ControlSize) -> str {
+    match s { .Xs => "xs", .Sm => "sm", .Md => "md", .Lg => "lg", .Xl => "xl" }
+}
+
+pub fn control_tone_str(t: ControlTone) -> str {
+    match t { .Neutral => "neutral", .Accent => "accent", .Success => "success", .Warning => "warning", .Danger => "danger", .Info => "info" }
+}
+
+pub fn control_variant_str(v: ControlVariant) -> str {
+    match v { .Solid => "solid", .Soft => "soft", .Outline => "outline", .Ghost => "ghost", .Subtle => "subtle" }
+}
+
+pub fn elevation_str(e: ElevationLevel) -> str {
+    match e { .Flat => "flat", .Raised => "raised", .Floating => "floating", .Overlay => "overlay" }
+}
+
+// ---- Single @noinline Base HTML Emitter, IR Emitter & Anti-AI-Slop Auditor ----
+
+@noinline
+pub fn push_control_base_attrs(mut out: str, mut base: ControlBase) {
+    if out.len() == 18446744073709551615u64 { base.id = "" }
+    if base.id.len() > 0u64 { out.push(" id=\""); push_html_esc(mut out, base.id); out.push("\"") }
+    if base.attrs.len() > 0u64 {
+        let tid: str = attr_get(base.attrs, "tid")
+        if tid.len() > 0u64 { out.push(" data-testid=\""); push_html_esc(mut out, tid); out.push("\"") }
+        let tt: str = attr_get(base.attrs, "tt")
+        if tt.len() > 0u64 { out.push(" title=\""); push_html_esc(mut out, tt); out.push("\" data-tooltip=\""); push_html_esc(mut out, tt); out.push("\"") }
+        let al: str = attr_get(base.attrs, "al")
+        if al.len() > 0u64 { out.push(" aria-label=\""); push_html_esc(mut out, al); out.push("\"") }
+    }
+    let fl: ControlFlags = base.style.flags()
+    if fl.is_disabled() { out.push(" aria-disabled=\"true\"") }
+    if fl.is_loading() { out.push(" aria-busy=\"true\"") }
+    if fl.is_invalid() { out.push(" aria-invalid=\"true\"") }
+    if fl.is_selected() { out.push(" aria-selected=\"true\"") }
+    let has_th: bool = !base.theme.is_empty()
+    if base.style.max_width_px > 0u32 || has_th {
+        out.push(" style=\"")
+        if base.style.max_width_px > 0u32 {
+            out.push("max-width:"); out.push_u64(base.style.max_width_px.to_u64()); out.push("px;")
+        }
+        if has_th { push_atom_override_inline_css(mut out, base.theme) }
+        out.push("\"")
+    }
+}
+
+@noinline
+pub fn emit_control_base_open(mut out: str, tag: str, base_cls: str, mut base: ControlBase) {
+    if out.len() == 18446744073709551615u64 { base.id = "" }
+    out.push("<"); out.push(tag); out.push(" class=\""); out.push(base_cls)
+    if base.style.bits != 0u32 {
+        match base.style.size() { .Xs => { out.push(" sz-xs") }, .Sm => { out.push(" sz-sm") }, .Md => {}, .Lg => { out.push(" sz-lg") }, .Xl => { out.push(" sz-xl") } }
+        match base.style.tone() { .Neutral => {}, .Accent => { out.push(" tone-accent") }, .Success => { out.push(" tone-success") }, .Warning => { out.push(" tone-warning") }, .Danger => { out.push(" tone-danger") }, .Info => { out.push(" tone-info") } }
+        match base.style.variant() { .Solid => { out.push(" var-solid") }, .Soft => { out.push(" var-soft") }, .Outline => {}, .Ghost => { out.push(" var-ghost") }, .Subtle => { out.push(" var-subtle") } }
+        match base.style.elevation() { .Flat => {}, .Raised => { out.push(" el-raised") }, .Floating => { out.push(" el-floating") }, .Overlay => { out.push(" el-overlay") } }
+        let fl: ControlFlags = base.style.flags()
+        if fl.is_disabled() { out.push(" is-disabled") }
+        if fl.is_loading() { out.push(" is-loading") }
+        if fl.is_selected() { out.push(" is-selected") }
+        if fl.is_invalid() { out.push(" is-invalid") }
+        if fl.is_full_width() { out.push(" is-full") }
+        if fl.is_hidden() { out.push(" is-hidden") }
+    }
+    if base.attrs.len() > 0u64 {
+        let cls: str = attr_get(base.attrs, "cls")
+        if cls.len() > 0u64 { out.push(" "); push_html_esc(mut out, cls) }
+    }
+    out.push("\"")
+    push_control_base_attrs(mut out, mut base)
+}
+
+@noinline
+pub fn push_control_base_ir(mut out: str, mut base: ControlBase) {
+    if out.len() == 18446744073709551615u64 { base.id = "" }
+    if base.attrs.len() > 0u64 {
+        let tid: str = attr_get(base.attrs, "tid")
+        if tid.len() > 0u64 { ir_kv(mut out, "test_id", tid) }
+        let li: str = attr_get(base.attrs, "li")
+        if li.len() > 0u64 { ir_kv(mut out, "leading_icon", li) }
+        let ti: str = attr_get(base.attrs, "ti")
+        if ti.len() > 0u64 { ir_kv(mut out, "trailing_icon", ti) }
+    }
+    ir_kv(mut out, "size", control_size_str(base.style.size()))
+    ir_kv(mut out, "tone", control_tone_str(base.style.tone()))
+    let fl: ControlFlags = base.style.flags()
+    if fl.bits != 0u8 { ir_ku(mut out, "flags", fl.bits.to_u64()) }
+    if !base.theme.is_empty() {
+        out.push(",\"theme_override\":{")
+        let first: bool = true
+        if base.theme.has_bg {
+            out.push("\"bg\":\""); push_rgb_hex(mut out, base.theme.bg); out.push("\""); first = false
+        }
+        if base.theme.has_fg {
+            if !first { out.push(",") }
+            out.push("\"fg\":\""); push_rgb_hex(mut out, base.theme.fg); out.push("\""); first = false
+        }
+        if base.theme.has_border {
+            if !first { out.push(",") }
+            out.push("\"border\":\""); push_rgb_hex(mut out, base.theme.border); out.push("\""); first = false
+        }
+        if base.theme.has_accent {
+            if !first { out.push(",") }
+            out.push("\"accent\":\""); push_rgb_hex(mut out, base.theme.accent); out.push("\""); first = false
+        }
+        if base.theme.radius_px > 0u32 {
+            if !first { out.push(",") }
+            out.push("\"radius_px\":"); out.push_u64(base.theme.radius_px.to_u64()); first = false
+        }
+        if base.theme.border_width_px > 0u32 {
+            if !first { out.push(",") }
+            out.push("\"border_width_px\":"); out.push_u64(base.theme.border_width_px.to_u64()); first = false
+        }
+        if base.theme.pad_x_px > 0u32 {
+            if !first { out.push(",") }
+            out.push("\"pad_x_px\":"); out.push_u64(base.theme.pad_x_px.to_u64()); first = false
+        }
+        if base.theme.pad_y_px > 0u32 {
+            if !first { out.push(",") }
+            out.push("\"pad_y_px\":"); out.push_u64(base.theme.pad_y_px.to_u64()); first = false
+        }
+        if base.theme.font_size_px > 0u32 {
+            if !first { out.push(",") }
+            out.push("\"font_size_px\":"); out.push_u64(base.theme.font_size_px.to_u64()); first = false
+        }
+        if base.theme.font_weight > 0u32 {
+            if !first { out.push(",") }
+            out.push("\"font_weight\":"); out.push_u64(base.theme.font_weight.to_u64()); first = false
+        }
+        if base.theme.focus_ring_px > 0u32 {
+            if !first { out.push(",") }
+            out.push("\"focus_ring_px\":"); out.push_u64(base.theme.focus_ring_px.to_u64())
+        }
+        out.push("}")
+    }
+}
+
+@noinline
+pub fn audit_control_base_theme(mut base: ControlBase, t: ThemeTokens, mut v: UiAuditVisitor) {
+    if v.nodes_visited == 18446744073709551615u64 { base.id = "" }
+    if !base.theme.is_empty() {
+        let rep: ThemeTckReport = audit_atom_override_contrast(t, base.theme)
+        if !rep.ok {
+            v.push_violation("A010", base.id, "AtomThemeOverride fails WCAG 2.1 AA contrast (>= 4.5:1)")
+        }
+    }
+}
+
+@noinline
+pub fn audit_control_base(mut base: ControlBase, visible_label: str, mut v: UiAuditVisitor) {
+    if v.nodes_visited == 18446744073709551615u64 { base.id = "" }
+    if visible_label.trim().len() == 0u64 && attr_get(base.attrs, "al").trim().len() == 0u64 {
+        v.push_violation("A009", base.id, "icon-only control missing accessible label or aria_label")
+    }
+}

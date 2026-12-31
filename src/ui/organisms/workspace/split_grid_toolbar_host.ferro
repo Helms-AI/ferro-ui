@@ -1,0 +1,60 @@
+// Ferro UI — SplitGridToolbarHost (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct GridToolbarCard {
+    pub title: str,
+    pub meta: str,
+    pub detail: str,
+}
+
+pub struct SplitGridToolbarHost {
+    pub base: ControlBase,
+    pub title: str,
+    pub summary_html: str,
+    pub cards: Vec<GridToolbarCard>,
+}
+
+@noinline
+pub fn SplitGridToolbarHost.new(id: str, title: str, summary_html: str) -> SplitGridToolbarHost {
+    SplitGridToolbarHost { base: ControlBase.default(id), title: title, summary_html: summary_html, cards: Vec.new() }
+}
+
+@noinline
+priv fn m90_render_grdbar_html(mut gdb: SplitGridToolbarHost) -> str {
+    let n: u64 = gdb.cards.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-grdbar", mut gdb.base)
+    out.push("><div class=\"gdb-hdr\"><span class=\"gdb-title\">"); push_html_esc(mut out, gdb.title)
+    out.push("</span><div class=\"gdb-ctrls\"><div class=\"sb-group\" role=\"group\" aria-label=\"View mode\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-gdb-view=\"grid\" aria-pressed=\"true\">Grid</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-gdb-view=\"list\" aria-pressed=\"false\">List</button>")
+    out.push("</div><div class=\"sb-group\" role=\"group\" aria-label=\"Summary drawer toggle\"><button type=\"button\" class=\"sb-tog active\" data-gdb-tog=\"1\" aria-pressed=\"true\">Summary</button></div></div></div>")
+    out.push("<div class=\"gdb-body\"><div class=\"gdb-wrap\">")
+    let i: u64 = 0u64
+    while i < n {
+        out.push("<article class=\"gdb-card\"><div class=\"gdb-chdr\"><span class=\"gdb-ctitle\">")
+        push_html_esc(mut out, gdb.cards[i].title)
+        out.push("</span><span class=\"gdb-cmeta dg-num\">"); push_html_esc(mut out, gdb.cards[i].meta)
+        out.push("</span></div><p class=\"gdb-cdet\">"); push_html_esc(mut out, gdb.cards[i].detail)
+        out.push("</p></article>")
+        i = i + 1u64
+    }
+    out.push("</div><aside class=\"gdb-rail\"><div class=\"gdb-rhdr\">Summary</div><div class=\"gdb-rbody\">")
+    out.push(gdb.summary_html); out.push("</div></aside></div></section>")
+    out
+}
+
+impl SplitGridToolbarHost {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitGridToolbarHost = self; m90_render_grdbar_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "GridToolbarHost: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitGridToolbarHost = self; let o: str = "{\"kind\":\"split_grid_toolbar_host\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "cards", x.cards.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitGridToolbarHost {
+    fn control_kind(self) -> str { "split_grid_toolbar_host" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitGridToolbarHost = self; UiNode.Custom { kind: "split_grid_toolbar_host", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m90_render_grdbar_html(mut x), fallback_text: x.render_tui(t) } }
+}

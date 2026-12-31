@@ -1,0 +1,62 @@
+// Ferro UI — AdaptiveShell (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct AdaptiveNavItem {
+    pub id: str,
+    pub icon: str,
+    pub label: str,
+    pub active: bool,
+}
+
+pub struct AdaptiveShell {
+    pub base: ControlBase,
+    pub title: str,
+    pub nav_items: Vec<AdaptiveNavItem>,
+    pub body_html: str,
+}
+
+@noinline
+pub fn AdaptiveShell.new(id: str, title: str) -> AdaptiveShell {
+    AdaptiveShell { base: ControlBase.default(id), title: title, nav_items: Vec.new(), body_html: "" }
+}
+
+@noinline
+priv fn adv_nav_glyph(icon: str) -> str {
+    if icon == "bolt" { "⚡" }
+    else if icon == "layers" { "▤" }
+    else if icon == "terminal" { "⌘" }
+    else { "◈" }
+}
+
+@noinline
+priv fn adv_render_adaptive_html(mut ad: AdaptiveShell) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-adaptive", mut ad.base)
+    out.push("><div class=\"ad-frame\"><nav class=\"ad-nav\" aria-label=\"Adaptive navigation\"><div class=\"ad-brand\">")
+    push_html_esc(mut out, ad.title); out.push("</div><div class=\"ad-list\">")
+    let i: u64 = 0u64
+    while i < ad.nav_items.len() {
+        out.push("<button type=\"button\" class=\"ad-item"); if ad.nav_items[i].active { out.push(" is-active") }
+        out.push("\" data-adaptive-nav=\""); push_html_esc(mut out, ad.nav_items[i].id)
+        out.push("\"><span class=\"ad-ic\" aria-hidden=\"true\">"); out.push(adv_nav_glyph(ad.nav_items[i].icon))
+        out.push("</span><span class=\"ad-lbl\">"); push_html_esc(mut out, ad.nav_items[i].label); out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("</div></nav><div class=\"ad-main\">"); out.push(ad.body_html); out.push("</div></div></section>")
+    out
+}
+
+impl AdaptiveShell {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: AdaptiveShell = self; adv_render_adaptive_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "AdaptiveShell: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: AdaptiveShell = self; let o: str = "{\"kind\":\"adaptive_shell\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "nav_items", x.nav_items.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for AdaptiveShell {
+    fn control_kind(self) -> str { "adaptive_shell" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: AdaptiveShell = self; UiNode.Custom { kind: "adaptive_shell", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: adv_render_adaptive_html(mut x), fallback_text: x.render_tui(t) } }
+}

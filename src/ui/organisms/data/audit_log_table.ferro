@@ -1,0 +1,67 @@
+// Ferro UI — AuditLogTable (organisms/data).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct AuditLogRow {
+    pub id: str,
+    pub timestamp: str,
+    pub actor: str,
+    pub action: str,
+    pub resource: str,
+    pub status: str,
+    pub tone: ControlTone,
+    pub correlation_id: str,
+    pub source_ip: str,
+    pub payload_summary: str,
+}
+
+pub struct AuditLogTable {
+    pub base: ControlBase,
+    pub title: str,
+    pub rows: Vec<AuditLogRow>,
+}
+
+@noinline
+pub fn AuditLogTable.new(id: str, title: str) -> AuditLogTable {
+    AuditLogTable { base: ControlBase.default(id), title: title, rows: Vec.new() }
+}
+
+@noinline
+priv fn ew_render_auditlog_html(mut al: AuditLogTable) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-auditlog", mut al.base)
+    out.push("><div class=\"aud-hdr\"><span class=\"aud-title\">"); push_html_esc(mut out, al.title)
+    out.push("</span><span class=\"aud-cnt dg-num\">"); out.push_u64(al.rows.len()); out.push(" events</span></div><div class=\"aud-body\">")
+    let i: u64 = 0u64
+    while i < al.rows.len() {
+        out.push("<details class=\"aud-row\""); if i == 0u64 { out.push(" open") }
+        out.push("><summary class=\"aud-sum\"><span class=\"aud-ts dg-num\">"); push_html_esc(mut out, al.rows[i].timestamp)
+        out.push("</span><span class=\"aud-act\">"); push_html_esc(mut out, al.rows[i].actor)
+        out.push("</span><span class=\"aud-op\">"); push_html_esc(mut out, al.rows[i].action)
+        out.push("</span><span class=\"aud-res\">"); push_html_esc(mut out, al.rows[i].resource)
+        out.push("</span><span class=\"dg-badge tone-"); out.push(control_tone_str(al.rows[i].tone))
+        out.push("\">"); push_html_esc(mut out, al.rows[i].status); out.push("</span></summary><div class=\"aud-det\">")
+        out.push("<div class=\"aud-kv\"><span class=\"aud-k\">Correlation ID</span><span class=\"aud-v\">"); push_html_esc(mut out, al.rows[i].correlation_id); out.push("</span></div>")
+        out.push("<div class=\"aud-kv\"><span class=\"aud-k\">Actor</span><span class=\"aud-v\">"); push_html_esc(mut out, al.rows[i].actor); out.push("</span></div>")
+        out.push("<div class=\"aud-kv\"><span class=\"aud-k\">Source IP</span><span class=\"aud-v\">"); push_html_esc(mut out, al.rows[i].source_ip); out.push("</span></div>")
+        out.push("<div class=\"aud-kv aud-kv-wide\"><span class=\"aud-k\">Verified Payload</span><span class=\"aud-v\">"); push_html_esc(mut out, al.rows[i].payload_summary); out.push("</span></div>")
+        out.push("</div></details>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl AuditLogTable {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: AuditLogTable = self; ew_render_auditlog_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.title; o.push(" ("); o.push_u64(self.rows.len()); o.push(" rows)"); o }
+    @noinline fn render_ir_json(self) -> str { let x: AuditLogTable = self; let o: str = "{\"kind\":\"audit_log_table\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for AuditLogTable {
+    fn control_kind(self) -> str { "audit_log_table" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: AuditLogTable = self; UiNode.Custom { kind: "audit_log_table", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ew_render_auditlog_html(mut x), fallback_text: x.render_tui(t) } }
+}

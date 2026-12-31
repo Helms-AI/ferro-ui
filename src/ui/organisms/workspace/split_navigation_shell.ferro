@@ -1,0 +1,76 @@
+// Ferro UI — SplitNavigationShell (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct NavShellItem {
+    pub id: str,
+    pub group: str,
+    pub label: str,
+    pub meta: str,
+    pub active: bool,
+    pub detail_html: str,
+}
+
+pub struct SplitNavigationShell {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_cat: str,
+    pub items: Vec<NavShellItem>,
+}
+
+@noinline
+pub fn SplitNavigationShell.new(id: str, title: str, active_cat: str) -> SplitNavigationShell {
+    SplitNavigationShell { base: ControlBase.default(id), title: title, active_cat: active_cat, items: Vec.new() }
+}
+
+@noinline
+priv fn wl_render_navshell_html(mut ns: SplitNavigationShell) -> str {
+    let cat: str = if ns.active_cat.len() == 0u64 { "all" } else { ns.active_cat }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-navshell", mut ns.base)
+    out.push("><div class=\"ns-hdr\"><span class=\"ns-title\">"); push_html_esc(mut out, ns.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Navigation categories\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if cat == "all" { out.push(" active") }
+    out.push("\" data-ns-cat=\"all\" aria-pressed=\""); out.push(if cat == "all" { "true" } else { "false" }); out.push("\">All</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if cat == "core" { out.push(" active") }
+    out.push("\" data-ns-cat=\"core\" aria-pressed=\""); out.push(if cat == "core" { "true" } else { "false" }); out.push("\">Core</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if cat == "framing" { out.push(" active") }
+    out.push("\" data-ns-cat=\"framing\" aria-pressed=\""); out.push(if cat == "framing" { "true" } else { "false" }); out.push("\">Framing</button>")
+    out.push("</div></div><div class=\"ns-body\"><nav class=\"ns-rail\" aria-label=\"Sub navigation\">")
+    let i: u64 = 0u64
+    while i < ns.items.len() {
+        out.push("<button type=\"button\" class=\"ns-item"); if ns.items[i].active { out.push(" active") }
+        out.push("\" data-ns-item=\""); push_html_esc(mut out, ns.items[i].id)
+        out.push("\" data-ns-group=\""); push_html_esc(mut out, ns.items[i].group)
+        out.push("\" aria-current=\""); out.push(if ns.items[i].active { "page" } else { "false" })
+        out.push("\"><span class=\"ns-ilbl\">"); push_html_esc(mut out, ns.items[i].label)
+        out.push("</span><span class=\"ns-imeta dg-num\">"); push_html_esc(mut out, ns.items[i].meta)
+        out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("</nav><div class=\"ns-stage\">")
+    let j: u64 = 0u64
+    while j < ns.items.len() {
+        out.push("<div class=\"ns-detail"); if ns.items[j].active { out.push(" is-active") }
+        out.push("\" data-ns-detail=\""); push_html_esc(mut out, ns.items[j].id); out.push("\">")
+        out.push(ns.items[j].detail_html)
+        out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl SplitNavigationShell {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitNavigationShell = self; wl_render_navshell_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SplitNavShell: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitNavigationShell = self; let o: str = "{\"kind\":\"split_navigation_shell\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", x.items.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitNavigationShell {
+    fn control_kind(self) -> str { "split_navigation_shell" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitNavigationShell = self; UiNode.Custom { kind: "split_navigation_shell", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wl_render_navshell_html(mut x), fallback_text: x.render_tui(t) } }
+}

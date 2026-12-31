@@ -1,0 +1,69 @@
+// Ferro UI — TimelineGridFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct TimelineRow {
+    pub label: str,
+    pub meta: str,
+    pub start_pct: u32,
+    pub width_pct: u32,
+    pub tone: str,
+}
+
+pub struct TimelineGridFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub scale: str,
+    pub rows: Vec<TimelineRow>,
+}
+
+@noinline
+pub fn TimelineGridFrame.new(id: str, title: str, scale: str) -> TimelineGridFrame {
+    TimelineGridFrame { base: ControlBase.default(id), title: title, scale: scale, rows: Vec.new() }
+}
+
+@noinline
+priv fn pl_render_timeline_html(mut tl: TimelineGridFrame) -> str {
+    let sc: str = if tl.scale == "sprint" || tl.scale == "quarter" { tl.scale } else { "week" }
+    let pfx: str = if sc == "sprint" { "S" } else if sc == "quarter" { "Q" } else { "W" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-timeline", mut tl.base)
+    out.push(" data-scale=\""); out.push(sc)
+    out.push("\"><div class=\"tlg-hdr\"><span class=\"tl-title\">"); push_html_esc(mut out, tl.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Timeline scale\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if sc == "week" { out.push(" active") }
+    out.push("\" data-tl-scale=\"week\" aria-pressed=\""); out.push(if sc == "week" { "true" } else { "false" }); out.push("\">Week</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if sc == "sprint" { out.push(" active") }
+    out.push("\" data-tl-scale=\"sprint\" aria-pressed=\""); out.push(if sc == "sprint" { "true" } else { "false" }); out.push("\">Sprint</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if sc == "quarter" { out.push(" active") }
+    out.push("\" data-tl-scale=\"quarter\" aria-pressed=\""); out.push(if sc == "quarter" { "true" } else { "false" }); out.push("\">Quarter</button>")
+    out.push("</div></div><div class=\"tl-grid\"><div class=\"tl-headrow\"><div class=\"tl-rail-hdr\">Workstream</div><div class=\"tl-cols dg-num\" data-tl-cols>")
+    out.push("<span>"); out.push(pfx); out.push("1</span><span>"); out.push(pfx); out.push("2</span><span>"); out.push(pfx); out.push("3</span><span>"); out.push(pfx); out.push("4</span></div></div>")
+    let i: u64 = 0u64
+    while i < tl.rows.len() {
+        let tn: str = if tl.rows[i].tone == "success" { "is-success" } else if tl.rows[i].tone == "muted" { "is-muted" } else { "is-accent" }
+        let sp: u32 = if tl.rows[i].start_pct > 90u32 { 90u32 } else { tl.rows[i].start_pct }
+        let wp: u32 = if tl.rows[i].width_pct < 6u32 { 6u32 } else if sp + tl.rows[i].width_pct > 100u32 { 100u32 - sp } else { tl.rows[i].width_pct }
+        out.push("<div class=\"tl-row\"><div class=\"tl-rail\"><span class=\"tl-rlbl\">"); push_html_esc(mut out, tl.rows[i].label)
+        out.push("</span><span class=\"tl-rmeta dg-num\">"); push_html_esc(mut out, tl.rows[i].meta)
+        out.push("</span></div><div class=\"tl-track\"><div class=\"tl-bar "); out.push(tn)
+        out.push("\" style=\"left:${sp}%;width:${wp}%\"></div></div></div>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl TimelineGridFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TimelineGridFrame = self; pl_render_timeline_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "TimelineGrid: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: TimelineGridFrame = self; let o: str = "{\"kind\":\"timeline_grid_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TimelineGridFrame {
+    fn control_kind(self) -> str { "timeline_grid_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TimelineGridFrame = self; UiNode.Custom { kind: "timeline_grid_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pl_render_timeline_html(mut x), fallback_text: x.render_tui(t) } }
+}

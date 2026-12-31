@@ -1,0 +1,49 @@
+// Ferro UI — RichTextEditor (organisms/editors).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct RichTextEditor {
+    pub base: ControlBase,
+    pub title: str,
+    pub content: str,
+}
+
+@noinline
+pub fn RichTextEditor.new(id: str, title: str, content: str) -> RichTextEditor {
+    RichTextEditor { base: ControlBase.default(id), title: title, content: content }
+}
+
+@noinline
+priv fn dp_render_rte_html(mut rte: RichTextEditor) -> str {
+    let wc: u64 = dp_count_words(rte.content)
+    let cc: u64 = rte.content.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-rte", mut rte.base)
+    out.push("><div class=\"rte-hdr\"><span class=\"rte-title\">"); push_html_esc(mut out, rte.title)
+    out.push("</span><div class=\"rte-tb\" role=\"toolbar\" aria-label=\"Formatting\">")
+    out.push("<span class=\"rte-grp\"><button type=\"button\" class=\"rte-btn\" aria-label=\"Bold\"><strong>B</strong></button><button type=\"button\" class=\"rte-btn\" aria-label=\"Italic\"><em>I</em></button><button type=\"button\" class=\"rte-btn\" aria-label=\"Code\">&lt;/&gt;</button></span>")
+    out.push("<span class=\"rte-sep\" aria-hidden=\"true\"></span>")
+    out.push("<span class=\"rte-grp\"><button type=\"button\" class=\"rte-btn\" aria-label=\"Heading\">H2</button><button type=\"button\" class=\"rte-btn\" aria-label=\"Quote\">“”</button><button type=\"button\" class=\"rte-btn\" aria-label=\"List\">•</button></span>")
+    out.push("<span class=\"rte-sep\" aria-hidden=\"true\"></span>")
+    out.push("<span class=\"rte-grp\"><button type=\"button\" class=\"rte-btn\" aria-label=\"Link\">Link</button></span>")
+    out.push("</div></div><textarea class=\"rte-body\" rows=\"4\" aria-label=\"Document editor\"")
+    push_feed_out_attr(mut out, "editor.doc")
+    out.push(">"); push_html_esc(mut out, rte.content)
+    out.push("</textarea><div class=\"rte-ftr\"><span>Markdown &amp; Rich Format</span><span class=\"dg-num\">")
+    out.push_u64(wc); out.push(" words · "); out.push_u64(cc); out.push(" chars</span></div></div>")
+    out
+}
+
+impl RichTextEditor {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: RichTextEditor = self; dp_render_rte_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.title; o.push(": "); o.push(self.content); o }
+    @noinline fn render_ir_json(self) -> str { let x: RichTextEditor = self; let o: str = "{\"kind\":\"rich_text_editor\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for RichTextEditor {
+    fn control_kind(self) -> str { "rich_text_editor" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: RichTextEditor = self; UiNode.Custom { kind: "rich_text_editor", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dp_render_rte_html(mut x), fallback_text: x.render_tui(t) } }
+}

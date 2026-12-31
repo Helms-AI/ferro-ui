@@ -1,0 +1,56 @@
+// Ferro UI — SplitCatalogInspector (organisms/composites).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SplitCatalogInspector {
+    pub base: ControlBase,
+    pub selected_node: str,
+}
+
+@noinline
+pub fn SplitCatalogInspector.new(id: str, selected_node: str) -> SplitCatalogInspector {
+    SplitCatalogInspector { base: ControlBase.default(id), selected_node: selected_node }
+}
+
+@noinline
+priv fn comp_render_inspector_html(mut si: SplitCatalogInspector) -> str {
+    let bus: ControlFeedBus = ControlFeedBus.new()
+    bus.publish("inspect.node", si.selected_node)
+    let cur: str = bus.read("inspect.node", "base.ferro")
+
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-comp-card ui-comp-inspector", mut si.base)
+    out.push(" data-feed-scope=\""); push_html_esc(mut out, si.base.id); out.push("\">")
+    out.push("<div class=\"comp-hdr\"><div><div class=\"comp-title\">Split Catalog Inspector</div><div class=\"comp-sub\">ResizableSplitPane + TreeView feeding Breadcrumbs &amp; JSON</div></div></div>")
+
+    out.push("<div class=\"ui-rsplit\" style=\"grid-template-columns:220px 6px 1fr\" data-min-left=\"160\" data-max-left=\"360\"><div class=\"ui-rsplit-l\"><div class=\"ui-tv\" role=\"tree\">")
+    out.push("<button type=\"button\" class=\"tv-item is-selected\" role=\"treeitem\" data-feed-out=\"inspect.node\" data-feed-value=\"controls/composites.ferro\">")
+    push_inline_icon_svg(mut out, "code"); out.push("<span class=\"tv-lbl\">composites.ferro</span></button>")
+    out.push("<button type=\"button\" class=\"tv-item\" role=\"treeitem\" data-feed-out=\"inspect.node\" data-feed-value=\"src/ui/base.ferro\">")
+    push_inline_icon_svg(mut out, "shield"); out.push("<span class=\"tv-lbl\">base.ferro</span></button>")
+    out.push("<button type=\"button\" class=\"tv-item\" role=\"treeitem\" data-feed-out=\"inspect.node\" data-feed-value=\"src/ui/composite.ferro\">")
+    push_inline_icon_svg(mut out, "layers"); out.push("<span class=\"tv-lbl\">composite.ferro</span></button>")
+    out.push("</div></div><div class=\"ui-split-handle\" role=\"separator\" aria-orientation=\"vertical\" tabindex=\"0\" data-split-handle=\"")
+    push_html_esc(mut out, si.base.id); out.push("\"></div><div class=\"ui-rsplit-r\">")
+    out.push("<nav class=\"ui-bc\" aria-label=\"Breadcrumb\"><ol class=\"ui-bc-list\"><li class=\"ui-bc-item\">ferro-ui</li><li class=\"ui-bc-sep\">/</li><li class=\"ui-bc-item is-current\"")
+    push_feed_in_attrs(mut out, "inspect.node", FeedOp.BindText)
+    out.push(">"); push_html_esc(mut out, cur); out.push("</li></ol></nav>")
+    out.push("<div class=\"ui-jsontree\" style=\"margin-top:8px\"><div class=\"jt-hdr\"><span>Node Metadata</span><span class=\"ui-badge ui-badge-cat\">JSON</span></div><pre class=\"ui-tc-pre\"")
+    push_feed_in_attrs(mut out, "inspect.node", FeedOp.InspectJson)
+    out.push(">{\"node\":\""); push_html_esc(mut out, cur); out.push("\",\"base_bytes\":56,\"vtables\":0}</pre></div></div></div></section>")
+    out
+}
+
+impl SplitCatalogInspector {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitCatalogInspector = self; comp_render_inspector_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SplitCatalogInspector: "; o.push(self.selected_node); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitCatalogInspector = self; let o: str = "{\"kind\":\"split_catalog_inspector\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "selected_node", x.selected_node); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitCatalogInspector {
+    fn control_kind(self) -> str { "split_catalog_inspector" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitCatalogInspector = self; UiNode.Custom { kind: "split_catalog_inspector", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: comp_render_inspector_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,27 @@
+// Ferro UI — SwiftUiIrRenderer (@ferro/renderer@1).
+namespace ui;
+
+pub struct SwiftUiIrRenderer { pub tag: u8, pub dir: TextDir }
+pub fn SwiftUiIrRenderer.new() -> SwiftUiIrRenderer { SwiftUiIrRenderer { tag: 3u8, dir: TextDir.Ltr } }
+pub fn SwiftUiIrRenderer.with_dir(dir: TextDir) -> SwiftUiIrRenderer { SwiftUiIrRenderer { tag: 3u8, dir: dir } }
+
+impl UiRenderer for SwiftUiIrRenderer {
+    fn renderer_id(self) -> str { "swiftui-ir" }
+    fn render_shell(self, shell: AppShellTemplate, tokens: ThemeTokens) -> str {
+        let s: AppShellTemplate = shell
+        let t: ThemeTokens = tokens
+        render_shell_mode(2u8, mut s, mut t, self.dir)
+    }
+}
+
+@noinline
+pub fn render_shell_by_name_dir(name: str, mut shell: AppShellTemplate, mut tokens: ThemeTokens, dir: TextDir) -> str {
+    let mode: u8 = if name == "tui" || name == "tui-ansi" { 1u8 } else if name == "swiftui-ir" { 2u8 } else { 0u8 }
+    render_shell_mode(mode, mut shell, mut tokens, dir)
+}
+
+@noinline
+pub fn render_shell_by_name(name: str, mut shell: AppShellTemplate, mut tokens: ThemeTokens) -> str {
+    render_shell_by_name_dir(name, mut shell, mut tokens, TextDir.Ltr)
+}
+

@@ -1,0 +1,63 @@
+// Ferro UI — SplitChecklistWizardFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ChecklistWizItem {
+    pub id: str,
+    pub label: str,
+    pub done: bool,
+}
+
+pub struct SplitChecklistWizardFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub items: Vec<ChecklistWizItem>,
+}
+
+@noinline
+pub fn SplitChecklistWizardFrame.new(id: str, title: str) -> SplitChecklistWizardFrame {
+    SplitChecklistWizardFrame { base: ControlBase.default(id), title: title, items: Vec.new() }
+}
+
+@noinline
+priv fn df_render_chkwiz_html(mut ckw: SplitChecklistWizardFrame) -> str {
+    let n: u64 = ckw.items.len()
+    let done_n: u64 = 0u64
+    let ci: u64 = 0u64
+    while ci < n {
+        if ckw.items[ci].done { done_n = done_n + 1u64 }
+        ci = ci + 1u64
+    }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-chkwiz", mut ckw.base)
+    out.push("><div class=\"ckw-hdr\"><span class=\"ckw-title\">"); push_html_esc(mut out, ckw.title)
+    out.push("</span></div><div class=\"ckw-body\"><div class=\"ckw-list\" role=\"group\" aria-label=\"Readiness checklist\">")
+    let i: u64 = 0u64
+    while i < n {
+        let d: bool = ckw.items[i].done
+        out.push("<button type=\"button\" class=\"ckw-row"); if d { out.push(" is-done") }
+        out.push("\" data-ckw-id=\""); push_html_esc(mut out, ckw.items[i].id)
+        out.push("\" aria-pressed=\""); out.push(if d { "true" } else { "false" })
+        out.push("\"><span class=\"ckw-chk\" aria-hidden=\"true\">&#10003;</span><span class=\"ckw-lbl\">")
+        push_html_esc(mut out, ckw.items[i].label); out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("</div><aside class=\"ckw-side\"><div class=\"ckw-shdr\">Readiness</div><div class=\"ckw-prog dg-num\" data-ckw-prog>")
+    out.push_u64(done_n); out.push(" of "); out.push_u64(n); out.push(" complete</div>")
+    out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-ckw-reset=\"1\">Reset</button></aside></div></section>")
+    out
+}
+
+impl SplitChecklistWizardFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitChecklistWizardFrame = self; df_render_chkwiz_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ChecklistWizard: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitChecklistWizardFrame = self; let o: str = "{\"kind\":\"split_checklist_wizard_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", x.items.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitChecklistWizardFrame {
+    fn control_kind(self) -> str { "split_checklist_wizard_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitChecklistWizardFrame = self; UiNode.Custom { kind: "split_checklist_wizard_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: df_render_chkwiz_html(mut x), fallback_text: x.render_tui(t) } }
+}

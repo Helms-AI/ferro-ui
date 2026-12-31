@@ -1,0 +1,52 @@
+// Ferro UI — AppBarHeader (organisms/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct AppBarHeader {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn AppBarHeader.new(id: str, title: str) -> AppBarHeader {
+    AppBarHeader { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn apb_push_tab(mut h: str, id: str, lbl: str, route_lbl: str, active: bool) {
+    h.push("<button type=\"button\" class=\"apb-nav")
+    if active { h.push(" active") }
+    h.push("\" data-apb-tab=\""); h.push(id); h.push("\" data-apb-route-lbl=\""); h.push(route_lbl)
+    h.push("\" aria-pressed=\""); if active { h.push("true") } else { h.push("false") }
+    h.push("\">"); h.push(lbl); h.push("</button>")
+}
+
+@noinline
+priv fn nc_render_appbar_html(mut apb: AppBarHeader) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-appbar", mut apb.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, apb.title); h.push("\">")
+    h.push("<div class=\"apb-bar\"><div class=\"apb-brand\"><span class=\"apb-mark\" aria-hidden=\"true\">F</span><span class=\"apb-title\">")
+    push_html_esc(mut h, apb.title); h.push("</span></div>")
+    h.push("<nav class=\"apb-navs\" aria-label=\"App sections\">")
+    apb_push_tab(mut h, "overview", "Overview", "Overview · Production cluster healthy", true)
+    apb_push_tab(mut h, "deploy", "Deployments", "Deployments · 4 targets synced (0 drift)", false)
+    apb_push_tab(mut h, "logs", "Audit Logs", "Audit Logs · Strict CSP script-src none", false)
+    h.push("</nav><div class=\"apb-acts\"><button type=\"button\" class=\"apb-sync\" data-apb-sync>Sync</button></div></div>")
+    h.push("<div class=\"apb-strip\"><span class=\"apb-route\" data-apb-route>Overview · Production cluster healthy</span></div></section>")
+    h
+}
+
+impl AppBarHeader {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: AppBarHeader = self; nc_render_appbar_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "AppBarHeader: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: AppBarHeader = self; let o: str = "{\"kind\":\"app_bar_header\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "tabs", 3u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for AppBarHeader {
+    fn control_kind(self) -> str { "app_bar_header" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: AppBarHeader = self; UiNode.Custom { kind: "app_bar_header", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: nc_render_appbar_html(mut x), fallback_text: x.render_tui(t) } }
+}

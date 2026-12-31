@@ -1,0 +1,68 @@
+// Ferro UI — SplitDrawerFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct PeekNavItem {
+    pub id: str,
+    pub icon: str,
+    pub label: str,
+    pub active: bool,
+}
+
+pub struct SplitDrawerFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub expanded: bool,
+    pub items: Vec<PeekNavItem>,
+    pub stage_html: str,
+}
+
+@noinline
+pub fn SplitDrawerFrame.new(id: str, title: str, expanded: bool, stage_html: str) -> SplitDrawerFrame {
+    SplitDrawerFrame { base: ControlBase.default(id), title: title, expanded: expanded, items: Vec.new(), stage_html: stage_html }
+}
+
+@noinline
+priv fn wf_peek_glyph(icon: str) -> str {
+    if icon == "terminal" { "⌘" }
+    else if icon == "bolt" { "⚡" }
+    else if icon == "layers" { "▤" }
+    else { "◈" }
+}
+
+@noinline
+priv fn wf_render_peek_html(mut pk: SplitDrawerFrame) -> str {
+    let cls: str = if pk.expanded { "ui-peekframe" } else { "ui-peekframe is-collapsed" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut pk.base)
+    out.push("><nav class=\"pk-rail\" aria-label=\"Peek navigation\"><div class=\"pk-hdr\"><span class=\"pk-brand\">")
+    push_html_esc(mut out, pk.title); out.push("</span><button type=\"button\" class=\"pk-tog\" data-peek-toggle=\"")
+    push_html_esc(mut out, pk.base.id); out.push("\" aria-expanded=\"")
+    out.push(if pk.expanded { "true" } else { "false" })
+    out.push("\" aria-label=\"Toggle peek rail\">⇄</button></div><div class=\"pk-list\">")
+    let i: u64 = 0u64
+    while i < pk.items.len() {
+        out.push("<button type=\"button\" class=\"pk-item"); if pk.items[i].active { out.push(" is-active") }
+        out.push("\" data-peek-item=\""); push_html_esc(mut out, pk.items[i].id)
+        out.push("\" title=\""); push_html_esc(mut out, pk.items[i].label)
+        out.push("\"><span class=\"pk-ic\" aria-hidden=\"true\">"); out.push(wf_peek_glyph(pk.items[i].icon))
+        out.push("</span><span class=\"pk-lbl\">"); push_html_esc(mut out, pk.items[i].label); out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("</div></nav><div class=\"pk-stage\">"); out.push(pk.stage_html); out.push("</div></section>")
+    out
+}
+
+impl SplitDrawerFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitDrawerFrame = self; wf_render_peek_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SplitDrawerFrame: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitDrawerFrame = self; let o: str = "{\"kind\":\"split_drawer_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitDrawerFrame {
+    fn control_kind(self) -> str { "split_drawer_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitDrawerFrame = self; UiNode.Custom { kind: "split_drawer_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wf_render_peek_html(mut x), fallback_text: x.render_tui(t) } }
+}

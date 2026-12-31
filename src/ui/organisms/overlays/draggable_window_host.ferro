@@ -1,0 +1,50 @@
+// Ferro UI — DraggableWindowHost (organisms/overlays).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DraggableWindowHost {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn DraggableWindowHost.new(id: str, title: str) -> DraggableWindowHost {
+    DraggableWindowHost { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn of_render_dragwin_html(mut dwh: DraggableWindowHost) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-dragwin", mut dwh.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, dwh.title)
+    h.push("\" data-dwh-cur-pos=\"center\" data-dwh-cur-state=\"restored\">")
+    of_hdr(mut h, "dwh-hdr", "dwh-title", dwh.title)
+    h.push("<div class=\"dwh-pos-g\" role=\"group\" aria-label=\"Dock position\">")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-dwh-pos=\"tl\" aria-pressed=\"false\">Top-Left</button>")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-dwh-pos=\"center\" aria-pressed=\"true\">Center</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-dwh-pos=\"br\" aria-pressed=\"false\">Bottom-Right</button>")
+    h.push("</div></div>")
+    h.push("<div class=\"dwh-stage\" data-dwh-stage><div class=\"dwh-win pos-center\" data-dwh-win>")
+    h.push("<div class=\"dwh-wbar\"><span class=\"dwh-wtit\">Runtime Inspector</span><div class=\"dwh-wacts\">")
+    h.push("<button type=\"button\" class=\"dwh-act\" data-dwh-act=\"min\">Min</button>")
+    h.push("<button type=\"button\" class=\"dwh-act\" data-dwh-act=\"max\">Max</button>")
+    h.push("<button type=\"button\" class=\"dwh-act active\" data-dwh-act=\"restore\">Restore</button>")
+    h.push("</div></div><div class=\"dwh-wbody\"><div><strong>Target:</strong> <code>macos-arm64</code></div>")
+    h.push("<div class=\"dwh-wsub\">Non-occluding floating tool window inside a bounded workspace stage.</div></div></div></div>")
+    h.push("<div class=\"dwh-foot\"><span class=\"dwh-stat\" data-dwh-stat>Restored · Center · 420×180</span></div></section>")
+    h
+}
+
+impl DraggableWindowHost {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DraggableWindowHost = self; of_render_dragwin_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DraggableWindowHost: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DraggableWindowHost = self; let o: str = "{\"kind\":\"draggable_window_host\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "pos", "center"); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DraggableWindowHost {
+    fn control_kind(self) -> str { "draggable_window_host" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DraggableWindowHost = self; UiNode.Custom { kind: "draggable_window_host", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: of_render_dragwin_html(mut x), fallback_text: x.render_tui(t) } }
+}

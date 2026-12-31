@@ -1,0 +1,28 @@
+// Ferro UI — button.
+namespace ui;
+
+pub enum ButtonTone {
+    Primary,
+    Secondary,
+    Ghost,
+    Danger,
+}
+
+pub struct UiButton {
+    pub base: ControlBase,
+    pub id: str,
+    pub label: str,
+    pub tone: ButtonTone,
+    pub action_id: str,
+    pub disabled: bool,
+}
+
+@noinline
+pub fn UiButton.new(id: str, label: str, tone: ButtonTone, action_id: str) -> UiButton {
+    UiButton { base: ControlBase.default(id), id: id, label: label, tone: tone, action_id: action_id, disabled: false }
+}
+
+@noinline
+pub fn UiButton.primary(id: str, label: str, action_id: str) -> UiButton {
+    UiButton.new(id, label, ButtonTone.Primary, action_id)
+}

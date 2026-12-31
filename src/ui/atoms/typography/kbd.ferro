@@ -1,0 +1,57 @@
+// Ferro UI — Kbd (atoms/typography).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct Kbd {
+    pub base: ControlBase,
+    pub keys: str,
+}
+
+@noinline
+pub fn Kbd.new(id: str, keys: str) -> Kbd {
+    Kbd { base: ControlBase.default(id), keys: keys }
+}
+
+@noinline
+priv fn no_render_kbd_html(mut k: Kbd) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "span", "ui-kbd", mut k.base)
+    out.push(">")
+    push_kbd_keycaps_html(mut out, k.keys)
+    out.push("</span>")
+    out
+}
+
+@noinline
+priv fn no_render_kbd_tui(mut k: Kbd) -> str {
+    let out: str = "["
+    out.push(k.keys); out.push("]")
+    out
+}
+
+@noinline
+priv fn no_render_kbd_ir(mut k: Kbd) -> str {
+    let out: str = "{\"kind\":\"kbd\""
+    ir_kv(mut out, "id", k.base.id)
+    push_control_base_ir(mut out, mut k.base)
+    ir_kv(mut out, "keys", k.keys)
+    out.push("}")
+    out
+}
+
+impl Kbd {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let k: Kbd = self; no_render_kbd_html(mut k) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let k: Kbd = self; no_render_kbd_tui(mut k) }
+    @noinline fn render_ir_json(self) -> str { let k: Kbd = self; no_render_kbd_ir(mut k) }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for Kbd {
+    fn control_kind(self) -> str { "kbd" }
+    fn slot_name(self) -> str { "inline" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let k: Kbd = self
+        UiNode.Custom { kind: "kbd", id: k.base.id, slot: "inline", props_json: no_render_kbd_ir(mut k), fallback_html: no_render_kbd_html(mut k), fallback_text: no_render_kbd_tui(mut k) }
+    }
+}

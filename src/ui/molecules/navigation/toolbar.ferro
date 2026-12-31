@@ -1,0 +1,7 @@
+// Ferro UI — toolbar.
+namespace ui;
+
+pub struct Toolbar {
+    pub id: str,
+    pub items: Vec<UiNode>,
+}

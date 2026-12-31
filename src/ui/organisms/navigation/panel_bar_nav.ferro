@@ -1,0 +1,59 @@
+// Ferro UI — PanelBarNav (organisms/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct PanelBarNav {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn PanelBarNav.new(id: str, title: str) -> PanelBarNav {
+    PanelBarNav { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn pbn_push_sec(mut h: str, sid: str, heading: str, open: bool, l1_id: str, l1_lbl: str, l1_act: bool, l2_id: str, l2_lbl: str) {
+    h.push("<div class=\"pbn-sec\"><button type=\"button\" class=\"pbn-hdr\" data-pbn-sec=\""); h.push(sid)
+    h.push("\" aria-expanded=\""); if open { h.push("true") } else { h.push("false") }
+    h.push("\"><span>"); h.push(heading); h.push("</span><span class=\"pbn-chv\" aria-hidden=\"true\">▾</span></button>")
+    h.push("<div class=\"pbn-body\" data-pbn-body=\""); h.push(sid); h.push("\"")
+    if !open { h.push(" hidden") }
+    h.push("><button type=\"button\" class=\"pbn-link")
+    if l1_act { h.push(" active") }
+    h.push("\" data-pbn-link=\""); h.push(l1_id); h.push("\" data-pbn-lbl=\""); h.push(l1_lbl)
+    h.push("\" aria-pressed=\""); if l1_act { h.push("true") } else { h.push("false") }
+    h.push("\">"); h.push(l1_lbl); h.push("</button>")
+    h.push("<button type=\"button\" class=\"pbn-link\" data-pbn-link=\""); h.push(l2_id)
+    h.push("\" data-pbn-lbl=\""); h.push(l2_lbl); h.push("\" aria-pressed=\"false\">"); h.push(l2_lbl)
+    h.push("</button></div></div>")
+}
+
+@noinline
+priv fn nc_render_panelbar_html(mut pbn: PanelBarNav) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-panelbar", mut pbn.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, pbn.title); h.push("\">")
+    nc_hdr(mut h, "pbn-top", "pbn-title", pbn.title)
+    h.push("<span class=\"pbn-sel\" data-pbn-sel>Workspace · Projects</span></div>")
+    h.push("<div class=\"pbn-list\">")
+    pbn_push_sec(mut h, "ws", "Workspace", true, "ws_proj", "Workspace · Projects", true, "ws_env", "Workspace · Environments")
+    pbn_push_sec(mut h, "sec", "Security", false, "sec_csp", "Security · CSP Policies", false, "sec_sha", "Security · Bridge Digests")
+    pbn_push_sec(mut h, "tc", "Toolchains", false, "tc_llvm", "Toolchains · LLVM Targets", false, "tc_wasm", "Toolchains · Wasm32 Edge")
+    h.push("</div></section>")
+    h
+}
+
+impl PanelBarNav {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: PanelBarNav = self; nc_render_panelbar_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "PanelBarNav: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: PanelBarNav = self; let o: str = "{\"kind\":\"panel_bar_nav\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "sections", 3u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for PanelBarNav {
+    fn control_kind(self) -> str { "panel_bar_nav" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: PanelBarNav = self; UiNode.Custom { kind: "panel_bar_nav", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: nc_render_panelbar_html(mut x), fallback_text: x.render_tui(t) } }
+}

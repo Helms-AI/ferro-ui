@@ -1,0 +1,78 @@
+// Ferro UI — PanelCarouselFrame (organisms/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CarouselSlide {
+    pub title: str,
+    pub meta: str,
+    pub body: str,
+}
+
+pub struct PanelCarouselFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_idx: u32,
+    pub slides: Vec<CarouselSlide>,
+}
+
+@noinline
+pub fn PanelCarouselFrame.new(id: str, title: str, active_idx: u32) -> PanelCarouselFrame {
+    PanelCarouselFrame { base: ControlBase.default(id), title: title, active_idx: active_idx, slides: Vec.new() }
+}
+
+@noinline
+priv fn lp_render_carousel_html(mut cr: PanelCarouselFrame) -> str {
+    let n: u64 = cr.slides.len()
+    let raw_idx: u64 = 0u64
+    let k32: u32 = 0u32
+    while k32 < cr.active_idx && raw_idx < n { raw_idx = raw_idx + 1u64; k32 = k32 + 1u32 }
+    let idx: u64 = if n == 0u64 { 0u64 } else if raw_idx >= n { n - 1u64 } else { raw_idx }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-carousel", mut cr.base)
+    out.push("><div class=\"cr-hdr\"><span class=\"cr-title\">"); push_html_esc(mut out, cr.title)
+    out.push("</span><div class=\"cr-ctrls\"><span class=\"cr-pos dg-num\" data-cr-pos>")
+    if n > 0u64 { out.push_u64(idx + 1u64); out.push(" / "); out.push_u64(n) } else { out.push("0 / 0") }
+    out.push("</span><button type=\"button\" class=\"ui-btn sz-xs\" data-cr-nav=\"prev\"")
+    if idx == 0u64 { out.push(" disabled") }
+    out.push(" aria-label=\"Previous slide\">&lt;</button><button type=\"button\" class=\"ui-btn sz-xs\" data-cr-nav=\"next\"")
+    if n == 0u64 || idx + 1u64 >= n { out.push(" disabled") }
+    out.push(" aria-label=\"Next slide\">&gt;</button></div></div><div class=\"cr-stage\">")
+    let i: u64 = 0u64
+    while i < n {
+        let act: bool = i == idx
+        out.push("<article class=\"cr-slide"); if act { out.push(" is-active") }
+        out.push("\" data-cr-idx=\""); out.push_u64(i); out.push("\"")
+        if !act { out.push(" hidden") }
+        out.push("><div class=\"cr-shdr\"><span class=\"cr-stitle\">"); push_html_esc(mut out, cr.slides[i].title)
+        out.push("</span><span class=\"cr-smeta dg-num\">"); push_html_esc(mut out, cr.slides[i].meta)
+        out.push("</span></div><p class=\"cr-sbody\">"); push_html_esc(mut out, cr.slides[i].body)
+        out.push("</p></article>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"cr-dots\" role=\"group\" aria-label=\"Slides\">")
+    let d: u64 = 0u64
+    while d < n {
+        let act: bool = d == idx
+        out.push("<button type=\"button\" class=\"cr-dot"); if act { out.push(" active") }
+        out.push("\" data-cr-dot=\""); out.push_u64(d)
+        out.push("\" aria-label=\"Slide "); out.push_u64(d + 1u64)
+        out.push("\" aria-pressed=\""); out.push(if act { "true" } else { "false" }); out.push("\"></button>")
+        d = d + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl PanelCarouselFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: PanelCarouselFrame = self; lp_render_carousel_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "PanelCarousel: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: PanelCarouselFrame = self; let o: str = "{\"kind\":\"panel_carousel_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "slides", x.slides.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for PanelCarouselFrame {
+    fn control_kind(self) -> str { "panel_carousel_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: PanelCarouselFrame = self; UiNode.Custom { kind: "panel_carousel_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lp_render_carousel_html(mut x), fallback_text: x.render_tui(t) } }
+}

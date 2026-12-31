@@ -1,0 +1,16 @@
+// Ferro UI — list_row.
+namespace ui;
+
+pub struct ListRow {
+    pub flags: ControlFlags,
+    pub id: str,
+    pub title: str,
+    pub subtitle: str,
+    pub badges: Vec<UiBadge>,
+    pub actions: Vec<UiButton>,
+}
+
+@noinline
+pub fn ListRow.new(id: str, title: str, subtitle: str) -> ListRow {
+    ListRow { flags: ControlFlags.empty(), id: id, title: title, subtitle: subtitle, badges: Vec.new(), actions: Vec.new() }
+}

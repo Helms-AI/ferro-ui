@@ -1,0 +1,55 @@
+// Ferro UI — SplitterStack3 (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SplitterStack3 {
+    pub base: ControlBase,
+    pub left_px: u32,
+    pub right_px: u32,
+    pub min_px: u32,
+    pub max_px: u32,
+    pub left_title: str,
+    pub left_html: str,
+    pub center_title: str,
+    pub center_html: str,
+    pub right_title: str,
+    pub right_html: str,
+}
+
+@noinline
+pub fn SplitterStack3.new(id: str, left_px: u32, right_px: u32, min_px: u32, max_px: u32, left_title: str, left_html: str, center_title: str, center_html: str, right_title: str, right_html: str) -> SplitterStack3 {
+    SplitterStack3 { base: ControlBase.default(id), left_px: left_px, right_px: right_px, min_px: min_px, max_px: max_px, left_title: left_title, left_html: left_html, center_title: center_title, center_html: center_html, right_title: right_title, right_html: right_html }
+}
+
+@noinline
+priv fn sf_render_split3_html(mut sp: SplitterStack3) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-split3", mut sp.base)
+    out.push("><div class=\"s3-row\"><div class=\"s3-pane s3-left\" style=\"flex:0 0 "); out.push_u64(sp.left_px.to_u64())
+    out.push("px\"><div class=\"s3-hdr\">"); push_html_esc(mut out, sp.left_title)
+    out.push("</div><div class=\"s3-body\">"); out.push(sp.left_html); out.push("</div></div>")
+    out.push("<div class=\"ui-split-handle s3-handle\" role=\"separator\" aria-orientation=\"vertical\" data-split-axis=\"h\" data-split-side=\"left\" data-min-left=\"")
+    out.push_u64(sp.min_px.to_u64()); out.push("\" data-max-left=\""); out.push_u64(sp.max_px.to_u64()); out.push("\"></div>")
+    out.push("<div class=\"s3-pane s3-center\"><div class=\"s3-hdr\">"); push_html_esc(mut out, sp.center_title)
+    out.push("</div><div class=\"s3-body\">"); out.push(sp.center_html); out.push("</div></div>")
+    out.push("<div class=\"ui-split-handle s3-handle\" role=\"separator\" aria-orientation=\"vertical\" data-split-axis=\"h\" data-split-side=\"right\" data-min-right=\"")
+    out.push_u64(sp.min_px.to_u64()); out.push("\" data-max-right=\""); out.push_u64(sp.max_px.to_u64()); out.push("\"></div>")
+    out.push("<div class=\"s3-pane s3-right\" style=\"flex:0 0 "); out.push_u64(sp.right_px.to_u64())
+    out.push("px\"><div class=\"s3-hdr\">"); push_html_esc(mut out, sp.right_title)
+    out.push("</div><div class=\"s3-body\">"); out.push(sp.right_html); out.push("</div></div></div></section>")
+    out
+}
+
+impl SplitterStack3 {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitterStack3 = self; sf_render_split3_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SplitterStack3: "; o.push(self.center_title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitterStack3 = self; let o: str = "{\"kind\":\"splitter_stack_3\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "left_px", x.left_px.to_u64()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitterStack3 {
+    fn control_kind(self) -> str { "splitter_stack_3" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitterStack3 = self; UiNode.Custom { kind: "splitter_stack_3", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: sf_render_split3_html(mut x), fallback_text: x.render_tui(t) } }
+}

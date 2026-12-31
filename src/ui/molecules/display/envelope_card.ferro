@@ -1,0 +1,148 @@
+// Ferro UI — EnvelopeCard (molecules/display).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct EnvelopeCard {
+    pub base: ControlBase,
+    pub envelope_id: str,
+    pub sender: str,
+    pub session_id: str,
+    pub marker_label: str,
+    pub marker_tone: ControlTone,
+    pub timestamp: str,
+    pub reply_to: str,
+    pub subject: str,
+    pub body: str,
+    pub reply_count: u32,
+    pub needs_reply: bool,
+    pub local_unsent: bool,
+    pub selected: bool,
+    pub action_id: str,
+    pub reply_action: str,
+    pub react_action: str,
+}
+
+@noinline
+pub fn EnvelopeCard.new(
+
+    id: str,
+
+    envelope_id: str,
+
+    sender: str,
+
+    session_id: str,
+
+    marker_label: str,
+
+    marker_tone: ControlTone,
+
+    timestamp: str,
+
+    reply_to: str,
+
+    subject: str,
+
+    body: str,
+
+    reply_count: u32,
+
+    needs_reply: bool,
+
+    local_unsent: bool,
+
+    selected: bool,
+
+    action_id: str,
+
+    reply_action: str,
+
+    react_action: str,
+
+) -> EnvelopeCard {
+    EnvelopeCard {
+        base: ControlBase.default(id),
+        envelope_id: envelope_id,
+        sender: sender,
+        session_id: session_id,
+        marker_label: marker_label,
+        marker_tone: marker_tone,
+        timestamp: timestamp,
+        reply_to: reply_to,
+        subject: subject,
+        body: body,
+        reply_count: reply_count,
+        needs_reply: needs_reply,
+        local_unsent: local_unsent,
+        selected: selected,
+        action_id: action_id,
+        reply_action: reply_action,
+        react_action: react_action,
+    }
+}
+
+@noinline
+priv fn dsl_render_env_html(mut ev: EnvelopeCard) -> str {
+    let cls: str = "ui-envelope"
+    if ev.needs_reply { cls.push(" is-needs-reply") }
+    if ev.selected { cls.push(" is-selected") }
+    let out: str = ""
+    emit_control_base_open(mut out, "article", cls, mut ev.base)
+    out.push(" data-envelope-id=\""); push_html_esc(mut out, ev.envelope_id)
+    if ev.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, ev.action_id) }
+    out.push("\"><div class=\"ev-hdr\"><strong class=\"ev-sender\">"); push_html_esc(mut out, ev.sender)
+    out.push("</strong><span class=\"ev-sess\">"); push_html_esc(mut out, ev.session_id)
+    out.push("</span><span class=\"ui-route-marker tone-"); out.push(control_tone_str(ev.marker_tone))
+    if ev.needs_reply { out.push(" is-needs-reply") }
+    out.push("\">"); push_html_esc(mut out, ev.marker_label); out.push("</span>")
+    out.push("<time class=\"ev-ts\">"); push_html_esc(mut out, ev.timestamp); out.push("</time>")
+    if ev.reply_to.len() > 0u64 { out.push("<span class=\"ev-re\">re "); push_html_esc(mut out, ev.reply_to); out.push("</span>") }
+    out.push("</div><div class=\"ev-body\">")
+    if ev.subject.len() > 0u64 { out.push("<div class=\"ev-subj\">"); push_html_esc(mut out, ev.subject); out.push("</div>") }
+    out.push("<p class=\"ev-txt\">"); push_html_esc(mut out, ev.body); out.push("</p></div><div class=\"ev-ftr\">")
+    if ev.local_unsent { out.push("<span class=\"ui-kind-chip tone-warning\">Local · not sent</span>") }
+    out.push("<span class=\"ev-rcnt\">"); out.push_u64(ev.reply_count.to_u64()); out.push(" replies</span><div class=\"ev-tools\">")
+    if ev.reply_action.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-action=\""); push_html_esc(mut out, ev.reply_action)
+        out.push("\">"); out.push(if ev.needs_reply { "Answer" } else { "Reply" }); out.push("</button>")
+    }
+    if ev.react_action.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-action=\""); push_html_esc(mut out, ev.react_action); out.push("\">React</button>")
+    }
+    out.push("</div></div></article>")
+    out
+}
+
+impl EnvelopeCard {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: EnvelopeCard = self; dsl_render_env_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.sender; o.push(": "); o.push(self.body); o }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"envelope_card\""
+        ir_kv(mut out, "id", self.base.id)
+        ir_kv(mut out, "envelope_id", self.envelope_id)
+        ir_kv(mut out, "sender", self.sender)
+        ir_kv(mut out, "session_id", self.session_id)
+        ir_kv(mut out, "marker_label", self.marker_label)
+        ir_kv(mut out, "marker_tone", control_tone_str(self.marker_tone))
+        ir_kv(mut out, "timestamp", self.timestamp)
+        ir_kv(mut out, "reply_to", self.reply_to)
+        ir_kv(mut out, "subject", self.subject)
+        ir_kv(mut out, "body", self.body)
+        ir_ku(mut out, "reply_count", self.reply_count.to_u64())
+        dsl_kb(mut out, "needs_reply", self.needs_reply)
+        dsl_kb(mut out, "local_unsent", self.local_unsent)
+        dsl_kb(mut out, "selected", self.selected)
+        ir_kv(mut out, "action_id", self.action_id)
+        ir_kv(mut out, "reply_action", self.reply_action)
+        ir_kv(mut out, "react_action", self.react_action)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for EnvelopeCard {
+    fn control_kind(self) -> str { "envelope_card" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: EnvelopeCard = self; UiNode.Custom { kind: "envelope_card", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsl_render_env_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,57 @@
+// Ferro UI — ZoneLockIndicator Precision Atom (atoms/indicators).
+// Passive padlock + <= 40-char plain-language reason + allowed_zones hint.
+namespace ui;
+
+pub struct ZoneLockIndicator {
+    pub base: ControlBase,
+    pub reason: str,
+    pub allowed_zones: str,
+}
+
+@noinline
+pub fn ZoneLockIndicator.new(id: str, reason: str, allowed_zones: str) -> ZoneLockIndicator {
+    ZoneLockIndicator { base: ControlBase.default(id), reason: reason, allowed_zones: allowed_zones }
+}
+
+@noinline
+priv fn zli_render_html(mut x: ZoneLockIndicator, t: ThemeTokens) -> str {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_muted)
+    let out: str = ""
+    emit_control_base_open(mut out, "span", "ui-zone-lock", mut x.base)
+    out.push(" data-allowed-zones=\""); push_html_esc(mut out, x.allowed_zones)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\" style=\"color:"); push_rgb_hex(mut out, fg)
+    out.push("\"><span aria-hidden=\"true\">🔒</span> "); push_html_esc(mut out, x.reason); out.push("</span>")
+    out
+}
+
+impl ZoneLockIndicator {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ZoneLockIndicator = self; zli_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_muted)
+        let out: str = ""
+        push_ansi_fg(mut out, fg); out.push("[locked] "); out.push(self.reason); out.push("\x1b[0m"); out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: ZoneLockIndicator = self
+        let out: str = "{\"kind\":\"zone_lock_indicator\""
+        ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "reason", x.reason); ir_kv(mut out, "allowed_zones", x.allowed_zones)
+        push_control_base_ir(mut out, mut x.base); out.push("}"); out
+    }
+}
+
+impl CustomControl for ZoneLockIndicator {
+    fn control_kind(self) -> str { "zone_lock_indicator" }
+    fn slot_name(self) -> str { "status.bar" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        if self.reason.len() > 40u64 {
+            v.push_violation("C116", self.base.id, "ZoneLockIndicator reason must be <= 40 chars")
+        }
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: ZoneLockIndicator = self
+        UiNode.Custom { kind: "zone_lock_indicator", id: x.base.id, slot: "status.bar", props_json: x.render_ir_json(), fallback_html: zli_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

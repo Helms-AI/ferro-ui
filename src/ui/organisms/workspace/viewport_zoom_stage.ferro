@@ -1,0 +1,56 @@
+// Ferro UI — ViewportZoomStage (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ViewportZoomStage {
+    pub base: ControlBase,
+    pub title: str,
+    pub zoom: str,
+    pub orient: str,
+    pub body_html: str,
+}
+
+@noinline
+pub fn ViewportZoomStage.new(id: str, title: str, zoom: str, orient: str, body_html: str) -> ViewportZoomStage {
+    ViewportZoomStage { base: ControlBase.default(id), title: title, zoom: zoom, orient: orient, body_html: body_html }
+}
+
+@noinline
+priv fn pl_render_vstage_html(mut vs: ViewportZoomStage) -> str {
+    let zm: str = if vs.zoom == "0.5" || vs.zoom == "0.75" { vs.zoom } else { "1" }
+    let ori: str = if vs.orient == "port" { "port" } else { "land" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-vstage", mut vs.base)
+    out.push(" data-zoom=\""); out.push(zm); out.push("\" data-orient=\""); out.push(ori)
+    out.push("\"><div class=\"vs-hdr\"><span class=\"vs-title\">"); push_html_esc(mut out, vs.title)
+    out.push("</span><div class=\"vs-ctrls\"><div class=\"sb-group\" role=\"group\" aria-label=\"Zoom scale\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if zm == "0.5" { out.push(" active") }
+    out.push("\" data-vs-zoom=\"0.5\" aria-pressed=\""); out.push(if zm == "0.5" { "true" } else { "false" }); out.push("\">50%</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if zm == "0.75" { out.push(" active") }
+    out.push("\" data-vs-zoom=\"0.75\" aria-pressed=\""); out.push(if zm == "0.75" { "true" } else { "false" }); out.push("\">75%</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if zm == "1" { out.push(" active") }
+    out.push("\" data-vs-zoom=\"1\" aria-pressed=\""); out.push(if zm == "1" { "true" } else { "false" }); out.push("\">100%</button>")
+    out.push("</div><div class=\"sb-group\" role=\"group\" aria-label=\"Orientation\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if ori == "land" { out.push(" active") }
+    out.push("\" data-vs-orient=\"land\" aria-pressed=\""); out.push(if ori == "land" { "true" } else { "false" }); out.push("\">Landscape</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if ori == "port" { out.push(" active") }
+    out.push("\" data-vs-orient=\"port\" aria-pressed=\""); out.push(if ori == "port" { "true" } else { "false" }); out.push("\">Portrait</button>")
+    out.push("</div></div></div><div class=\"vs-ruler dg-num\" aria-hidden=\"true\"><span>0</span><span>320</span><span>640</span><span>960</span><span>1280</span></div><div class=\"vs-stage\"><div class=\"vs-canvas\" data-vs-canvas>")
+    out.push(vs.body_html)
+    out.push("</div></div></section>")
+    out
+}
+
+impl ViewportZoomStage {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ViewportZoomStage = self; pl_render_vstage_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ViewportZoomStage: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ViewportZoomStage = self; let o: str = "{\"kind\":\"viewport_zoom_stage\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "zoom", x.zoom); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ViewportZoomStage {
+    fn control_kind(self) -> str { "viewport_zoom_stage" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ViewportZoomStage = self; UiNode.Custom { kind: "viewport_zoom_stage", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pl_render_vstage_html(mut x), fallback_text: x.render_tui(t) } }
+}

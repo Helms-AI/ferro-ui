@@ -1,0 +1,52 @@
+// Ferro UI — SplitActionModalFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SplitActionModalFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_tab: str,
+    pub status_text: str,
+    pub summary_html: str,
+    pub checks_html: str,
+}
+
+@noinline
+pub fn SplitActionModalFrame.new(id: str, title: str, active_tab: str, status_text: str, summary_html: str, checks_html: str) -> SplitActionModalFrame {
+    SplitActionModalFrame { base: ControlBase.default(id), title: title, active_tab: active_tab, status_text: status_text, summary_html: summary_html, checks_html: checks_html }
+}
+
+@noinline
+priv fn pw_render_actstage_html(mut fsp: SplitActionModalFrame) -> str {
+    let tab: str = if fsp.active_tab == "checks" { "checks" } else { "summary" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-actstage", mut fsp.base)
+    out.push("><div class=\"fsp-hdr\"><span class=\"fsp-title\">"); push_html_esc(mut out, fsp.title)
+    out.push("</span><div class=\"sb-group\" role=\"tablist\" aria-label=\"Review sections\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if tab == "summary" { out.push(" active") }
+    out.push("\" data-fsp-tab=\"summary\" aria-selected=\""); out.push(if tab == "summary" { "true" } else { "false" }); out.push("\">Summary</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if tab == "checks" { out.push(" active") }
+    out.push("\" data-fsp-tab=\"checks\" aria-selected=\""); out.push(if tab == "checks" { "true" } else { "false" }); out.push("\">Checks</button>")
+    out.push("</div></div><div class=\"fsp-body\"><div class=\"fsp-pane"); if tab == "summary" { out.push(" is-active") }
+    out.push("\" data-fsp-pane=\"summary\""); if tab != "summary" { out.push(" hidden") }
+    out.push(">"); out.push(fsp.summary_html); out.push("</div><div class=\"fsp-pane"); if tab == "checks" { out.push(" is-active") }
+    out.push("\" data-fsp-pane=\"checks\""); if tab != "checks" { out.push(" hidden") }
+    out.push(">"); out.push(fsp.checks_html); out.push("</div></div><div class=\"fsp-foot\"><span class=\"fsp-state dg-num\" data-fsp-state>")
+    push_html_esc(mut out, fsp.status_text)
+    out.push("</span><div class=\"fsp-acts\"><button type=\"button\" class=\"ui-btn sz-xs\" data-fsp-dec=\"chg\">Request Changes</button><button type=\"button\" class=\"ui-btn sz-xs\" data-fsp-dec=\"ok\">Record Approval</button></div></div></section>")
+    out
+}
+
+impl SplitActionModalFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitActionModalFrame = self; pw_render_actstage_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ActionStage: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitActionModalFrame = self; let o: str = "{\"kind\":\"split_action_modal_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitActionModalFrame {
+    fn control_kind(self) -> str { "split_action_modal_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitActionModalFrame = self; UiNode.Custom { kind: "split_action_modal_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pw_render_actstage_html(mut x), fallback_text: x.render_tui(t) } }
+}

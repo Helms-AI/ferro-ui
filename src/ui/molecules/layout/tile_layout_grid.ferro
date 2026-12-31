@@ -1,0 +1,57 @@
+// Ferro UI — TileLayoutGrid (molecules/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct TileLayoutGrid {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn TileLayoutGrid.new(id: str, title: str) -> TileLayoutGrid {
+    TileLayoutGrid { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn tly_push_tile(mut h: str, idx: str, lbl: str, val: str, sub: str) {
+    h.push("<div class=\"tly-tile\" data-tly-tile=\""); h.push(idx)
+    h.push("\"><div class=\"tly-thdr\"><span class=\"tly-tlbl\">"); h.push(lbl)
+    h.push("</span><button type=\"button\" class=\"tly-span\" data-tly-tile=\""); h.push(idx)
+    h.push("\" aria-pressed=\"false\">1×1</button></div><div class=\"tly-tval dg-num\">")
+    h.push(val); h.push("</div><div class=\"tly-tsub\">"); h.push(sub); h.push("</div></div>")
+}
+
+@noinline
+priv fn db_render_tilelay_html(mut tly: TileLayoutGrid) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-tilelay", mut tly.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, tly.title); h.push("\">")
+    db_hdr(mut h, "tly-hdr", "tly-title", tly.title)
+    h.push("<div class=\"tly-hdr-r\"><span class=\"tly-stat\" data-tly-stat>4 tiles · Balanced</span>")
+    h.push("<div class=\"tly-modes\" role=\"group\" aria-label=\"Grid density\">")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-tly-mode=\"balanced\" aria-pressed=\"true\">Balanced</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-tly-mode=\"focus\" aria-pressed=\"false\">Focus</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-tly-mode=\"compact\" aria-pressed=\"false\">Compact</button>")
+    h.push("</div></div></div>")
+    h.push("<div class=\"tly-grid\" data-tly-grid>")
+    tly_push_tile(mut h, "0", "Compile Cache", "98.4%", "Incremental AST hit rate")
+    tly_push_tile(mut h, "1", "Peak RSS", "14.2 MB", "Self-hosted release build")
+    tly_push_tile(mut h, "2", "Bridge Verify", "1.4 µs", "FIPS 180-4 SHA-256 check")
+    tly_push_tile(mut h, "3", "Target Parity", "4 / 4", "arm64 · x86_64 · win · wasm32")
+    h.push("</div></section>")
+    h
+}
+
+impl TileLayoutGrid {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TileLayoutGrid = self; db_render_tilelay_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "TileLayoutGrid: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: TileLayoutGrid = self; let o: str = "{\"kind\":\"tile_layout_grid\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "tiles", 4u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TileLayoutGrid {
+    fn control_kind(self) -> str { "tile_layout_grid" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TileLayoutGrid = self; UiNode.Custom { kind: "tile_layout_grid", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: db_render_tilelay_html(mut x), fallback_text: x.render_tui(t) } }
+}

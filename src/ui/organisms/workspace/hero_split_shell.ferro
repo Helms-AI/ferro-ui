@@ -1,0 +1,49 @@
+// Ferro UI — HeroSplitShell (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct HeroSplitShell {
+    pub base: ControlBase,
+    pub title: str,
+    pub flip: str,
+    pub heading: str,
+    pub summary: str,
+}
+
+@noinline
+pub fn HeroSplitShell.new(id: str, title: str, flip: str, heading: str, summary: str) -> HeroSplitShell {
+    HeroSplitShell { base: ControlBase.default(id), title: title, flip: flip, heading: heading, summary: summary }
+}
+
+@noinline
+priv fn wg_render_herosplit_html(mut hrg: HeroSplitShell) -> str {
+    let fl: str = if hrg.flip == "left" { "left" } else { "right" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-herosplit", mut hrg.base)
+    out.push(" data-flip=\""); out.push(fl)
+    out.push("\"><div class=\"hrg-hdr\"><span class=\"hrg-title\">"); push_html_esc(mut out, hrg.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Media side\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if fl == "right" { out.push(" active") }
+    out.push("\" data-hrg-flip=\"right\" aria-pressed=\""); out.push(if fl == "right" { "true" } else { "false" }); out.push("\">Media Right</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if fl == "left" { out.push(" active") }
+    out.push("\" data-hrg-flip=\"left\" aria-pressed=\""); out.push(if fl == "left" { "true" } else { "false" }); out.push("\">Media Left</button>")
+    out.push("</div></div><div class=\"hrg-body\"><div class=\"hrg-copy\"><div class=\"hrg-h\">")
+    push_html_esc(mut out, hrg.heading)
+    out.push("</div><p class=\"hrg-p\">"); push_html_esc(mut out, hrg.summary)
+    out.push("</p><div class=\"hrg-meta dg-num\">54 primitives · 0 vtables · CSP script-src 'none'</div></div><div class=\"hrg-media\" aria-hidden=\"true\"><svg class=\"hrg-svg\" viewBox=\"0 0 240 120\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"8\" y=\"10\" width=\"224\" height=\"100\" rx=\"6\" stroke=\"currentColor\" stroke-opacity=\"0.3\" stroke-width=\"1.2\"/><rect x=\"18\" y=\"22\" width=\"56\" height=\"76\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.08\" stroke=\"currentColor\" stroke-opacity=\"0.35\"/><rect x=\"84\" y=\"22\" width=\"138\" height=\"32\" rx=\"4\" fill=\"var(--ui-accent)\" fill-opacity=\"0.16\" stroke=\"var(--ui-accent)\" stroke-opacity=\"0.65\"/><rect x=\"84\" y=\"62\" width=\"64\" height=\"36\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.06\" stroke=\"currentColor\" stroke-opacity=\"0.3\"/><rect x=\"156\" y=\"62\" width=\"66\" height=\"36\" rx=\"4\" fill=\"var(--ui-success)\" fill-opacity=\"0.14\" stroke=\"var(--ui-success)\" stroke-opacity=\"0.55\"/></svg></div></div></section>")
+    out
+}
+
+impl HeroSplitShell {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: HeroSplitShell = self; wg_render_herosplit_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "HeroSplit: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: HeroSplitShell = self; let o: str = "{\"kind\":\"hero_split_shell\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "flip", x.flip); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for HeroSplitShell {
+    fn control_kind(self) -> str { "hero_split_shell" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: HeroSplitShell = self; UiNode.Custom { kind: "hero_split_shell", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wg_render_herosplit_html(mut x), fallback_text: x.render_tui(t) } }
+}

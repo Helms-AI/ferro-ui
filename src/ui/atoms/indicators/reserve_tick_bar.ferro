@@ -1,0 +1,57 @@
+// Ferro UI — ReserveTickBar Precision Atom (atoms/indicators).
+// Linear meter with single vertical reserve/on-pace notch (10%, 80%).
+namespace ui;
+
+pub struct ReserveTickBar {
+    pub base: ControlBase,
+    pub value_pct: u32,
+    pub tick_pct: u32,
+    pub label: str,
+}
+
+@noinline
+pub fn ReserveTickBar.new(id: str, value_pct: u32, tick_pct: u32, label: str) -> ReserveTickBar {
+    let vp: u32 = if value_pct > 100u32 { 100u32 } else { value_pct }
+    let tp: u32 = if tick_pct > 100u32 { 100u32 } else { tick_pct }
+    ReserveTickBar { base: ControlBase.default(id), value_pct: vp, tick_pct: tp, label: label }
+}
+
+@noinline
+priv fn rtb_render_html(mut x: ReserveTickBar, t: ThemeTokens) -> str {
+    let fill: Rgb = if x.value_pct >= x.tick_pct { t.warning } else { resolve_atom_accent(t, x.base.theme) }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-reserve-tick-bar", mut x.base)
+    out.push(" role=\"progressbar\" aria-label=\""); push_html_esc(mut out, x.label)
+    out.push("\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-valuenow=\""); out.push_u64(x.value_pct.to_u64())
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"ui-rtb-fill\" style=\"width:"); out.push_u64(x.value_pct.to_u64())
+    out.push("%;background:"); push_rgb_hex(mut out, fill)
+    out.push("\"></div><div class=\"ui-rtb-tick\" style=\"left:"); out.push_u64(x.tick_pct.to_u64()); out.push("%\"></div></div>")
+    out
+}
+
+impl ReserveTickBar {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ReserveTickBar = self; rtb_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_accent(t, self.base.theme)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.label); out.push(" "); out.push_u64(self.value_pct.to_u64()); out.push("% |"); out.push_u64(self.tick_pct.to_u64()); out.push("%\x1b[0m"); out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: ReserveTickBar = self
+        let out: str = "{\"kind\":\"reserve_tick_bar\""
+        ir_kv(mut out, "id", x.base.id); ir_ku(mut out, "value_pct", x.value_pct.to_u64()); ir_ku(mut out, "tick_pct", x.tick_pct.to_u64()); ir_kv(mut out, "label", x.label)
+        push_control_base_ir(mut out, mut x.base); out.push("}"); out
+    }
+}
+
+impl CustomControl for ReserveTickBar {
+    fn control_kind(self) -> str { "reserve_tick_bar" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: ReserveTickBar = self
+        UiNode.Custom { kind: "reserve_tick_bar", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: rtb_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

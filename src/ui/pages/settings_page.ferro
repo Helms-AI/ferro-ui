@@ -1,0 +1,28 @@
+// Ferro UI — SettingsPage (Tier 5 Page wiring SettingsTemplate + capability controls).
+namespace ui;
+
+pub struct SettingsPage {
+    pub title: str,
+}
+
+@noinline
+pub fn SettingsPage.new(title: str) -> SettingsPage {
+    SettingsPage { title: title }
+}
+
+impl UiPage for SettingsPage {
+    fn page_id(self) -> str { "settings" }
+    fn page_title(self) -> str { self.title }
+
+    @noinline
+    fn build_page_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str> {
+        let sh: AppShellTemplate = match SettingsTemplate.new(self.title).build_shell(tokens) {
+            .Ok(s) => s,
+            .Err(e) => { return Result<AppShellTemplate, str>.Err(e) },
+        }
+        let stg: SwitchToggleGroup = SwitchToggleGroup.new("stp_caps", "Runtime Capabilities")
+        let n: UiNode = stg.to_custom_node(tokens)
+        ui_push_node(mut sh.split.center, mut n)
+        Result<AppShellTemplate, str>.Ok(sh)
+    }
+}

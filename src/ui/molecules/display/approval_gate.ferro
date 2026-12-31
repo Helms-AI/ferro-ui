@@ -1,0 +1,53 @@
+// Ferro UI — ApprovalGate (molecules/display).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum RiskLevel { Low, Medium, High }
+
+pub struct ApprovalGate {
+    pub base: ControlBase,
+    pub title: str,
+    pub summary: str,
+    pub scope_label: str,
+    pub risk: RiskLevel,
+    pub preview_cmd: str,
+    pub approve_label: str,
+    pub deny_label: str,
+}
+
+@noinline
+pub fn ApprovalGate.new(id: str, title: str, summary: str, scope_label: str, risk: RiskLevel, preview_cmd: str, approve_label: str, deny_label: str) -> ApprovalGate {
+    ApprovalGate { base: ControlBase.default(id), title: title, summary: summary, scope_label: scope_label, risk: risk, preview_cmd: preview_cmd, approve_label: approve_label, deny_label: deny_label }
+}
+
+@noinline
+priv fn gs_render_gate_html(mut ag: ApprovalGate) -> str {
+    let rcls: str = match ag.risk { .Low => "risk-low", .Medium => "risk-medium", .High => "risk-high" }
+    let rlbl: str = match ag.risk { .Low => "Low Risk", .Medium => "Medium Risk", .High => "High Risk" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-gate", mut ag.base)
+    out.push(" role=\"region\" aria-label=\"Approval Gate\"><div class=\"ui-gate-hdr\"><div class=\"ui-gate-t\">")
+    push_inline_icon_svg(mut out, "shield"); out.push("<span>"); push_html_esc(mut out, ag.title); out.push("</span></div>")
+    out.push("<span class=\"ui-gate-risk "); out.push(rcls); out.push("\">"); out.push(rlbl); out.push("</span></div>")
+    out.push("<div class=\"ui-gate-sub\">"); push_html_esc(mut out, ag.summary)
+    if ag.scope_label.len() > 0u64 { out.push(" · <span class=\"ui-gate-scope\">"); push_html_esc(mut out, ag.scope_label); out.push("</span>") }
+    out.push("</div><pre class=\"ui-tc-pre\">"); push_html_esc(mut out, ag.preview_cmd); out.push("</pre><div class=\"ui-gate-acts\">")
+    out.push("<button type=\"button\" class=\"ui-btn\" data-action=\"deny\">"); push_html_esc(mut out, ag.deny_label); out.push("</button>")
+    out.push("<button type=\"button\" class=\"ui-btn ui-btn-primary\" data-action=\"approve\">"); push_html_esc(mut out, ag.approve_label); out.push("</button></div></section>")
+    out
+}
+
+impl ApprovalGate {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let a: ApprovalGate = self; gs_render_gate_html(mut a) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "[ApprovalGate] "; o.push(self.title); o.push(": "); o.push(self.preview_cmd); o }
+    @noinline fn render_ir_json(self) -> str { let a: ApprovalGate = self; let o: str = "{\"kind\":\"approval_gate\""; ir_kv(mut o, "id", a.base.id); ir_kv(mut o, "title", a.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ApprovalGate {
+    fn control_kind(self) -> str { "approval_gate" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let a: ApprovalGate = self; UiNode.Custom { kind: "approval_gate", id: a.base.id, slot: "center.main", props_json: a.render_ir_json(), fallback_html: gs_render_gate_html(mut a), fallback_text: a.render_tui(t) } }
+}

@@ -5,8 +5,8 @@ namespace ui.tests;
 priv fn tmpl_resolve_ferro_bin() -> str {
     let b: str = std.sys.Env.var("FERRO_BIN")
     if b.len() > 0u64 { return b }
-    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro") {
-        return "/Users/ryan/GitHub/helms-ai/ferro/ferro/target/release/ferro"
+    if std.sys.Fs.exists("/Users/ryan/GitHub/helms-ai/ferro/target/release/ferro") {
+        return "/Users/ryan/GitHub/helms-ai/ferro/target/release/ferro"
     }
     if std.sys.Fs.exists("/tmp/ferro") {
         return "/tmp/ferro"
@@ -123,7 +123,7 @@ test "ui_36_template_pipeline_4_seams_html5_head_injection_and_speed" {
     let dv_ir: SysControlDiffVisitor = SysControlDiffVisitor.new()
     let out_ir: Result<TemplateRenderOutput, str> = run_template_pipeline(
         MasterDetailTemplate.new("Catalog"),
-        HelmsTheme.new(),
+        CobaltTheme.new(),
         ComfortableDensity.new(),
         LinuxSystemControlFactory.new(),
         ExtensionRegistry.new(),

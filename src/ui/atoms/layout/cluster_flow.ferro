@@ -1,0 +1,40 @@
+// Ferro UI — ClusterFlow (atoms/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ClusterFlow {
+    pub base: ControlBase,
+    pub gap: GapScale,
+    pub align: FlexAlign,
+    pub items_html: Vec<str>,
+}
+
+@noinline
+pub fn ClusterFlow.new(id: str, gap: GapScale, align: FlexAlign) -> ClusterFlow {
+    ClusterFlow { base: ControlBase.default(id), gap: gap, align: align, items_html: Vec.new() }
+}
+
+@noinline
+priv fn lay_render_cluster_html(mut cf: ClusterFlow) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-cluster", mut cf.base)
+    out.push(" style=\"gap:"); out.push(lay_gap_var(cf.gap)); out.push(";align-items:"); out.push(lay_align_css(cf.align)); out.push("\">")
+    let i: u64 = 0u64
+    while i < cf.items_html.len() { out.push(cf.items_html[i]); i = i + 1u64 }
+    out.push("</div>")
+    out
+}
+
+impl ClusterFlow {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ClusterFlow = self; lay_render_cluster_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let o: str = "ClusterFlow("; o.push_u64(self.items_html.len()); o.push(")"); o }
+    @noinline fn render_ir_json(self) -> str { let x: ClusterFlow = self; let o: str = "{\"kind\":\"cluster_flow\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", x.items_html.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ClusterFlow {
+    fn control_kind(self) -> str { "cluster_flow" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ClusterFlow = self; UiNode.Custom { kind: "cluster_flow", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lay_render_cluster_html(mut x), fallback_text: x.render_tui(t) } }
+}

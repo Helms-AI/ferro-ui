@@ -1,0 +1,115 @@
+// Ferro UI — node.
+namespace ui;
+
+pub enum UiNode {
+    Text(UiText),
+    Button(UiButton),
+    Badge(UiBadge),
+    Input(UiInput),
+    Toggle(UiToggle),
+    Divider(UiDivider),
+    Picker(UiPicker),
+    Progress(UiProgress),
+    FormField(FormField),
+    MetricCard(MetricCard),
+    ListRow(ListRow),
+    Toolbar(Toolbar),
+    StatusBanner(StatusBanner),
+    SidebarNav(SidebarNav),
+    SplitPane(SplitPane),
+    DataTable(DataTable),
+    InspectorPanel(InspectorPanel),
+    ModalDialog(ModalDialog),
+    Stack { gap: u32, horizontal: bool, children: Vec<UiNode> },
+    Custom { kind: str, id: str, slot: str, props_json: str, fallback_html: str, fallback_text: str },
+}
+
+@noinline
+pub fn ui_push_node(mut xs: Vec<UiNode>, mut node: UiNode) {
+    xs.push(node)
+}
+
+@noinline
+pub fn ui_push_text(mut xs: Vec<UiNode>, content: str, variant: TextVariant) {
+    let nd: UiNode = UiNode.Text(UiText { content: content, variant: variant })
+    ui_push_node(mut xs, mut nd)
+}
+
+@noinline
+pub fn ui_push_button(mut xs: Vec<UiNode>, mut b: UiButton) {
+    let nd: UiNode = UiNode.Button(b)
+    ui_push_node(mut xs, mut nd)
+}
+
+@noinline
+pub fn ui_push_metric(mut xs: Vec<UiNode>, mut m: MetricCard) {
+    let nd: UiNode = UiNode.MetricCard(m)
+    ui_push_node(mut xs, mut nd)
+}
+
+@noinline
+pub fn ui_push_form_field(mut xs: Vec<UiNode>, mut ff: FormField) {
+    let nd: UiNode = UiNode.FormField(ff)
+    ui_push_node(mut xs, mut nd)
+}
+
+@noinline
+pub fn ui_push_list_row(mut xs: Vec<UiNode>, mut row: ListRow) {
+    let nd: UiNode = UiNode.ListRow(row)
+    ui_push_node(mut xs, mut nd)
+}
+
+@noinline
+pub fn ui_push_custom(
+
+    mut xs: Vec<UiNode>,
+
+    kind: str,
+
+    id: str,
+
+    slot: str,
+
+    props_json: str,
+
+    fallback_html: str,
+
+    fallback_text: str,
+
+) {
+    let nd: UiNode = UiNode.Custom {
+        kind: kind,
+        id: id,
+        slot: slot,
+        props_json: props_json,
+        fallback_html: fallback_html,
+        fallback_text: fallback_text,
+    }
+    ui_push_node(mut xs, mut nd)
+}
+
+@noinline
+pub fn ui_copy_nodes(mut dst: Vec<UiNode>, mut src: Vec<UiNode>, idxs: Vec<u64>, use_idxs: bool) {
+    let n: u64 = if use_idxs { idxs.len() } else { src.len() }
+    let i: u64 = 0u64
+    while i < n {
+        let k: u64 = if use_idxs { idxs[i] } else { i }
+        dst.push(src[k])
+        i = i + 1u64
+    }
+}
+
+@noinline
+pub fn apply_extensions_to_shell(mut shell: AppShellTemplate, mut reg: ExtensionRegistry) {
+    if shell.toolbars.len() > 0u64 {
+        let tb0: Toolbar = shell.toolbars[0u64]
+        let merged: Vec<UiNode> = Vec.new()
+        reg.resolve_slot_into("toolbar.leading", mut merged)
+        ui_copy_nodes(mut merged, mut tb0.items, Vec.new(), false)
+        reg.resolve_slot_into("toolbar.trailing", mut merged)
+        shell.toolbars[0u64] = Toolbar { id: tb0.id, items: merged }
+    }
+    reg.resolve_slot_into("sidebar.footer", mut shell.split.sidebar)
+    reg.resolve_slot_into("inspector.extra", mut shell.inspector.sections)
+    reg.resolve_slot_into("status.bar", mut shell.status_bar)
+}

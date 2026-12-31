@@ -1,0 +1,51 @@
+// Ferro UI — DashboardTemplate (@ferro/template@1).
+namespace ui;
+
+pub struct DashboardTemplate {
+    pub title: str,
+}
+
+pub fn DashboardTemplate.new(title: str) -> DashboardTemplate {
+    DashboardTemplate { title: title }
+}
+
+impl UiTemplate for DashboardTemplate {
+    fn template_id(self) -> str { "dashboard" }
+
+    fn build_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str> {
+        if self.title.trim().len() == 0u64 { return Result<AppShellTemplate, str>.Err("DashboardTemplate requires non-empty title") }
+        let b: AppShellBuilder = AppShellBuilder.new(self.title)
+        b.with_theme(tokens.id)
+        b.with_sidebar_width(220u32)
+        b.with_min_center_width(520u32)
+
+        let nav: Vec<SidebarNavItem> = Vec.new()
+        nav.push(SidebarNavItem { id: "db_ov", label: "Overview", active: true })
+        nav.push(SidebarNavItem { id: "db_perf", label: "Performance", active: false })
+        nav.push(SidebarNavItem { id: "db_health", label: "Targets", active: false })
+        b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Telemetry", items: nav, footer: Vec.new() }))
+
+        let b_exp: UiButton = UiButton.primary("db_export", "Export Report", "export")
+        b_exp.base.with_leading_icon("download")
+        b.add_center_node(UiNode.Button(b_exp))
+
+        let kpis: Vec<UiNode> = Vec.new()
+        kpis.push(UiNode.MetricCard(MetricCard.new("Render Time", "2.6 us", "Target <= 25 us")))
+        kpis.push(UiNode.MetricCard(MetricCard.new("Audit Time", "0.2 us", "Target <= 10 us")))
+        kpis.push(UiNode.MetricCard(MetricCard.new("Contrast Ratio", "4.83:1", "WCAG 2.1 AA Pass")))
+        b.add_center_node(UiNode.Stack { gap: 12u32, horizontal: true, children: kpis })
+
+        let progs: Vec<UiNode> = Vec.new()
+        progs.push(UiNode.Progress(UiProgress.new("pr_cpu", "Build Budget Utilization", 42u32, 100u32, ProgressStyle.Linear, "420 ms of 1,000 ms ceiling")))
+        progs.push(UiNode.Progress(UiProgress.new("pr_mem", "Binary Size Budget", 76u32, 100u32, ProgressStyle.Radial, "121 KB of 158 KB ceiling")))
+        b.add_center_node(UiNode.Stack { gap: 12u32, horizontal: true, children: progs })
+
+        let rows: Vec<ListRow> = Vec.new()
+        rows.push(tmpl_make_row("t_mac", "macos-arm64", "WKWebView · SwiftUI · 78px inset", "Healthy", "macOS", "open_mac", "Details", true))
+        rows.push(tmpl_make_row("t_lin", "linux-x86_64", "WebKitGTK · GTK4 · 96px inset", "Healthy", "Linux", "open_lin", "Details", false))
+        let cols: Vec<str> = Vec.new()
+        cols.push("Target"); cols.push("State")
+        b.add_center_node(UiNode.DataTable(DataTable.new("db_tbl", cols, rows)))
+        Result<AppShellTemplate, str>.Ok(b.build())
+    }
+}

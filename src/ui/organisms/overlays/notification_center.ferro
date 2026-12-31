@@ -1,0 +1,68 @@
+// Ferro UI — NotificationCenter (organisms/overlays).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct NotifEntry {
+    pub id: str,
+    pub category: str,
+    pub title: str,
+    pub detail: str,
+    pub timestamp: str,
+    pub unread: bool,
+    pub tone: ControlTone,
+}
+
+pub struct NotificationCenter {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_filter: str,
+    pub items: Vec<NotifEntry>,
+}
+
+@noinline
+pub fn NotificationCenter.new(id: str, title: str, active_filter: str) -> NotificationCenter {
+    NotificationCenter { base: ControlBase.default(id), title: title, active_filter: active_filter, items: Vec.new() }
+}
+
+@noinline
+priv fn dp_render_ncenter_html(mut nc: NotificationCenter) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-ncenter", mut nc.base)
+    out.push(" data-feed-scope=\""); push_html_esc(mut out, nc.base.id)
+    out.push("\"><div class=\"nc-hdr\"><div class=\"nc-l\"><span class=\"nc-title\">"); push_html_esc(mut out, nc.title)
+    out.push("</span><div class=\"nc-pills\"><button type=\"button\" class=\"ui-seg active\" data-feed-out=\"notif.filter\" data-feed-value=\"\">All</button><button type=\"button\" class=\"ui-seg\" data-feed-out=\"notif.filter\" data-feed-value=\"unread\">Unread</button><button type=\"button\" class=\"ui-seg\" data-feed-out=\"notif.filter\" data-feed-value=\"builds\">Builds</button></div></div>")
+    out.push("<button type=\"button\" class=\"ui-btn sz-xs\">Mark all read</button></div><div class=\"nc-list\"")
+    push_feed_in_attrs(mut out, "notif.filter", FeedOp.FilterRows)
+    out.push(">")
+    let i: u64 = 0u64
+    while i < nc.items.len() {
+        out.push("<div class=\"nc-row dg-row"); if nc.items[i].unread { out.push(" is-unread") }
+        out.push("\" data-row-text=\""); push_html_esc(mut out, nc.items[i].category); out.push(" ")
+        if nc.items[i].unread { out.push("unread ") }
+        push_html_esc(mut out, nc.items[i].title); out.push("\"><span class=\"nc-dot tone-"); out.push(control_tone_str(nc.items[i].tone))
+        out.push("\"></span><div class=\"nc-main\"><div class=\"nc-t\">"); push_html_esc(mut out, nc.items[i].title)
+        out.push("</div><div class=\"nc-d\">"); push_html_esc(mut out, nc.items[i].detail)
+        out.push("</div></div><span class=\"vl-ts\">"); push_html_esc(mut out, nc.items[i].timestamp); out.push("</span></div>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl NotificationCenter {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: NotificationCenter = self; dp_render_ncenter_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str {
+        let o: str = self.title; o.push(": ")
+        if self.items.len() > 0u64 { o.push(self.items[0u64].title) }
+        o
+    }
+    @noinline fn render_ir_json(self) -> str { let x: NotificationCenter = self; let o: str = "{\"kind\":\"notification_center\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", x.items.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for NotificationCenter {
+    fn control_kind(self) -> str { "notification_center" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: NotificationCenter = self; UiNode.Custom { kind: "notification_center", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dp_render_ncenter_html(mut x), fallback_text: x.render_tui(t) } }
+}

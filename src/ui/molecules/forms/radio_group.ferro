@@ -1,0 +1,69 @@
+// Ferro UI — RadioGroup (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct RadioOption {
+    pub value: str,
+    pub label: str,
+    pub description: str,
+}
+
+pub struct RadioGroup {
+    pub base: ControlBase,
+    pub label: str,
+    pub selected: str,
+    pub horizontal: bool,
+    pub options: Vec<RadioOption>,
+}
+
+@noinline
+pub fn RadioGroup.new(id: str, label: str, selected: str, horizontal: bool) -> RadioGroup {
+    RadioGroup { base: ControlBase.default(id), label: label, selected: selected, horizontal: horizontal, options: Vec.new() }
+}
+
+@noinline
+priv fn ie_render_radio_html(mut rg: RadioGroup) -> str {
+    let cls: str = if rg.horizontal { "ui-field ui-radio-grp is-horiz" } else { "ui-field ui-radio-grp" }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", cls, mut rg.base)
+    out.push(" role=\"radiogroup\" aria-label=\""); push_html_esc(mut out, rg.label)
+    out.push("\"><span class=\"ui-label\">"); push_html_esc(mut out, rg.label); out.push("</span><div class=\"ui-radio-list\">")
+    let i: u64 = 0u64
+    while i < rg.options.len() {
+        let sel: bool = rg.options[i].value == rg.selected
+        out.push("<div class=\"ui-radio-opt"); if sel { out.push(" is-selected") }
+        out.push("\" role=\"radio\" aria-checked=\""); out.push(if sel { "true" } else { "false" })
+        out.push("\"><span class=\"ui-radio-dot\" aria-hidden=\"true\"></span><div><div class=\"ui-chk-lbl\">")
+        push_html_esc(mut out, rg.options[i].label); out.push("</div>")
+        if rg.options[i].description.len() > 0u64 { out.push("<div class=\"ui-chk-desc\">"); push_html_esc(mut out, rg.options[i].description); out.push("</div>") }
+        out.push("</div></div>")
+        i = i + 1u64
+    }
+    out.push("</div></div>")
+    out
+}
+
+@noinline
+priv fn ie_render_radio_tui(mut rg: RadioGroup) -> str {
+    let o: str = rg.label; o.push(": ")
+    let i: u64 = 0u64
+    while i < rg.options.len() {
+        o.push(if rg.options[i].value == rg.selected { "(•) " } else { "( ) " })
+        o.push(rg.options[i].label); o.push("  "); i = i + 1u64
+    }
+    o
+}
+
+impl RadioGroup {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let r: RadioGroup = self; ie_render_radio_html(mut r) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let r: RadioGroup = self; ie_render_radio_tui(mut r) }
+    @noinline fn render_ir_json(self) -> str { let r: RadioGroup = self; let o: str = "{\"kind\":\"radio_group\""; ir_kv(mut o, "id", r.base.id); ir_kv(mut o, "selected", r.selected); ir_ku(mut o, "options", r.options.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; ie_audit_label_placeholder(self.base.id, self.label, "", mut v); v.finish() }
+}
+
+impl CustomControl for RadioGroup {
+    fn control_kind(self) -> str { "radio_group" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let r: RadioGroup = self; UiNode.Custom { kind: "radio_group", id: r.base.id, slot: "center.main", props_json: r.render_ir_json(), fallback_html: ie_render_radio_html(mut r), fallback_text: r.render_tui(t) } }
+}

@@ -1,0 +1,57 @@
+// Ferro UI — RevealBlock (atoms/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct RevealBlock {
+    pub base: ControlBase,
+    pub index: u32,
+    pub revealed: bool,
+    pub heading: str,
+    pub body_html: str,
+    pub body_text: str,
+    pub action_id: str,
+}
+
+@noinline
+pub fn RevealBlock.new(id: str, index: u32, revealed: bool, heading: str, body_html: str, body_text: str, action_id: str) -> RevealBlock {
+    RevealBlock { base: ControlBase.default(id), index: index, revealed: revealed, heading: heading, body_html: body_html, body_text: body_text, action_id: action_id }
+}
+
+@noinline
+priv fn dsl_render_rv_html(mut rv: RevealBlock) -> str {
+    let cls: str = if rv.revealed { "ui-reveal is-in" } else { "ui-reveal" }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", cls, mut rv.base)
+    out.push(" style=\"--ui-reveal-i:"); out.push_u64(rv.index.to_u64())
+    out.push("\" data-reveal-index=\""); out.push_u64(rv.index.to_u64())
+    if rv.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, rv.action_id) }
+    out.push("\">")
+    if rv.heading.len() > 0u64 { out.push("<h3 class=\"rv-heading\">"); push_html_esc(mut out, rv.heading); out.push("</h3>") }
+    if rv.body_html.len() > 0u64 { out.push(rv.body_html) }
+    else if rv.body_text.len() > 0u64 { out.push("<p class=\"rv-body\">"); push_html_esc(mut out, rv.body_text); out.push("</p>") }
+    out.push("</div>")
+    out
+}
+
+impl RevealBlock {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: RevealBlock = self; dsl_render_rv_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let o: str = self.heading; if self.body_text.len() > 0u64 { o.push(": "); o.push(self.body_text) } o }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"reveal_block\""
+        ir_kv(mut out, "id", self.base.id)
+        ir_ku(mut out, "index", self.index.to_u64())
+        dsl_kb(mut out, "revealed", self.revealed)
+        ir_kv(mut out, "heading", self.heading)
+        ir_kv(mut out, "body_text", self.body_text)
+        ir_kv(mut out, "action_id", self.action_id)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for RevealBlock {
+    fn control_kind(self) -> str { "reveal_block" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: RevealBlock = self; UiNode.Custom { kind: "reveal_block", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsl_render_rv_html(mut x), fallback_text: x.render_tui(t) } }
+}

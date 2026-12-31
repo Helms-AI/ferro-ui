@@ -1,3 +1,15 @@
 workspace {
-    members = ["src/ui", "tests"]
+    members = [
+        "../ferro-theme/src/theme",
+        "src/ui/core",
+        "src/ui/atoms",
+        "src/ui/molecules",
+        "src/ui/organisms",
+        "src/ui/templates",
+        "src/ui/pages",
+        "src/ui/sys_controls",
+        "src/ui/genui",
+        "src/ui/renderers",
+        "tests",
+    ]
 }

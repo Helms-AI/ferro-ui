@@ -1,0 +1,31 @@
+// Ferro UI — ThemeWorkbenchPage (Tier 5 Page for interactive @ferro/theme@2 inspection).
+namespace ui;
+
+pub struct ThemeWorkbenchPage {
+    pub title: str,
+}
+
+@noinline
+pub fn ThemeWorkbenchPage.new(title: str) -> ThemeWorkbenchPage {
+    ThemeWorkbenchPage { title: title }
+}
+
+impl UiPage for ThemeWorkbenchPage {
+    fn page_id(self) -> str { "theme-workbench" }
+    fn page_title(self) -> str { self.title }
+
+    @noinline
+    fn build_page_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str> {
+        let sh: AppShellTemplate = match DashboardTemplate.new(self.title).build_shell(tokens) {
+            .Ok(s) => s,
+            .Err(e) => { return Result<AppShellTemplate, str>.Err(e) },
+        }
+        let tw: ThemeTokenWorkshop = ThemeTokenWorkshop.new("twp_workshop", rgb_to_hex(tokens.accent), tokens.accent, tokens.radius_md, "comfortable")
+        let n1: UiNode = tw.to_custom_node(tokens)
+        ui_push_node(mut sh.split.center, mut n1)
+        let cgp: ColorGradientPicker = ColorGradientPicker.new("twp_color", "Token Color Explorer")
+        let n2: UiNode = cgp.to_custom_node(tokens)
+        ui_push_node(mut sh.split.center, mut n2)
+        Result<AppShellTemplate, str>.Ok(sh)
+    }
+}

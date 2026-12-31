@@ -1,0 +1,52 @@
+// Ferro UI — AssistantTemplate (@ferro/template@1).
+namespace ui;
+
+pub struct AssistantTemplate {
+    pub title: str,
+    pub protocol: str,
+}
+
+pub fn AssistantTemplate.new(title: str, protocol: str) -> AssistantTemplate {
+    AssistantTemplate { title: title, protocol: protocol }
+}
+
+impl UiTemplate for AssistantTemplate {
+    fn template_id(self) -> str { "assistant" }
+
+    fn build_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str> {
+        if self.title.trim().len() == 0u64 { return Result<AppShellTemplate, str>.Err("AssistantTemplate requires non-empty title") }
+        let b: AppShellBuilder = AppShellBuilder.new(self.title)
+        b.with_theme(tokens.id)
+        b.with_sidebar_width(220u32)
+        b.with_min_center_width(520u32)
+
+        let nav: Vec<SidebarNavItem> = Vec.new()
+        nav.push(SidebarNavItem { id: "as_live", label: "Active Thread", active: true })
+        nav.push(SidebarNavItem { id: "as_cat", label: "Component Catalog", active: false })
+        b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Assistant", items: nav, footer: Vec.new() }))
+
+        b.add_center_node(UiNode.StatusBanner(StatusBanner.new(BannerTone.Success, "Connected to local GenUI stream (A2UI 0.9 / OpenUI 1.0).")))
+
+        let reg: ExtensionRegistry = ExtensionRegistry.new()
+        let rep_llm: ReplayLlmTransport = ReplayLlmTransport.new()
+        let gen_res: Result<UiNode, str> = if self.protocol == "openui" {
+            run_prompt_to_genui(mut rep_llm, OpenUiProtocol.new(), "Live GenUI Surface", "auto-local", tokens, reg)
+        } else {
+            run_prompt_to_genui(mut rep_llm, A2UiProtocol.new(), "Live GenUI Surface", "auto-local", tokens, reg)
+        }
+        match gen_res {
+            .Ok(node) => { b.add_center_node(node) },
+            .Err(_) => { b.add_center_node(UiNode.Text(UiText { content: "GenUI surface ready", variant: TextVariant.Body })) },
+        }
+
+        b.add_center_node(UiNode.Divider(UiDivider.new("Prompt")))
+        b.add_center_node(UiNode.FormField(FormField {
+            input: UiInput.new("as_prompt", "Message", "Ask anything...", "", "prompt_input"),
+            help_text: "Streams verified UI cards directly into the workspace.",
+        }))
+        let b_send: UiButton = UiButton.primary("as_send", "Send Prompt", "send_prompt")
+        b_send.base.with_leading_icon("send")
+        b.add_center_node(UiNode.Button(b_send))
+        Result<AppShellTemplate, str>.Ok(b.build())
+    }
+}

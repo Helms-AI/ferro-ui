@@ -1,0 +1,58 @@
+// Ferro UI — SplitMetricStripFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct MetricStripItem {
+    pub label: str,
+    pub value: str,
+    pub delta: str,
+}
+
+pub struct SplitMetricStripFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub open: bool,
+    pub detail_html: str,
+    pub metrics: Vec<MetricStripItem>,
+}
+
+@noinline
+pub fn SplitMetricStripFrame.new(id: str, title: str, open: bool, detail_html: str) -> SplitMetricStripFrame {
+    SplitMetricStripFrame { base: ControlBase.default(id), title: title, open: open, detail_html: detail_html, metrics: Vec.new() }
+}
+
+@noinline
+priv fn ac_render_metricstrip_html(mut sgs: SplitMetricStripFrame) -> str {
+    let cls: str = if sgs.open { "ui-metricstrip is-open" } else { "ui-metricstrip" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", cls, mut sgs.base)
+    out.push("><div class=\"sgs-hdr\"><span class=\"sgs-title\">"); push_html_esc(mut out, sgs.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Breakdown toggle\"><button type=\"button\" class=\"sb-tog")
+    if sgs.open { out.push(" active") }
+    out.push("\" data-sgs-toggle aria-expanded=\""); out.push(if sgs.open { "true" } else { "false" })
+    out.push("\">Breakdown</button></div></div><div class=\"sgs-strip\">")
+    let i: u64 = 0u64
+    while i < sgs.metrics.len() {
+        out.push("<div class=\"sgs-kpi\"><span class=\"sgs-klbl\">"); push_html_esc(mut out, sgs.metrics[i].label)
+        out.push("</span><div class=\"sgs-krow\"><span class=\"sgs-kval dg-num\">"); push_html_esc(mut out, sgs.metrics[i].value)
+        out.push("</span><span class=\"sgs-kdelta dg-num\">"); push_html_esc(mut out, sgs.metrics[i].delta)
+        out.push("</span></div></div>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"sgs-detail\">"); out.push(sgs.detail_html); out.push("</div></section>")
+    out
+}
+
+impl SplitMetricStripFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitMetricStripFrame = self; ac_render_metricstrip_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "MetricStrip: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitMetricStripFrame = self; let o: str = "{\"kind\":\"split_metric_strip_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "metrics", x.metrics.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitMetricStripFrame {
+    fn control_kind(self) -> str { "split_metric_strip_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitMetricStripFrame = self; UiNode.Custom { kind: "split_metric_strip_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ac_render_metricstrip_html(mut x), fallback_text: x.render_tui(t) } }
+}

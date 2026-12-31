@@ -1,0 +1,62 @@
+// Ferro UI — ByteCell Precision Atom (atoms/typography).
+// Fixed-width hex byte cell with bracket annotation anchor.
+namespace ui;
+
+pub struct ByteCell {
+    pub base: ControlBase,
+    pub byte_val: u8,
+    pub annotation: str,
+    pub highlighted: bool,
+}
+
+@noinline
+pub fn ByteCell.new(id: str, byte_val: u8, annotation: str, highlighted: bool) -> ByteCell {
+    ByteCell { base: ControlBase.default(id), byte_val: byte_val, annotation: annotation, highlighted: highlighted }
+}
+
+@noinline
+priv fn bc_hex_pair(b: u8) -> str {
+    let digits: str = "0123456789ABCDEF"
+    let out: str = ""
+    out.push_byte(digits.byte(((b >> 4u8) & 15u8).to_u64()))
+    out.push_byte(digits.byte((b & 15u8).to_u64()))
+    out
+}
+
+@noinline
+priv fn bc_render_html(mut x: ByteCell, t: ThemeTokens) -> str {
+    let hx: str = bc_hex_pair(x.byte_val)
+    let cls: str = if x.highlighted { "ui-byte-cell is-hi" } else { "ui-byte-cell" }
+    let out: str = ""
+    emit_control_base_open(mut out, "span", cls, mut x.base)
+    out.push(" data-byte=\""); out.push(hx)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    if x.annotation.len() > 0u64 { out.push("\" title=\""); push_html_esc(mut out, x.annotation) }
+    out.push("\">"); out.push(hx); out.push("</span>")
+    out
+}
+
+impl ByteCell {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ByteCell = self; bc_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = if self.highlighted { resolve_atom_accent(t, self.base.theme) } else { resolve_atom_fg(t, self.base.theme, t.text_primary) }
+        let out: str = ""
+        push_ansi_fg(mut out, fg); out.push(bc_hex_pair(self.byte_val)); out.push("\x1b[0m"); out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: ByteCell = self
+        let out: str = "{\"kind\":\"byte_cell\""
+        ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "hex", bc_hex_pair(x.byte_val)); ir_kv(mut out, "annotation", x.annotation); ir_kb(mut out, "highlighted", x.highlighted)
+        push_control_base_ir(mut out, mut x.base); out.push("}"); out
+    }
+}
+
+impl CustomControl for ByteCell {
+    fn control_kind(self) -> str { "byte_cell" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: ByteCell = self
+        UiNode.Custom { kind: "byte_cell", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: bc_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

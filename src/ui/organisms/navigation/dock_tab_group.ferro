@@ -1,0 +1,66 @@
+// Ferro UI — DockTabGroup (organisms/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DockTab {
+    pub id: str,
+    pub title: str,
+    pub dirty: bool,
+    pub active: bool,
+    pub body_html: str,
+}
+
+pub struct DockTabGroup {
+    pub base: ControlBase,
+    pub tabs: Vec<DockTab>,
+}
+
+@noinline
+pub fn DockTabGroup.new(id: str) -> DockTabGroup {
+    DockTabGroup { base: ControlBase.default(id), tabs: Vec.new() }
+}
+
+@noinline
+priv fn af_render_docktabs_html(mut dt: DockTabGroup) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-docktabs", mut dt.base)
+    out.push("><div class=\"dt-bar\" role=\"tablist\"><div class=\"dt-tabs\">")
+    let i: u64 = 0u64
+    while i < dt.tabs.len() {
+        out.push("<div class=\"dt-tab"); if dt.tabs[i].active { out.push(" is-active") }
+        out.push("\" role=\"tab\" aria-selected=\""); out.push(if dt.tabs[i].active { "true" } else { "false" })
+        out.push("\" data-dock-tab=\""); push_html_esc(mut out, dt.tabs[i].id); out.push("\">")
+        if dt.tabs[i].dirty { out.push("<span class=\"dt-dirty\" aria-label=\"Unsaved changes\">●</span>") }
+        out.push("<span class=\"dt-lbl\">"); push_html_esc(mut out, dt.tabs[i].title); out.push("</span>")
+        out.push("<button type=\"button\" class=\"dt-x\" data-dock-close=\""); push_html_esc(mut out, dt.tabs[i].id)
+        out.push("\" aria-label=\"Close tab\">×</button></div>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"dt-acts\"><button type=\"button\" class=\"dt-act-btn\" data-dock-add=\""); push_html_esc(mut out, dt.base.id)
+    out.push("\" aria-label=\"New tab\">+</button><button type=\"button\" class=\"dt-act-btn\" data-dock-max=\""); push_html_esc(mut out, dt.base.id)
+    out.push("\" aria-label=\"Maximize group\">⤢</button></div></div><div class=\"dt-body\">")
+    let j: u64 = 0u64
+    while j < dt.tabs.len() {
+        out.push("<div class=\"dt-pane"); if dt.tabs[j].active { out.push(" is-active") }
+        out.push("\" data-dock-pane=\""); push_html_esc(mut out, dt.tabs[j].id); out.push("\"")
+        if !dt.tabs[j].active { out.push(" hidden") }
+        out.push(">"); out.push(dt.tabs[j].body_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div>")
+    out
+}
+
+impl DockTabGroup {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DockTabGroup = self; af_render_docktabs_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DockTabGroup("; o.push_u64(self.tabs.len()); o.push(" tabs)"); o }
+    @noinline fn render_ir_json(self) -> str { let x: DockTabGroup = self; let o: str = "{\"kind\":\"dock_tab_group\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "tabs", x.tabs.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DockTabGroup {
+    fn control_kind(self) -> str { "dock_tab_group" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DockTabGroup = self; UiNode.Custom { kind: "dock_tab_group", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: af_render_docktabs_html(mut x), fallback_text: x.render_tui(t) } }
+}

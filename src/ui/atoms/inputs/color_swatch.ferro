@@ -1,0 +1,66 @@
+// Ferro UI — ColorSwatch Atom (atoms/inputs).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens + AtomThemeOverride Parameterized.
+namespace ui;
+
+pub struct ColorSwatch {
+    pub base: ControlBase,
+    pub color: Rgb,
+    pub label: str,
+    pub selected: bool,
+}
+
+@noinline
+pub fn ColorSwatch.new(id: str, color: Rgb, label: str, selected: bool) -> ColorSwatch {
+    let b: ControlBase = ControlBase.default(id)
+    b.with_aria_label(label)
+    ColorSwatch { base: b, color: color, label: label, selected: selected }
+}
+
+@noinline
+priv fn cs_render_html(mut x: ColorSwatch, t: ThemeTokens) -> str {
+    let eff: Rgb = resolve_atom_bg(t, x.base.theme, x.color)
+    let hex: str = rgb_to_hex(eff)
+    let out: str = ""
+    let cls: str = if x.selected { "ui-color-swatch active" } else { "ui-color-swatch" }
+    emit_control_base_open(mut out, "button", cls, mut x.base)
+    out.push(" type=\"button\" aria-pressed=\""); out.push(if x.selected { "true" } else { "false" })
+    out.push("\" data-color=\""); out.push(hex)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><span class=\"ui-swatch-chip\" style=\"background:"); out.push(hex)
+    out.push("\"></span></button>")
+    out
+}
+
+impl ColorSwatch {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ColorSwatch = self; cs_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let eff: Rgb = resolve_atom_bg(t, self.base.theme, self.color)
+        let out: str = ""
+        push_ansi_fg(mut out, eff)
+        out.push("■ "); out.push(self.label); out.push("\x1b[0m")
+        out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: ColorSwatch = self
+        let out: str = "{\"kind\":\"color_swatch\""
+        ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "hex", rgb_to_hex(x.color))
+        ir_kv(mut out, "label", x.label); ir_kb(mut out, "selected", x.selected)
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}"); out
+    }
+}
+
+impl CustomControl for ColorSwatch {
+    fn control_kind(self) -> str { "color_swatch" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        let x: ColorSwatch = self
+        audit_control_base(mut x.base, "", mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: ColorSwatch = self
+        UiNode.Custom { kind: "color_swatch", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: cs_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

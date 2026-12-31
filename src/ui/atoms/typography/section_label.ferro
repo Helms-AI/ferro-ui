@@ -1,0 +1,50 @@
+// Ferro UI — SectionLabel (atoms/typography).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SectionLabel {
+    pub base: ControlBase,
+    pub index: str,
+    pub label: str,
+    pub heading_id: str,
+    pub prefix: str,
+}
+
+@noinline
+pub fn SectionLabel.new(id: str, index: str, label: str, heading_id: str, prefix: str) -> SectionLabel {
+    SectionLabel { base: ControlBase.default(id), index: index, label: label, heading_id: heading_id, prefix: prefix }
+}
+
+@noinline
+priv fn dsa_render_sec_html(mut sl: SectionLabel) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "h2", "ui-sec-lbl", mut sl.base)
+    if sl.heading_id.len() > 0u64 { out.push(" data-heading-id=\""); push_html_esc(mut out, sl.heading_id); out.push("\"") }
+    out.push(">")
+    if sl.index.len() > 0u64 { out.push("<span class=\"sec-idx\">"); push_html_esc(mut out, sl.index); out.push("</span> ") }
+    if sl.prefix.len() > 0u64 { out.push("<span class=\"sec-pfx\">"); push_html_esc(mut out, sl.prefix); out.push("</span> ") }
+    out.push("<span class=\"sec-txt\">"); push_html_esc(mut out, sl.label); out.push("</span></h2>")
+    out
+}
+
+impl SectionLabel {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: SectionLabel = self; dsa_render_sec_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let o: str = self.index; if o.len() > 0u64 { o.push(" ") } o.push(self.prefix); o.push(" "); o.push(self.label); o }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"section_label\""
+        ir_kv(mut out, "id", self.base.id)
+        ir_kv(mut out, "index", self.index)
+        ir_kv(mut out, "label", self.label)
+        ir_kv(mut out, "heading_id", self.heading_id)
+        ir_kv(mut out, "prefix", self.prefix)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SectionLabel {
+    fn control_kind(self) -> str { "section_label" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SectionLabel = self; UiNode.Custom { kind: "section_label", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsa_render_sec_html(mut x), fallback_text: x.render_tui(t) } }
+}

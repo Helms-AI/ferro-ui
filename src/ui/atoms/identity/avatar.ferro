@@ -1,0 +1,66 @@
+// Ferro UI — Avatar Atom (atoms/identity).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens + AtomThemeOverride Parameterized.
+namespace ui;
+
+pub struct Avatar {
+    pub base: ControlBase,
+    pub initials: str,
+    pub name: str,
+    pub size_px: u32,
+}
+
+@noinline
+pub fn Avatar.new(id: str, initials: str, name: str, size_px: u32) -> Avatar {
+    let b: ControlBase = ControlBase.default(id)
+    b.with_aria_label(name)
+    Avatar { base: b, initials: initials, name: name, size_px: if size_px == 0u32 { 32u32 } else { size_px } }
+}
+
+@noinline
+priv fn av_render_html(mut x: Avatar, t: ThemeTokens) -> str {
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_elevated)
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let out: str = ""
+    emit_control_base_open(mut out, "span", "ui-avatar", mut x.base)
+    out.push(" role=\"img\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\" style=\"width:"); out.push_u64(x.size_px.to_u64())
+    out.push("px;height:"); out.push_u64(x.size_px.to_u64())
+    out.push("px;background:"); push_rgb_hex(mut out, bg)
+    out.push(";color:"); push_rgb_hex(mut out, fg)
+    out.push("\">"); push_html_esc(mut out, x.initials); out.push("</span>")
+    out
+}
+
+impl Avatar {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: Avatar = self; av_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push("("); out.push(self.initials); out.push(")\x1b[0m")
+        out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: Avatar = self
+        let out: str = "{\"kind\":\"avatar\""
+        ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "initials", x.initials)
+        ir_kv(mut out, "name", x.name); ir_ku(mut out, "size_px", x.size_px.to_u64())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}"); out
+    }
+}
+
+impl CustomControl for Avatar {
+    fn control_kind(self) -> str { "avatar" }
+    fn slot_name(self) -> str { "toolbar.trailing" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        let x: Avatar = self
+        audit_control_base(mut x.base, x.initials, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: Avatar = self
+        UiNode.Custom { kind: "avatar", id: x.base.id, slot: "toolbar.trailing", props_json: x.render_ir_json(), fallback_html: av_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

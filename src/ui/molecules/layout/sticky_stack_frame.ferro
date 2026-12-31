@@ -1,0 +1,64 @@
+// Ferro UI — StickyStackFrame (molecules/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct StickySection {
+    pub id: str,
+    pub label: str,
+    pub title: str,
+    pub body_html: str,
+}
+
+pub struct StickyStackFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_sec: str,
+    pub sections: Vec<StickySection>,
+}
+
+@noinline
+pub fn StickyStackFrame.new(id: str, title: str, active_sec: str) -> StickyStackFrame {
+    StickyStackFrame { base: ControlBase.default(id), title: title, active_sec: active_sec, sections: Vec.new() }
+}
+
+@noinline
+priv fn lfp_render_stickystack_html(mut stk: StickyStackFrame) -> str {
+    let asec: str = if stk.active_sec.len() == 0u64 && stk.sections.len() > 0u64 { stk.sections[0u64].id } else { stk.active_sec }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-stickystack", mut stk.base)
+    out.push("><div class=\"stk-hdr\"><span class=\"stk-title\">"); push_html_esc(mut out, stk.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Jump to section\">")
+    let i: u64 = 0u64
+    while i < stk.sections.len() {
+        let act: bool = stk.sections[i].id == asec
+        out.push("<button type=\"button\" class=\"sb-tog"); if act { out.push(" active") }
+        out.push("\" data-stk-jump=\""); push_html_esc(mut out, stk.sections[i].id)
+        out.push("\" aria-pressed=\""); out.push(if act { "true" } else { "false" })
+        out.push("\">"); push_html_esc(mut out, stk.sections[i].label); out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</div></div><div class=\"stk-body\">")
+    let j: u64 = 0u64
+    while j < stk.sections.len() {
+        out.push("<section class=\"stk-sec\" data-stk-sec=\""); push_html_esc(mut out, stk.sections[j].id)
+        out.push("\"><div class=\"stk-head\"><span class=\"stk-htitle\">"); push_html_esc(mut out, stk.sections[j].title)
+        out.push("</span></div><div class=\"stk-content\">"); out.push(stk.sections[j].body_html); out.push("</div></section>")
+        j = j + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl StickyStackFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: StickyStackFrame = self; lfp_render_stickystack_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "StickyStack: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: StickyStackFrame = self; let o: str = "{\"kind\":\"sticky_stack_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "sections", x.sections.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for StickyStackFrame {
+    fn control_kind(self) -> str { "sticky_stack_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: StickyStackFrame = self; UiNode.Custom { kind: "sticky_stack_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lfp_render_stickystack_html(mut x), fallback_text: x.render_tui(t) } }
+}

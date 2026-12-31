@@ -1,0 +1,51 @@
+// Ferro UI — Surface Atom (atoms/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens + AtomThemeOverride Parameterized.
+namespace ui;
+
+pub struct Surface {
+    pub base: ControlBase,
+    pub body_html: str,
+    pub body_text: str,
+}
+
+@noinline
+pub fn Surface.new(id: str, body_html: str, body_text: str) -> Surface {
+    Surface { base: ControlBase.default(id), body_html: body_html, body_text: body_text }
+}
+
+@noinline
+priv fn sf_render_html(mut x: Surface, t: ThemeTokens) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-surface", mut x.base)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id); out.push("\">")
+    out.push(x.body_html); out.push("</div>")
+    out
+}
+
+impl Surface {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: Surface = self; sf_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.body_text); out.push("\x1b[0m")
+        out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: Surface = self
+        let out: str = "{\"kind\":\"surface\""
+        ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "body_text", x.body_text)
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}"); out
+    }
+}
+
+impl CustomControl for Surface {
+    fn control_kind(self) -> str { "surface" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: Surface = self
+        UiNode.Custom { kind: "surface", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: sf_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

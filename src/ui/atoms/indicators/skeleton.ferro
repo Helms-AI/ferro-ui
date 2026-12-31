@@ -1,0 +1,53 @@
+// Ferro UI — Skeleton (atoms/indicators).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum SkeletonKind { TextLines, Card, TableRow, Avatar }
+
+pub struct Skeleton {
+    pub base: ControlBase,
+    pub kind: SkeletonKind,
+    pub lines: u32,
+}
+
+@noinline
+pub fn Skeleton.new(id: str, kind: SkeletonKind, lines: u32) -> Skeleton {
+    Skeleton { base: ControlBase.default(id), kind: kind, lines: lines }
+}
+
+@noinline
+priv fn no_render_skel_html(mut sk: Skeleton) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-skel", mut sk.base)
+    out.push(" aria-busy=\"true\" aria-hidden=\"true\">")
+    match sk.kind {
+        .Avatar => { out.push("<span class=\"ui-skel-av\"></span>") },
+        .Card => { out.push("<div class=\"ui-skel-card\"><span class=\"ui-skel-ln w60\"></span><span class=\"ui-skel-ln w90\"></span><span class=\"ui-skel-ln w40\"></span></div>") },
+        .TableRow => { out.push("<div class=\"ui-skel-row\"><span class=\"ui-skel-ln w40\"></span><span class=\"ui-skel-ln w25\"></span><span class=\"ui-skel-ln w25\"></span></div>") },
+        .TextLines => {
+            let n: u32 = if sk.lines == 0u32 { 2u32 } else { sk.lines }
+            let i: u32 = 0u32
+            while i < n { out.push("<span class=\"ui-skel-ln\"></span>"); i = i + 1u32 }
+        },
+    }
+    out.push("</div>")
+    out
+}
+
+impl Skeleton {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let s: Skeleton = self; no_render_skel_html(mut s) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { "[loading...]" }
+    @noinline fn render_ir_json(self) -> str { let out: str = "{\"kind\":\"skeleton\""; ir_kv(mut out, "id", self.base.id); out.push("}"); out }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for Skeleton {
+    fn control_kind(self) -> str { "skeleton" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let s: Skeleton = self
+        UiNode.Custom { kind: "skeleton", id: s.base.id, slot: "center.main", props_json: s.render_ir_json(), fallback_html: no_render_skel_html(mut s), fallback_text: s.render_tui(t) }
+    }
+}

@@ -1,0 +1,43 @@
+// Ferro UI — ScrollArea (atoms/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ScrollArea {
+    pub base: ControlBase,
+    pub max_height_px: u32,
+    pub axis: ScrollAxis,
+    pub sticky_header: str,
+    pub body_html: str,
+}
+
+@noinline
+pub fn ScrollArea.new(id: str, max_height_px: u32, axis: ScrollAxis, sticky_header: str, body_html: str) -> ScrollArea {
+    ScrollArea { base: ControlBase.default(id), max_height_px: max_height_px, axis: axis, sticky_header: sticky_header, body_html: body_html }
+}
+
+@noinline
+priv fn lay_render_scroll_html(mut sa: ScrollArea) -> str {
+    let acls: str = match sa.axis { .Vertical => "ui-scrollarea sa-y", .Horizontal => "ui-scrollarea sa-x", .Both => "ui-scrollarea sa-both" }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", acls, mut sa.base)
+    out.push(" style=\"max-height:"); out.push_u64(sa.max_height_px.to_u64()); out.push("px\">")
+    if sa.sticky_header.len() > 0u64 {
+        out.push("<div class=\"sa-sticky\">"); push_html_esc(mut out, sa.sticky_header); out.push("</div>")
+    }
+    out.push("<div class=\"sa-body\">"); out.push(sa.body_html); out.push("</div></div>")
+    out
+}
+
+impl ScrollArea {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ScrollArea = self; lay_render_scroll_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let o: str = "ScrollArea("; o.push(self.sticky_header); o.push(")"); o }
+    @noinline fn render_ir_json(self) -> str { let x: ScrollArea = self; let o: str = "{\"kind\":\"scroll_area\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "max_height_px", x.max_height_px.to_u64()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ScrollArea {
+    fn control_kind(self) -> str { "scroll_area" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ScrollArea = self; UiNode.Custom { kind: "scroll_area", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lay_render_scroll_html(mut x), fallback_text: x.render_tui(t) } }
+}

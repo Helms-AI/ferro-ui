@@ -1,0 +1,79 @@
+// Ferro UI — SplitRoleMatrixFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct RoleMatrixRow {
+    pub scope: str,
+    pub cap: str,
+    pub viewer: bool,
+    pub editor: bool,
+    pub admin: bool,
+}
+
+pub struct SplitRoleMatrixFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub rows: Vec<RoleMatrixRow>,
+}
+
+@noinline
+pub fn SplitRoleMatrixFrame.new(id: str, title: str) -> SplitRoleMatrixFrame {
+    SplitRoleMatrixFrame { base: ControlBase.default(id), title: title, rows: Vec.new() }
+}
+
+@noinline
+priv fn m84_emit_role_cell(mut out: str, allowed: bool) {
+    if allowed {
+        out.push("<span class=\"rlm-cell rlm-yes\" aria-label=\"Allowed\">&#10003;</span>")
+    } else {
+        out.push("<span class=\"rlm-cell rlm-no\" aria-label=\"Denied\">&#8212;</span>")
+    }
+}
+
+@noinline
+priv fn m84_emit_role_pane(mut out: str, sc_id: str, hidden: bool, rows: Vec<RoleMatrixRow>) {
+    out.push("<div class=\"rlm-pane\" data-rlm-pane=\""); out.push(sc_id); out.push("\"")
+    if hidden { out.push(" hidden") }
+    out.push("><div class=\"rlm-head\"><span>Capability</span><span class=\"rlm-ch\">Viewer</span><span class=\"rlm-ch\">Editor</span><span class=\"rlm-ch\">Admin</span></div>")
+    let i: u64 = 0u64
+    while i < rows.len() {
+        if rows[i].scope == sc_id {
+            out.push("<div class=\"rlm-row\"><span class=\"rlm-cap\">"); push_html_esc(mut out, rows[i].cap); out.push("</span>")
+            m84_emit_role_cell(mut out, rows[i].viewer)
+            m84_emit_role_cell(mut out, rows[i].editor)
+            m84_emit_role_cell(mut out, rows[i].admin)
+            out.push("</div>")
+        }
+        i = i + 1u64
+    }
+    out.push("</div>")
+}
+
+@noinline
+priv fn m84_render_rolmat_html(mut rlm: SplitRoleMatrixFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-rolmat", mut rlm.base)
+    out.push("><div class=\"rlm-hdr\"><span class=\"rlm-title\">"); push_html_esc(mut out, rlm.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Capability scope\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-rlm-sc=\"ui\" aria-pressed=\"true\">UI</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-rlm-sc=\"bridge\" aria-pressed=\"false\">Bridge</button>")
+    out.push("</div></div>")
+    m84_emit_role_pane(mut out, "ui", false, rlm.rows)
+    m84_emit_role_pane(mut out, "bridge", true, rlm.rows)
+    out.push("</section>")
+    out
+}
+
+impl SplitRoleMatrixFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitRoleMatrixFrame = self; m84_render_rolmat_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "RoleMatrix: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitRoleMatrixFrame = self; let o: str = "{\"kind\":\"split_role_matrix_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitRoleMatrixFrame {
+    fn control_kind(self) -> str { "split_role_matrix_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitRoleMatrixFrame = self; UiNode.Custom { kind: "split_role_matrix_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m84_render_rolmat_html(mut x), fallback_text: x.render_tui(t) } }
+}

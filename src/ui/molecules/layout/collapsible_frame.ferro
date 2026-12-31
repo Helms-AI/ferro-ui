@@ -1,0 +1,42 @@
+// Ferro UI — CollapsibleFrame (molecules/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CollapsibleFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub meta: str,
+    pub open: bool,
+    pub body_html: str,
+}
+
+@noinline
+pub fn CollapsibleFrame.new(id: str, title: str, meta: str, open: bool, body_html: str) -> CollapsibleFrame {
+    CollapsibleFrame { base: ControlBase.default(id), title: title, meta: meta, open: open, body_html: body_html }
+}
+
+@noinline
+priv fn af_render_cframe_html(mut cf: CollapsibleFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "details", "ui-cframe", mut cf.base)
+    if cf.open { out.push(" open") }
+    out.push("><summary class=\"cf-sum\"><span class=\"cf-chev\" aria-hidden=\"true\">▸</span><span class=\"cf-t\">")
+    push_html_esc(mut out, cf.title); out.push("</span>")
+    if cf.meta.len() > 0u64 { out.push("<span class=\"cf-m\">"); push_html_esc(mut out, cf.meta); out.push("</span>") }
+    out.push("</summary><div class=\"cf-body\">"); out.push(cf.body_html); out.push("</div></details>")
+    out
+}
+
+impl CollapsibleFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: CollapsibleFrame = self; af_render_cframe_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "CollapsibleFrame: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: CollapsibleFrame = self; let o: str = "{\"kind\":\"collapsible_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for CollapsibleFrame {
+    fn control_kind(self) -> str { "collapsible_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: CollapsibleFrame = self; UiNode.Custom { kind: "collapsible_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: af_render_cframe_html(mut x), fallback_text: x.render_tui(t) } }
+}

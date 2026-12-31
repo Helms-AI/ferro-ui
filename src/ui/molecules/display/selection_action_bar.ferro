@@ -1,0 +1,46 @@
+// Ferro UI — SelectionActionBar (molecules/display).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SelectionActionBar {
+    pub base: ControlBase,
+    pub selected_count: u64,
+    pub summary: str,
+    pub actions: Vec<UiButton>,
+}
+
+@noinline
+pub fn SelectionActionBar.new(id: str, selected_count: u64, summary: str) -> SelectionActionBar {
+    SelectionActionBar { base: ControlBase.default(id), selected_count: selected_count, summary: summary, actions: Vec.new() }
+}
+
+@noinline
+priv fn ee_render_selbar_html(mut bar: SelectionActionBar) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-selbar", mut bar.base)
+    out.push(" role=\"toolbar\" aria-label=\"Selection actions\"><span class=\"sb-cnt dg-num\">")
+    out.push_u64(bar.selected_count); out.push(" "); push_html_esc(mut out, bar.summary); out.push("</span><div class=\"sb-acts\">")
+    let i: u64 = 0u64
+    while i < bar.actions.len() {
+        let cls: str = match bar.actions[i].tone { .Ghost => "ui-btn ui-btn-ghost sz-xs", _ => "ui-btn sz-xs" }
+        out.push("<button type=\"button\" class=\""); out.push(cls); out.push("\" data-action=\"")
+        push_html_esc(mut out, bar.actions[i].action_id); out.push("\">"); push_html_esc(mut out, bar.actions[i].label); out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</div></div>")
+    out
+}
+
+impl SelectionActionBar {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SelectionActionBar = self; ee_render_selbar_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = ""; o.push_u64(self.selected_count); o.push(" "); o.push(self.summary); o }
+    @noinline fn render_ir_json(self) -> str { let x: SelectionActionBar = self; let o: str = "{\"kind\":\"selection_action_bar\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "selected_count", x.selected_count); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SelectionActionBar {
+    fn control_kind(self) -> str { "selection_action_bar" }
+    fn slot_name(self) -> str { "center.top" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SelectionActionBar = self; UiNode.Custom { kind: "selection_action_bar", id: x.base.id, slot: "center.top", props_json: x.render_ir_json(), fallback_html: ee_render_selbar_html(mut x), fallback_text: x.render_tui(t) } }
+}

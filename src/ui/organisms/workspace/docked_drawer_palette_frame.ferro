@@ -1,0 +1,46 @@
+// Ferro UI — DockedDrawerPaletteFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DockedDrawerPaletteFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub canvas_html: str,
+    pub tools_html: str,
+    pub props_html: str,
+}
+
+@noinline
+pub fn DockedDrawerPaletteFrame.new(id: str, title: str, canvas_html: str, tools_html: str, props_html: str) -> DockedDrawerPaletteFrame {
+    DockedDrawerPaletteFrame { base: ControlBase.default(id), title: title, canvas_html: canvas_html, tools_html: tools_html, props_html: props_html }
+}
+
+@noinline
+priv fn m72_render_drwpal_html(mut ddp: DockedDrawerPaletteFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-drwpal", mut ddp.base)
+    out.push("><div class=\"ddp-hdr\"><span class=\"ddp-title\">"); push_html_esc(mut out, ddp.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Palette dock toggle\"><button type=\"button\" class=\"sb-tog active\" data-ddp-tog=\"1\" aria-pressed=\"true\">Dock</button></div></div>")
+    out.push("<div class=\"ddp-body\"><div class=\"ddp-canvas\">"); out.push(ddp.canvas_html)
+    out.push("</div><aside class=\"ddp-rail\"><div class=\"ddp-rhdr\"><div class=\"sb-group\" role=\"group\" aria-label=\"Palette tabs\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-ddp-tab=\"tools\" aria-pressed=\"true\">Tools</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-ddp-tab=\"props\" aria-pressed=\"false\">Props</button>")
+    out.push("</div></div><div class=\"ddp-pane\" data-ddp-pane=\"tools\">"); out.push(ddp.tools_html)
+    out.push("</div><div class=\"ddp-pane\" data-ddp-pane=\"props\" hidden>"); out.push(ddp.props_html)
+    out.push("</div></aside></div></section>")
+    out
+}
+
+impl DockedDrawerPaletteFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DockedDrawerPaletteFrame = self; m72_render_drwpal_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DrawerPalette: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DockedDrawerPaletteFrame = self; let o: str = "{\"kind\":\"docked_drawer_palette_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DockedDrawerPaletteFrame {
+    fn control_kind(self) -> str { "docked_drawer_palette_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DockedDrawerPaletteFrame = self; UiNode.Custom { kind: "docked_drawer_palette_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m72_render_drwpal_html(mut x), fallback_text: x.render_tui(t) } }
+}

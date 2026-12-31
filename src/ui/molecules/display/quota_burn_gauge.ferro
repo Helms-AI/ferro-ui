@@ -1,0 +1,53 @@
+// Ferro UI — QuotaBurnGauge Generic Molecule (molecules/display, Audit C111).
+// MetricCard-style gauge with on-pace notch and tabular counters.
+namespace ui;
+
+pub struct QuotaBurnGauge {
+    pub base: ControlBase,
+    pub label: str,
+    pub value_text: str,
+    pub used_pct: u32,
+    pub pace_pct: u32,
+}
+
+@noinline
+pub fn QuotaBurnGauge.new(id: str, label: str, value_text: str, used_pct: u32, pace_pct: u32) -> QuotaBurnGauge {
+    QuotaBurnGauge { base: ControlBase.default(id), label: label, value_text: value_text, used_pct: used_pct, pace_pct: pace_pct }
+}
+
+@noinline
+priv fn qbg_render_html(mut x: QuotaBurnGauge, t: ThemeTokens) -> str {
+    let bar: ReserveTickBar = ReserveTickBar.new("qbg_bar", x.used_pct, x.pace_pct, x.label)
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-quota-burn", mut x.base)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"ui-qbg-top\"><span class=\"ui-qbg-lbl\">"); push_html_esc(mut out, x.label)
+    out.push("</span><span class=\"ui-qbg-val\">"); push_html_esc(mut out, x.value_text)
+    out.push("</span></div>"); out.push(bar.render_html(t)); out.push("</div>")
+    out
+}
+
+impl QuotaBurnGauge {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: QuotaBurnGauge = self; qbg_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let bar: ReserveTickBar = ReserveTickBar.new("qbg_bar", self.used_pct, self.pace_pct, self.label)
+        bar.render_tui(t)
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: QuotaBurnGauge = self
+        let out: str = "{\"kind\":\"quota_burn_gauge\""
+        ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "label", x.label); ir_kv(mut out, "value", x.value_text)
+        ir_ku(mut out, "used_pct", x.used_pct.to_u64()); ir_ku(mut out, "pace_pct", x.pace_pct.to_u64())
+        push_control_base_ir(mut out, mut x.base); out.push("}"); out
+    }
+}
+
+impl CustomControl for QuotaBurnGauge {
+    fn control_kind(self) -> str { "quota_burn_gauge" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: QuotaBurnGauge = self
+        UiNode.Custom { kind: "quota_burn_gauge", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: qbg_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

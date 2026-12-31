@@ -1,0 +1,60 @@
+// Ferro UI — ToggleButton Atom (atoms/actions).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens + AtomThemeOverride Parameterized.
+namespace ui;
+
+pub struct ToggleButton {
+    pub base: ControlBase,
+    pub label: str,
+    pub pressed: bool,
+    pub action_id: str,
+}
+
+@noinline
+pub fn ToggleButton.new(id: str, label: str, pressed: bool, action_id: str) -> ToggleButton {
+    ToggleButton { base: ControlBase.default(id), label: label, pressed: pressed, action_id: action_id }
+}
+
+@noinline
+priv fn tb_render_html(mut x: ToggleButton, t: ThemeTokens) -> str {
+    let out: str = ""
+    let cls: str = if x.pressed { "ui-toggle-btn active" } else { "ui-toggle-btn" }
+    emit_control_base_open(mut out, "button", cls, mut x.base)
+    out.push(" type=\"button\" aria-pressed=\""); out.push(if x.pressed { "true" } else { "false" })
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\" data-action=\""); push_html_esc(mut out, x.action_id)
+    out.push("\">"); push_html_esc(mut out, x.label); out.push("</button>")
+    out
+}
+
+impl ToggleButton {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ToggleButton = self; tb_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = if self.pressed { resolve_atom_accent(t, self.base.theme) } else { resolve_atom_fg(t, self.base.theme, t.text_secondary) }
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(if self.pressed { "[*] " } else { "[ ] " }); out.push(self.label); out.push("\x1b[0m")
+        out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: ToggleButton = self
+        let out: str = "{\"kind\":\"toggle_button\""
+        ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "label", x.label); ir_kb(mut out, "pressed", x.pressed)
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}"); out
+    }
+}
+
+impl CustomControl for ToggleButton {
+    fn control_kind(self) -> str { "toggle_button" }
+    fn slot_name(self) -> str { "toolbar.trailing" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        let x: ToggleButton = self
+        audit_control_base(mut x.base, x.label, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: ToggleButton = self
+        UiNode.Custom { kind: "toggle_button", id: x.base.id, slot: "toolbar.trailing", props_json: x.render_ir_json(), fallback_html: tb_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

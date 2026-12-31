@@ -1,0 +1,63 @@
+// Ferro UI — DockedFilterPopoverShell (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct FilterRegionRow {
+    pub reg: str,
+    pub name: str,
+    pub latency: str,
+    pub status: str,
+}
+
+pub struct DockedFilterPopoverShell {
+    pub base: ControlBase,
+    pub title: str,
+    pub rows: Vec<FilterRegionRow>,
+}
+
+@noinline
+pub fn DockedFilterPopoverShell.new(id: str, title: str) -> DockedFilterPopoverShell {
+    DockedFilterPopoverShell { base: ControlBase.default(id), title: title, rows: Vec.new() }
+}
+
+@noinline
+priv fn m96_render_fltsht_html(mut fls: DockedFilterPopoverShell) -> str {
+    let n: u64 = fls.rows.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-fltsht", mut fls.base)
+    out.push("><div class=\"fls-hdr\"><span class=\"fls-title\">"); push_html_esc(mut out, fls.title)
+    out.push("</span><div class=\"fls-ctrls\"><span class=\"fls-cnt dg-num\" data-fls-cnt>"); out.push_u64(n); out.push(" regions</span>")
+    out.push("<div class=\"sb-group\" role=\"group\" aria-label=\"Filter strip toggle\"><button type=\"button\" class=\"sb-tog\" data-fls-tog=\"1\" aria-expanded=\"false\"><span class=\"fls-chev\" aria-hidden=\"true\">&#9662;</span> Filters</button></div></div></div>")
+    out.push("<div class=\"fls-strip\" hidden><span class=\"fls-slbl\">Region</span><div class=\"sb-group\" role=\"group\" aria-label=\"Region filter\">")
+    out.push("<button type=\"button\" class=\"sb-tog fls-reg active\" data-fls-reg=\"all\" aria-pressed=\"true\">All</button>")
+    out.push("<button type=\"button\" class=\"sb-tog fls-reg\" data-fls-reg=\"us\" aria-pressed=\"false\">US</button>")
+    out.push("<button type=\"button\" class=\"sb-tog fls-reg\" data-fls-reg=\"eu\" aria-pressed=\"false\">EU</button>")
+    out.push("</div></div><div class=\"fls-list\">")
+    let i: u64 = 0u64
+    while i < n {
+        let rg: str = if fls.rows[i].reg == "eu" { "eu" } else { "us" }
+        out.push("<div class=\"fls-row\" data-fls-reg=\""); out.push(rg)
+        out.push("\"><span class=\"fls-dot\" aria-hidden=\"true\"></span><span class=\"fls-name\">")
+        push_html_esc(mut out, fls.rows[i].name)
+        out.push("</span><span class=\"fls-lat dg-num\">"); push_html_esc(mut out, fls.rows[i].latency)
+        out.push("</span><span class=\"fls-st\">"); push_html_esc(mut out, fls.rows[i].status)
+        out.push("</span></div>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl DockedFilterPopoverShell {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DockedFilterPopoverShell = self; m96_render_fltsht_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "FilterPopoverShell: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DockedFilterPopoverShell = self; let o: str = "{\"kind\":\"docked_filter_popover_shell\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DockedFilterPopoverShell {
+    fn control_kind(self) -> str { "docked_filter_popover_shell" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DockedFilterPopoverShell = self; UiNode.Custom { kind: "docked_filter_popover_shell", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m96_render_fltsht_html(mut x), fallback_text: x.render_tui(t) } }
+}

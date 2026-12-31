@@ -1,0 +1,77 @@
+// Ferro UI — ResizableMasterSplitFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct MasterSplitEntry {
+    pub id: str,
+    pub title: str,
+    pub meta: str,
+    pub detail_html: str,
+}
+
+pub struct ResizableMasterSplitFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub width_preset: str,
+    pub entries: Vec<MasterSplitEntry>,
+}
+
+@noinline
+pub fn ResizableMasterSplitFrame.new(id: str, title: str, width_preset: str) -> ResizableMasterSplitFrame {
+    ResizableMasterSplitFrame { base: ControlBase.default(id), title: title, width_preset: width_preset, entries: Vec.new() }
+}
+
+@noinline
+priv fn pc_render_msplit_html(mut msp: ResizableMasterSplitFrame) -> str {
+    let wcls: str = if msp.width_preset == "sm" { "ui-msplit w-sm" } else if msp.width_preset == "lg" { "ui-msplit w-lg" } else { "ui-msplit w-md" }
+    let is_sm: bool = msp.width_preset == "sm"
+    let is_lg: bool = msp.width_preset == "lg"
+    let is_md: bool = !is_sm && !is_lg
+    let out: str = ""
+    emit_control_base_open(mut out, "section", wcls, mut msp.base)
+    out.push("><div class=\"msp-hdr\"><span class=\"msp-title\">"); push_html_esc(mut out, msp.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Master column width\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_sm { out.push(" active") }
+    out.push("\" data-msp-w=\"sm\" aria-pressed=\""); out.push(if is_sm { "true" } else { "false" }); out.push("\">Compact</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_md { out.push(" active") }
+    out.push("\" data-msp-w=\"md\" aria-pressed=\""); out.push(if is_md { "true" } else { "false" }); out.push("\">Balanced</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_lg { out.push(" active") }
+    out.push("\" data-msp-w=\"lg\" aria-pressed=\""); out.push(if is_lg { "true" } else { "false" }); out.push("\">Wide</button>")
+    out.push("</div></div><div class=\"msp-body\"><div class=\"msp-list\" role=\"group\" aria-label=\"Master items\">")
+    let n: u64 = msp.entries.len()
+    let i: u64 = 0u64
+    while i < n {
+        let act: bool = i == 0u64
+        out.push("<button type=\"button\" class=\"msp-row"); if act { out.push(" active") }
+        out.push("\" data-msp-id=\""); push_html_esc(mut out, msp.entries[i].id)
+        out.push("\" aria-pressed=\""); out.push(if act { "true" } else { "false" })
+        out.push("\"><span class=\"msp-rtitle\">"); push_html_esc(mut out, msp.entries[i].title)
+        out.push("</span><span class=\"msp-rmeta dg-num\">"); push_html_esc(mut out, msp.entries[i].meta)
+        out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"msp-detail\">")
+    let j: u64 = 0u64
+    while j < n {
+        out.push("<div class=\"msp-det\" data-msp-det=\""); push_html_esc(mut out, msp.entries[j].id); out.push("\"")
+        if j > 0u64 { out.push(" hidden") }
+        out.push(">"); out.push(msp.entries[j].detail_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl ResizableMasterSplitFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ResizableMasterSplitFrame = self; pc_render_msplit_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "MasterSplit: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ResizableMasterSplitFrame = self; let o: str = "{\"kind\":\"resizable_master_split_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "entries", x.entries.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ResizableMasterSplitFrame {
+    fn control_kind(self) -> str { "resizable_master_split_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ResizableMasterSplitFrame = self; UiNode.Custom { kind: "resizable_master_split_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pc_render_msplit_html(mut x), fallback_text: x.render_tui(t) } }
+}

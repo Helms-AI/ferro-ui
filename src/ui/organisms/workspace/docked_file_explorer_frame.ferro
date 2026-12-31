@@ -1,0 +1,68 @@
+// Ferro UI — DockedFileExplorerFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct FileExplorerEntry {
+    pub id: str,
+    pub path: str,
+    pub lang: str,
+    pub code_html: str,
+}
+
+pub struct DockedFileExplorerFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub files: Vec<FileExplorerEntry>,
+}
+
+@noinline
+pub fn DockedFileExplorerFrame.new(id: str, title: str) -> DockedFileExplorerFrame {
+    DockedFileExplorerFrame { base: ControlBase.default(id), title: title, files: Vec.new() }
+}
+
+@noinline
+priv fn m87_render_fexp_html(mut fex: DockedFileExplorerFrame) -> str {
+    let n: u64 = fex.files.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-fexp", mut fex.base)
+    out.push("><div class=\"fex-hdr\"><span class=\"fex-title\">"); push_html_esc(mut out, fex.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"File tree toggle\"><button type=\"button\" class=\"sb-tog active\" data-fex-tog=\"1\" aria-pressed=\"true\">Tree</button></div></div>")
+    out.push("<div class=\"fex-body\"><nav class=\"fex-rail\" aria-label=\"Workspace files\">")
+    let i: u64 = 0u64
+    while i < n {
+        let act: bool = i == 0u64
+        out.push("<button type=\"button\" class=\"fex-file"); if act { out.push(" active") }
+        out.push("\" data-fex-id=\""); push_html_esc(mut out, fex.files[i].id)
+        out.push("\" aria-pressed=\""); out.push(if act { "true" } else { "false" })
+        out.push("\"><span class=\"fex-path\">"); push_html_esc(mut out, fex.files[i].path)
+        out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("</nav><div class=\"fex-stage\">")
+    let j: u64 = 0u64
+    while j < n {
+        out.push("<div class=\"fex-pane\" data-fex-pane=\""); push_html_esc(mut out, fex.files[j].id); out.push("\"")
+        if j > 0u64 { out.push(" hidden") }
+        out.push("><div class=\"fex-phdr\"><span class=\"fex-ppath\">"); push_html_esc(mut out, fex.files[j].path)
+        out.push("</span><span class=\"fex-lang\">"); push_html_esc(mut out, fex.files[j].lang)
+        out.push("</span></div><div class=\"fex-pbody\">"); out.push(fex.files[j].code_html)
+        out.push("</div></div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl DockedFileExplorerFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DockedFileExplorerFrame = self; m87_render_fexp_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "FileExplorer: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DockedFileExplorerFrame = self; let o: str = "{\"kind\":\"docked_file_explorer_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "files", x.files.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DockedFileExplorerFrame {
+    fn control_kind(self) -> str { "docked_file_explorer_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DockedFileExplorerFrame = self; UiNode.Custom { kind: "docked_file_explorer_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m87_render_fexp_html(mut x), fallback_text: x.render_tui(t) } }
+}

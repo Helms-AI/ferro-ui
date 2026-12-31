@@ -1,0 +1,56 @@
+// Ferro UI — ActivityMatrix (organisms/data).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ActivityMatrix {
+    pub base: ControlBase,
+    pub title: str,
+    pub summary: str,
+    pub weeks: u32,
+    pub levels: str,
+}
+
+@noinline
+pub fn ActivityMatrix.new(id: str, title: str, summary: str, weeks: u32, levels: str) -> ActivityMatrix {
+    ActivityMatrix { base: ControlBase.default(id), title: title, summary: summary, weeks: weeks, levels: levels }
+}
+
+@noinline
+priv fn ew_render_actmat_html(mut am: ActivityMatrix) -> str {
+    let wks: u64 = if am.weeks == 0u32 { 12u64 } else { am.weeks.to_u64() }
+    let total: u64 = wks * 7u64
+    let ln: u64 = am.levels.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-actmat", mut am.base)
+    out.push("><div class=\"am-hdr\"><span class=\"am-title\">"); push_html_esc(mut out, am.title)
+    out.push("</span><span class=\"am-sum dg-num\">"); push_html_esc(mut out, am.summary)
+    out.push("</span></div><div class=\"am-grid\" style=\"grid-template-columns:repeat("); out.push_u64(wks); out.push(",1fr)\">")
+    let i: u64 = 0u64
+    while i < total {
+        let b: u8 = if i < ln { am.levels.byte(i) } else { 48u8 }
+        let lvl: u64 = if b >= 48u8 && b <= 52u8 { (b - 48u8).to_u64() } else { 0u64 }
+        let wk_n: u64 = (i / 7u64) + 1u64
+        let dy_n: u64 = (i % 7u64) + 1u64
+        let evs: u64 = lvl * 3u64
+        out.push("<span class=\"am-cell am-l"); out.push_u64(lvl)
+        out.push("\" data-tip=\"Week "); out.push_u64(wk_n); out.push(" · Day "); out.push_u64(dy_n)
+        out.push(" · "); out.push_u64(evs); out.push(" events\"></span>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"am-ftr\"><span class=\"am-leg-t\">Last "); out.push_u64(wks); out.push(" weeks</span><div class=\"am-leg\"><span>Less</span><span class=\"am-cell am-l0\"></span><span class=\"am-cell am-l1\"></span><span class=\"am-cell am-l2\"></span><span class=\"am-cell am-l3\"></span><span class=\"am-cell am-l4\"></span><span>More</span></div></div></section>")
+    out
+}
+
+impl ActivityMatrix {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ActivityMatrix = self; ew_render_actmat_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.title; o.push(": "); o.push(self.summary); o }
+    @noinline fn render_ir_json(self) -> str { let x: ActivityMatrix = self; let o: str = "{\"kind\":\"activity_matrix\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "weeks", x.weeks.to_u64()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ActivityMatrix {
+    fn control_kind(self) -> str { "activity_matrix" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ActivityMatrix = self; UiNode.Custom { kind: "activity_matrix", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ew_render_actmat_html(mut x), fallback_text: x.render_tui(t) } }
+}

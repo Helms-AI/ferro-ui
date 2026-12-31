@@ -1,0 +1,49 @@
+// Ferro UI — ConsoleMonitorTemplate (@ferro/template@1).
+// Reusable live telemetry + stream/terminal stage wireframe (zero hardcoded app data).
+namespace ui;
+
+pub struct ConsoleMonitorTemplate {
+    pub title: str,
+}
+
+@noinline
+pub fn ConsoleMonitorTemplate.new(title: str) -> ConsoleMonitorTemplate {
+    ConsoleMonitorTemplate { title: title }
+}
+
+impl UiTemplate for ConsoleMonitorTemplate {
+    fn template_id(self) -> str { "console-monitor" }
+    fn template_title(self) -> str { self.title }
+    fn default_slots(self) -> Vec<str> {
+        let s: Vec<str> = Vec.new()
+        s.push("toolbar.leading"); s.push("toolbar.trailing")
+        s.push("sidebar.footer"); s.push("inspector.extra"); s.push("status.bar")
+        s
+    }
+
+    @noinline
+    fn build_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str> {
+        if self.title.len() == 0u64 { return Result<AppShellTemplate, str>.Err("ConsoleMonitorTemplate requires non-empty title") }
+        let b: AppShellBuilder = AppShellBuilder.new(self.title)
+        b.with_theme(tokens.id)
+        b.with_sidebar_width(216u32)
+        b.with_min_center_width(520u32)
+
+        let nav: Vec<SidebarNavItem> = Vec.new()
+        nav.push(SidebarNavItem { id: "cm_live", label: "Live Stream", active: true })
+        nav.push(SidebarNavItem { id: "cm_metrics", label: "Metrics", active: false })
+        nav.push(SidebarNavItem { id: "cm_alerts", label: "Alerts", active: false })
+        b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Streams", items: nav, footer: Vec.new() }))
+
+        let tb_items: Vec<UiNode> = Vec.new()
+        ui_push_text(mut tb_items, self.title, TextVariant.Heading)
+        let btn: UiButton = UiButton.primary("cm_pause", "Pause Stream", "toggle_stream")
+        ui_push_button(mut tb_items, mut btn)
+        b.add_toolbar(Toolbar { id: "cm_tb", items: tb_items })
+
+        b.add_center_node(UiNode.StatusBanner(StatusBanner.new(BannerTone.Info, "Live console monitor active")))
+        b.add_center_node(UiNode.MetricCard(MetricCard.new("Throughput", "12,400 / s", "Sub-ms p99")))
+        b.add_status_node(UiNode.Badge(UiBadge.new("Live", BadgeKind.Status)))
+        Result<AppShellTemplate, str>.Ok(b.build())
+    }
+}

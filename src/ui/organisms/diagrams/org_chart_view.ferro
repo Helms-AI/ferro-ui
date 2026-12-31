@@ -1,0 +1,67 @@
+// Ferro UI — OrgChartView (organisms/diagrams).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct OrgChartView {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn OrgChartView.new(id: str, title: str) -> OrgChartView {
+    OrgChartView { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn org_push_card(mut h: str, id: str, name: str, role: str, active: bool) {
+    h.push("<button type=\"button\" class=\"org-card")
+    if active { h.push(" active") }
+    h.push("\" data-org-id=\""); h.push(id); h.push("\" data-org-name=\""); h.push(name)
+    h.push("\" data-org-role=\""); h.push(role); h.push("\" aria-pressed=\"")
+    if active { h.push("true") } else { h.push("false") }
+    h.push("\"><span class=\"org-cn\">"); h.push(name); h.push("</span><span class=\"org-cr\">")
+    h.push(role); h.push("</span></button>")
+}
+
+@noinline
+priv fn org_push_branch(mut h: str, g: str, lead: str, lrole: str, s1_id: str, s1_n: str, s1_r: str, s2_id: str, s2_n: str, s2_r: str) {
+    h.push("<div class=\"org-branch\"><div class=\"org-bhead\">")
+    org_push_card(mut h, g, lead, lrole, false)
+    h.push("<button type=\"button\" class=\"org-tog\" data-org-g=\""); h.push(g)
+    h.push("\" aria-expanded=\"true\" aria-label=\"Toggle "); h.push(lead); h.push(" team\">▾</button></div>")
+    h.push("<div class=\"org-subs\" data-org-subs=\""); h.push(g); h.push("\">")
+    org_push_card(mut h, s1_id, s1_n, s1_r, false)
+    org_push_card(mut h, s2_id, s2_n, s2_r, false)
+    h.push("</div></div>")
+}
+
+@noinline
+priv fn db_render_orgchart_html(mut org: OrgChartView) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-orgchart", mut org.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, org.title); h.push("\">")
+    db_hdr(mut h, "org-hdr", "org-title", org.title)
+    h.push("<span class=\"org-sel\" data-org-sel>Platform Engineering · 18 engineers</span></div>")
+    h.push("<div class=\"org-tree\"><div class=\"org-root\">")
+    org_push_card(mut h, "root", "Platform Engineering", "18 engineers", true)
+    h.push("</div><div class=\"org-stem\" aria-hidden=\"true\"></div><div class=\"org-branches\">")
+    org_push_branch(mut h, "comp", "Compiler Core", "6 engineers", "c1", "Parser & AST", "Frontend", "c2", "LLVM Backend", "Codegen")
+    org_push_branch(mut h, "ui", "UI Systems", "6 engineers", "u1", "Control Suite", "100+ atoms", "u2", "Theme Tokens", "WCAG AA")
+    org_push_branch(mut h, "rt", "Runtime & Bridges", "6 engineers", "r1", "Signed Bridge", "Tiered CSP", "r2", "Host Shells", "Multi-OS")
+    h.push("</div></div></section>")
+    h
+}
+
+impl OrgChartView {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: OrgChartView = self; db_render_orgchart_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "OrgChartView: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: OrgChartView = self; let o: str = "{\"kind\":\"org_chart_view\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "branches", 3u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for OrgChartView {
+    fn control_kind(self) -> str { "org_chart_view" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: OrgChartView = self; UiNode.Custom { kind: "org_chart_view", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: db_render_orgchart_html(mut x), fallback_text: x.render_tui(t) } }
+}

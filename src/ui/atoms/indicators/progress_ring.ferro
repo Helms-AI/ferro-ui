@@ -1,0 +1,56 @@
+// Ferro UI — ProgressRing (atoms/indicators).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ProgressRing {
+    pub base: ControlBase,
+    pub label: str,
+    pub caption: str,
+    pub percent: u32,
+    pub size_px: u32,
+    pub tone: ControlTone,
+}
+
+@noinline
+pub fn ProgressRing.new(id: str, label: str, caption: str, percent: u32, size_px: u32, tone: ControlTone) -> ProgressRing {
+    ProgressRing { base: ControlBase.default(id), label: label, caption: caption, percent: percent, size_px: size_px, tone: tone }
+}
+
+@noinline
+priv fn op_render_pring_html(mut pr: ProgressRing) -> str {
+    let pct: u32 = if pr.percent > 100u32 { 100u32 } else { pr.percent }
+    let sz: u32 = if pr.size_px < 48u32 { 64u32 } else { pr.size_px }
+    // r = 40 => circumference = 2 * pi * 40 ≈ 251 (pure integer math, zero libm)
+    let filled: u32 = (pct * 251u32) / 100u32
+    let rem: u32 = 251u32 - filled
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-pring", mut pr.base)
+    out.push(" role=\"progressbar\" aria-valuenow=\""); out.push_u64(pct.to_u64())
+    out.push("\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-label=\""); push_html_esc(mut out, pr.label)
+    out.push("\"><svg class=\"pr-svg\" width=\""); out.push_u64(sz.to_u64()); out.push("\" height=\""); out.push_u64(sz.to_u64())
+    out.push("\" viewBox=\"0 0 100 100\"><circle class=\"pr-track\" cx=\"50\" cy=\"50\" r=\"40\" fill=\"none\" stroke-width=\"9\"/>")
+    out.push("<circle class=\"pr-arc tone-"); out.push(control_tone_str(pr.tone))
+    out.push("\" cx=\"50\" cy=\"50\" r=\"40\" fill=\"none\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-dasharray=\"")
+    out.push_u64(filled.to_u64()); out.push(" "); out.push_u64(rem.to_u64())
+    out.push("\" transform=\"rotate(-90 50 50)\"/><text class=\"pr-val dg-num\" x=\"50\" y=\"54\" text-anchor=\"middle\">")
+    out.push_u64(pct.to_u64()); out.push("%</text></svg><div class=\"pr-meta\"><div class=\"pr-lbl\">"); push_html_esc(mut out, pr.label)
+    out.push("</div><div class=\"pr-cap\">"); push_html_esc(mut out, pr.caption); out.push("</div></div></div>")
+    out
+}
+
+impl ProgressRing {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ProgressRing = self; op_render_pring_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let pct: u32 = if self.percent > 100u32 { 100u32 } else { self.percent }
+        let o: str = self.label; o.push(": "); o.push_u64(pct.to_u64()); o.push("%"); o
+    }
+    @noinline fn render_ir_json(self) -> str { let x: ProgressRing = self; let o: str = "{\"kind\":\"progress_ring\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "percent", x.percent.to_u64()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ProgressRing {
+    fn control_kind(self) -> str { "progress_ring" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ProgressRing = self; UiNode.Custom { kind: "progress_ring", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: op_render_pring_html(mut x), fallback_text: x.render_tui(t) } }
+}

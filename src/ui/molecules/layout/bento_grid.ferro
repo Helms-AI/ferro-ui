@@ -1,0 +1,61 @@
+// Ferro UI — BentoGrid (molecules/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct BentoTile {
+    pub title: str,
+    pub subtitle: str,
+    pub col_span: u32,
+    pub row_span: u32,
+    pub body_html: str,
+    pub accent: bool,
+}
+
+pub struct BentoGrid {
+    pub base: ControlBase,
+    pub cols: u32,
+    pub gap: GapScale,
+    pub tiles: Vec<BentoTile>,
+}
+
+@noinline
+pub fn BentoGrid.new(id: str, cols: u32, gap: GapScale) -> BentoGrid {
+    BentoGrid { base: ControlBase.default(id), cols: cols, gap: gap, tiles: Vec.new() }
+}
+
+@noinline
+priv fn lay_render_bento_html(mut bg: BentoGrid) -> str {
+    let c: u32 = if bg.cols == 0u32 { 4u32 } else if bg.cols > 6u32 { 6u32 } else { bg.cols }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-bento", mut bg.base)
+    out.push(" style=\"gap:"); out.push(lay_gap_var(bg.gap))
+    out.push(";grid-template-columns:repeat("); out.push_u64(c.to_u64()); out.push(",minmax(0,1fr))\">")
+    let i: u64 = 0u64
+    while i < bg.tiles.len() {
+        let cs: u32 = if bg.tiles[i].col_span == 0u32 { 1u32 } else { bg.tiles[i].col_span }
+        let rs: u32 = if bg.tiles[i].row_span == 0u32 { 1u32 } else { bg.tiles[i].row_span }
+        out.push("<article class=\"bn-tile"); if bg.tiles[i].accent { out.push(" is-accent") }
+        out.push("\" style=\"grid-column:span "); out.push_u64(cs.to_u64())
+        out.push(";grid-row:span "); out.push_u64(rs.to_u64())
+        out.push("\"><div class=\"bn-hdr\"><div class=\"bn-t\">"); push_html_esc(mut out, bg.tiles[i].title)
+        out.push("</div><div class=\"bn-s\">"); push_html_esc(mut out, bg.tiles[i].subtitle)
+        out.push("</div></div><div class=\"bn-body\">"); out.push(bg.tiles[i].body_html); out.push("</div></article>")
+        i = i + 1u64
+    }
+    out.push("</section>")
+    out
+}
+
+impl BentoGrid {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: BentoGrid = self; lay_render_bento_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "BentoGrid("; o.push_u64(self.tiles.len()); o.push(" tiles)"); o }
+    @noinline fn render_ir_json(self) -> str { let x: BentoGrid = self; let o: str = "{\"kind\":\"bento_grid\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "tiles", x.tiles.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for BentoGrid {
+    fn control_kind(self) -> str { "bento_grid" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: BentoGrid = self; UiNode.Custom { kind: "bento_grid", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lay_render_bento_html(mut x), fallback_text: x.render_tui(t) } }
+}

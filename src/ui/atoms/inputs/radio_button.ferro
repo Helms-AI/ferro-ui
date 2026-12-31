@@ -1,0 +1,63 @@
+// Ferro UI — RadioButton Atom (atoms/inputs).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens + AtomThemeOverride Parameterized.
+namespace ui;
+
+pub struct RadioButton {
+    pub base: ControlBase,
+    pub group_name: str,
+    pub value: str,
+    pub label: str,
+    pub checked: bool,
+}
+
+@noinline
+pub fn RadioButton.new(id: str, group_name: str, value: str, label: str, checked: bool) -> RadioButton {
+    RadioButton { base: ControlBase.default(id), group_name: group_name, value: value, label: label, checked: checked }
+}
+
+@noinline
+priv fn rb_render_html(mut x: RadioButton, t: ThemeTokens) -> str {
+    let out: str = ""
+    let cls: str = if x.checked { "ui-radio-atom is-checked" } else { "ui-radio-atom" }
+    emit_control_base_open(mut out, "label", cls, mut x.base)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><input type=\"radio\" name=\""); push_html_esc(mut out, x.group_name)
+    out.push("\" value=\""); push_html_esc(mut out, x.value); out.push("\"")
+    if x.checked { out.push(" checked") }
+    out.push("/><span>"); push_html_esc(mut out, x.label); out.push("</span></label>")
+    out
+}
+
+impl RadioButton {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: RadioButton = self; rb_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = if self.checked { resolve_atom_accent(t, self.base.theme) } else { resolve_atom_fg(t, self.base.theme, t.text_primary) }
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(if self.checked { "(*) " } else { "( ) " }); out.push(self.label); out.push("\x1b[0m")
+        out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: RadioButton = self
+        let out: str = "{\"kind\":\"radio_button\""
+        ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "group", x.group_name); ir_kv(mut out, "value", x.value)
+        ir_kv(mut out, "label", x.label); ir_kb(mut out, "checked", x.checked)
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}"); out
+    }
+}
+
+impl CustomControl for RadioButton {
+    fn control_kind(self) -> str { "radio_button" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        let x: RadioButton = self
+        audit_control_base(mut x.base, x.label, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: RadioButton = self
+        UiNode.Custom { kind: "radio_button", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: rb_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

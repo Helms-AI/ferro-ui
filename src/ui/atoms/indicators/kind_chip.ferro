@@ -1,0 +1,59 @@
+// Ferro UI — KindChip (atoms/indicators).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum KindChipTone { Neutral, Accent, Info, Success, Warning, Danger, Signal }
+
+pub fn kind_chip_tone_str(t: KindChipTone) -> str {
+    match t { .Neutral => "neutral", .Accent => "accent", .Info => "info", .Success => "success", .Warning => "warning", .Danger => "danger", .Signal => "signal" }
+}
+
+pub struct KindChip {
+    pub base: ControlBase,
+    pub label: str,
+    pub tone: KindChipTone,
+    pub action_id: str,
+}
+
+@noinline
+pub fn KindChip.new(id: str, label: str, tone: KindChipTone, action_id: str) -> KindChip {
+    KindChip { base: ControlBase.default(id), label: label, tone: tone, action_id: action_id }
+}
+
+@noinline
+priv fn dsa_render_kind_html(mut kc: KindChip) -> str {
+    let ts: str = kind_chip_tone_str(kc.tone)
+    let cls: str = "ui-kind-chip tone-"; cls.push(ts)
+    let out: str = ""
+    emit_control_base_open(mut out, "span", cls, mut kc.base)
+    out.push(" data-kind=\""); push_html_esc(mut out, kc.label)
+    if kc.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, kc.action_id) }
+    out.push("\">"); push_html_esc(mut out, kc.label); out.push("</span>")
+    out
+}
+
+impl KindChip {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: KindChip = self; dsa_render_kind_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let o: str = "("; o.push(self.label); o.push(")"); o }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"kind_chip\""
+        ir_kv(mut out, "id", self.base.id)
+        ir_kv(mut out, "label", self.label)
+        ir_kv(mut out, "tone", kind_chip_tone_str(self.tone))
+        ir_kv(mut out, "action_id", self.action_id)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport {
+        let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64
+        if self.label.trim().len() == 0u64 { v.push_violation("A009", self.base.id, "KindChip missing label") }
+        v.finish()
+    }
+}
+
+impl CustomControl for KindChip {
+    fn control_kind(self) -> str { "kind_chip" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: KindChip = self; UiNode.Custom { kind: "kind_chip", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsa_render_kind_html(mut x), fallback_text: x.render_tui(t) } }
+}

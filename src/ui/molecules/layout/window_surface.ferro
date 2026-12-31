@@ -1,0 +1,47 @@
+// Ferro UI — WindowSurface (molecules/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct WindowSurface {
+    pub base: ControlBase,
+    pub title: str,
+    pub elevation: ElevationLevel,
+    pub show_dots: bool,
+    pub meta_text: str,
+    pub body_html: str,
+}
+
+@noinline
+pub fn WindowSurface.new(id: str, title: str, elevation: ElevationLevel, show_dots: bool, meta_text: str, body_html: str) -> WindowSurface {
+    let b: ControlBase = ControlBase.default(id)
+    b.style = b.style.with_elevation(elevation)
+    WindowSurface { base: b, title: title, elevation: elevation, show_dots: show_dots, meta_text: meta_text, body_html: body_html }
+}
+
+@noinline
+priv fn af_render_winsurf_html(mut ws: WindowSurface) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-winsurf", mut ws.base)
+    out.push("><div class=\"ws-hdr\"><div class=\"ws-hdr-l\">")
+    if ws.show_dots { out.push("<span class=\"ws-dots\" aria-hidden=\"true\"><i></i><i></i><i></i></span>") }
+    out.push("<span class=\"ws-t\">"); push_html_esc(mut out, ws.title); out.push("</span></div>")
+    if ws.meta_text.len() > 0u64 {
+        out.push("<span class=\"ws-meta dg-num\">"); push_html_esc(mut out, ws.meta_text); out.push("</span>")
+    }
+    out.push("</div><div class=\"ws-body\">"); out.push(ws.body_html); out.push("</div></section>")
+    out
+}
+
+impl WindowSurface {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: WindowSurface = self; af_render_winsurf_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "WindowSurface: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: WindowSurface = self; let o: str = "{\"kind\":\"window_surface\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for WindowSurface {
+    fn control_kind(self) -> str { "window_surface" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: WindowSurface = self; UiNode.Custom { kind: "window_surface", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: af_render_winsurf_html(mut x), fallback_text: x.render_tui(t) } }
+}

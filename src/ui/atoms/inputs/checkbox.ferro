@@ -1,0 +1,46 @@
+// Ferro UI — Checkbox (atoms/inputs).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum CheckState { Unchecked, Checked, Indeterminate }
+
+pub struct Checkbox {
+    pub base: ControlBase,
+    pub label: str,
+    pub description: str,
+    pub state: CheckState,
+}
+
+@noinline
+pub fn Checkbox.new(id: str, label: str, description: str, state: CheckState) -> Checkbox {
+    Checkbox { base: ControlBase.default(id), label: label, description: description, state: state }
+}
+
+@noinline
+priv fn ie_render_chk_html(mut ck: Checkbox) -> str {
+    let sc: str = match ck.state { .Checked => "ui-chk is-checked", .Indeterminate => "ui-chk is-indeterminate", .Unchecked => "ui-chk" }
+    let aria_c: str = match ck.state { .Checked => "true", .Indeterminate => "mixed", .Unchecked => "false" }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", sc, mut ck.base)
+    out.push(" role=\"checkbox\" aria-checked=\""); out.push(aria_c); out.push("\"><span class=\"ui-chk-box\" aria-hidden=\"true\">")
+    match ck.state { .Checked => { push_inline_icon_svg(mut out, "check") }, .Indeterminate => { push_inline_icon_svg(mut out, "minus") }, .Unchecked => {} }
+    out.push("</span><div><div class=\"ui-chk-lbl\">"); push_html_esc(mut out, ck.label); out.push("</div>")
+    if ck.description.len() > 0u64 { out.push("<div class=\"ui-chk-desc\">"); push_html_esc(mut out, ck.description); out.push("</div>") }
+    out.push("</div></div>")
+    out
+}
+
+impl Checkbox {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let c: Checkbox = self; ie_render_chk_html(mut c) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let o: str = match self.state { .Checked => "[x] ", .Indeterminate => "[-] ", .Unchecked => "[ ] " }; o.push(self.label); o }
+    @noinline fn render_ir_json(self) -> str { let c: Checkbox = self; let o: str = "{\"kind\":\"checkbox\""; ir_kv(mut o, "id", c.base.id); ir_kv(mut o, "label", c.label); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; ie_audit_label_placeholder(self.base.id, self.label, "", mut v); v.finish() }
+}
+
+impl CustomControl for Checkbox {
+    fn control_kind(self) -> str { "checkbox" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let c: Checkbox = self; UiNode.Custom { kind: "checkbox", id: c.base.id, slot: "center.main", props_json: c.render_ir_json(), fallback_html: ie_render_chk_html(mut c), fallback_text: c.render_tui(t) } }
+}

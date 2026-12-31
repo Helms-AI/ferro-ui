@@ -1,0 +1,51 @@
+// Ferro UI — MasonryGrid (molecules/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct MasonryCard {
+    pub title: str,
+    pub tag: str,
+    pub body_html: str,
+}
+
+pub struct MasonryGrid {
+    pub base: ControlBase,
+    pub cols: u32,
+    pub cards: Vec<MasonryCard>,
+}
+
+@noinline
+pub fn MasonryGrid.new(id: str, cols: u32) -> MasonryGrid {
+    MasonryGrid { base: ControlBase.default(id), cols: cols, cards: Vec.new() }
+}
+
+@noinline
+priv fn adv_render_masonry_html(mut ms: MasonryGrid) -> str {
+    let c: u32 = if ms.cols == 0u32 { 3u32 } else if ms.cols > 4u32 { 4u32 } else { ms.cols }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-masonry-wrap", mut ms.base)
+    out.push("><div class=\"ui-masonry\" style=\"--ms-cols:"); out.push_u64(c.to_u64()); out.push("\">")
+    let i: u64 = 0u64
+    while i < ms.cards.len() {
+        out.push("<article class=\"ms-card\"><div class=\"ms-hdr\"><span class=\"ms-t\">"); push_html_esc(mut out, ms.cards[i].title)
+        out.push("</span><span class=\"ms-tag\">"); push_html_esc(mut out, ms.cards[i].tag)
+        out.push("</span></div><div class=\"ms-body\">"); out.push(ms.cards[i].body_html); out.push("</div></article>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl MasonryGrid {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: MasonryGrid = self; adv_render_masonry_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "MasonryGrid("; o.push_u64(self.cards.len()); o.push(" cards)"); o }
+    @noinline fn render_ir_json(self) -> str { let x: MasonryGrid = self; let o: str = "{\"kind\":\"masonry_grid\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "cards", x.cards.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for MasonryGrid {
+    fn control_kind(self) -> str { "masonry_grid" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: MasonryGrid = self; UiNode.Custom { kind: "masonry_grid", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: adv_render_masonry_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,47 @@
+// Ferro UI — SplitToolbar (molecules/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SplitToolbar {
+    pub base: ControlBase,
+    pub target_id: str,
+    pub left_on: bool,
+    pub center_on: bool,
+    pub right_on: bool,
+    pub reset_label: str,
+}
+
+@noinline
+pub fn SplitToolbar.new(id: str, target_id: str, left_on: bool, center_on: bool, right_on: bool, reset_label: str) -> SplitToolbar {
+    SplitToolbar { base: ControlBase.default(id), target_id: target_id, left_on: left_on, center_on: center_on, right_on: right_on, reset_label: reset_label }
+}
+
+@noinline
+priv fn ls_render_splitbar_html(mut st: SplitToolbar) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-splitbar", mut st.base)
+    out.push(" data-splitbar-target=\""); push_html_esc(mut out, st.target_id)
+    out.push("\" role=\"toolbar\" aria-label=\"Workspace pane visibility\"><div class=\"sb-l\"><span class=\"sb-k\">Panes</span><div class=\"sb-group\" role=\"group\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if st.left_on { out.push(" active") }
+    out.push("\" data-split-vis=\"left\" aria-pressed=\""); out.push(if st.left_on { "true" } else { "false" }); out.push("\"><i class=\"sb-dot\"></i>Left</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if st.center_on { out.push(" active") }
+    out.push("\" data-split-vis=\"center\" aria-pressed=\""); out.push(if st.center_on { "true" } else { "false" }); out.push("\"><i class=\"sb-dot\"></i>Center</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if st.right_on { out.push(" active") }
+    out.push("\" data-split-vis=\"right\" aria-pressed=\""); out.push(if st.right_on { "true" } else { "false" }); out.push("\"><i class=\"sb-dot\"></i>Right</button>")
+    out.push("</div></div><button type=\"button\" class=\"ui-btn sz-xs\" data-split-reset>"); push_html_esc(mut out, st.reset_label); out.push("</button></div>")
+    out
+}
+
+impl SplitToolbar {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitToolbar = self; ls_render_splitbar_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SplitToolbar: "; o.push(self.target_id); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitToolbar = self; let o: str = "{\"kind\":\"split_toolbar\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "target_id", x.target_id); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitToolbar {
+    fn control_kind(self) -> str { "split_toolbar" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitToolbar = self; UiNode.Custom { kind: "split_toolbar", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ls_render_splitbar_html(mut x), fallback_text: x.render_tui(t) } }
+}

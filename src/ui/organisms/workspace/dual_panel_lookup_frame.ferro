@@ -1,0 +1,76 @@
+// Ferro UI — DualPanelLookupFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct LookupEntry {
+    pub id: str,
+    pub group: str,
+    pub label: str,
+    pub meta: str,
+    pub active: bool,
+    pub detail_html: str,
+}
+
+pub struct DualPanelLookupFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_grp: str,
+    pub entries: Vec<LookupEntry>,
+}
+
+@noinline
+pub fn DualPanelLookupFrame.new(id: str, title: str, active_grp: str) -> DualPanelLookupFrame {
+    DualPanelLookupFrame { base: ControlBase.default(id), title: title, active_grp: active_grp, entries: Vec.new() }
+}
+
+@noinline
+priv fn asp_render_lookup_html(mut dpl: DualPanelLookupFrame) -> str {
+    let grp: str = if dpl.active_grp == "native" || dpl.active_grp == "edge" { dpl.active_grp } else { "all" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-duallookup", mut dpl.base)
+    out.push("><div class=\"dpl-hdr\"><span class=\"dpl-title\">"); push_html_esc(mut out, dpl.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Target group\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if grp == "all" { out.push(" active") }
+    out.push("\" data-dpl-grp=\"all\" aria-pressed=\""); out.push(if grp == "all" { "true" } else { "false" }); out.push("\">All</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if grp == "native" { out.push(" active") }
+    out.push("\" data-dpl-grp=\"native\" aria-pressed=\""); out.push(if grp == "native" { "true" } else { "false" }); out.push("\">Native</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if grp == "edge" { out.push(" active") }
+    out.push("\" data-dpl-grp=\"edge\" aria-pressed=\""); out.push(if grp == "edge" { "true" } else { "false" }); out.push("\">Edge</button>")
+    out.push("</div></div><div class=\"dpl-body\"><div class=\"dpl-list\" role=\"listbox\" aria-label=\"Lookup entries\">")
+    let i: u64 = 0u64
+    while i < dpl.entries.len() {
+        out.push("<button type=\"button\" class=\"dpl-row"); if dpl.entries[i].active { out.push(" active") }
+        out.push("\" data-dpl-id=\""); push_html_esc(mut out, dpl.entries[i].id)
+        out.push("\" data-dpl-grp=\""); push_html_esc(mut out, dpl.entries[i].group)
+        out.push("\" aria-selected=\""); out.push(if dpl.entries[i].active { "true" } else { "false" })
+        out.push("\"><span class=\"dpl-rlbl\">"); push_html_esc(mut out, dpl.entries[i].label)
+        out.push("</span><span class=\"dpl-rmeta dg-num\">"); push_html_esc(mut out, dpl.entries[i].meta)
+        out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"dpl-stage\">")
+    let j: u64 = 0u64
+    while j < dpl.entries.len() {
+        out.push("<div class=\"dpl-card"); if dpl.entries[j].active { out.push(" is-active") }
+        out.push("\" data-dpl-card=\""); push_html_esc(mut out, dpl.entries[j].id); out.push("\"")
+        if !dpl.entries[j].active { out.push(" hidden") }
+        out.push(">"); out.push(dpl.entries[j].detail_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl DualPanelLookupFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DualPanelLookupFrame = self; asp_render_lookup_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DualPanelLookup: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DualPanelLookupFrame = self; let o: str = "{\"kind\":\"dual_panel_lookup_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "entries", x.entries.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DualPanelLookupFrame {
+    fn control_kind(self) -> str { "dual_panel_lookup_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DualPanelLookupFrame = self; UiNode.Custom { kind: "dual_panel_lookup_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: asp_render_lookup_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,65 @@
+// Ferro UI — ChordLegendRail Generic Molecule (molecules/navigation, Audit C112).
+// 22px status/shortcut legend rail.
+namespace ui;
+
+pub struct ChordLegendItem {
+    pub chord: str,
+    pub action: str,
+}
+
+pub struct ChordLegendRail {
+    pub base: ControlBase,
+    pub items: Vec<ChordLegendItem>,
+}
+
+@noinline
+pub fn ChordLegendRail.new(id: str) -> ChordLegendRail {
+    ChordLegendRail { base: ControlBase.default(id), items: Vec.new() }
+}
+
+@noinline
+priv fn clr_render_html(mut x: ChordLegendRail, t: ThemeTokens) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-chord-rail", mut x.base)
+    out.push(" role=\"status\" data-theme=\""); push_html_esc(mut out, t.id); out.push("\">")
+    let i: u64 = 0u64
+    while i < x.items.len() {
+        let it: ChordLegendItem = x.items[i]
+        out.push("<span class=\"ui-clr-it\"><kbd class=\"ui-kbd\">"); push_html_esc(mut out, it.chord)
+        out.push("</kbd><span>"); push_html_esc(mut out, it.action); out.push("</span></span>")
+        i = i + 1u64
+    }
+    out.push("</div>")
+    out
+}
+
+impl ChordLegendRail {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ChordLegendRail = self; clr_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let out: str = ""
+        push_ansi_fg(mut out, t.text_muted)
+        let i: u64 = 0u64
+        while i < self.items.len() {
+            if i > 0u64 { out.push("  ") }
+            out.push("["); out.push(self.items[i].chord); out.push("] "); out.push(self.items[i].action)
+            i = i + 1u64
+        }
+        out.push("\x1b[0m"); out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: ChordLegendRail = self
+        let out: str = "{\"kind\":\"chord_legend_rail\""
+        ir_kv(mut out, "id", x.base.id); ir_ku(mut out, "item_count", x.items.len())
+        push_control_base_ir(mut out, mut x.base); out.push("}"); out
+    }
+}
+
+impl CustomControl for ChordLegendRail {
+    fn control_kind(self) -> str { "chord_legend_rail" }
+    fn slot_name(self) -> str { "status.bar" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: ChordLegendRail = self
+        UiNode.Custom { kind: "chord_legend_rail", id: x.base.id, slot: "status.bar", props_json: x.render_ir_json(), fallback_html: clr_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

@@ -1,0 +1,58 @@
+// Ferro UI — Label Atom (atoms/typography).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens + AtomThemeOverride Parameterized.
+namespace ui;
+
+pub struct Label {
+    pub base: ControlBase,
+    pub text: str,
+    pub for_id: str,
+    pub required: bool,
+}
+
+@noinline
+pub fn Label.new(id: str, text: str, for_id: str, required: bool) -> Label {
+    Label { base: ControlBase.default(id), text: text, for_id: for_id, required: required }
+}
+
+@noinline
+priv fn lbl_render_html(mut x: Label, t: ThemeTokens) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "label", "ui-label", mut x.base)
+    if x.for_id.len() > 0u64 { out.push(" for=\""); push_html_esc(mut out, x.for_id); out.push("\"") }
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id); out.push("\">")
+    push_html_esc(mut out, x.text)
+    if x.required { out.push("<span class=\"ui-req\" aria-hidden=\"true\"> *</span>") }
+    out.push("</label>")
+    out
+}
+
+impl Label {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: Label = self; lbl_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_secondary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.text)
+        if self.required { out.push(" *") }
+        out.push("\x1b[0m")
+        out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: Label = self
+        let out: str = "{\"kind\":\"label\""
+        ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "text", x.text); ir_kv(mut out, "for_id", x.for_id)
+        ir_kb(mut out, "required", x.required)
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}"); out
+    }
+}
+
+impl CustomControl for Label {
+    fn control_kind(self) -> str { "label" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: Label = self
+        UiNode.Custom { kind: "label", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lbl_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

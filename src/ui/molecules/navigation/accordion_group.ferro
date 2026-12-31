@@ -1,0 +1,59 @@
+// Ferro UI — AccordionGroup (molecules/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct AccordionGroupItem {
+    pub id: str,
+    pub title: str,
+    pub subtitle: str,
+    pub meta: str,
+    pub open: bool,
+    pub body_html: str,
+}
+
+pub struct AccordionGroup {
+    pub base: ControlBase,
+    pub exclusive: bool,
+    pub items: Vec<AccordionGroupItem>,
+}
+
+@noinline
+pub fn AccordionGroup.new(id: str, exclusive: bool) -> AccordionGroup {
+    AccordionGroup { base: ControlBase.default(id), exclusive: exclusive, items: Vec.new() }
+}
+
+@noinline
+priv fn sf_render_accgrp_html(mut ag: AccordionGroup) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-accgrp", mut ag.base)
+    out.push(">")
+    let i: u64 = 0u64
+    while i < ag.items.len() {
+        out.push("<details class=\"ag-item\"")
+        if ag.exclusive { out.push(" name=\""); push_html_esc(mut out, ag.base.id); out.push("\"") }
+        if ag.items[i].open { out.push(" open") }
+        out.push("><summary class=\"ag-sum\"><span class=\"ag-chev\" aria-hidden=\"true\">▸</span><div class=\"ag-h\"><span class=\"ag-t\">")
+        push_html_esc(mut out, ag.items[i].title); out.push("</span>")
+        if ag.items[i].subtitle.len() > 0u64 { out.push("<span class=\"ag-s\">"); push_html_esc(mut out, ag.items[i].subtitle); out.push("</span>") }
+        out.push("</div>")
+        if ag.items[i].meta.len() > 0u64 { out.push("<span class=\"ag-m dg-num\">"); push_html_esc(mut out, ag.items[i].meta); out.push("</span>") }
+        out.push("</summary><div class=\"ag-body\">"); out.push(ag.items[i].body_html); out.push("</div></details>")
+        i = i + 1u64
+    }
+    out.push("</section>")
+    out
+}
+
+impl AccordionGroup {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: AccordionGroup = self; sf_render_accgrp_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "AccordionGroup("; o.push_u64(self.items.len()); o.push(")"); o }
+    @noinline fn render_ir_json(self) -> str { let x: AccordionGroup = self; let o: str = "{\"kind\":\"accordion_group\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", x.items.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for AccordionGroup {
+    fn control_kind(self) -> str { "accordion_group" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: AccordionGroup = self; UiNode.Custom { kind: "accordion_group", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: sf_render_accgrp_html(mut x), fallback_text: x.render_tui(t) } }
+}

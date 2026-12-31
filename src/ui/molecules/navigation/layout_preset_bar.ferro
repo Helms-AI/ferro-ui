@@ -1,0 +1,46 @@
+// Ferro UI — LayoutPresetBar (molecules/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct LayoutPresetBar {
+    pub base: ControlBase,
+    pub target_frame_id: str,
+    pub active_preset: str,
+}
+
+@noinline
+pub fn LayoutPresetBar.new(id: str, target_frame_id: str, active_preset: str) -> LayoutPresetBar {
+    LayoutPresetBar { base: ControlBase.default(id), target_frame_id: target_frame_id, active_preset: active_preset }
+}
+
+@noinline
+priv fn adv_render_presetbar_html(mut pb: LayoutPresetBar) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-presetbar", mut pb.base)
+    out.push(" data-preset-target=\""); push_html_esc(mut out, pb.target_frame_id)
+    out.push("\"><span class=\"pb-lbl\">Workspace Layout</span><div class=\"ui-segmented\" role=\"group\" aria-label=\"Layout presets\">")
+    out.push("<button type=\"button\" class=\"ui-seg"); if pb.active_preset == "ide" { out.push(" active") }
+    out.push("\" data-layout-preset=\"ide\">IDE</button>")
+    out.push("<button type=\"button\" class=\"ui-seg"); if pb.active_preset == "focus" { out.push(" active") }
+    out.push("\" data-layout-preset=\"focus\">Focus</button>")
+    out.push("<button type=\"button\" class=\"ui-seg"); if pb.active_preset == "review" { out.push(" active") }
+    out.push("\" data-layout-preset=\"review\">Review</button>")
+    out.push("<button type=\"button\" class=\"ui-seg"); if pb.active_preset == "zen" { out.push(" active") }
+    out.push("\" data-layout-preset=\"zen\">Zen</button>")
+    out.push("</div></div>")
+    out
+}
+
+impl LayoutPresetBar {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: LayoutPresetBar = self; adv_render_presetbar_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "LayoutPreset: "; o.push(self.active_preset); o }
+    @noinline fn render_ir_json(self) -> str { let x: LayoutPresetBar = self; let o: str = "{\"kind\":\"layout_preset_bar\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "active_preset", x.active_preset); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for LayoutPresetBar {
+    fn control_kind(self) -> str { "layout_preset_bar" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: LayoutPresetBar = self; UiNode.Custom { kind: "layout_preset_bar", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: adv_render_presetbar_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,50 @@
+// Ferro UI — CodeText Atom (atoms/typography).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens + AtomThemeOverride Parameterized.
+namespace ui;
+
+pub struct CodeText {
+    pub base: ControlBase,
+    pub code: str,
+}
+
+@noinline
+pub fn CodeText.new(id: str, code: str) -> CodeText {
+    CodeText { base: ControlBase.default(id), code: code }
+}
+
+@noinline
+priv fn ct_render_html(mut x: CodeText, t: ThemeTokens) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "code", "ui-code-text", mut x.base)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id); out.push("\">")
+    push_html_esc(mut out, x.code); out.push("</code>")
+    out
+}
+
+impl CodeText {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: CodeText = self; ct_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_secondary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push("`"); out.push(self.code); out.push("`\x1b[0m")
+        out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: CodeText = self
+        let out: str = "{\"kind\":\"code_text\""
+        ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "code", x.code)
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}"); out
+    }
+}
+
+impl CustomControl for CodeText {
+    fn control_kind(self) -> str { "code_text" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: CodeText = self
+        UiNode.Custom { kind: "code_text", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ct_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

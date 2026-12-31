@@ -1,0 +1,17 @@
+// Ferro UI — data_table.
+namespace ui;
+
+pub struct DataTable {
+    pub flags: ControlFlags,
+    pub id: str,
+    pub columns: Vec<str>,
+    pub rows: Vec<ListRow>,
+    pub page: u32,
+    pub total_pages: u32,
+    pub show_pagination: bool,
+}
+
+@noinline
+pub fn DataTable.new(id: str, columns: Vec<str>, rows: Vec<ListRow>) -> DataTable {
+    DataTable { flags: ControlFlags.empty(), id: id, columns: columns, rows: rows, page: 1u32, total_pages: 1u32, show_pagination: false }
+}

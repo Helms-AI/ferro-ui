@@ -1,0 +1,56 @@
+// Ferro UI — ActionFooterBar (molecules/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ActionFooterBar {
+    pub base: ControlBase,
+    pub status_text: str,
+    pub dirty: bool,
+    pub timestamp: str,
+    pub secondary_label: str,
+    pub secondary_action: str,
+    pub primary_label: str,
+    pub primary_action: str,
+    pub primary_solid: bool,
+}
+
+@noinline
+pub fn ActionFooterBar.new(id: str, status_text: str, dirty: bool, timestamp: str, secondary_label: str, secondary_action: str, primary_label: str, primary_action: str, primary_solid: bool) -> ActionFooterBar {
+    ActionFooterBar { base: ControlBase.default(id), status_text: status_text, dirty: dirty, timestamp: timestamp, secondary_label: secondary_label, secondary_action: secondary_action, primary_label: primary_label, primary_action: primary_action, primary_solid: primary_solid }
+}
+
+@noinline
+priv fn sf_render_actfooter_html(mut afb: ActionFooterBar) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "footer", "ui-actfooter", mut afb.base)
+    out.push("><div class=\"afb-l\"><span class=\"afb-dot"); if afb.dirty { out.push(" is-dirty") }
+    out.push("\"></span><span class=\"afb-st\">"); push_html_esc(mut out, afb.status_text)
+    out.push("</span>")
+    if afb.timestamp.len() > 0u64 { out.push("<span class=\"afb-ts dg-num\">"); push_html_esc(mut out, afb.timestamp); out.push("</span>") }
+    out.push("</div><div class=\"afb-r\">")
+    if afb.secondary_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn sz-sm\" data-action=\""); push_html_esc(mut out, afb.secondary_action)
+        out.push("\">"); push_html_esc(mut out, afb.secondary_label); out.push("</button>")
+    }
+    if afb.primary_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn"); if afb.primary_solid { out.push(" ui-btn-primary") }
+        out.push(" sz-sm\" data-action=\""); push_html_esc(mut out, afb.primary_action)
+        out.push("\">"); push_html_esc(mut out, afb.primary_label); out.push("</button>")
+    }
+    out.push("</div></footer>")
+    out
+}
+
+impl ActionFooterBar {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ActionFooterBar = self; sf_render_actfooter_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ActionFooter: "; o.push(self.status_text); o }
+    @noinline fn render_ir_json(self) -> str { let x: ActionFooterBar = self; let o: str = "{\"kind\":\"action_footer_bar\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "status", x.status_text); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ActionFooterBar {
+    fn control_kind(self) -> str { "action_footer_bar" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ActionFooterBar = self; UiNode.Custom { kind: "action_footer_bar", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: sf_render_actfooter_html(mut x), fallback_text: x.render_tui(t) } }
+}

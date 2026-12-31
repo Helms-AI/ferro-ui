@@ -1,0 +1,54 @@
+// Ferro UI — CockpitHostTemplate (@ferro/template@1).
+// Hosts FullScreen, MidCentered (60% x 75%), Docked, Unpinned edge-tabs, and Minimized bottom tab modes.
+namespace ui;
+
+@derive(Copy)
+pub enum CockpitOverlayMode { FullScreen, MidCentered, Docked, Unpinned, Minimized }
+
+@noinline
+pub fn cockpit_mode_str(m: CockpitOverlayMode) -> str {
+    match m { .FullScreen => "fullscreen", .MidCentered => "mid-centered", .Docked => "docked", .Unpinned => "unpinned", .Minimized => "minimized" }
+}
+
+pub struct CockpitHostTemplate {
+    pub title: str,
+    pub mode: CockpitOverlayMode,
+}
+
+@noinline
+pub fn CockpitHostTemplate.new(title: str, mode: CockpitOverlayMode) -> CockpitHostTemplate {
+    CockpitHostTemplate { title: title, mode: mode }
+}
+
+impl UiTemplate for CockpitHostTemplate {
+    fn template_id(self) -> str { "cockpit-host" }
+    fn template_title(self) -> str { self.title }
+    fn default_slots(self) -> Vec<str> {
+        let s: Vec<str> = Vec.new()
+        s.push("toolbar.leading"); s.push("toolbar.trailing")
+        s.push("sidebar.footer"); s.push("inspector.extra"); s.push("status.bar")
+        s
+    }
+
+    @noinline
+    fn build_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str> {
+        if self.title.len() == 0u64 { return Result<AppShellTemplate, str>.Err("CockpitHostTemplate requires non-empty title") }
+        let b: AppShellBuilder = AppShellBuilder.new(self.title)
+        b.with_theme(tokens.id)
+        b.with_sidebar_width(216u32)
+        b.with_min_center_width(520u32)
+
+        let tb_items: Vec<UiNode> = Vec.new()
+        let hdr: StudioTitleBar = StudioTitleBar.new("ck_hdr", self.title, cockpit_mode_str(self.mode), "Active")
+        let hdr_n: UiNode = hdr.to_custom_node(tokens)
+        ui_push_node(mut tb_items, mut hdr_n)
+        b.add_toolbar(Toolbar { id: "ck_tb", items: tb_items })
+
+        let pnl: DockablePanelContainer = DockablePanelContainer.new("ck_pnl", "Cockpit Stage", cockpit_mode_str(self.mode), 960u32, 640u32, "<div>Cockpit overlay host ready</div>")
+        b.add_center_node(pnl.to_custom_node(tokens))
+
+        let tab: EdgeTabHandle = EdgeTabHandle.new("ck_term_tab", "Terminal", "bottom", true)
+        b.add_status_node(tab.to_custom_node(tokens))
+        Result<AppShellTemplate, str>.Ok(b.build())
+    }
+}

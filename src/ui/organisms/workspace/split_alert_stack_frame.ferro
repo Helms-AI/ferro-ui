@@ -1,0 +1,63 @@
+// Ferro UI — SplitAlertStackFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct AlertStackRow {
+    pub sev: str,
+    pub title: str,
+    pub meta: str,
+}
+
+pub struct SplitAlertStackFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub rows: Vec<AlertStackRow>,
+}
+
+@noinline
+pub fn SplitAlertStackFrame.new(id: str, title: str) -> SplitAlertStackFrame {
+    SplitAlertStackFrame { base: ControlBase.default(id), title: title, rows: Vec.new() }
+}
+
+@noinline
+priv fn m75_render_alstack_html(mut als: SplitAlertStackFrame) -> str {
+    let n: u64 = als.rows.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-alstack", mut als.base)
+    out.push("><div class=\"als-hdr\"><span class=\"als-title\">"); push_html_esc(mut out, als.title)
+    out.push("</span><div class=\"als-ctrls\"><div class=\"sb-group\" role=\"group\" aria-label=\"Severity filter\">")
+    out.push("<button type=\"button\" class=\"sb-tog als-flt active\" data-als-sev=\"all\" aria-pressed=\"true\">All</button>")
+    out.push("<button type=\"button\" class=\"sb-tog als-flt\" data-als-sev=\"info\" aria-pressed=\"false\">Info</button>")
+    out.push("<button type=\"button\" class=\"sb-tog als-flt\" data-als-sev=\"warn\" aria-pressed=\"false\">Warn</button>")
+    out.push("</div><span class=\"als-cnt dg-num\" data-als-cnt>"); out.push_u64(n); out.push(" notices</span>")
+    out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-als-clr=\"1\">Clear</button>")
+    out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-als-rst=\"1\" hidden>Restore</button></div></div>")
+    out.push("<div class=\"als-list\">")
+    let i: u64 = 0u64
+    while i < n {
+        let sev: str = if als.rows[i].sev == "warn" { "warn" } else { "info" }
+        out.push("<div class=\"als-row is-"); out.push(sev)
+        out.push("\" data-als-sev=\""); out.push(sev)
+        out.push("\"><span class=\"als-dot\" aria-hidden=\"true\"></span><span class=\"als-rtitle\">")
+        push_html_esc(mut out, als.rows[i].title)
+        out.push("</span><span class=\"als-rmeta dg-num\">"); push_html_esc(mut out, als.rows[i].meta)
+        out.push("</span></div>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl SplitAlertStackFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitAlertStackFrame = self; m75_render_alstack_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "AlertStack: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitAlertStackFrame = self; let o: str = "{\"kind\":\"split_alert_stack_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitAlertStackFrame {
+    fn control_kind(self) -> str { "split_alert_stack_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitAlertStackFrame = self; UiNode.Custom { kind: "split_alert_stack_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m75_render_alstack_html(mut x), fallback_text: x.render_tui(t) } }
+}

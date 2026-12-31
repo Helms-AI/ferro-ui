@@ -1,0 +1,61 @@
+// Ferro UI — ResponsiveGrid (molecules/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct LayoutGridItem {
+    pub col_span: u32,
+    pub row_span: u32,
+    pub body_html: str,
+}
+
+pub struct ResponsiveGrid {
+    pub base: ControlBase,
+    pub cols: u32,
+    pub min_col_px: u32,
+    pub gap: GapScale,
+    pub items: Vec<LayoutGridItem>,
+}
+
+@noinline
+pub fn ResponsiveGrid.new(id: str, cols: u32, min_col_px: u32, gap: GapScale) -> ResponsiveGrid {
+    ResponsiveGrid { base: ControlBase.default(id), cols: cols, min_col_px: min_col_px, gap: gap, items: Vec.new() }
+}
+
+@noinline
+priv fn lay_render_rgrid_html(mut rg: ResponsiveGrid) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-rgrid", mut rg.base)
+    out.push(" style=\"gap:"); out.push(lay_gap_var(rg.gap)); out.push(";grid-template-columns:")
+    if rg.min_col_px > 0u32 {
+        out.push("repeat(auto-fit,minmax("); out.push_u64(rg.min_col_px.to_u64()); out.push("px,1fr))")
+    } else {
+        let c: u32 = if rg.cols == 0u32 { 2u32 } else if rg.cols > 12u32 { 12u32 } else { rg.cols }
+        out.push("repeat("); out.push_u64(c.to_u64()); out.push(",minmax(0,1fr))")
+    }
+    out.push("\">")
+    let i: u64 = 0u64
+    while i < rg.items.len() {
+        let cs: u32 = if rg.items[i].col_span == 0u32 { 1u32 } else { rg.items[i].col_span }
+        let rs: u32 = if rg.items[i].row_span == 0u32 { 1u32 } else { rg.items[i].row_span }
+        out.push("<div class=\"rg-item\" style=\"grid-column:span "); out.push_u64(cs.to_u64())
+        out.push(";grid-row:span "); out.push_u64(rs.to_u64()); out.push("\">")
+        out.push(rg.items[i].body_html); out.push("</div>")
+        i = i + 1u64
+    }
+    out.push("</div>")
+    out
+}
+
+impl ResponsiveGrid {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ResponsiveGrid = self; lay_render_rgrid_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ResponsiveGrid("; o.push_u64(self.items.len()); o.push(")"); o }
+    @noinline fn render_ir_json(self) -> str { let x: ResponsiveGrid = self; let o: str = "{\"kind\":\"responsive_grid\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", x.items.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ResponsiveGrid {
+    fn control_kind(self) -> str { "responsive_grid" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ResponsiveGrid = self; UiNode.Custom { kind: "responsive_grid", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lay_render_rgrid_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,77 @@
+// Ferro UI — TimelineFeed (organisms/data).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct TimelineEvent {
+    pub id: str,
+    pub actor_initials: str,
+    pub actor_name: str,
+    pub timestamp: str,
+    pub icon: str,
+    pub title: str,
+    pub detail: str,
+    pub badge: str,
+    pub tone: ControlTone,
+}
+
+pub struct TimelineFeed {
+    pub base: ControlBase,
+    pub title: str,
+    pub events: Vec<TimelineEvent>,
+}
+
+@noinline
+pub fn TimelineFeed.new(id: str, title: str) -> TimelineFeed {
+    TimelineFeed { base: ControlBase.default(id), title: title, events: Vec.new() }
+}
+
+@noinline
+priv fn ep_render_tlfeed_html(mut tf: TimelineFeed) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-tlfeed", mut tf.base)
+    out.push("><div class=\"ui-tlf-hdr\">"); push_html_esc(mut out, tf.title); out.push("</div><ol class=\"ui-tlf-list\">")
+    let i: u64 = 0u64
+    while i < tf.events.len() {
+        out.push("<li class=\"ui-tlf-item\"><span class=\"ui-tlf-dot tone-"); out.push(control_tone_str(tf.events[i].tone)); out.push("\">")
+        if tf.events[i].icon.len() > 0u64 { push_inline_icon_svg(mut out, tf.events[i].icon) }
+        out.push("</span><div class=\"ui-tlf-card\"><div class=\"ui-tlf-top\"><div class=\"ui-tlf-l\">")
+        out.push("<span class=\"ui-tlf-av\" data-tooltip=\""); push_html_esc(mut out, tf.events[i].actor_name); out.push("\">")
+        push_html_esc(mut out, tf.events[i].actor_initials); out.push("</span><span class=\"ui-tlf-title\">")
+        push_html_esc(mut out, tf.events[i].title); out.push("</span></div><div class=\"ui-tlf-r\">")
+        if tf.events[i].badge.len() > 0u64 {
+            out.push("<span class=\"dg-badge tone-"); out.push(control_tone_str(tf.events[i].tone)); out.push("\">")
+            push_html_esc(mut out, tf.events[i].badge); out.push("</span>")
+        }
+        out.push("<span class=\"ui-tlf-ts\">"); push_html_esc(mut out, tf.events[i].timestamp); out.push("</span></div></div>")
+        if tf.events[i].detail.len() > 0u64 { out.push("<div class=\"ui-tlf-det\">"); push_html_esc(mut out, tf.events[i].detail); out.push("</div>") }
+        out.push("</div></li>")
+        i = i + 1u64
+    }
+    out.push("</ol></div>")
+    out
+}
+
+@noinline
+priv fn ep_render_tlfeed_tui(mut tf: TimelineFeed) -> str {
+    let out: str = tf.title; out.push("\n")
+    let i: u64 = 0u64
+    while i < tf.events.len() {
+        out.push("  ● "); out.push(tf.events[i].title); out.push(" ("); out.push(tf.events[i].timestamp); out.push(")\n")
+        i = i + 1u64
+    }
+    out
+}
+
+impl TimelineFeed {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TimelineFeed = self; ep_render_tlfeed_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let x: TimelineFeed = self; ep_render_tlfeed_tui(mut x) }
+    @noinline fn render_ir_json(self) -> str { let x: TimelineFeed = self; let o: str = "{\"kind\":\"timeline_feed\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "events", x.events.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TimelineFeed {
+    fn control_kind(self) -> str { "timeline_feed" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TimelineFeed = self; UiNode.Custom { kind: "timeline_feed", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ep_render_tlfeed_html(mut x), fallback_text: x.render_tui(t) } }
+}

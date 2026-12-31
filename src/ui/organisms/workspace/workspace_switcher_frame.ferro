@@ -1,0 +1,73 @@
+// Ferro UI — WorkspaceSwitcherFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct WorkspaceEnvPane {
+    pub id: str,
+    pub label: str,
+    pub side_html: str,
+    pub stage_html: str,
+}
+
+pub struct WorkspaceSwitcherFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_env: str,
+    pub ratio: str,
+    pub panes: Vec<WorkspaceEnvPane>,
+}
+
+@noinline
+pub fn WorkspaceSwitcherFrame.new(id: str, title: str, active_env: str, ratio: str) -> WorkspaceSwitcherFrame {
+    WorkspaceSwitcherFrame { base: ControlBase.default(id), title: title, active_env: active_env, ratio: ratio, panes: Vec.new() }
+}
+
+@noinline
+priv fn asp_render_wsswitch_html(mut wsp: WorkspaceSwitcherFrame) -> str {
+    let env: str = if wsp.active_env == "build" || wsp.active_env == "telemetry" { wsp.active_env } else { "design" }
+    let rat: str = if wsp.ratio == "50" { "50" } else { "30" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-wsswitch", mut wsp.base)
+    out.push(" data-ratio=\""); out.push(rat)
+    out.push("\"><div class=\"wsp-hdr\"><span class=\"wsp-title\">"); push_html_esc(mut out, wsp.title)
+    out.push("</span><div class=\"wsp-ctrls\"><div class=\"sb-group\" role=\"group\" aria-label=\"Workspace environment\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if env == "design" { out.push(" active") }
+    out.push("\" data-wsp-env=\"design\" aria-pressed=\""); out.push(if env == "design" { "true" } else { "false" }); out.push("\">Design</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if env == "build" { out.push(" active") }
+    out.push("\" data-wsp-env=\"build\" aria-pressed=\""); out.push(if env == "build" { "true" } else { "false" }); out.push("\">Build</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if env == "telemetry" { out.push(" active") }
+    out.push("\" data-wsp-env=\"telemetry\" aria-pressed=\""); out.push(if env == "telemetry" { "true" } else { "false" }); out.push("\">Telemetry</button>")
+    out.push("</div><div class=\"sb-group\" role=\"group\" aria-label=\"Split ratio\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if rat == "30" { out.push(" active") }
+    out.push("\" data-wsp-ratio=\"30\" aria-pressed=\""); out.push(if rat == "30" { "true" } else { "false" }); out.push("\">30/70</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if rat == "50" { out.push(" active") }
+    out.push("\" data-wsp-ratio=\"50\" aria-pressed=\""); out.push(if rat == "50" { "true" } else { "false" }); out.push("\">50/50</button>")
+    out.push("</div></div></div><div class=\"wsp-body\">")
+    let i: u64 = 0u64
+    while i < wsp.panes.len() {
+        let act: bool = wsp.panes[i].id == env
+        out.push("<div class=\"wsp-pane"); if act { out.push(" is-active") }
+        out.push("\" data-wsp-pane=\""); push_html_esc(mut out, wsp.panes[i].id); out.push("\"")
+        if !act { out.push(" hidden") }
+        out.push("><div class=\"wsp-side\">"); out.push(wsp.panes[i].side_html)
+        out.push("</div><div class=\"wsp-stage\">"); out.push(wsp.panes[i].stage_html)
+        out.push("</div></div>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl WorkspaceSwitcherFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: WorkspaceSwitcherFrame = self; asp_render_wsswitch_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "WorkspaceSwitcher: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: WorkspaceSwitcherFrame = self; let o: str = "{\"kind\":\"workspace_switcher_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "panes", x.panes.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for WorkspaceSwitcherFrame {
+    fn control_kind(self) -> str { "workspace_switcher_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: WorkspaceSwitcherFrame = self; UiNode.Custom { kind: "workspace_switcher_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: asp_render_wsswitch_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,61 @@
+// Ferro UI — SheetModal (organisms/overlays).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SheetModal {
+    pub base: ControlBase,
+    pub title: str,
+    pub subtitle: str,
+    pub trigger_label: str,
+    pub open: bool,
+    pub primary_label: str,
+    pub primary_solid: bool,
+    pub cancel_label: str,
+    pub body_html: str,
+}
+
+@noinline
+pub fn SheetModal.new(id: str, title: str, subtitle: str, trigger_label: str, open: bool, primary_label: str, primary_solid: bool, cancel_label: str, body_html: str) -> SheetModal {
+    SheetModal { base: ControlBase.default(id), title: title, subtitle: subtitle, trigger_label: trigger_label, open: open, primary_label: primary_label, primary_solid: primary_solid, cancel_label: cancel_label, body_html: body_html }
+}
+
+@noinline
+priv fn wf_render_sheet_html(mut sm: SheetModal) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-sheetwrap", mut sm.base)
+    out.push("><div class=\"sh-bar\"><span class=\"sh-bar-k\">Responsive SheetModal (@container Dialog ↔ Bottom Sheet)</span><button type=\"button\" class=\"ui-btn sz-xs\" data-sheet-open=\"")
+    push_html_esc(mut out, sm.base.id); out.push("\">"); push_html_esc(mut out, sm.trigger_label)
+    out.push("</button></div><div class=\"sh-stage\"><div class=\"ui-sheet"); if sm.open { out.push(" is-open") }
+    out.push("\" role=\"dialog\" aria-label=\""); push_html_esc(mut out, sm.title)
+    out.push("\" data-sheet-panel=\""); push_html_esc(mut out, sm.base.id); out.push("\"")
+    if !sm.open { out.push(" hidden") }
+    out.push("><div class=\"sh-hdr\"><div class=\"sh-hdr-t\"><div class=\"sh-t\">"); push_html_esc(mut out, sm.title)
+    out.push("</div><div class=\"sh-s\">"); push_html_esc(mut out, sm.subtitle)
+    out.push("</div></div><button type=\"button\" class=\"ui-btn ui-btn-ghost sz-xs\" data-sheet-close=\""); push_html_esc(mut out, sm.base.id)
+    out.push("\" aria-label=\"Close dialog\">×</button></div><div class=\"sh-body\">"); out.push(sm.body_html)
+    out.push("</div><div class=\"sh-ftr\">")
+    if sm.cancel_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn sz-sm\" data-sheet-close=\""); push_html_esc(mut out, sm.base.id)
+        out.push("\">"); push_html_esc(mut out, sm.cancel_label); out.push("</button>")
+    }
+    if sm.primary_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn"); if sm.primary_solid { out.push(" ui-btn-primary") }
+        out.push(" sz-sm\" data-action=\"sheet_confirm\">"); push_html_esc(mut out, sm.primary_label); out.push("</button>")
+    }
+    out.push("</div></div></div></section>")
+    out
+}
+
+impl SheetModal {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SheetModal = self; wf_render_sheet_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SheetModal: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SheetModal = self; let o: str = "{\"kind\":\"sheet_modal\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SheetModal {
+    fn control_kind(self) -> str { "sheet_modal" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SheetModal = self; UiNode.Custom { kind: "sheet_modal", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wf_render_sheet_html(mut x), fallback_text: x.render_tui(t) } }
+}

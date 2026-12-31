@@ -1,0 +1,59 @@
+// Ferro UI — SplitLayout (molecules/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SplitLayout {
+    pub base: ControlBase,
+    pub axis: SplitAxis,
+    pub initial_px: u32,
+    pub min_px: u32,
+    pub max_px: u32,
+    pub first_html: str,
+    pub second_html: str,
+}
+
+@noinline
+pub fn SplitLayout.hsplit(id: str, initial_px: u32, min_px: u32, max_px: u32, left_html: str, right_html: str) -> SplitLayout {
+    SplitLayout { base: ControlBase.default(id), axis: SplitAxis.Horizontal, initial_px: initial_px, min_px: min_px, max_px: max_px, first_html: left_html, second_html: right_html }
+}
+
+@noinline
+pub fn SplitLayout.vsplit(id: str, initial_px: u32, min_px: u32, max_px: u32, top_html: str, bottom_html: str) -> SplitLayout {
+    SplitLayout { base: ControlBase.default(id), axis: SplitAxis.Vertical, initial_px: initial_px, min_px: min_px, max_px: max_px, first_html: top_html, second_html: bottom_html }
+}
+
+@noinline
+priv fn lay_render_split_html(mut sp: SplitLayout) -> str {
+    let is_v: bool = match sp.axis { .Vertical => true, .Horizontal => false }
+    let cls: str = if is_v { "ui-splitlay sl-v" } else { "ui-splitlay sl-h" }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", cls, mut sp.base)
+    out.push(" data-split-axis=\""); out.push(if is_v { "v" } else { "h" }); out.push("\">")
+    if is_v {
+        out.push("<div class=\"sl-pane sl-first\" style=\"flex:0 0 "); out.push_u64(sp.initial_px.to_u64()); out.push("px\">")
+        out.push(sp.first_html); out.push("</div>")
+        out.push("<div class=\"ui-split-handle sl-handle-v\" role=\"separator\" aria-orientation=\"horizontal\" data-split-axis=\"v\" data-min-top=\"")
+        out.push_u64(sp.min_px.to_u64()); out.push("\" data-max-top=\""); out.push_u64(sp.max_px.to_u64()); out.push("\"></div>")
+    } else {
+        out.push("<div class=\"sl-pane sl-first\" style=\"flex:0 0 "); out.push_u64(sp.initial_px.to_u64()); out.push("px\">")
+        out.push(sp.first_html); out.push("</div>")
+        out.push("<div class=\"ui-split-handle sl-handle-h\" role=\"separator\" aria-orientation=\"vertical\" data-split-axis=\"h\" data-min-left=\"")
+        out.push_u64(sp.min_px.to_u64()); out.push("\" data-max-left=\""); out.push_u64(sp.max_px.to_u64()); out.push("\"></div>")
+    }
+    out.push("<div class=\"sl-pane sl-second\">"); out.push(sp.second_html); out.push("</div></div>")
+    out
+}
+
+impl SplitLayout {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitLayout = self; lay_render_split_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { match self.axis { .Vertical => "VSplit", .Horizontal => "HSplit" } }
+    @noinline fn render_ir_json(self) -> str { let x: SplitLayout = self; let o: str = "{\"kind\":\"split_layout\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "initial_px", x.initial_px.to_u64()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitLayout {
+    fn control_kind(self) -> str { "split_layout" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitLayout = self; UiNode.Custom { kind: "split_layout", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lay_render_split_html(mut x), fallback_text: x.render_tui(t) } }
+}

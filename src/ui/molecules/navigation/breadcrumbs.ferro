@@ -1,0 +1,82 @@
+// Ferro UI — Breadcrumbs (molecules/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct BreadcrumbItem {
+    pub id: str,
+    pub label: str,
+    pub icon: str,
+    pub current: bool,
+}
+
+pub struct Breadcrumbs {
+    pub base: ControlBase,
+    pub items: Vec<BreadcrumbItem>,
+}
+
+@noinline
+pub fn Breadcrumbs.new(id: str) -> Breadcrumbs {
+    Breadcrumbs { base: ControlBase.default(id), items: Vec.new() }
+}
+
+@noinline
+priv fn no_render_bc_html(mut bc: Breadcrumbs) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "nav", "ui-bc", mut bc.base)
+    out.push(" aria-label=\"Breadcrumb\"><ol class=\"ui-bc-list\">")
+    let i: u64 = 0u64
+    while i < bc.items.len() {
+        if i > 0u64 {
+            out.push("<li class=\"ui-bc-sep\" aria-hidden=\"true\">")
+            push_inline_icon_svg(mut out, "chevron-right")
+            out.push("</li>")
+        }
+        out.push("<li class=\"ui-bc-item")
+        if bc.items[i].current { out.push(" is-current\" aria-current=\"page") }
+        out.push("\">")
+        if bc.items[i].icon.len() > 0u64 { push_inline_icon_svg(mut out, bc.items[i].icon) }
+        out.push("<span>"); push_html_esc(mut out, bc.items[i].label); out.push("</span></li>")
+        i = i + 1u64
+    }
+    out.push("</ol></nav>")
+    out
+}
+
+@noinline
+priv fn no_render_bc_tui(mut bc: Breadcrumbs) -> str {
+    let out: str = ""
+    let i: u64 = 0u64
+    while i < bc.items.len() {
+        if i > 0u64 { out.push(" / ") }
+        out.push(bc.items[i].label)
+        i = i + 1u64
+    }
+    out
+}
+
+@noinline
+priv fn no_render_bc_ir(mut bc: Breadcrumbs) -> str {
+    let out: str = "{\"kind\":\"breadcrumbs\""
+    ir_kv(mut out, "id", bc.base.id)
+    push_control_base_ir(mut out, mut bc.base)
+    ir_ku(mut out, "count", bc.items.len())
+    out.push("}")
+    out
+}
+
+impl Breadcrumbs {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let bc: Breadcrumbs = self; no_render_bc_html(mut bc) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let bc: Breadcrumbs = self; no_render_bc_tui(mut bc) }
+    @noinline fn render_ir_json(self) -> str { let bc: Breadcrumbs = self; no_render_bc_ir(mut bc) }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for Breadcrumbs {
+    fn control_kind(self) -> str { "breadcrumbs" }
+    fn slot_name(self) -> str { "center.top" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, _t: ThemeTokens) -> UiNode {
+        let bc: Breadcrumbs = self
+        UiNode.Custom { kind: "breadcrumbs", id: bc.base.id, slot: "center.top", props_json: no_render_bc_ir(mut bc), fallback_html: no_render_bc_html(mut bc), fallback_text: no_render_bc_tui(mut bc) }
+    }
+}

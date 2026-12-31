@@ -1,0 +1,79 @@
+// Ferro UI — TimeDurationPicker (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct TimeDurationPicker {
+    pub base: ControlBase,
+    pub title: str,
+    pub days: u32,
+    pub hours: u32,
+    pub mins: u32,
+    pub secs: u32,
+}
+
+@noinline
+pub fn TimeDurationPicker.new(id: str, title: str, days: u32, hours: u32, mins: u32, secs: u32) -> TimeDurationPicker {
+    TimeDurationPicker { base: ControlBase.default(id), title: title, days: days, hours: hours, mins: mins, secs: secs }
+}
+
+@noinline
+priv fn inp_emit_tdp_unit(mut out: str, unit_id: str, lbl: str, val_txt: str) {
+    out.push("<div class=\"tdp-seg\"><span class=\"tdp-ulbl\">"); out.push(lbl)
+    out.push("</span><div class=\"tdp-ctrl\"><button type=\"button\" class=\"tdp-step\" data-tdp-u=\""); out.push(unit_id)
+    out.push("\" data-tdp-dir=\"-1\" aria-label=\"Decrease "); out.push(lbl); out.push("\">&#8722;</button>")
+    out.push("<span class=\"tdp-val dg-num\" data-tdp-val=\""); out.push(unit_id); out.push("\">"); out.push(val_txt)
+    out.push("</span><button type=\"button\" class=\"tdp-step\" data-tdp-u=\""); out.push(unit_id)
+    out.push("\" data-tdp-dir=\"1\" aria-label=\"Increase "); out.push(lbl); out.push("\">+</button></div></div>")
+}
+
+@noinline
+priv fn inp_pad2(v: u32) -> str {
+    if v < 10u32 { return "0${v}" }
+    "${v}"
+}
+
+@noinline
+priv fn inp_fmt_commas(n: u32) -> str {
+    if n >= 1000u32 {
+        let hi: u32 = n / 1000u32
+        let lo: u32 = n - hi * 1000u32
+        if lo < 10u32 { return "${hi},00${lo}" }
+        if lo < 100u32 { return "${hi},0${lo}" }
+        return "${hi},${lo}"
+    }
+    "${n}"
+}
+
+@noinline
+priv fn inp_render_duration_html(mut tdp: TimeDurationPicker) -> str {
+    let tot_s: u32 = tdp.days * 86400u32 + tdp.hours * 3600u32 + tdp.mins * 60u32 + tdp.secs
+    let d_s: str = "${tdp.days}"
+    let h_s: str = inp_pad2(tdp.hours)
+    let m_s: str = inp_pad2(tdp.mins)
+    let s_s: str = inp_pad2(tdp.secs)
+    let tot_fmt: str = inp_fmt_commas(tot_s)
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-duration", mut tdp.base)
+    out.push("><div class=\"tdp-hdr\"><span class=\"tdp-title\">"); push_html_esc(mut out, tdp.title)
+    out.push("</span><span class=\"tdp-sec dg-num\" data-tdp-sec>"); out.push(tot_fmt); out.push(" s</span></div><div class=\"tdp-grid\">")
+    inp_emit_tdp_unit(mut out, "d", "Days", d_s)
+    inp_emit_tdp_unit(mut out, "h", "Hours", h_s)
+    inp_emit_tdp_unit(mut out, "m", "Minutes", m_s)
+    inp_emit_tdp_unit(mut out, "s", "Seconds", s_s)
+    out.push("</div></section>")
+    out
+}
+
+impl TimeDurationPicker {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TimeDurationPicker = self; inp_render_duration_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "TimeDurationPicker: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: TimeDurationPicker = self; let o: str = "{\"kind\":\"time_duration_picker\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TimeDurationPicker {
+    fn control_kind(self) -> str { "time_duration_picker" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TimeDurationPicker = self; UiNode.Custom { kind: "time_duration_picker", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: inp_render_duration_html(mut x), fallback_text: x.render_tui(t) } }
+}

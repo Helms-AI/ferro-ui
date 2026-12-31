@@ -1,0 +1,94 @@
+// Ferro UI — TreeList (organisms/data).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct TreeListRow {
+    pub id: str,
+    pub label: str,
+    pub icon: str,
+    pub depth: u16,
+    pub has_children: bool,
+    pub expanded: bool,
+    pub selected: bool,
+    pub size_str: str,
+    pub items_str: str,
+    pub status: str,
+    pub status_tone: ControlTone,
+    pub pct: u32,
+}
+
+pub struct TreeList {
+    pub base: ControlBase,
+    pub title: str,
+    pub rows: Vec<TreeListRow>,
+}
+
+@noinline
+pub fn TreeList.new(id: str, title: str) -> TreeList {
+    TreeList { base: ControlBase.default(id), title: title, rows: Vec.new() }
+}
+
+@noinline
+priv fn ep_render_treelist_html(mut tl: TreeList) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-treelist", mut tl.base)
+    out.push(" role=\"treegrid\" aria-label=\""); push_html_esc(mut out, tl.title)
+    out.push("\"><div class=\"tl-hdr\" role=\"row\"><span>Name</span><span class=\"dg-align-r\">Size</span><span class=\"dg-align-r\">Items</span><span>Usage</span><span>Status</span></div>")
+    let i: u64 = 0u64
+    while i < tl.rows.len() {
+        let d: u64 = tl.rows[i].depth.to_u64()
+        let pct: u64 = if tl.rows[i].pct > 100u32 { 100u64 } else { tl.rows[i].pct.to_u64() }
+        out.push("<div class=\"tl-row")
+        if tl.rows[i].selected { out.push(" is-selected") }
+        out.push("\" role=\"row\" aria-level=\""); out.push_u64(d + 1u64)
+        if tl.rows[i].has_children {
+            out.push("\" aria-expanded=\""); out.push(if tl.rows[i].expanded { "true" } else { "false" })
+        }
+        if tl.rows[i].selected { out.push("\" aria-selected=\"true") }
+        out.push("\"><div class=\"tl-name\" role=\"gridcell\">")
+        let gi: u64 = 0u64
+        while gi < d { out.push("<span class=\"tv-guide\" aria-hidden=\"true\"></span>"); gi = gi + 1u64 }
+        out.push("<span class=\"tv-chev\">")
+        if tl.rows[i].has_children { push_inline_icon_svg(mut out, if tl.rows[i].expanded { "chevron-down" } else { "chevron-right" }) }
+        out.push("</span>")
+        if tl.rows[i].icon.len() > 0u64 { out.push("<span class=\"tv-ic\">"); push_inline_icon_svg(mut out, tl.rows[i].icon); out.push("</span>") }
+        out.push("<span class=\"tv-lbl\">"); push_html_esc(mut out, tl.rows[i].label); out.push("</span></div>")
+        out.push("<div class=\"dg-num dg-align-r\" role=\"gridcell\">"); push_html_esc(mut out, tl.rows[i].size_str); out.push("</div>")
+        out.push("<div class=\"dg-num dg-align-r\" role=\"gridcell\">"); push_html_esc(mut out, tl.rows[i].items_str); out.push("</div>")
+        out.push("<div class=\"dg-prog\" role=\"gridcell\"><span class=\"dg-prog-track\"><span class=\"dg-prog-fill\" style=\"width:")
+        out.push_u64(pct); out.push("%\"></span></span><span class=\"dg-num\">"); out.push_u64(pct); out.push("%</span></div>")
+        out.push("<div role=\"gridcell\"><span class=\"dg-badge tone-"); out.push(control_tone_str(tl.rows[i].status_tone)); out.push("\">")
+        push_html_esc(mut out, tl.rows[i].status); out.push("</span></div></div>")
+        i = i + 1u64
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn ep_render_treelist_tui(mut tl: TreeList) -> str {
+    let out: str = tl.title; out.push("\n")
+    let i: u64 = 0u64
+    while i < tl.rows.len() {
+        let d: u64 = tl.rows[i].depth.to_u64()
+        let gi: u64 = 0u64
+        while gi < d { out.push("  "); gi = gi + 1u64 }
+        out.push(tl.rows[i].label); out.push("  "); out.push(tl.rows[i].size_str); out.push("  ["); out.push(tl.rows[i].status); out.push("]\n")
+        i = i + 1u64
+    }
+    out
+}
+
+impl TreeList {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TreeList = self; ep_render_treelist_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let x: TreeList = self; ep_render_treelist_tui(mut x) }
+    @noinline fn render_ir_json(self) -> str { let x: TreeList = self; let o: str = "{\"kind\":\"tree_list\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TreeList {
+    fn control_kind(self) -> str { "tree_list" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TreeList = self; UiNode.Custom { kind: "tree_list", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ep_render_treelist_html(mut x), fallback_text: x.render_tui(t) } }
+}

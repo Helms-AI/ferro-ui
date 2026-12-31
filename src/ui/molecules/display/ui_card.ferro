@@ -1,0 +1,95 @@
+// Ferro UI — UiCard (molecules/display).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct UiCard {
+    pub base: ControlBase,
+    pub title: str,
+    pub subtitle: str,
+    pub badge_label: str,
+    pub body_html: str,
+    pub body_text: str,
+    pub footer_actions: Vec<UiButton>,
+    pub interactive: bool,
+}
+
+@noinline
+pub fn UiCard.new(id: str, title: str, subtitle: str) -> UiCard {
+    UiCard { base: ControlBase.default(id), title: title, subtitle: subtitle, badge_label: "", body_html: "", body_text: "", footer_actions: Vec.new(), interactive: false }
+}
+
+@noinline
+priv fn no_render_card_html(mut c: UiCard) -> str {
+    let out: str = ""
+    let cls: str = if c.interactive { "ui-card is-interactive" } else { "ui-card" }
+    emit_control_base_open(mut out, "article", cls, mut c.base)
+    out.push("><div class=\"ui-card-hdr\"><div class=\"ui-card-tgrp\">")
+    let li: str = c.base.leading_icon()
+    if li.len() > 0u64 { out.push("<span class=\"ui-card-ic\">"); push_inline_icon_svg(mut out, li); out.push("</span>") }
+    out.push("<div><div class=\"ui-card-title\">"); push_html_esc(mut out, c.title); out.push("</div>")
+    if c.subtitle.len() > 0u64 { out.push("<div class=\"ui-card-sub\">"); push_html_esc(mut out, c.subtitle); out.push("</div>") }
+    out.push("</div></div>")
+    if c.badge_label.len() > 0u64 { out.push("<span class=\"ui-badge ui-badge-cat\">"); push_html_esc(mut out, c.badge_label); out.push("</span>") }
+    out.push("</div>")
+    if c.body_html.len() > 0u64 {
+        out.push("<div class=\"ui-card-body\">"); out.push(c.body_html); out.push("</div>")
+    } else if c.body_text.len() > 0u64 {
+        out.push("<div class=\"ui-card-body\">"); push_html_esc(mut out, c.body_text); out.push("</div>")
+    }
+    if c.footer_actions.len() > 0u64 {
+        out.push("<div class=\"ui-card-ftr\">")
+        let i: u64 = 0u64
+        while i < c.footer_actions.len() {
+            let tone_cls: str = match c.footer_actions[i].tone { .Primary => "ui-btn ui-btn-primary", .Ghost => "ui-btn ui-btn-ghost", _ => "ui-btn" }
+            out.push("<button type=\"button\" class=\""); out.push(tone_cls)
+            out.push("\" data-action=\""); push_html_esc(mut out, c.footer_actions[i].action_id); out.push("\">")
+            push_html_esc(mut out, c.footer_actions[i].label); out.push("</button>")
+            i = i + 1u64
+        }
+        out.push("</div>")
+    }
+    out.push("</article>")
+    out
+}
+
+@noinline
+priv fn no_render_card_tui(mut c: UiCard) -> str {
+    let out: str = "┌─ "
+    out.push(c.title)
+    if c.badge_label.len() > 0u64 { out.push(" ["); out.push(c.badge_label); out.push("]") }
+    out.push("\n")
+    if c.subtitle.len() > 0u64 { out.push("│ "); out.push(c.subtitle); out.push("\n") }
+    if c.body_text.len() > 0u64 { out.push("│ "); out.push(c.body_text); out.push("\n") }
+    out.push("└─\n")
+    out
+}
+
+@noinline
+priv fn no_render_card_ir(mut c: UiCard) -> str {
+    let out: str = "{\"kind\":\"card\""
+    ir_kv(mut out, "id", c.base.id)
+    push_control_base_ir(mut out, mut c.base)
+    ir_kv(mut out, "title", c.title)
+    ir_kv(mut out, "subtitle", c.subtitle)
+    ir_kv(mut out, "elevation", elevation_str(c.base.style.elevation()))
+    out.push(",\"interactive\":"); out.push(if c.interactive { "true" } else { "false" })
+    out.push("}")
+    out
+}
+
+impl UiCard {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let c: UiCard = self; no_render_card_html(mut c) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let c: UiCard = self; no_render_card_tui(mut c) }
+    @noinline fn render_ir_json(self) -> str { let c: UiCard = self; no_render_card_ir(mut c) }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for UiCard {
+    fn control_kind(self) -> str { "card" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, _t: ThemeTokens) -> UiNode {
+        let c: UiCard = self
+        UiNode.Custom { kind: "card", id: c.base.id, slot: "center.main", props_json: no_render_card_ir(mut c), fallback_html: no_render_card_html(mut c), fallback_text: no_render_card_tui(mut c) }
+    }
+}

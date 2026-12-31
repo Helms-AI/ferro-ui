@@ -1,0 +1,43 @@
+// Ferro UI — SplitSidebarDrawerFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SplitSidebarDrawerFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub left_html: str,
+    pub center_html: str,
+    pub right_html: str,
+}
+
+@noinline
+pub fn SplitSidebarDrawerFrame.new(id: str, title: str, left_html: str, center_html: str, right_html: str) -> SplitSidebarDrawerFrame {
+    SplitSidebarDrawerFrame { base: ControlBase.default(id), title: title, left_html: left_html, center_html: center_html, right_html: right_html }
+}
+
+@noinline
+priv fn mf_render_dualside_html(mut sly: SplitSidebarDrawerFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-dualside", mut sly.base)
+    out.push("><div class=\"sly-hdr\"><span class=\"sly-title\">"); push_html_esc(mut out, sly.title)
+    out.push("</span><div class=\"sly-ctrls sb-group\" role=\"group\" aria-label=\"Sidebar rails\"><button type=\"button\" class=\"sb-tog active\" data-sly-left aria-pressed=\"true\">Left Rail</button><button type=\"button\" class=\"sb-tog active\" data-sly-right aria-pressed=\"true\">Right Rail</button></div></div><div class=\"sly-body\"><aside class=\"sly-left\"><div class=\"sly-rhdr\">Navigation</div><div class=\"sly-rbody\">")
+    out.push(sly.left_html)
+    out.push("</div></aside><div class=\"sly-center\">"); out.push(sly.center_html)
+    out.push("</div><aside class=\"sly-right\"><div class=\"sly-rhdr\">Inspector</div><div class=\"sly-rbody\">")
+    out.push(sly.right_html); out.push("</div></aside></div></section>")
+    out
+}
+
+impl SplitSidebarDrawerFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitSidebarDrawerFrame = self; mf_render_dualside_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DualSideFrame: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitSidebarDrawerFrame = self; let o: str = "{\"kind\":\"split_sidebar_drawer_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitSidebarDrawerFrame {
+    fn control_kind(self) -> str { "split_sidebar_drawer_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitSidebarDrawerFrame = self; UiNode.Custom { kind: "split_sidebar_drawer_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: mf_render_dualside_html(mut x), fallback_text: x.render_tui(t) } }
+}

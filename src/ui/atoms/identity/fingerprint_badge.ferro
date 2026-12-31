@@ -1,0 +1,107 @@
+// Ferro UI — FingerprintBadge (atoms/identity).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct FingerprintBadge {
+    pub base: ControlBase,
+    pub title: str,
+    pub instruction: str,
+    pub words: Vec<str>,
+    pub issued_at: str,
+    pub expires_at: str,
+    pub verify_cmd: str,
+    pub action_id: str,
+}
+
+@noinline
+pub fn FingerprintBadge.new(
+
+    id: str,
+
+    title: str,
+
+    instruction: str,
+
+    issued_at: str,
+
+    expires_at: str,
+
+    verify_cmd: str,
+
+    action_id: str,
+
+) -> FingerprintBadge {
+    FingerprintBadge {
+        base: ControlBase.default(id),
+        title: title,
+        instruction: instruction,
+        words: Vec.new(),
+        issued_at: issued_at,
+        expires_at: expires_at,
+        verify_cmd: verify_cmd,
+        action_id: action_id,
+    }
+}
+
+@noinline
+priv fn dsi_render_fp_html(mut fp: FingerprintBadge) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-fingerprint", mut fp.base)
+    out.push("><div class=\"fp-hdr\"><div class=\"fp-title\">"); push_html_esc(mut out, fp.title)
+    out.push("</div><div class=\"fp-inst\">"); push_html_esc(mut out, fp.instruction)
+    out.push("</div></div><ol class=\"fp-grid\">")
+    let i: u64 = 0u64
+    while i < fp.words.len() {
+        out.push("<li class=\"fp-word\"><span class=\"fp-num\">"); out.push_u64(i + 1u64); out.push("</span> ")
+        push_html_esc(mut out, fp.words[i]); out.push("</li>")
+        i = i + 1u64
+    }
+    out.push("</ol><div class=\"fp-meta\">")
+    if fp.issued_at.len() > 0u64 { out.push("<span>Issued: "); push_html_esc(mut out, fp.issued_at); out.push("</span>") }
+    if fp.expires_at.len() > 0u64 { out.push("<span>Expires: "); push_html_esc(mut out, fp.expires_at); out.push("</span>") }
+    out.push("</div>")
+    if fp.verify_cmd.len() > 0u64 {
+        out.push("<div class=\"ui-install-cmd\"><code class=\"ic-code\">"); push_html_esc(mut out, fp.verify_cmd)
+        out.push("</code><button type=\"button\" class=\"ui-btn ui-install-btn\"")
+        if fp.action_id.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, fp.action_id); out.push("\"") }
+        out.push(">Copy</button></div>")
+    }
+    out.push("</section>")
+    out
+}
+
+@noinline
+priv fn dsi_render_fp_ir(mut fp: FingerprintBadge) -> str {
+    let out: str = "{\"kind\":\"fingerprint_badge\""
+    ir_kv(mut out, "id", fp.base.id)
+    ir_kv(mut out, "title", fp.title)
+    ir_kv(mut out, "instruction", fp.instruction)
+    ir_kv(mut out, "issued_at", fp.issued_at)
+    ir_kv(mut out, "expires_at", fp.expires_at)
+    ir_kv(mut out, "verify_cmd", fp.verify_cmd)
+    ir_kv(mut out, "action_id", fp.action_id)
+    out.push(",\"words\":[")
+    let i: u64 = 0u64
+    while i < fp.words.len() {
+        if i > 0u64 { out.push(",") }
+        out.push("\""); push_ui_json_esc(mut out, fp.words[i]); out.push("\"")
+        i = i + 1u64
+    }
+    out.push("]}")
+    out
+}
+
+impl FingerprintBadge {
+    @noinline fn add_word(mut self, w: str) { self.words.push(w) }
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: FingerprintBadge = self; dsi_render_fp_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let o: str = "Fingerprint: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: FingerprintBadge = self; dsi_render_fp_ir(mut x) }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for FingerprintBadge {
+    fn control_kind(self) -> str { "fingerprint_badge" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: FingerprintBadge = self; UiNode.Custom { kind: "fingerprint_badge", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsi_render_fp_html(mut x), fallback_text: x.render_tui(t) } }
+}

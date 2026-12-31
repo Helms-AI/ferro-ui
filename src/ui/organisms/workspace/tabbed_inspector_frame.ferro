@@ -1,0 +1,65 @@
+// Ferro UI — TabbedInspectorFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct InspectorTabPane {
+    pub id: str,
+    pub label: str,
+    pub body_html: str,
+}
+
+pub struct TabbedInspectorFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_tab: str,
+    pub panes: Vec<InspectorTabPane>,
+}
+
+@noinline
+pub fn TabbedInspectorFrame.new(id: str, title: str, active_tab: str) -> TabbedInspectorFrame {
+    TabbedInspectorFrame { base: ControlBase.default(id), title: title, active_tab: active_tab, panes: Vec.new() }
+}
+
+@noinline
+priv fn ac_render_tabinsp_html(mut tlt: TabbedInspectorFrame) -> str {
+    let at: str = if tlt.active_tab.len() == 0u64 && tlt.panes.len() > 0u64 { tlt.panes[0u64].id } else { tlt.active_tab }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-tabinsp", mut tlt.base)
+    out.push("><div class=\"tlt-hdr\"><span class=\"tlt-title\">"); push_html_esc(mut out, tlt.title)
+    out.push("</span></div><div class=\"tlt-body\"><div class=\"tlt-rail\" role=\"tablist\" aria-label=\"Inspector tabs\">")
+    let i: u64 = 0u64
+    while i < tlt.panes.len() {
+        let act: bool = tlt.panes[i].id == at
+        out.push("<button type=\"button\" class=\"tlt-btn"); if act { out.push(" active") }
+        out.push("\" data-tlt-tab=\""); push_html_esc(mut out, tlt.panes[i].id)
+        out.push("\" aria-selected=\""); out.push(if act { "true" } else { "false" })
+        out.push("\">"); push_html_esc(mut out, tlt.panes[i].label); out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"tlt-stage\">")
+    let j: u64 = 0u64
+    while j < tlt.panes.len() {
+        let act: bool = tlt.panes[j].id == at
+        out.push("<div class=\"tlt-pane"); if act { out.push(" is-active") }
+        out.push("\" data-tlt-pane=\""); push_html_esc(mut out, tlt.panes[j].id); out.push("\"")
+        if !act { out.push(" hidden") }
+        out.push(">"); out.push(tlt.panes[j].body_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl TabbedInspectorFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TabbedInspectorFrame = self; ac_render_tabinsp_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "TabbedInspector: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: TabbedInspectorFrame = self; let o: str = "{\"kind\":\"tabbed_inspector_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "panes", x.panes.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TabbedInspectorFrame {
+    fn control_kind(self) -> str { "tabbed_inspector_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TabbedInspectorFrame = self; UiNode.Custom { kind: "tabbed_inspector_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ac_render_tabinsp_html(mut x), fallback_text: x.render_tui(t) } }
+}

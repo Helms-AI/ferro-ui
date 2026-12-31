@@ -1,0 +1,59 @@
+// Ferro UI — SettingsTemplate (@ferro/template@1).
+namespace ui;
+
+pub struct SettingsTemplate {
+    pub title: str,
+}
+
+pub fn SettingsTemplate.new(title: str) -> SettingsTemplate {
+    SettingsTemplate { title: title }
+}
+
+impl UiTemplate for SettingsTemplate {
+    fn template_id(self) -> str { "settings" }
+
+    fn build_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str> {
+        if self.title.trim().len() == 0u64 { return Result<AppShellTemplate, str>.Err("SettingsTemplate requires non-empty title") }
+        let b: AppShellBuilder = AppShellBuilder.new(self.title)
+        b.with_theme(tokens.id)
+        b.with_sidebar_width(220u32)
+        b.with_min_center_width(500u32)
+
+        let nav: Vec<SidebarNavItem> = Vec.new()
+        nav.push(SidebarNavItem { id: "st_app", label: "Appearance", active: true })
+        nav.push(SidebarNavItem { id: "st_sec", label: "Security", active: false })
+        nav.push(SidebarNavItem { id: "st_ai", label: "Local AI", active: false })
+        b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Preferences", items: nav, footer: Vec.new() }))
+
+        b.add_center_node(UiNode.Text(UiText { content: "Workspace Preferences", variant: TextVariant.Heading }))
+        b.add_center_node(UiNode.StatusBanner(StatusBanner.new(BannerTone.Info, "Changes apply immediately to all open views.")))
+        b.add_center_node(UiNode.FormField(FormField {
+            input: UiInput.new("st_name", "Workspace name", "Enter workspace name...", "Helms Studio", "set_name"),
+            help_text: "Displayed in the native window titlebar.",
+        }))
+
+        let dens_opts: Vec<PickerOption> = Vec.new()
+        dens_opts.push(PickerOption { value: "compact", label: "Compact" })
+        dens_opts.push(PickerOption { value: "comfortable", label: "Comfortable" })
+        dens_opts.push(PickerOption { value: "touch", label: "Touch" })
+        b.add_center_node(UiNode.Picker(UiPicker.new("st_density", "Control density", "comfortable", dens_opts, "set_density", true)))
+
+        let mod_opts: Vec<PickerOption> = Vec.new()
+        mod_opts.push(PickerOption { value: "auto", label: "Auto (Ollama -> Apple FM -> ACP)" })
+        mod_opts.push(PickerOption { value: "ollama", label: "Local Ollama (qwen2.5:7b)" })
+        mod_opts.push(PickerOption { value: "apple-fm", label: "Apple Foundation Models" })
+        b.add_center_node(UiNode.Picker(UiPicker.new("st_model", "Local AI backend", "auto", mod_opts, "set_model", false)))
+
+        b.add_center_node(UiNode.Divider(UiDivider.new("Safety & Persistence")))
+        b.add_center_node(UiNode.Toggle(UiToggle.new("st_autosave", "Auto-save layout state", true, "toggle_autosave")))
+        let prot_tg: UiToggle = UiToggle.new("st_guard", "Fail-closed security pipeline", true, "toggle_guard")
+        prot_tg.protected_lock = true
+        prot_tg.flags = prot_tg.flags.with_protected_lock(true)
+        b.add_center_node(UiNode.Toggle(prot_tg))
+
+        let b_save: UiButton = UiButton.primary("st_save", "Save Settings", "save_settings")
+        b_save.base.with_leading_icon("check")
+        b.add_center_node(UiNode.Button(b_save))
+        Result<AppShellTemplate, str>.Ok(b.build())
+    }
+}

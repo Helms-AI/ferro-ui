@@ -1,0 +1,54 @@
+// Ferro UI — BottomNavBar (organisms/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct BottomNavBar {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn BottomNavBar.new(id: str, title: str) -> BottomNavBar {
+    BottomNavBar { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn bnb_push_item(mut h: str, id: str, lbl: str, desc: str, path_d: str, active: bool) {
+    h.push("<button type=\"button\" class=\"bnb-item")
+    if active { h.push(" active") }
+    h.push("\" data-bnb-id=\""); h.push(id); h.push("\" data-bnb-desc=\""); h.push(desc)
+    h.push("\" aria-pressed=\""); if active { h.push("true") } else { h.push("false") }
+    h.push("\"><svg class=\"bnb-ico\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"")
+    h.push(path_d); h.push("\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>")
+    h.push("<span class=\"bnb-lbl\">"); h.push(lbl); h.push("</span></button>")
+}
+
+@noinline
+priv fn nc_render_bottomnav_html(mut bnb: BottomNavBar) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-bottomnav", mut bnb.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, bnb.title); h.push("\">")
+    nc_hdr(mut h, "bnb-hdr", "bnb-title", bnb.title); h.push("</div>")
+    h.push("<div class=\"bnb-stage\"><div class=\"bnb-view\" data-bnb-view>Home · 4 pinned workspaces</div></div>")
+    h.push("<nav class=\"bnb-bar\" aria-label=\"Bottom navigation\">")
+    bnb_push_item(mut h, "home", "Home", "Home · 4 pinned workspaces", "M2.5 7.5L8 3l5.5 4.5V13.5h-4v-3.5h-3v3.5h-4z", true)
+    bnb_push_item(mut h, "search", "Search", "Search · 252 pure-Ferro tests indexed", "M7 12A5 5 0 1 0 7 2a5 5 0 0 0 0 10zm3.6-1.4L14 14", false)
+    bnb_push_item(mut h, "inbox", "Inbox", "Inbox · 2 build verifications passed", "M2 4h12v8H2zm0 1l6 4 6-4", false)
+    bnb_push_item(mut h, "profile", "Profile", "Profile · macos-arm64 release channel", "M8 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM3 13.5c.8-2.4 2.4-3.5 5-3.5s4.2 1.1 5 3.5", false)
+    h.push("</nav></section>")
+    h
+}
+
+impl BottomNavBar {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: BottomNavBar = self; nc_render_bottomnav_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "BottomNavBar: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: BottomNavBar = self; let o: str = "{\"kind\":\"bottom_nav_bar\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", 4u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for BottomNavBar {
+    fn control_kind(self) -> str { "bottom_nav_bar" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: BottomNavBar = self; UiNode.Custom { kind: "bottom_nav_bar", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: nc_render_bottomnav_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,51 @@
+// Ferro UI — AlertCallout (molecules/display).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct AlertCallout {
+    pub base: ControlBase,
+    pub tone: ControlTone,
+    pub title: str,
+    pub message: str,
+    pub action_label: str,
+    pub action_id: str,
+    pub dismissible: bool,
+}
+
+@noinline
+pub fn AlertCallout.new(id: str, tone: ControlTone, title: str, message: str, action_label: str, action_id: str, dismissible: bool) -> AlertCallout {
+    AlertCallout { base: ControlBase.default(id), tone: tone, title: title, message: message, action_label: action_label, action_id: action_id, dismissible: dismissible }
+}
+
+@noinline
+priv fn op_render_callout_html(mut al: AlertCallout) -> str {
+    let cls: str = "ui-callout tone-"
+    cls.push(control_tone_str(al.tone))
+    let out: str = ""
+    emit_control_base_open(mut out, "div", cls, mut al.base)
+    out.push(" role=\"status\"><div class=\"al-main\"><div class=\"al-title\">"); push_html_esc(mut out, al.title)
+    out.push("</div><div class=\"al-msg\">"); push_html_esc(mut out, al.message); out.push("</div></div><div class=\"al-acts\">")
+    if al.action_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-action=\""); push_html_esc(mut out, al.action_id)
+        out.push("\">"); push_html_esc(mut out, al.action_label); out.push("</button>")
+    }
+    if al.dismissible {
+        out.push("<button type=\"button\" class=\"ui-btn ui-btn-ghost sz-xs al-x\" aria-label=\"Dismiss alert\">×</button>")
+    }
+    out.push("</div></div>")
+    out
+}
+
+impl AlertCallout {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: AlertCallout = self; op_render_callout_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.title; o.push(": "); o.push(self.message); o }
+    @noinline fn render_ir_json(self) -> str { let x: AlertCallout = self; let o: str = "{\"kind\":\"alert_callout\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for AlertCallout {
+    fn control_kind(self) -> str { "alert_callout" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: AlertCallout = self; UiNode.Custom { kind: "alert_callout", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: op_render_callout_html(mut x), fallback_text: x.render_tui(t) } }
+}
