@@ -1,11 +1,6 @@
 /// Ferro UI atomic design framework monorepo (`@ferro/ui`).
-/// `../ferro-theme/src/theme` is retained temporarily for `ferro v0.3.0` CI
-/// (`ferro-ci-lib.yml@v1.2.0`), which does not resolve `.Git` deps in `package.ferro`.
-/// Follow-up once `Helms-AI/ferro` releases `v0.4.0` (`ferro pkg`): remove this sibling
-/// entry, commit `package.lock`, and bump `ferro-version` in `.github/workflows/ferro.yml`.
 Workspace {
     members: [
-        "../ferro-theme/src/theme",
         "src/ui/core",
         "src/ui/atoms",
         "src/ui/molecules",
