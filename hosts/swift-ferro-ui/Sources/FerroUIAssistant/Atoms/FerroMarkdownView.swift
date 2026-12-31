@@ -18,8 +18,12 @@ public struct FerroMarkdownView: View {
     public var body: some View {
         let blocks = FerroMarkdownParser.parseBlocks(markdown, streaming: streaming)
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
-                blockView(block)
+            if blocks.isEmpty && streaming {
+                FerroStreamingCursor(height: 13, tokens: tokens)
+            } else {
+                ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
+                    blockView(block, showCursor: streaming && index == blocks.count - 1)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -27,33 +31,64 @@ public struct FerroMarkdownView: View {
     }
 
     @ViewBuilder
-    private func blockView(_ block: FerroMarkdownBlock) -> some View {
+    private func blockView(_ block: FerroMarkdownBlock, showCursor: Bool) -> some View {
         switch block {
         case .heading(let level, let inlines):
-            Text(attributed(from: inlines, size: headingSize(level), weight: .semibold, color: tokens.textPrimaryColor))
+            let text = Text(
+                attributed(from: inlines, size: headingSize(level), weight: .semibold, color: tokens.textPrimaryColor)
+            )
+            if showCursor {
+                HStack(alignment: .lastTextBaseline, spacing: 3) {
+                    text
+                    FerroStreamingCursor(height: headingSize(level) * 0.85, tokens: tokens)
+                }
                 .padding(.top, level == 1 ? 4 : 2)
+            } else {
+                text
+                    .padding(.top, level == 1 ? 4 : 2)
+            }
 
         case .paragraph(let inlines):
-            Text(attributed(from: inlines, size: 13, weight: .regular, color: tokens.textPrimaryColor))
-                .fixedSize(horizontal: false, vertical: true)
+            let text = Text(
+                attributed(from: inlines, size: 13, weight: .regular, color: tokens.textPrimaryColor)
+            )
+            .fixedSize(horizontal: false, vertical: true)
+            if showCursor {
+                HStack(alignment: .lastTextBaseline, spacing: 3) {
+                    text
+                    FerroStreamingCursor(height: 13, tokens: tokens)
+                }
+            } else {
+                text
+            }
 
         case .codeBlock(let language, let code, let isClosed):
             FerroCodeBlockView(
                 language: language,
                 code: code,
                 isStreamingOpen: streaming && !isClosed,
+                showCursor: showCursor,
                 tokens: tokens
             )
 
         case .unorderedList(let items):
             VStack(alignment: .leading, spacing: 4) {
-                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                    let isTrailingItem = showCursor && index == items.count - 1
                     HStack(alignment: .top, spacing: 8) {
                         Text("•")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(tokens.textMutedColor)
-                        Text(attributed(from: item, size: 13, weight: .regular, color: tokens.textPrimaryColor))
-                            .fixedSize(horizontal: false, vertical: true)
+                        if isTrailingItem {
+                            HStack(alignment: .lastTextBaseline, spacing: 3) {
+                                Text(attributed(from: item, size: 13, weight: .regular, color: tokens.textPrimaryColor))
+                                    .fixedSize(horizontal: false, vertical: true)
+                                FerroStreamingCursor(height: 13, tokens: tokens)
+                            }
+                        } else {
+                            Text(attributed(from: item, size: 13, weight: .regular, color: tokens.textPrimaryColor))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
             }
@@ -61,20 +96,30 @@ public struct FerroMarkdownView: View {
         case .orderedList(let items):
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(Array(items.enumerated()), id: \.offset) { idx, item in
+                    let isTrailingItem = showCursor && idx == items.count - 1
                     HStack(alignment: .top, spacing: 8) {
                         Text("\(idx + 1).")
                             .font(.system(size: 12, weight: .medium, design: .monospaced))
                             .foregroundStyle(tokens.textMutedColor)
                             .frame(minWidth: 18, alignment: .trailing)
-                        Text(attributed(from: item, size: 13, weight: .regular, color: tokens.textPrimaryColor))
-                            .fixedSize(horizontal: false, vertical: true)
+                        if isTrailingItem {
+                            HStack(alignment: .lastTextBaseline, spacing: 3) {
+                                Text(attributed(from: item, size: 13, weight: .regular, color: tokens.textPrimaryColor))
+                                    .fixedSize(horizontal: false, vertical: true)
+                                FerroStreamingCursor(height: 13, tokens: tokens)
+                            }
+                        } else {
+                            Text(attributed(from: item, size: 13, weight: .regular, color: tokens.textPrimaryColor))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
             }
 
         case .taskList(let items):
             VStack(alignment: .leading, spacing: 5) {
-                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                ForEach(Array(items.enumerated()), id: \.offset) { idx, item in
+                    let isTrailingItem = showCursor && idx == items.count - 1
                     HStack(alignment: .top, spacing: 8) {
                         ZStack {
                             RoundedRectangle(cornerRadius: 4)
@@ -96,7 +141,7 @@ public struct FerroMarkdownView: View {
                         .padding(.top, 2)
                         .accessibilityHidden(true)
 
-                        Text(
+                        let taskText = Text(
                             attributed(
                                 from: item.inlines,
                                 size: 13,
@@ -105,6 +150,14 @@ public struct FerroMarkdownView: View {
                             )
                         )
                         .fixedSize(horizontal: false, vertical: true)
+                        if isTrailingItem {
+                            HStack(alignment: .lastTextBaseline, spacing: 3) {
+                                taskText
+                                FerroStreamingCursor(height: 13, tokens: tokens)
+                            }
+                        } else {
+                            taskText
+                        }
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel(item.isDone ? "Completed task" : "Open task")
@@ -113,9 +166,19 @@ public struct FerroMarkdownView: View {
 
         case .blockquote(let lines):
             VStack(alignment: .leading, spacing: 4) {
-                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                    Text(attributed(from: line, size: 13, weight: .regular, color: tokens.textSecondaryColor))
-                        .fixedSize(horizontal: false, vertical: true)
+                ForEach(Array(lines.enumerated()), id: \.offset) { idx, line in
+                    let lineText = Text(
+                        attributed(from: line, size: 13, weight: .regular, color: tokens.textSecondaryColor)
+                    )
+                    .fixedSize(horizontal: false, vertical: true)
+                    if showCursor && idx == lines.count - 1 {
+                        HStack(alignment: .lastTextBaseline, spacing: 3) {
+                            lineText
+                            FerroStreamingCursor(height: 13, tokens: tokens)
+                        }
+                    } else {
+                        lineText
+                    }
                 }
             }
             .padding(.leading, 10)
@@ -131,52 +194,62 @@ public struct FerroMarkdownView: View {
             .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
 
         case .table(let table):
-            ScrollView(.horizontal, showsIndicators: false) {
-                Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
-                    GridRow {
-                        ForEach(Array(table.headers.enumerated()), id: \.offset) { col, header in
-                            Text(attributed(from: header, size: 12, weight: .semibold, color: tokens.textPrimaryColor))
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(tokens.bgElevatedColor)
-                                .overlay(alignment: .trailing) {
-                                    if col < table.headers.count - 1 {
-                                        Rectangle().fill(tokens.borderSubtleColor).frame(width: 1)
-                                    }
-                                }
-                        }
-                    }
-                    ForEach(Array(table.rows.enumerated()), id: \.offset) { _, row in
-                        Divider().overlay(tokens.borderSubtleColor)
+            VStack(alignment: .leading, spacing: 6) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
                         GridRow {
-                            ForEach(Array(row.enumerated()), id: \.offset) { col, cell in
-                                Text(attributed(from: cell, size: 12, weight: .regular, color: tokens.textPrimaryColor))
+                            ForEach(Array(table.headers.enumerated()), id: \.offset) { col, header in
+                                Text(attributed(from: header, size: 12, weight: .semibold, color: tokens.textPrimaryColor))
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 6)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(tokens.bgSurfaceColor)
+                                    .background(tokens.bgElevatedColor)
                                     .overlay(alignment: .trailing) {
-                                        if col < row.count - 1 {
+                                        if col < table.headers.count - 1 {
                                             Rectangle().fill(tokens.borderSubtleColor).frame(width: 1)
                                         }
                                     }
                             }
                         }
+                        ForEach(Array(table.rows.enumerated()), id: \.offset) { _, row in
+                            Divider().overlay(tokens.borderSubtleColor)
+                            GridRow {
+                                ForEach(Array(row.enumerated()), id: \.offset) { col, cell in
+                                    Text(attributed(from: cell, size: 12, weight: .regular, color: tokens.textPrimaryColor))
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 6)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .background(tokens.bgSurfaceColor)
+                                        .overlay(alignment: .trailing) {
+                                            if col < row.count - 1 {
+                                                Rectangle().fill(tokens.borderSubtleColor).frame(width: 1)
+                                            }
+                                        }
+                                }
+                            }
+                        }
                     }
+                    .overlay(
+                        RoundedRectangle(cornerRadius: tokens.cornerRadius)
+                            .stroke(tokens.borderSubtleColor, lineWidth: 1)
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
                 }
-                .overlay(
-                    RoundedRectangle(cornerRadius: tokens.cornerRadius)
-                        .stroke(tokens.borderSubtleColor, lineWidth: 1)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+                if showCursor {
+                    FerroStreamingCursor(height: 13, tokens: tokens)
+                }
             }
 
         case .horizontalRule:
-            Rectangle()
-                .fill(tokens.borderSubtleColor)
-                .frame(height: 1)
-                .padding(.vertical, 4)
+            VStack(alignment: .leading, spacing: 6) {
+                Rectangle()
+                    .fill(tokens.borderSubtleColor)
+                    .frame(height: 1)
+                    .padding(.vertical, 4)
+                if showCursor {
+                    FerroStreamingCursor(height: 13, tokens: tokens)
+                }
+            }
         }
     }
 
@@ -247,10 +320,39 @@ public struct FerroMarkdownView: View {
     }
 }
 
+private struct FerroStreamingCursor: View {
+    let height: CGFloat
+    let tokens: FerroThemeTokens
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isDimmed = false
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 1.5)
+            .fill(tokens.accentColor)
+            .frame(width: 2.5, height: height)
+            .opacity(reduceMotion ? 0.85 : (isDimmed ? 0.25 : 1.0))
+            .animation(
+                reduceMotion ? nil : .easeInOut(duration: 0.6).repeatForever(autoreverses: true),
+                value: isDimmed
+            )
+            .accessibilityHidden(true)
+            .onAppear {
+                if !reduceMotion {
+                    isDimmed = true
+                }
+            }
+            .onChange(of: reduceMotion) { _, reduced in
+                isDimmed = !reduced
+            }
+    }
+}
+
 private struct FerroCodeBlockView: View {
     let language: String
     let code: String
     let isStreamingOpen: Bool
+    let showCursor: Bool
     let tokens: FerroThemeTokens
 
     @State private var copied = false
@@ -295,12 +397,18 @@ private struct FerroCodeBlockView: View {
                 .frame(height: 1)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                Text(code)
-                    .font(.system(size: 12, design: .monospaced))
-                    .foregroundStyle(tokens.textPrimaryColor)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(10)
+                HStack(alignment: .bottom, spacing: 3) {
+                    Text(code)
+                        .font(.system(size: 12, design: .monospaced))
+                        .foregroundStyle(tokens.textPrimaryColor)
+                        .textSelection(.enabled)
+                    if showCursor {
+                        FerroStreamingCursor(height: 12, tokens: tokens)
+                            .padding(.bottom, 1)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
             }
             .background(tokens.bgCanvasColor)
         }

@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-31
+
+### Added
+
+- **`FerroThinkingIndicator` (`hosts/swift-ferro-ui/Sources/FerroUIAssistant/Organisms/FerroChatThread.swift`):** Reusable animated 3-dot pulsing indicator with staggered opacity/scale animation respecting `@Environment(\.accessibilityReduceMotion)` and live status labels (`"Thinking…"`, `"Working…"`, `"Streaming…"`).
+- **Streaming cursor bar (`hosts/swift-ferro-ui/Sources/FerroUIAssistant/Atoms/FerroMarkdownView.swift`):** Subtle pulsing accent cursor bar (`tokens.accentColor`, honoring `accessibilityReduceMotion`) appended to the end of the final visible block while `streaming == true`.
+- Added Swift Testing coverage in `hosts/swift-ferro-ui/Tests/FerroUIAssistantTests/FerroUIAssistantTests.swift` for `FerroThinkingIndicator` across themes and `FerroStreamState` variants, streaming/thinking `FerroChatThread` messages, `FerroMarkdownView(streaming: true)` across all block variants, and `FerroPromptComposer` slash-popover layout invariance.
+
+### Changed
+
+- **`FerroChatThread` auto-scroll & reasoning disclosure:** Wrapped the transcript `ScrollView` in `ScrollViewReader` with bottom anchor `"ferro-chat-bottom-anchor"` to smoothly scroll on new messages or streaming updates (`bodyMarkdown`, `thinkingMarkdown`, `toolCalls`, `streamState`), replaced the static header dot and `"Working…"` text with `FerroThinkingIndicator`, and updated `reasoningDisclosure` to auto-open while `streamState == .thinking` and smoothly collapse on transition out unless explicitly opened by the user.
+- **`FerroPromptComposer` wide editor density:** Tightened `editorMinHeight` in wide non-compact mode (`!isCompact`) to `34` (instead of `64`/`36`) to maximize transcript height in Bottom docks.
+- Bumped SemVer lockstep (`VERSION`, `src/ui/core/version.ferro`, `README.md`, `CHANGELOG.md`, and all 11 `package.ferro` manifests) to `0.7.1`.
+
+### Fixed
+
+- **Bottom-dock slash popover layout (`hosts/swift-ferro-ui/Sources/FerroUIAssistant/Molecules/FerroPromptComposer.swift`):** Anchored `slashSuggestions` as a scrollable floating overlay above the composer bounds (`.overlay(alignment: .topLeading)` + `.alignmentGuide(.top)` + `.zIndex(20)`, capped at `160pt` height) so typing `/` in a `260pt` Bottom dock never pushes the model/effort/mode/Send bar off-screen.
+
 ## [0.7.0] - 2026-12-31
 
 ### Added
