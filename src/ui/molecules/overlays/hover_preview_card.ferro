@@ -1,0 +1,164 @@
+// Ferro UI — HoverPreviewCard Molecule (molecules/overlays).
+// Anchored preview popover displaying concise summary metadata on hover or focus.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct HoverPreviewCard {
+    pub base: ControlBase,
+    pub trigger_label: str,
+    pub title: str,
+    pub subtitle: str,
+    pub body: str,
+    pub meta: str,
+    pub href: str,
+    pub open: bool,
+}
+
+@noinline
+pub fn HoverPreviewCard.new(id: str, trigger_label: str, title: str) -> HoverPreviewCard {
+    HoverPreviewCard {
+        base: ControlBase.default(id),
+        trigger_label: trigger_label,
+        title: title,
+        subtitle: "",
+        body: "",
+        meta: "",
+        href: "",
+        open: false,
+    }
+}
+
+impl HoverPreviewCard {
+    pub fn with_subtitle(mut self, subtitle: str) { self.subtitle = subtitle }
+    pub fn with_body(mut self, body: str) { self.body = body }
+    pub fn with_meta(mut self, meta: str) { self.meta = meta }
+    pub fn with_href(mut self, href: str) { self.href = href }
+    pub fn with_open(mut self, open: bool) { self.open = open }
+}
+
+@noinline
+priv fn hpc_is_safe_url(u: str) -> bool {
+    if u.len() == 0u64 { return false }
+    if u.byte(0u64) == 47u8 { return true }
+    if u.len() >= 8u64 && u.byte(0u64) == 104u8 && u.byte(1u64) == 116u8 && u.byte(2u64) == 116u8 && u.byte(3u64) == 112u8 {
+        if u.byte(4u64) == 58u8 && u.byte(5u64) == 47u8 && u.byte(6u64) == 47u8 { return true }
+        if u.byte(4u64) == 115u8 && u.byte(5u64) == 58u8 && u.byte(6u64) == 47u8 && u.byte(7u64) == 47u8 { return true }
+    }
+    false
+}
+
+@noinline
+pub fn push_hover_preview_card_html(mut out: str, mut x: HoverPreviewCard, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_elevated)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-hpc-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-hpc-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-hpc-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-hpc-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let cls: str = "ui-hover-preview"
+    if x.open { cls.push(" is-open") }
+
+    emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\">")
+    if hpc_is_safe_url(x.href) {
+        out.push("<a class=\"hpc-trigger\" href=\""); push_html_esc(mut out, x.href)
+        out.push("\" aria-expanded=\""); out.push(if x.open { "true" } else { "false" })
+        out.push("\">"); push_html_esc(mut out, x.trigger_label); out.push("</a>")
+    } else {
+        out.push("<button type=\"button\" class=\"hpc-trigger\" aria-expanded=\"")
+        out.push(if x.open { "true" } else { "false" })
+        out.push("\">"); push_html_esc(mut out, x.trigger_label); out.push("</button>")
+    }
+    out.push("<div class=\"hpc-card\" role=\"tooltip\"")
+    if !x.open { out.push(" hidden") }
+    out.push("><div class=\"hpc-title\">"); push_html_esc(mut out, x.title); out.push("</div>")
+    if x.subtitle.len() > 0u64 {
+        out.push("<div class=\"hpc-subtitle\">"); push_html_esc(mut out, x.subtitle); out.push("</div>")
+    }
+    if x.body.len() > 0u64 {
+        out.push("<p class=\"hpc-body\">"); push_html_esc(mut out, x.body); out.push("</p>")
+    }
+    if x.meta.len() > 0u64 {
+        out.push("<div class=\"hpc-meta\">"); push_html_esc(mut out, x.meta); out.push("</div>")
+    }
+    out.push("</div></div>")
+}
+
+@noinline
+priv fn hpc_render_html(mut x: HoverPreviewCard, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_hover_preview_card_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn hpc_run_audit(mut x: HoverPreviewCard, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.trigger_label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl HoverPreviewCard {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: HoverPreviewCard = self; hpc_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.trigger_label)
+        if self.open { out.push(" -> "); out.push(self.title) }
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: HoverPreviewCard = self
+        let out: str = "{\"kind\":\"hover_preview_card\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "trigger_label", x.trigger_label)
+        ir_kv(mut out, "title", x.title)
+        out.push(",\"open\":"); out.push(if x.open { "true" } else { "false" })
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: HoverPreviewCard = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        hpc_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for HoverPreviewCard {
+    fn control_kind(self) -> str { "hover_preview_card" }
+    fn slot_name(self) -> str { "overlay.tooltip" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: HoverPreviewCard = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        hpc_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: HoverPreviewCard = self
+        UiNode.Custom {
+            kind: "hover_preview_card",
+            id: x.base.id,
+            slot: "overlay.tooltip",
+            props_json: x.render_ir_json(),
+            fallback_html: hpc_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

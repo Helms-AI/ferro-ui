@@ -8,15 +8,15 @@ Every canonical component appears **once** (vendor aliases merged) and maps stri
 - **Layer 1B — `Helms-AI/ferro-charts`** (Category 15): Strict peer library; composes into `ferro-ui` via `UiNode.Custom` + `ExtensionRegistry` (zero cross-imports).
 - **Layer 2 — `Helms-AI/ferro-designer`** (Category 16): Downstream visual studio & authoring layer.
 
-Baseline: `v0.5.1` (`4ccbbb3`) + **Forms, Overlays & Navigation** (10) + **Selection, Data & Navigation** (14) + **Authoring, Scheduling & AI** (12).
+Baseline: `v0.5.1` (`4ccbbb3`) + **Forms, Overlays & Navigation** (10) + **Selection, Data & Navigation** (14) + **Authoring, Scheduling & AI** (12) + **Media, Overlays & Utilities** (16).
 
 ---
 
 ## Summary Snapshot
 
-| Owning Layer | Total Canonical Components | Built (`v0.5.1` + 36 domain additions) | Partial / Viewer-Only | Remaining To Build |
+| Owning Layer | Total Canonical Rows | Built | Partial / Companion | Remaining To Build |
 | :--- | :---: | :---: | :---: | :---: |
-| **Layer 1A — `ferro-ui`** (Categories 1–14) | **128** | **119** *(83 baseline + 10 Forms/Overlays/Nav + 14 Selection/Data/Nav + 12 Authoring/Scheduling/AI)* | **4** | **5** |
+| **Layer 1A — `ferro-ui`** (Categories 1–14) | **164** | **163** *(all 52 domain additions built)* | **1** *(`FAB & Speed Dial`)* | **0** |
 | **Layer 1B — `ferro-charts`** (Category 15) | **12** | — *(peer repo)* | — | *(track in `ferro-charts`)* |
 | **Layer 2 — `ferro-designer`** (Category 16) | **4** | — *(downstream)* | — | *(track in `ferro-designer`)* |
 
@@ -47,7 +47,7 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Forms, Overlays & Navigation** (10) + **Selec
 | **Masked Text Input** | Atom | MaskedTextBox, InputMask (Telerik, Syncfusion, Infragistics, Prime) | Built (`src/ui/atoms/inputs/masked_text_field.ferro`) |
 | **Numeric Input** | Atom | NumericTextBox, NumberBox, SpinEdit (All vendors) | Built (`src/ui/atoms/inputs/numeric_input.ferro`) |
 | **Currency / Unit Input** | Molecule | CurrencyEditor, Quantity/Unit Field (Infragistics, DevExpress, Polaris) | Built (Selection, Data & Navigation — `src/ui/molecules/forms/currency_unit_input.ferro`) |
-| **Phone / Dial-Code Input** | Molecule | International Phone Input (Syncfusion, Prime, Polaris) | To Build (Media, Overlays & Utilities) |
+| **Phone / Dial-Code Input** | Molecule | International Phone Input (Syncfusion, Prime, Polaris) | Built (Media, Overlays & Utilities — `src/ui/molecules/forms/phone_input.ferro`) |
 | **OTP / PIN Code Input** | Molecule | InputOTP, OTPInput (Telerik, Syncfusion, Ant, Prime) | Built (`src/ui/molecules/forms/otp_code_input.ferro`) |
 | **Checkbox** | Atom | CheckBox (All vendors) | Built (`src/ui/atoms/inputs/checkbox.ferro`) |
 | **Checkbox Group** | Molecule | Tri-state CheckBoxGroup (All vendors) | Built (Forms, Overlays & Navigation — `src/ui/molecules/forms/checkbox_group.ferro`) |
@@ -75,7 +75,7 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Forms, Overlays & Navigation** (10) + **Selec
 | **People / Entity Picker** | Molecule | PeoplePicker, Assignee Selector (Fluent 2, Polaris) | Built (Selection, Data & Navigation — `src/ui/molecules/forms/entity_picker.ferro`) |
 | **Segmented Control** | Molecule | Segmented, ContentSwitcher, SelectButton (Ant, Carbon, Prime, SwiftUI) | Built (`src/ui/molecules/forms/segmented_control.ferro`) |
 | **Color Picker & Gradient Picker** | Molecule | ColorPicker, ColorPalette, ColorGradient (Telerik, Syncfusion, DevExpress, Ant) | Built (`src/ui/molecules/forms/color_picker.ferro`, `color_gradient_picker.ferro`) |
-| **Color Wheel & 2D Color Area** | Molecule | ColorWheel, ColorArea, ColorSlider (Adobe Spectrum, DevExpress) | To Build (Media, Overlays & Utilities) |
+| **Color Wheel & 2D Color Area** | Molecule | ColorWheel, ColorArea, ColorSlider (Adobe Spectrum, DevExpress) | Built (Media, Overlays & Utilities — `src/ui/molecules/forms/color_wheel_area.ferro`) |
 | **File Upload & Drop Zone** | Molecule | FileUploader, Upload, FileSelect (All vendors) | Built (`src/ui/molecules/forms/file_drop_zone.ferro`) |
 | **Signature Pad** | Organism | Signature, SignaturePad (Telerik, Syncfusion, DevExpress) | Built (`src/ui/organisms/editors/signature_pad.ferro`) |
 | **Form Field & Section Wrapper** | Molecule | FormField, FormItem, FormSection (All vendors) | Built (`src/ui/molecules/forms/form_field.ferro`, `src/ui/molecules/layout/form_section.ferro`) |
@@ -124,7 +124,7 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Forms, Overlays & Navigation** (10) + **Selec
 | **Icon & Brand Marks** | Atom | Icon, SVGIcon, BrandMark (All vendors) | Built (`src/ui/atoms/identity/`) |
 | **Avatar & Avatar Group** | Atom / Mol | Avatar, AvatarGroup (All vendors) | Built (`src/ui/atoms/identity/avatar.ferro`, `src/ui/molecules/display/avatar_group.ferro`) |
 | **Execution Access Badge** | Molecule | Autonomy/Access Level Indicator + Settings trigger (`v0.5.1`) | Built (`src/ui/molecules/display/execution_access_badge.ferro`) |
-| **Persona / Entity Badge** | Molecule | Persona, UserSummary (Fluent 2, Spectrum) | To Build (Media, Overlays & Utilities) |
+| **Persona / Entity Badge** | Molecule | Persona, UserSummary (Fluent 2, Spectrum) | Built (Media, Overlays & Utilities — `src/ui/molecules/display/persona_badge.ferro`) |
 | **Badge & Status Light** | Atom | Badge, StatusLight, DotIndicator (All vendors, Spectrum) | Built (`src/ui/atoms/indicators/badge.ferro`, `status_light.ferro`) |
 | **Chip / Tag** | Atom | Chip, Tag, Pill (All vendors) | Built (`src/ui/atoms/indicators/chip.ferro`, `kind_chip.ferro`) |
 | **Card & Metric / KPI Card** | Molecule | Card, Statistic, MetricCard (All vendors) | Built (`src/ui/molecules/display/ui_card.ferro`, `metric_card.ferro`, `metric_trend_card.ferro`) |
@@ -135,10 +135,10 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Forms, Overlays & Navigation** (10) + **Selec
 | **Comparison / Status Matrix** | Organism | FeatureMatrix, MatrixGrid (Operations consoles) | Built (`src/ui/organisms/data/comparison_matrix.ferro`, `status_matrix.ferro`) |
 | **Log & Audit Stream Viewer** | Organism | LogViewer, AuditTable (Observability consoles) | Built (`src/ui/organisms/data/log_viewer.ferro`, `audit_log_table.ferro`) |
 | **Empty State** | Molecule | Empty, EmptyState (Ant, Polaris, Spectrum) | Built (`src/ui/molecules/display/empty_state.ferro`) |
-| **Result / Error Status Page** | Organism | Result (403/404/500/Success summary page — Ant, Polaris) | To Build (Media, Overlays & Utilities) |
-| **Barcode & QR Code** | Atom | Barcode, QRCode (Telerik, DevExpress, Syncfusion, Infragistics, Ant) | To Build (Media, Overlays & Utilities) |
-| **Watermark Layer** | Atom | Watermark (Ant, DevExpress, Telerik) | To Build (Media, Overlays & Utilities) |
-| **Marquee / Live Ticker** | Molecule | Ticker, Marquee (Financial / ops dashboards) | To Build (Media, Overlays & Utilities) |
+| **Result / Error Status Page** | Organism | Result (403/404/500/Success summary page — Ant, Polaris) | Built (Media, Overlays & Utilities — `src/ui/organisms/composites/result_status_page.ferro`) |
+| **Barcode & QR Code** | Atom | Barcode, QRCode (Telerik, DevExpress, Syncfusion, Infragistics, Ant) | Built (Media, Overlays & Utilities — `src/ui/atoms/indicators/barcode_qr_code.ferro`) |
+| **Watermark Layer** | Atom | Watermark (Ant, DevExpress, Telerik) | Built (Media, Overlays & Utilities — `src/ui/atoms/layout/watermark_layer.ferro`) |
+| **Marquee / Live Ticker** | Molecule | Ticker, Marquee (Financial / ops dashboards) | Built (Media, Overlays & Utilities — `src/ui/molecules/display/marquee_ticker.ferro`) |
 
 ## 7. Navigation & Command Surfaces (`ferro-ui`)
 
@@ -160,7 +160,7 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Forms, Overlays & Navigation** (10) + **Selec
 | **Bottom Navigation Bar** | Organism | BottomNavigation, TabBar (Infragistics, Kendo, MUI) | Built (`src/ui/organisms/navigation/bottom_nav_bar.ferro`) |
 | **Command Palette** | Organism | CommandPalette, Spotlight (`Cmd+K`) | Built (`src/ui/organisms/navigation/command_palette.ferro`) |
 | **Scroll Spy / In-Page Anchor** | Organism | Anchor, TableOfContents (Ant, Bootstrap) | Built (`src/ui/organisms/workspace/scroll_spy_layout.ferro`) |
-| **Back-to-Top / ScrollTop** | Atom | ScrollTop, BackTop (Prime, Ant) | To Build (Media, Overlays & Utilities) |
+| **Back-to-Top / ScrollTop** | Atom | ScrollTop, BackTop (Prime, Ant) | Built (Media, Overlays & Utilities — `src/ui/atoms/actions/back_to_top.ferro`) |
 | **Shortcut Cheat Sheet** | Molecule | ShortcutOverlay (Linear, GitHub, VS Code) | Built (`src/ui/molecules/overlays/shortcut_overlay.ferro`) |
 
 ## 8. Layout, Windowing & Workspace Architecture (`ferro-ui`)
@@ -187,11 +187,11 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Forms, Overlays & Navigation** (10) + **Selec
 | **Inline Confirm** | Molecule | InlineConfirm (Telerik, Polaris) | Built (`src/ui/molecules/forms/inline_confirm.ferro`) |
 | **Popconfirm** | Molecule | ConfirmDialog, Popconfirm (Prime, Ant, Telerik) | Built (Forms, Overlays & Navigation — `src/ui/molecules/overlays/popconfirm.ferro`) |
 | **Drawer / Slide-Over Sheet** | Organism | Drawer, Offcanvas, Sheet (All vendors) | Built (`src/ui/organisms/overlays/drawer.ferro`, `slide_over_drawer.ferro`, `sheet_modal.ferro`) |
-| **Tearsheet** | Organism | Tearsheet (IBM Carbon) | To Build (Media, Overlays & Utilities) |
-| **Action Sheet** | Organism | ActionSheet, BottomSheet (DevExtreme, Syncfusion) | To Build (Media, Overlays & Utilities) |
+| **Tearsheet** | Organism | Tearsheet (IBM Carbon) | Built (Media, Overlays & Utilities — `src/ui/organisms/overlays/tearsheet.ferro`) |
+| **Action Sheet** | Organism | ActionSheet, BottomSheet (DevExtreme, Syncfusion) | Built (Media, Overlays & Utilities — `src/ui/organisms/overlays/action_sheet.ferro`) |
 | **Popover / Tooltip** | Molecule | Popover, OverlayPanel, Flyout, Tooltip (All vendors) | Built (`src/ui/molecules/overlays/popover_tooltip_host.ferro`) |
-| **Hover / Preview Card** | Molecule | HoverCard (Radix, GitHub, Linear) | To Build (Media, Overlays & Utilities) |
-| **Guided Tour / Coachmark** | Organism | Tour, TeachingBubble, Coachmark (Ant, Fluent 2, Ignite UI) | To Build (Media, Overlays & Utilities) |
+| **Hover / Preview Card** | Molecule | HoverCard (Radix, GitHub, Linear) | Built (Media, Overlays & Utilities — `src/ui/molecules/overlays/hover_preview_card.ferro`) |
+| **Guided Tour / Coachmark** | Organism | Tour, TeachingBubble, Coachmark (Ant, Fluent 2, Ignite UI) | Built (Media, Overlays & Utilities — `src/ui/organisms/overlays/guided_tour.ferro`) |
 
 ## 10. Feedback, Progress & Notifications (`ferro-ui`)
 
@@ -235,12 +235,12 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Forms, Overlays & Navigation** (10) + **Selec
 
 | Component | Type | Vendor Aliases / Sources | Status |
 | :--- | :--- | :--- | :--- |
-| **Image Viewer & Lightbox** | Molecule | Image Preview, Lightbox (Ant, Prime, Telerik) | To Build (Media, Overlays & Utilities) |
-| **Media Gallery / Filmstrip** | Organism | Galleria, PhotoGallery (Prime, DevExpress) | To Build (Media, Overlays & Utilities) |
+| **Image Viewer & Lightbox** | Molecule | Image Preview, Lightbox (Ant, Prime, Telerik) | Built (Media, Overlays & Utilities — `src/ui/molecules/display/image_lightbox.ferro`) |
+| **Media Gallery / Filmstrip** | Organism | Galleria, PhotoGallery (Prime, DevExpress) | Built (Media, Overlays & Utilities — `src/ui/organisms/editors/media_gallery.ferro`) |
 | **Image Editor** | Organism | ImageEditor (Syncfusion, Telerik) | Built (`src/ui/organisms/editors/image_editor_stage.ferro`) |
-| **Before / After Image Compare** | Molecule | ImageCompare, CurtainSlider (Prime) | To Build (Media, Overlays & Utilities) |
+| **Before / After Image Compare** | Molecule | ImageCompare, CurtainSlider (Prime) | Built (Media, Overlays & Utilities — `src/ui/molecules/display/image_compare_slider.ferro`) |
 | **Audio & Video Media Player** | Organism | MediaPlayer (Telerik, Syncfusion) | Built (`src/ui/organisms/editors/media_player_control.ferro`) |
-| **Audio Waveform / Timeline Scrubber** | Molecule | WaveformScrubber, TimecodeRuler | Partial (`src/ui/molecules/navigation/checkpoint_scrubber.ferro`) |
+| **Audio Waveform / Timeline Scrubber** | Molecule | WaveformScrubber, TimecodeRuler | Built (Media, Overlays & Utilities — `src/ui/molecules/navigation/waveform_scrubber.ferro`; companion: `checkpoint_scrubber.ferro`) |
 
 ## 14. AI, Conversational & Generative UI (`ferro-ui`)
 
@@ -291,7 +291,7 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Forms, Overlays & Navigation** (10) + **Selec
 - **Forms, Overlays & Navigation (Built — 10 components):** `DropdownButton`, `PasswordInput`, `CheckboxGroup`, `InPlaceEditable`, `ValidationSummary`, `DescriptionsList`, `Popconfirm`, `BlockingLoadPanel`, `FacetedFilterBar`, `MenuBar`.
 - **Selection, Data & Navigation (Built — 14 components):** `ButtonGroup`, `CopyButton`, `CurrencyUnitInput`, `MentionInput`, `Cascader`, `ReorderableListBox`, `EntityPicker`, `SchemaDataForm`, `RepeatableFieldArray`, `StandaloneCalendar`, `HierarchicalGrid`, `ResourceList`, `RecordCrudView`, `MegaMenu`.
 - **Authoring, Scheduling & AI (Built — 12 components):** `RecurrenceRuleEditor`, `InlineAiAssist`, `CitationInspector`, `BlockEditor`, `DocumentProcessor`, `CodeEditor`, `MarkdownEditor`, `ReportViewer`, `ResourceTimelineScheduler`, `MindMapCanvas`, `WhiteboardCanvas`, `InteractiveTerminal`.
-- **Media, Overlays & Utilities (16 items):** `GuidedTour`, `Tearsheet`, `ActionSheet`, `HoverPreviewCard`, `ResultStatusPage`, `BarcodeQrCode`, `WatermarkLayer`, `ImageViewerLightbox`, `MediaGallery`, `BeforeAfterImageCompare`, `ColorWheelArea`, `PersonaBadge`, `BackToTop`, `PhoneInput`, `MarqueeTicker`, `AudioWaveformScrubber`.
+- **Media, Overlays & Utilities (Built — 16 components):** `BackToTop`, `BarcodeQrCode`, `WatermarkLayer`, `ColorWheelArea`, `PhoneInput`, `ImageLightbox`, `ImageCompareSlider`, `PersonaBadge`, `MarqueeTicker`, `HoverPreviewCard`, `WaveformScrubber`, `GuidedTour`, `Tearsheet`, `ActionSheet`, `MediaGallery`, `ResultStatusPage`.
 
 ## Overlap & Consolidation Notes
 

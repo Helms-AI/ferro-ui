@@ -1,0 +1,218 @@
+// Ferro UI — BarcodeQrCode Atom (atoms/indicators).
+// Theme-parameterized vector QR matrix and linear barcode indicator with caption.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum CodeSymbology {
+    Qr,
+    Code128,
+    Ean13,
+}
+
+pub struct BarcodeQrCode {
+    pub base: ControlBase,
+    pub label: str,
+    pub payload: str,
+    pub symbology: CodeSymbology,
+    pub size_px: u32,
+    pub show_caption: bool,
+}
+
+@noinline
+pub fn BarcodeQrCode.new(id: str, label: str, payload: str, symbology: CodeSymbology) -> BarcodeQrCode {
+    BarcodeQrCode {
+        base: ControlBase.default(id),
+        label: label,
+        payload: payload,
+        symbology: symbology,
+        size_px: 128u32,
+        show_caption: true,
+    }
+}
+
+impl BarcodeQrCode {
+    pub fn with_size(mut self, px: u32) { self.size_px = if px < 48u32 { 48u32 } else { px } }
+    pub fn with_caption(mut self, show: bool) { self.show_caption = show }
+}
+
+@noinline
+priv fn bqr_symbology_str(s: CodeSymbology) -> str {
+    match s {
+        .Qr => "qr",
+        .Code128 => "code128",
+        .Ean13 => "ean13",
+    }
+}
+
+@noinline
+priv fn bqr_hash_bit(payload: str, idx: u64) -> bool {
+    let n: u64 = payload.len()
+    if n == 0u64 { return (idx % 2u64) == 0u64 }
+    let b: u64 = payload.byte(idx % n).to_u64()
+    let mix: u64 = (b * 31u64 + idx * 17u64) % 7u64
+    mix < 4u64
+}
+
+@noinline
+priv fn bqr_push_qr_svg(mut out: str, payload: str, sz: u32) {
+    out.push("<svg class=\"bqr-svg\" viewBox=\"0 0 21 21\" width=\"")
+    out.push_u64(sz.to_u64())
+    out.push("\" height=\"")
+    out.push_u64(sz.to_u64())
+    out.push("\" role=\"presentation\" aria-hidden=\"true\">")
+    out.push("<rect x=\"0\" y=\"0\" width=\"21\" height=\"21\" fill=\"var(--ui-bqr-bg)\"/>")
+    // Corner finder patterns
+    out.push("<path fill=\"var(--ui-bqr-fg)\" d=\"M1 1h7v7H1zM2 2v5h5V2zM3 3h3v3H3zM13 1h7v7h-7zM14 2v5h5V2zM15 3h3v3h-3zM1 13h7v7H1zM2 14v5h5v-5zM3 15h3v3H3z\"/>")
+    let r: u64 = 1u64
+    while r < 20u64 {
+        let c: u64 = 1u64
+        while c < 20u64 {
+            let in_tl: bool = r < 9u64 && c < 9u64
+            let in_tr: bool = r < 9u64 && c > 11u64
+            let in_bl: bool = r > 11u64 && c < 9u64
+            if !in_tl && !in_tr && !in_bl && bqr_hash_bit(payload, r * 21u64 + c) {
+                out.push("<rect x=\""); out.push_u64(c)
+                out.push("\" y=\""); out.push_u64(r)
+                out.push("\" width=\"1\" height=\"1\" fill=\"var(--ui-bqr-fg)\"/>")
+            }
+            c = c + 1u64
+        }
+        r = r + 1u64
+    }
+    out.push("</svg>")
+}
+
+@noinline
+priv fn bqr_push_linear_svg(mut out: str, payload: str, sz: u32) {
+    let h: u32 = if sz / 2u32 < 36u32 { 36u32 } else { sz / 2u32 }
+    out.push("<svg class=\"bqr-svg\" viewBox=\"0 0 80 32\" width=\"")
+    out.push_u64(sz.to_u64())
+    out.push("\" height=\"")
+    out.push_u64(h.to_u64())
+    out.push("\" role=\"presentation\" aria-hidden=\"true\">")
+    out.push("<rect x=\"0\" y=\"0\" width=\"80\" height=\"32\" fill=\"var(--ui-bqr-bg)\"/>")
+    let x: u64 = 4u64
+    let idx: u64 = 0u64
+    while x < 76u64 {
+        let on: bool = x == 4u64 || x == 74u64 || bqr_hash_bit(payload, idx)
+        if on {
+            let w: u64 = if (idx % 5u64) == 0u64 { 2u64 } else { 1u64 }
+            out.push("<rect x=\""); out.push_u64(x)
+            out.push("\" y=\"2\" width=\""); out.push_u64(w)
+            out.push("\" height=\"28\" fill=\"var(--ui-bqr-fg)\"/>")
+            x = x + w + 1u64
+        } else {
+            x = x + 2u64
+        }
+        idx = idx + 1u64
+    }
+    out.push("</svg>")
+}
+
+@noinline
+pub fn push_barcode_qr_code_html(mut out: str, mut x: BarcodeQrCode, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-bqr-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-bqr-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-bqr-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-bqr-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let sym: str = bqr_symbology_str(x.symbology)
+    emit_control_base_open_styled(mut out, "figure", "ui-barcode-qr", mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\" data-symbology=\""); out.push(sym)
+    out.push("\" role=\"img\" aria-label=\""); push_html_esc(mut out, x.label)
+    out.push("\">")
+    match x.symbology {
+        .Qr => { bqr_push_qr_svg(mut out, x.payload, x.size_px) },
+        _ => { bqr_push_linear_svg(mut out, x.payload, x.size_px) },
+    }
+    if x.show_caption {
+        out.push("<figcaption class=\"bqr-caption\">")
+        push_html_esc(mut out, x.payload)
+        out.push("</figcaption>")
+    }
+    out.push("</figure>")
+}
+
+@noinline
+priv fn bqr_render_html(mut x: BarcodeQrCode, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_barcode_qr_code_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn bqr_run_audit(mut x: BarcodeQrCode, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl BarcodeQrCode {
+    @noinline fn render_html(self, t: ThemeTokens) -> str {
+        let x: BarcodeQrCode = self
+        bqr_render_html(mut x, t)
+    }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push("["); out.push(bqr_symbology_str(self.symbology))
+        out.push("] "); out.push(self.payload); out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: BarcodeQrCode = self
+        let out: str = "{\"kind\":\"barcode_qr_code\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "label", x.label)
+        ir_kv(mut out, "symbology", bqr_symbology_str(x.symbology))
+        ir_kv(mut out, "payload", x.payload)
+        ir_ku(mut out, "size_px", x.size_px.to_u64())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: BarcodeQrCode = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        bqr_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for BarcodeQrCode {
+    fn control_kind(self) -> str { "barcode_qr_code" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: BarcodeQrCode = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        bqr_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: BarcodeQrCode = self
+        UiNode.Custom {
+            kind: "barcode_qr_code",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: bqr_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

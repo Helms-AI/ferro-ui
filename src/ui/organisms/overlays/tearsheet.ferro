@@ -1,0 +1,237 @@
+// Ferro UI — Tearsheet Organism (organisms/overlays).
+// Elevated overlay sheet for complex creation or review tasks with single primary CTA.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct TearsheetAction {
+    pub id: str,
+    pub label: str,
+    pub action_id: str,
+    pub tone: ButtonTone,
+    pub disabled: bool,
+}
+
+pub struct Tearsheet {
+    pub base: ControlBase,
+    pub title: str,
+    pub subtitle: str,
+    pub body: str,
+    pub open: bool,
+    pub wide: bool,
+    pub primary_label: str,
+    pub primary_action: str,
+    pub primary_disabled: bool,
+    pub primary_disabled_reason: str,
+    pub secondary_label: str,
+    pub secondary_action: str,
+    pub extra_actions: Vec<TearsheetAction>,
+}
+
+@noinline
+pub fn Tearsheet.new(id: str, title: str) -> Tearsheet {
+    Tearsheet {
+        base: ControlBase.default(id),
+        title: title,
+        subtitle: "",
+        body: "",
+        open: true,
+        wide: false,
+        primary_label: "Save",
+        primary_action: "tearsheet_submit",
+        primary_disabled: false,
+        primary_disabled_reason: "",
+        secondary_label: "Cancel",
+        secondary_action: "tearsheet_cancel",
+        extra_actions: Vec.new(),
+    }
+}
+
+impl Tearsheet {
+    pub fn with_subtitle(mut self, subtitle: str) { self.subtitle = subtitle }
+    pub fn with_body(mut self, body: str) { self.body = body }
+    pub fn with_open(mut self, open: bool) { self.open = open }
+    pub fn with_wide(mut self, wide: bool) { self.wide = wide }
+    pub fn with_primary(mut self, label: str, action_id: str) {
+        self.primary_label = label
+        self.primary_action = action_id
+    }
+    pub fn with_primary_disabled(mut self, disabled: bool, reason: str) {
+        self.primary_disabled = disabled
+        self.primary_disabled_reason = reason
+    }
+    pub fn with_secondary(mut self, label: str, action_id: str) {
+        self.secondary_label = label
+        self.secondary_action = action_id
+    }
+
+    @noinline
+    pub fn add_extra_action(mut self, id: str, label: str, action_id: str, tone: ButtonTone, disabled: bool) {
+        self.extra_actions.push(TearsheetAction {
+            id: id,
+            label: label,
+            action_id: action_id,
+            tone: tone,
+            disabled: disabled,
+        })
+    }
+}
+
+@noinline
+priv fn tsh_is_primary(tone: ButtonTone) -> bool {
+    match tone { .Primary => true, _ => false }
+}
+
+@noinline
+priv fn tsh_tone_cls(tone: ButtonTone) -> str {
+    match tone {
+        .Primary => " ui-btn-primary",
+        .Ghost => " ui-btn-ghost",
+        .Danger => " ui-btn-danger",
+        _ => "",
+    }
+}
+
+@noinline
+pub fn push_tearsheet_html(mut out: str, mut x: Tearsheet, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_elevated)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-tsh-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-tsh-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-tsh-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-tsh-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let cls: str = "ui-tearsheet"
+    if x.open { cls.push(" is-open") }
+    if x.wide { cls.push(" is-wide") }
+
+    emit_control_base_open_styled(mut out, "section", cls, mut x.base, st)
+    out.push(" role=\"dialog\" aria-modal=\"true\" aria-label=\""); push_html_esc(mut out, x.title)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"")
+    if !x.open { out.push(" hidden") }
+    out.push("><div class=\"tsh-header\"><div class=\"tsh-heading\"><h2 class=\"tsh-title\">")
+    push_html_esc(mut out, x.title); out.push("</h2>")
+    if x.subtitle.len() > 0u64 {
+        out.push("<p class=\"tsh-subtitle\">"); push_html_esc(mut out, x.subtitle); out.push("</p>")
+    }
+    out.push("</div><button type=\"button\" class=\"tsh-close\" aria-label=\"Close\" data-action=\"tearsheet_close\">")
+    push_inline_icon_svg(mut out, "close")
+    out.push("</button></div><div class=\"tsh-body\">")
+    push_html_esc(mut out, x.body)
+    out.push("</div><div class=\"tsh-footer\">")
+    if x.primary_disabled && x.primary_disabled_reason.len() > 0u64 {
+        out.push("<span class=\"tsh-disabled-reason\">")
+        push_html_esc(mut out, x.primary_disabled_reason); out.push("</span>")
+    }
+    out.push("<div class=\"tsh-actions\">")
+    let i: u64 = 0u64
+    while i < x.extra_actions.len() {
+        let act: TearsheetAction = x.extra_actions[i]
+        out.push("<button type=\"button\" class=\"ui-btn tsh-extra-btn")
+        out.push(tsh_tone_cls(act.tone))
+        out.push("\" data-action=\""); push_html_esc(mut out, act.action_id); out.push("\"")
+        if act.disabled { out.push(" disabled aria-disabled=\"true\"") }
+        out.push(">"); push_html_esc(mut out, act.label); out.push("</button>")
+        i = i + 1u64
+    }
+    if x.secondary_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn ui-btn-ghost tsh-secondary\" data-action=\"")
+        push_html_esc(mut out, x.secondary_action); out.push("\">")
+        push_html_esc(mut out, x.secondary_label); out.push("</button>")
+    }
+    if x.primary_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn ui-btn-primary tsh-primary\" data-action=\"")
+        push_html_esc(mut out, x.primary_action); out.push("\"")
+        if x.primary_disabled { out.push(" disabled aria-disabled=\"true\"") }
+        out.push(">"); push_html_esc(mut out, x.primary_label); out.push("</button>")
+    }
+    out.push("</div></div></section>")
+}
+
+@noinline
+priv fn tsh_render_html(mut x: Tearsheet, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_tearsheet_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn tsh_run_audit(mut x: Tearsheet, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64 + x.extra_actions.len()
+    audit_control_base(mut x.base, x.title, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+    let primary_count: u64 = if x.primary_label.trim().len() > 0u64 { 1u64 } else { 0u64 }
+    let i: u64 = 0u64
+    while i < x.extra_actions.len() {
+        let act: TearsheetAction = x.extra_actions[i]
+        if tsh_is_primary(act.tone) {
+            primary_count = primary_count + 1u64
+            if primary_count > 1u64 {
+                v.push_violation("A002", act.id, "Tearsheet exceeds single Primary CTA budget")
+            }
+        }
+        i = i + 1u64
+    }
+}
+
+impl Tearsheet {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: Tearsheet = self; tsh_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push("== "); out.push(self.title); out.push(" ==\n"); out.push(self.body)
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: Tearsheet = self
+        let out: str = "{\"kind\":\"tearsheet\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "title", x.title)
+        out.push(",\"open\":"); out.push(if x.open { "true" } else { "false" })
+        out.push(",\"wide\":"); out.push(if x.wide { "true" } else { "false" })
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: Tearsheet = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        tsh_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for Tearsheet {
+    fn control_kind(self) -> str { "tearsheet" }
+    fn slot_name(self) -> str { "overlay.modal" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: Tearsheet = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        tsh_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: Tearsheet = self
+        UiNode.Custom {
+            kind: "tearsheet",
+            id: x.base.id,
+            slot: "overlay.modal",
+            props_json: x.render_ir_json(),
+            fallback_html: tsh_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

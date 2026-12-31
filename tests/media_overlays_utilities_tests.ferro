@@ -1,0 +1,593 @@
+// Ferro UI — Media, Overlays & Utilities Components TDD Suite.
+// Covers BackToTop, BarcodeQrCode, WatermarkLayer, ColorWheelArea, PhoneInput,
+// ImageLightbox, ImageCompareSlider, PersonaBadge, MarqueeTicker, HoverPreviewCard,
+// WaveformScrubber, GuidedTour, Tearsheet, ActionSheet, MediaGallery, ResultStatusPage
+// & CSS/Perf budgets.
+// 100% Pure Ferro, Zero Vtables, Zero JS.
+namespace ui.tests;
+
+priv fn mou_count_root_style_attrs(html: str) -> u64 {
+    let n: u64 = html.len()
+    let end: u64 = 0u64
+    while end < n && html.byte(end) != 62u8 {
+        end = end + 1u64
+    }
+    let count: u64 = 0u64
+    let i: u64 = 0u64
+    while i + 8u64 <= end {
+        if html.byte(i) == 32u8 && html.byte(i + 1u64) == 115u8 && html.byte(i + 2u64) == 116u8 &&
+           html.byte(i + 3u64) == 121u8 && html.byte(i + 4u64) == 108u8 && html.byte(i + 5u64) == 101u8 &&
+           html.byte(i + 6u64) == 61u8 && html.byte(i + 7u64) == 34u8 {
+            count = count + 1u64
+        }
+        i = i + 1u64
+    }
+    count
+}
+
+priv fn mou_count_substr(hay: str, needle: str) -> u64 {
+    let hn: u64 = hay.len()
+    let nn: u64 = needle.len()
+    if nn == 0u64 || hn < nn { return 0u64 }
+    let count: u64 = 0u64
+    let i: u64 = 0u64
+    while i + nn <= hn {
+        let eq: bool = true
+        let j: u64 = 0u64
+        while j < nn {
+            if hay.byte(i + j) != needle.byte(j) { eq = false; break }
+            j = j + 1u64
+        }
+        if eq { count = count + 1u64; i = i + nn } else { i = i + 1u64 }
+    }
+    count
+}
+
+priv fn mou_sort_u64(mut xs: Vec<u64>) {
+    let n: u64 = xs.len()
+    let i: u64 = 1u64
+    while i < n {
+        let key: u64 = xs[i]
+        let j: u64 = i
+        while j > 0u64 && xs[j - 1u64] > key {
+            xs[j] = xs[j - 1u64]
+            j = j - 1u64
+        }
+        xs[j] = key
+        i = i + 1u64
+    }
+}
+
+priv fn mou_has_hex_literal(css: str) -> bool {
+    let n: u64 = css.len()
+    let i: u64 = 0u64
+    while i + 3u64 < n {
+        if css.byte(i) == 35u8 {
+            let ok: bool = true
+            let k: u64 = 1u64
+            while k <= 3u64 {
+                let b: u8 = css.byte(i + k)
+                let is_hex: bool = (b >= 48u8 && b <= 57u8) || (b >= 65u8 && b <= 70u8) || (b >= 97u8 && b <= 102u8)
+                if !is_hex { ok = false; break }
+                k = k + 1u64
+            }
+            if ok { return true }
+        }
+        i = i + 1u64
+    }
+    false
+}
+
+test "mou_01_back_to_top_barcode_qr_and_watermark_atoms" {
+    let dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let light: ThemeTokens = resolve_theme_by_id("paper")
+
+    // 1. BackToTop
+    let btt: BackToTop = BackToTop.new("btt_1", "Back to <top>")
+    btt.with_visible(true)
+    btt.with_target("top_anchor")
+    btt.with_threshold(240u32)
+    btt.base.with_radius(6u32)
+
+    let btt_d: str = btt.render_html(dark)
+    let btt_l: str = btt.render_html(light)
+    assert mou_count_root_style_attrs(btt_d) == 1u64
+    assert btt_d.contains("ui-back-to-top") && !btt_d.contains("is-hidden")
+    assert btt_d.contains("data-theme=\"ferro\"") && btt_l.contains("data-theme=\"paper\"")
+    assert btt_d.contains("Back to &lt;top&gt;") && btt_d != btt_l
+    assert btt.render_tui(dark).contains("\x1b[")
+    assert btt.render_ir_json().contains("\"kind\":\"back_to_top\"")
+    assert btt.control_kind() == "back_to_top" && btt.audit().ok
+
+    btt.with_visible(false)
+    assert btt.render_html(dark).contains("is-hidden")
+
+    let btt_bad: BackToTop = BackToTop.new("btt_bad", "Top")
+    btt_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    btt_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !btt_bad.audit().ok && btt_bad.audit().violations[0u64].rule == "A010"
+
+    // 2. BarcodeQrCode
+    let bqr: BarcodeQrCode = BarcodeQrCode.new("bqr_1", "Ticket <QR>", "REF\"<script>", CodeSymbology.Qr)
+    bqr.with_size(128u32)
+    bqr.with_caption(true)
+    bqr.base.with_radius(4u32)
+
+    let bqr_d: str = bqr.render_html(dark)
+    let bqr_l: str = bqr.render_html(light)
+    assert mou_count_root_style_attrs(bqr_d) == 1u64
+    assert bqr_d.contains("ui-barcode-qr") && bqr_d.contains("bqr-svg") && bqr_d.contains("<svg")
+    assert bqr_d.contains("REF&quot;&lt;script&gt;") && !bqr_d.contains("<script>")
+    assert bqr_d.contains("var(--ui-bqr-") && bqr_d != bqr_l
+    assert bqr.render_tui(dark).contains("\x1b[")
+    assert bqr.render_ir_json().contains("\"kind\":\"barcode_qr_code\"")
+    assert bqr.control_kind() == "barcode_qr_code" && bqr.audit().ok
+
+    let bqr_128: BarcodeQrCode = BarcodeQrCode.new("bqr_2", "Code128", "1234567890", CodeSymbology.Code128)
+    assert bqr_128.render_html(dark).contains("<svg") && bqr_128.audit().ok
+
+    let bqr_bad: BarcodeQrCode = BarcodeQrCode.new("bqr_bad", "QR", "abc", CodeSymbology.Ean13)
+    bqr_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    bqr_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !bqr_bad.audit().ok && bqr_bad.audit().violations[0u64].rule == "A010"
+
+    // 3. WatermarkLayer
+    let wml: WatermarkLayer = WatermarkLayer.new("wml_1", "CONFIDENTIAL\"<script>")
+    wml.with_angle(-24)
+    wml.with_opacity(18u8)
+    wml.with_dense(true)
+    wml.base.with_radius(4u32)
+
+    let wml_d: str = wml.render_html(dark)
+    let wml_l: str = wml.render_html(light)
+    assert mou_count_root_style_attrs(wml_d) == 1u64
+    assert wml_d.contains("ui-watermark-layer") && wml_d.contains("is-dense")
+    assert wml_d.contains("CONFIDENTIAL&quot;&lt;script&gt;") && !wml_d.contains("<script>")
+    assert wml_d != wml_l && wml.render_tui(dark).contains("\x1b[")
+    assert wml.render_ir_json().contains("\"kind\":\"watermark_layer\"")
+    assert wml.control_kind() == "watermark_layer" && wml.audit().ok
+
+    let wml_bad: WatermarkLayer = WatermarkLayer.new("wml_bad", "DRAFT")
+    wml_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    wml_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !wml_bad.audit().ok && wml_bad.audit().violations[0u64].rule == "A010"
+}
+
+test "mou_02_color_wheel_phone_input_and_media_display_molecules" {
+    let dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let light: ThemeTokens = resolve_theme_by_id("paper")
+
+    // 1. ColorWheelArea
+    let cwa: ColorWheelArea = ColorWheelArea.new("cwa_1", "Accent <Color>", 210u16, 75u8, 52u8)
+    cwa.with_readout(true)
+    cwa.base.with_radius(6u32)
+    let cwa_d: str = cwa.render_html(dark)
+    let cwa_l: str = cwa.render_html(light)
+    assert mou_count_root_style_attrs(cwa_d) == 1u64
+    assert cwa_d.contains("ui-color-wheel-area") && cwa_d.contains("Accent &lt;Color&gt;") && cwa_d.contains("cwa-readout")
+    assert cwa_d != cwa_l && cwa.render_tui(dark).contains("\x1b[")
+    assert cwa.render_ir_json().contains("\"kind\":\"color_wheel_area\"")
+    assert cwa.control_kind() == "color_wheel_area" && cwa.audit().ok
+
+    let cwa_bad: ColorWheelArea = ColorWheelArea.new("cwa_bad", "Color", 0u16, 50u8, 50u8)
+    cwa_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    cwa_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !cwa_bad.audit().ok && cwa_bad.audit().violations[0u64].rule == "A010"
+
+    // 2. PhoneInput
+    let phn: PhoneInput = PhoneInput.new("phn_1", "Mobile <Num>", "555-0100")
+    phn.with_dial_code("+1")
+    phn.with_number("555\"<script>")
+    phn.with_error("Invalid format")
+    phn.add_country("US", "+1", "United States")
+    phn.add_country("DE", "+49", "Germany")
+    phn.base.with_radius(4u32)
+
+    let phn_d: str = phn.render_html(dark)
+    let phn_l: str = phn.render_html(light)
+    assert mou_count_root_style_attrs(phn_d) == 1u64
+    assert phn_d.contains("ui-phone-input") && phn_d.contains("has-error")
+    assert phn_d.contains("555&quot;&lt;script&gt;") && !phn_d.contains("<script>")
+    assert phn_d.contains("Invalid format") && phn_d != phn_l
+    assert phn.render_tui(dark).contains("\x1b[")
+    assert phn.render_ir_json().contains("\"kind\":\"phone_input\"")
+    assert phn.control_kind() == "phone_input" && phn.audit().ok
+
+    let phn_ph: PhoneInput = PhoneInput.new("phn_ph", "Phone", "Enter a full international phone number exceeding forty characters")
+    assert !phn_ph.audit().ok && phn_ph.audit().violations[0u64].rule == "A004"
+
+    let phn_bad: PhoneInput = PhoneInput.new("phn_bad", "Phone", "555-0100")
+    phn_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    phn_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !phn_bad.audit().ok && phn_bad.audit().violations[0u64].rule == "A010"
+
+    // 3. ImageLightbox (safe URL gating + fallback poster)
+    let ilb: ImageLightbox = ImageLightbox.new("ilb_1", "Preview <Gallery>")
+    ilb.with_open(true)
+    ilb.with_active_index(0u64)
+    ilb.with_zoom(125u32)
+    ilb.add_item("i1", "https://example.invalid/a.png", "Alt\"text", "Caption <1>")
+    ilb.add_item("i2", "javascript:alert(1)", "Unsafe", "Blocked")
+    ilb.base.with_radius(6u32)
+
+    let ilb_d: str = ilb.render_html(dark)
+    let ilb_l: str = ilb.render_html(light)
+    assert mou_count_root_style_attrs(ilb_d) == 1u64
+    assert ilb_d.contains("ui-image-lightbox") && ilb_d.contains("is-open")
+    assert ilb_d.contains("src=\"https://example.invalid/a.png\"") && ilb_d.contains("Caption &lt;1&gt;")
+    assert !ilb_d.contains("javascript:") && ilb_d != ilb_l
+    assert ilb.render_tui(dark).contains("\x1b[")
+    assert ilb.render_ir_json().contains("\"kind\":\"image_lightbox\"")
+    assert ilb.control_kind() == "image_lightbox" && ilb.audit().ok
+
+    // Unsafe URL falls back to poster slot
+    ilb.with_active_index(1u64)
+    let ilb_u: str = ilb.render_html(dark)
+    assert ilb_u.contains("ilb-fallback") && !ilb_u.contains("javascript:")
+
+    let ilb_bad: ImageLightbox = ImageLightbox.new("ilb_bad", "Lightbox")
+    ilb_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    ilb_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !ilb_bad.audit().ok && ilb_bad.audit().violations[0u64].rule == "A010"
+
+    // 4. ImageCompareSlider
+    let ics: ImageCompareSlider = ImageCompareSlider.new("ics_1", "Diff <View>", "https://example.invalid/b.png", "javascript:bad()")
+    ics.with_labels("Before", "After")
+    ics.with_alts("Old", "New")
+    ics.with_split(42u8)
+    ics.base.with_radius(6u32)
+
+    let ics_d: str = ics.render_html(dark)
+    let ics_l: str = ics.render_html(light)
+    assert mou_count_root_style_attrs(ics_d) == 1u64
+    assert ics_d.contains("ui-image-compare") && ics_d.contains("ics-fallback") && !ics_d.contains("javascript:")
+    assert ics_d != ics_l && ics.render_tui(dark).contains("\x1b[")
+    assert ics.render_ir_json().contains("\"kind\":\"image_compare_slider\"")
+    assert ics.control_kind() == "image_compare_slider" && ics.audit().ok
+
+    let ics_bad: ImageCompareSlider = ImageCompareSlider.new("ics_bad", "Compare", "", "")
+    ics_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    ics_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !ics_bad.audit().ok && ics_bad.audit().violations[0u64].rule == "A010"
+
+    // 5. PersonaBadge
+    let prsb: PersonaBadge = PersonaBadge.new("prsb_1", "Alex <Eng>", "Maintainer")
+    prsb.with_status("Online")
+    prsb.with_initials("AE")
+    prsb.with_avatar("javascript:alert(1)")
+    prsb.base.with_radius(4u32)
+
+    let prsb_d: str = prsb.render_html(dark)
+    let prsb_l: str = prsb.render_html(light)
+    assert mou_count_root_style_attrs(prsb_d) == 1u64
+    assert prsb_d.contains("ui-persona-badge") && prsb_d.contains("Alex &lt;Eng&gt;")
+    assert prsb_d.contains("prsb-initials") && !prsb_d.contains("javascript:")
+    assert mou_count_substr(prsb_d, "prsb-status") == 1u64
+    assert prsb_d != prsb_l && prsb.render_tui(dark).contains("\x1b[")
+    assert prsb.render_ir_json().contains("\"kind\":\"persona_badge\"")
+    assert prsb.control_kind() == "persona_badge" && prsb.audit().ok
+
+    prsb.with_compact(true)
+    assert prsb.render_html(dark).contains("is-compact")
+
+    let prsb_bad: PersonaBadge = PersonaBadge.new("prsb_bad", "Alex", "Eng")
+    prsb_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    prsb_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !prsb_bad.audit().ok && prsb_bad.audit().violations[0u64].rule == "A010"
+}
+
+test "mou_03_marquee_hover_preview_and_waveform_scrubber_molecules" {
+    let dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let light: ThemeTokens = resolve_theme_by_id("paper")
+
+    // 1. MarqueeTicker
+    let mrqt: MarqueeTicker = MarqueeTicker.new("mrqt_1", "Status <Ticker>")
+    mrqt.with_paused(true)
+    mrqt.with_speed_ms(24000u32)
+    mrqt.add_item("m1", "Build\"<script>", "Green", "https://example.invalid/build")
+    mrqt.add_item("m2", "Unsafe", "Skip", "javascript:alert(1)")
+    mrqt.base.with_radius(4u32)
+
+    let mrqt_d: str = mrqt.render_html(dark)
+    let mrqt_l: str = mrqt.render_html(light)
+    assert mou_count_root_style_attrs(mrqt_d) == 1u64
+    assert mrqt_d.contains("ui-marquee-ticker") && mrqt_d.contains("is-paused")
+    assert mrqt_d.contains("Build&quot;&lt;script&gt;") && !mrqt_d.contains("<script>") && !mrqt_d.contains("javascript:")
+    assert mrqt_d != mrqt_l && mrqt.render_tui(dark).contains("\x1b[")
+    assert mrqt.render_ir_json().contains("\"kind\":\"marquee_ticker\"")
+    assert mrqt.control_kind() == "marquee_ticker" && mrqt.audit().ok
+
+    let mrqt_bad: MarqueeTicker = MarqueeTicker.new("mrqt_bad", "Ticker")
+    mrqt_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    mrqt_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !mrqt_bad.audit().ok && mrqt_bad.audit().violations[0u64].rule == "A010"
+
+    // 2. HoverPreviewCard
+    let hpc: HoverPreviewCard = HoverPreviewCard.new("hpc_1", "PR #87", "Selection <Suite>")
+    hpc.with_subtitle("Merged")
+    hpc.with_body("Summary\"<script>")
+    hpc.with_meta("14 components")
+    hpc.with_href("https://example.invalid/pr/87")
+    hpc.with_open(true)
+    hpc.base.with_radius(6u32)
+
+    let hpc_d: str = hpc.render_html(dark)
+    let hpc_l: str = hpc.render_html(light)
+    assert mou_count_root_style_attrs(hpc_d) == 1u64
+    assert hpc_d.contains("ui-hover-preview") && hpc_d.contains("is-open")
+    assert hpc_d.contains("Selection &lt;Suite&gt;") && hpc_d.contains("Summary&quot;&lt;script&gt;") && !hpc_d.contains("<script>")
+    assert hpc_d != hpc_l && hpc.render_tui(dark).contains("\x1b[")
+    assert hpc.render_ir_json().contains("\"kind\":\"hover_preview_card\"")
+    assert hpc.control_kind() == "hover_preview_card" && hpc.audit().ok
+
+    let hpc_bad: HoverPreviewCard = HoverPreviewCard.new("hpc_bad", "Link", "Title")
+    hpc_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    hpc_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !hpc_bad.audit().ok && hpc_bad.audit().violations[0u64].rule == "A010"
+
+    // 3. WaveformScrubber
+    let wfsc: WaveformScrubber = WaveformScrubber.new("wfsc_1", "Voice <Clip>")
+    wfsc.with_times("0:12", "1:04")
+    wfsc.with_progress(40u32)
+    wfsc.with_playing(true)
+    wfsc.add_sample(20u32)
+    wfsc.add_sample(65u32)
+    wfsc.add_sample(90u32)
+    wfsc.add_sample(35u32)
+    wfsc.base.with_radius(4u32)
+
+    let wfsc_d: str = wfsc.render_html(dark)
+    let wfsc_l: str = wfsc.render_html(light)
+    assert mou_count_root_style_attrs(wfsc_d) == 1u64
+    assert wfsc_d.contains("ui-waveform-scrubber") && wfsc_d.contains("is-playing") && wfsc_d.contains("wfsc-svg") && wfsc_d.contains("<svg")
+    assert wfsc_d.contains("0:12") && wfsc_d.contains("1:04") && wfsc_d != wfsc_l
+    assert wfsc.render_tui(dark).contains("\x1b[")
+    assert wfsc.render_ir_json().contains("\"kind\":\"waveform_scrubber\"")
+    assert wfsc.control_kind() == "waveform_scrubber" && wfsc.audit().ok
+
+    let wfsc_empty: WaveformScrubber = WaveformScrubber.new("wfsc_0", "Empty")
+    wfsc_empty.with_disabled(true)
+    assert wfsc_empty.render_html(dark).contains("wfsc-empty") && wfsc_empty.render_html(dark).contains("is-disabled")
+
+    let wfsc_bad: WaveformScrubber = WaveformScrubber.new("wfsc_bad", "Clip")
+    wfsc_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    wfsc_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !wfsc_bad.audit().ok && wfsc_bad.audit().violations[0u64].rule == "A010"
+}
+
+test "mou_04_guided_tour_tearsheet_and_action_sheet_organisms" {
+    let dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let light: ThemeTokens = resolve_theme_by_id("paper")
+
+    // 1. GuidedTour (step 1 hides Previous Step, step 2 shows it)
+    let gtr: GuidedTour = GuidedTour.new("gtr_1", "Onboarding <Tour>")
+    gtr.with_open(true)
+    gtr.with_active_step(0u32)
+    gtr.add_step("s1", "btn_new", "Start <Here>", "Create\"<script>", "Next")
+    gtr.add_step("s2", "panel_main", "Inspect", "Review status", "Done")
+    gtr.base.with_radius(6u32)
+
+    let gtr_s1: str = gtr.render_html(dark)
+    let gtr_l: str = gtr.render_html(light)
+    assert mou_count_root_style_attrs(gtr_s1) == 1u64
+    assert gtr_s1.contains("ui-guided-tour") && gtr_s1.contains("Step 1 of 2")
+    assert !gtr_s1.contains("gtr-prev") && !gtr_s1.contains("<script>") && gtr_s1.contains("Create&quot;&lt;script&gt;")
+    assert gtr_s1 != gtr_l && gtr.render_tui(dark).contains("\x1b[")
+    assert gtr.render_ir_json().contains("\"kind\":\"guided_tour\"")
+    assert gtr.control_kind() == "guided_tour" && gtr.audit().ok
+
+    gtr.with_active_step(1u32)
+    assert gtr.render_html(dark).contains("gtr-prev") && gtr.render_html(dark).contains("Step 2 of 2")
+
+    let gtr_bad: GuidedTour = GuidedTour.new("gtr_bad", "Tour")
+    gtr_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    gtr_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !gtr_bad.audit().ok && gtr_bad.audit().violations[0u64].rule == "A010"
+
+    // 2. Tearsheet
+    let tsh: Tearsheet = Tearsheet.new("tsh_1", "Create <Cluster>")
+    tsh.with_subtitle("Multi-step config")
+    tsh.with_body("Details\"<script>")
+    tsh.with_open(true)
+    tsh.with_wide(true)
+    tsh.with_primary("Create", "create_cluster")
+    tsh.with_primary_disabled(true, "Missing region")
+    tsh.with_secondary("Cancel", "cancel_cluster")
+    tsh.add_extra_action("ex1", "Save draft", "draft", ButtonTone.Secondary, false)
+    tsh.base.with_radius(6u32)
+
+    let tsh_d: str = tsh.render_html(dark)
+    let tsh_l: str = tsh.render_html(light)
+    assert mou_count_root_style_attrs(tsh_d) == 1u64
+    assert tsh_d.contains("ui-tearsheet") && tsh_d.contains("is-open") && tsh_d.contains("is-wide")
+    assert tsh_d.contains("Details&quot;&lt;script&gt;") && !tsh_d.contains("<script>")
+    assert tsh_d.contains("Missing region") && tsh_d != tsh_l
+    assert tsh.render_tui(dark).contains("\x1b[")
+    assert tsh.render_ir_json().contains("\"kind\":\"tearsheet\"")
+    assert tsh.control_kind() == "tearsheet" && tsh.audit().ok
+
+    let tsh_a2: Tearsheet = Tearsheet.new("tsh_a2", "Sheet")
+    tsh_a2.with_primary("Save", "save")
+    tsh_a2.add_extra_action("x", "Publish", "pub", ButtonTone.Primary, false)
+    assert !tsh_a2.audit().ok && tsh_a2.audit().violations[0u64].rule == "A002"
+
+    let tsh_bad: Tearsheet = Tearsheet.new("tsh_bad", "Sheet")
+    tsh_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    tsh_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !tsh_bad.audit().ok && tsh_bad.audit().violations[0u64].rule == "A010"
+
+    // 3. ActionSheet
+    let ash: ActionSheet = ActionSheet.new("ash_1", "Row <Actions>")
+    ash.with_description("Choose an action")
+    ash.with_cancel_label("Cancel")
+    ash.with_open(true)
+    ash.add_item("i1", "Share\"<script>", "share", false, false)
+    ash.add_item("i2", "Delete", "delete", true, false)
+    ash.add_item("i3", "Archive", "archive", false, true)
+    ash.base.with_radius(6u32)
+
+    let ash_d: str = ash.render_html(dark)
+    let ash_l: str = ash.render_html(light)
+    assert mou_count_root_style_attrs(ash_d) == 1u64
+    assert ash_d.contains("ui-action-sheet") && ash_d.contains("is-open") && ash_d.contains("is-destructive")
+    assert ash_d.contains("Share&quot;&lt;script&gt;") && !ash_d.contains("<script>")
+    assert ash_d != ash_l && ash.render_tui(dark).contains("\x1b[")
+    assert ash.render_ir_json().contains("\"kind\":\"action_sheet\"")
+    assert ash.control_kind() == "action_sheet" && ash.audit().ok
+
+    let ash_bad: ActionSheet = ActionSheet.new("ash_bad", "Actions")
+    ash_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    ash_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !ash_bad.audit().ok && ash_bad.audit().violations[0u64].rule == "A010"
+}
+
+test "mou_05_media_gallery_and_result_status_page_organisms" {
+    let dark: ThemeTokens = resolve_theme_by_id("ferro")
+    let light: ThemeTokens = resolve_theme_by_id("paper")
+
+    // 1. MediaGallery
+    let mgal: MediaGallery = MediaGallery.new("mgal_1", "Assets <Library>")
+    mgal.with_selected("a1")
+    mgal.add_item("a1", "Hero\"<script>", "image", "Primary banner", "https://example.invalid/hero.png", "Hero")
+    mgal.add_item("a2", "Clip", "video", "Unsafe src", "javascript:alert(1)", "Clip")
+    mgal.base.with_radius(6u32)
+
+    let mgal_d: str = mgal.render_html(dark)
+    let mgal_l: str = mgal.render_html(light)
+    assert mou_count_root_style_attrs(mgal_d) == 1u64
+    assert mgal_d.contains("ui-media-gallery") && mgal_d.contains("Assets &lt;Library&gt;")
+    assert mgal_d.contains("Hero&quot;&lt;script&gt;") && !mgal_d.contains("<script>")
+    assert mgal_d.contains("mgal-fallback") && !mgal_d.contains("javascript:")
+    assert mou_count_substr(mgal_d, "mgal-count") == 1u64
+    assert mgal_d != mgal_l && mgal.render_tui(dark).contains("\x1b[")
+    assert mgal.render_ir_json().contains("\"kind\":\"media_gallery\"")
+    assert mgal.control_kind() == "media_gallery" && mgal.audit().ok
+
+    let mgal_empty: MediaGallery = MediaGallery.new("mgal_0", "Empty")
+    mgal_empty.with_empty_text("No media uploaded")
+    assert mgal_empty.render_html(dark).contains("mgal-empty")
+
+    let mgal_bad: MediaGallery = MediaGallery.new("mgal_bad", "Media")
+    mgal_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    mgal_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !mgal_bad.audit().ok && mgal_bad.audit().violations[0u64].rule == "A010"
+
+    // 2. ResultStatusPage
+    let rsp: ResultStatusPage = ResultStatusPage.new("rsp_1", "Not <Found>", ResultStatusTone.Error)
+    rsp.with_subtitle("Resource moved\"<script>")
+    rsp.with_code("404")
+    rsp.with_primary_action("Go home", "go_home")
+    rsp.add_secondary_action("s1", "Docs", "open_docs", ButtonTone.Secondary)
+    rsp.base.with_radius(6u32)
+
+    let rsp_d: str = rsp.render_html(dark)
+    let rsp_l: str = rsp.render_html(light)
+    assert mou_count_root_style_attrs(rsp_d) == 1u64
+    assert rsp_d.contains("ui-result-status-page") && rsp_d.contains("is-error") && rsp_d.contains("404")
+    assert rsp_d.contains("Not &lt;Found&gt;") && rsp_d.contains("Resource moved&quot;&lt;script&gt;") && !rsp_d.contains("<script>")
+    assert mou_count_substr(rsp_d, "rsp-primary") == 1u64
+    assert rsp_d != rsp_l && rsp.render_tui(dark).contains("\x1b[")
+    assert rsp.render_ir_json().contains("\"kind\":\"result_status_page\"")
+    assert rsp.control_kind() == "result_status_page" && rsp.audit().ok
+
+    let rsp_a2: ResultStatusPage = ResultStatusPage.new("rsp_a2", "Done", ResultStatusTone.Success)
+    rsp_a2.with_primary_action("Continue", "next")
+    rsp_a2.add_secondary_action("s", "Retry", "retry", ButtonTone.Primary)
+    assert !rsp_a2.audit().ok && rsp_a2.audit().violations[0u64].rule == "A002"
+
+    let rsp_bad: ResultStatusPage = ResultStatusPage.new("rsp_bad", "Empty", ResultStatusTone.Empty)
+    rsp_bad.base.with_bg(Rgb { r: 22u8, g: 22u8, b: 22u8 })
+    rsp_bad.base.with_fg(Rgb { r: 28u8, g: 28u8, b: 28u8 })
+    assert !rsp_bad.audit().ok && rsp_bad.audit().violations[0u64].rule == "A010"
+}
+
+test "mou_06_css_emitter_token_invariants" {
+    let css: str = emit_media_overlays_utilities_css()
+    assert css.contains(".ui-back-to-top")
+    assert css.contains(".ui-barcode-qr")
+    assert css.contains(".ui-watermark-layer")
+    assert css.contains(".ui-color-wheel-area")
+    assert css.contains(".ui-phone-input")
+    assert css.contains(".ui-image-lightbox")
+    assert css.contains(".ui-image-compare")
+    assert css.contains(".ui-persona-badge")
+    assert css.contains(".ui-marquee-ticker")
+    assert css.contains(".ui-hover-preview")
+    assert css.contains(".ui-waveform-scrubber")
+    assert css.contains(".ui-guided-tour")
+    assert css.contains(".ui-tearsheet")
+    assert css.contains(".ui-action-sheet")
+    assert css.contains(".ui-media-gallery")
+    assert css.contains(".ui-result-status-page")
+    assert css.contains("var(--ui-")
+    assert !mou_has_hex_literal(css)
+}
+
+test "mou_07_media_overlays_utilities_render_perf_budget" {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    let btt: BackToTop = BackToTop.new("p_btt", "Top")
+    let bqr: BarcodeQrCode = BarcodeQrCode.new("p_bqr", "QR", "REF-1", CodeSymbology.Qr)
+    let wml: WatermarkLayer = WatermarkLayer.new("p_wml", "DRAFT")
+    let cwa: ColorWheelArea = ColorWheelArea.new("p_cwa", "Color", 210u16, 70u8, 50u8)
+    let phn: PhoneInput = PhoneInput.new("p_phn", "Phone", "555-0100")
+    let ilb: ImageLightbox = ImageLightbox.new("p_ilb", "Lightbox")
+    ilb.add_item("i1", "https://example.invalid/a.png", "A", "Cap")
+    let ics: ImageCompareSlider = ImageCompareSlider.new("p_ics", "Diff", "", "")
+    let prsb: PersonaBadge = PersonaBadge.new("p_prsb", "Alex", "Eng")
+    let mrqt: MarqueeTicker = MarqueeTicker.new("p_mrqt", "Feed")
+    mrqt.add_item("m1", "OK", "Now", "")
+    let hpc: HoverPreviewCard = HoverPreviewCard.new("p_hpc", "Ref", "Title")
+    let wfsc: WaveformScrubber = WaveformScrubber.new("p_wfsc", "Clip")
+    wfsc.add_sample(50u32)
+    let gtr: GuidedTour = GuidedTour.new("p_gtr", "Tour")
+    gtr.add_step("s1", "x", "Step", "Body", "Next")
+    let tsh: Tearsheet = Tearsheet.new("p_tsh", "Sheet")
+    let ash: ActionSheet = ActionSheet.new("p_ash", "Actions")
+    ash.add_item("a1", "Open", "open", false, false)
+    let mgal: MediaGallery = MediaGallery.new("p_mgal", "Gallery")
+    mgal.add_item("g1", "Img", "image", "", "", "Alt")
+    let rsp: ResultStatusPage = ResultStatusPage.new("p_rsp", "OK", ResultStatusTone.Success)
+
+    let w: u64 = 0u64
+    while w < 6u64 {
+        let _ = btt.render_html(tok)
+        let _ = rsp.render_html(tok)
+        w = w + 1u64
+    }
+    let samples: Vec<u64> = Vec.new()
+    let bi: u64 = 0u64
+    while bi < 25u64 {
+        let t0: u64 = std.perf.now_ns()
+        let k: u64 = 0u64
+        while k < 10u64 {
+            let s1: str = btt.render_html(tok)
+            let s2: str = bqr.render_html(tok)
+            let s3: str = wml.render_html(tok)
+            let s4: str = cwa.render_html(tok)
+            let s5: str = phn.render_html(tok)
+            let s6: str = ilb.render_html(tok)
+            let s7: str = ics.render_html(tok)
+            let s8: str = prsb.render_html(tok)
+            let s9: str = mrqt.render_html(tok)
+            let s10: str = hpc.render_html(tok)
+            let s11: str = wfsc.render_html(tok)
+            let s12: str = gtr.render_html(tok)
+            let s13: str = tsh.render_html(tok)
+            let s14: str = ash.render_html(tok)
+            let s15: str = mgal.render_html(tok)
+            let s16: str = rsp.render_html(tok)
+            assert s1.len() + s2.len() + s3.len() + s4.len() + s5.len() + s6.len() + s7.len() + s8.len() +
+                   s9.len() + s10.len() + s11.len() + s12.len() + s13.len() + s14.len() + s15.len() + s16.len() > 1400u64
+            k = k + 1u64
+        }
+        let dt_ns: u64 = std.perf.now_ns().wrapping_sub(t0)
+        samples.push(dt_ns / 10u64)
+        bi = bi + 1u64
+    }
+    mou_sort_u64(mut samples)
+    let med_ns: u64 = samples[12u64]
+    let ci_env: str = std.sys.Process.capture_sh("printenv CI 2>/dev/null || true").trim()
+    let gate_ns: u64 = if ci_env == "true" || ci_env == "1" { 320000u64 } else { 160000u64 }
+    std.sys.Stdio.write_out("mou_07 media_overlays_utilities_render_budget median_ns=${med_ns} (gate <= ${gate_ns} ns)\n")
+    assert med_ns <= gate_ns
+}
