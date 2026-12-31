@@ -1,0 +1,175 @@
+// Ferro UI — MarqueeTicker Molecule (molecules/display).
+// Continuous horizontal announcement ticker with pause control & safe optional links.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct MarqueeItem {
+    pub id: str,
+    pub label: str,
+    pub meta: str,
+    pub href: str,
+}
+
+pub struct MarqueeTicker {
+    pub base: ControlBase,
+    pub aria_label: str,
+    pub paused: bool,
+    pub speed_ms: u32,
+    pub items: Vec<MarqueeItem>,
+}
+
+@noinline
+pub fn MarqueeTicker.new(id: str, aria_label: str) -> MarqueeTicker {
+    MarqueeTicker {
+        base: ControlBase.default(id),
+        aria_label: aria_label,
+        paused: false,
+        speed_ms: 18000u32,
+        items: Vec.new(),
+    }
+}
+
+impl MarqueeTicker {
+    pub fn with_paused(mut self, paused: bool) { self.paused = paused }
+    pub fn with_speed_ms(mut self, speed_ms: u32) { self.speed_ms = speed_ms }
+
+    @noinline
+    pub fn add_item(mut self, id: str, label: str, meta: str, href: str) {
+        self.items.push(MarqueeItem { id: id, label: label, meta: meta, href: href })
+    }
+}
+
+@noinline
+priv fn mrqt_is_safe_url(u: str) -> bool {
+    if u.len() == 0u64 { return false }
+    if u.byte(0u64) == 47u8 { return true }
+    if u.len() >= 8u64 && u.byte(0u64) == 104u8 && u.byte(1u64) == 116u8 && u.byte(2u64) == 116u8 && u.byte(3u64) == 112u8 {
+        if u.byte(4u64) == 58u8 && u.byte(5u64) == 47u8 && u.byte(6u64) == 47u8 { return true }
+        if u.byte(4u64) == 115u8 && u.byte(5u64) == 58u8 && u.byte(6u64) == 47u8 && u.byte(7u64) == 47u8 { return true }
+    }
+    false
+}
+
+@noinline
+pub fn push_marquee_ticker_html(mut out: str, mut x: MarqueeTicker, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-mrqt-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-mrqt-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-mrqt-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-mrqt-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let cls: str = "ui-marquee-ticker"
+    if x.paused { cls.push(" is-paused") }
+
+    emit_control_base_open_styled(mut out, "section", cls, mut x.base, st)
+    out.push(" role=\"region\" aria-label=\""); push_html_esc(mut out, x.aria_label)
+    out.push("\" data-speed-ms=\""); out.push_u64(x.speed_ms.to_u64())
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"mrqt-track\" role=\"list\">")
+    let i: u64 = 0u64
+    while i < x.items.len() {
+        let it: MarqueeItem = x.items[i]
+        out.push("<div class=\"mrqt-item\" role=\"listitem\" data-item-id=\"")
+        push_html_esc(mut out, it.id); out.push("\">")
+        if mrqt_is_safe_url(it.href) {
+            out.push("<a class=\"mrqt-link\" href=\""); push_html_esc(mut out, it.href)
+            out.push("\">"); push_html_esc(mut out, it.label); out.push("</a>")
+        } else {
+            out.push("<span class=\"mrqt-label\">"); push_html_esc(mut out, it.label); out.push("</span>")
+        }
+        if it.meta.len() > 0u64 {
+            out.push("<span class=\"mrqt-meta\">"); push_html_esc(mut out, it.meta); out.push("</span>")
+        }
+        out.push("</div>")
+        i = i + 1u64
+    }
+    out.push("</div><button type=\"button\" class=\"mrqt-pause\" aria-pressed=\"")
+    out.push(if x.paused { "true" } else { "false" })
+    out.push("\" data-action=\"toggle_marquee\">")
+    out.push(if x.paused { "Resume" } else { "Pause" })
+    out.push("</button></section>")
+}
+
+@noinline
+priv fn mrqt_render_html(mut x: MarqueeTicker, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_marquee_ticker_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn mrqt_run_audit(mut x: MarqueeTicker, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64 + x.items.len()
+    audit_control_base(mut x.base, x.aria_label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl MarqueeTicker {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: MarqueeTicker = self; mrqt_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        let i: u64 = 0u64
+        while i < self.items.len() {
+            if i > 0u64 { out.push(" · ") }
+            out.push(self.items[i].label)
+            i = i + 1u64
+        }
+        if self.paused { out.push(" [paused]") }
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: MarqueeTicker = self
+        let out: str = "{\"kind\":\"marquee_ticker\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "aria_label", x.aria_label)
+        out.push(",\"paused\":"); out.push(if x.paused { "true" } else { "false" })
+        out.push(",\"speed_ms\":"); out.push_u64(x.speed_ms.to_u64())
+        out.push(",\"item_count\":"); out.push_u64(x.items.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: MarqueeTicker = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        mrqt_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for MarqueeTicker {
+    fn control_kind(self) -> str { "marquee_ticker" }
+    fn slot_name(self) -> str { "banner.top" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: MarqueeTicker = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        mrqt_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: MarqueeTicker = self
+        UiNode.Custom {
+            kind: "marquee_ticker",
+            id: x.base.id,
+            slot: "banner.top",
+            props_json: x.render_ir_json(),
+            fallback_html: mrqt_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

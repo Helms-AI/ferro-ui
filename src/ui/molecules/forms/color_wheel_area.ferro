@@ -1,0 +1,175 @@
+// Ferro UI — ColorWheelArea Molecule (molecules/forms).
+// Accessible HSL color wheel area with hue/lightness sliders and token-safe readout.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ColorWheelArea {
+    pub base: ControlBase,
+    pub label: str,
+    pub hue_deg: u16,
+    pub sat_pct: u8,
+    pub light_pct: u8,
+    pub show_readout: bool,
+}
+
+@noinline
+pub fn ColorWheelArea.new(id: str, label: str, hue_deg: u16, sat_pct: u8, light_pct: u8) -> ColorWheelArea {
+    let h: u16 = hue_deg % 360u16
+    let s: u8 = if sat_pct > 100u8 { 100u8 } else { sat_pct }
+    let l: u8 = if light_pct > 100u8 { 100u8 } else { light_pct }
+    ColorWheelArea {
+        base: ControlBase.default(id),
+        label: label,
+        hue_deg: h,
+        sat_pct: s,
+        light_pct: l,
+        show_readout: true,
+    }
+}
+
+impl ColorWheelArea {
+    pub fn with_hsl(mut self, h: u16, s: u8, l: u8) {
+        self.hue_deg = h % 360u16
+        self.sat_pct = if s > 100u8 { 100u8 } else { s }
+        self.light_pct = if l > 100u8 { 100u8 } else { l }
+    }
+    pub fn with_readout(mut self, show: bool) { self.show_readout = show }
+}
+
+@noinline
+pub fn push_color_wheel_area_html(mut out: str, mut x: ColorWheelArea, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-cwa-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-cwa-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-cwa-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-cwa-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";--ui-cwa-hue:"); st.push_u64(x.hue_deg.to_u64())
+    st.push("deg;--ui-cwa-sat:"); st.push_u64(x.sat_pct.to_u64())
+    st.push("%;--ui-cwa-light:"); st.push_u64(x.light_pct.to_u64())
+    st.push("%;")
+
+    let disabled: bool = x.base.style.flags().is_disabled()
+    emit_control_base_open_styled(mut out, "div", "ui-color-wheel-area", mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><span class=\"cwa-label\" id=\"cwa_lbl_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\">"); push_html_esc(mut out, x.label)
+    out.push("</span><div class=\"cwa-stage\" role=\"group\" aria-labelledby=\"cwa_lbl_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\"><div class=\"cwa-wheel\" data-hue=\"")
+    out.push_u64(x.hue_deg.to_u64())
+    out.push("\" data-sat=\"")
+    out.push_u64(x.sat_pct.to_u64())
+    out.push("\"><span class=\"cwa-thumb\" aria-hidden=\"true\"></span></div></div>")
+
+    out.push("<div class=\"cwa-sliders\">")
+    out.push("<label class=\"cwa-slider-row\" for=\"cwa_h_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\"><span class=\"cwa-field-lbl\">Hue</span><input class=\"cwa-slider\" id=\"cwa_h_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\" type=\"range\" min=\"0\" max=\"360\" value=\"")
+    out.push_u64(x.hue_deg.to_u64())
+    out.push("\"")
+    if disabled { out.push(" disabled aria-disabled=\"true\"") }
+    out.push("></label>")
+
+    out.push("<label class=\"cwa-slider-row\" for=\"cwa_l_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\"><span class=\"cwa-field-lbl\">Lightness</span><input class=\"cwa-slider\" id=\"cwa_l_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\" type=\"range\" min=\"0\" max=\"100\" value=\"")
+    out.push_u64(x.light_pct.to_u64())
+    out.push("\"")
+    if disabled { out.push(" disabled aria-disabled=\"true\"") }
+    out.push("></label></div>")
+
+    if x.show_readout {
+        out.push("<div class=\"cwa-readout\" aria-live=\"polite\">hsl(")
+        out.push_u64(x.hue_deg.to_u64()); out.push(", ")
+        out.push_u64(x.sat_pct.to_u64()); out.push("%, ")
+        out.push_u64(x.light_pct.to_u64()); out.push("%)</div>")
+    }
+    out.push("</div>")
+}
+
+@noinline
+priv fn cwa_render_html(mut x: ColorWheelArea, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_color_wheel_area_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn cwa_run_audit(mut x: ColorWheelArea, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl ColorWheelArea {
+    @noinline fn render_html(self, t: ThemeTokens) -> str {
+        let x: ColorWheelArea = self
+        cwa_render_html(mut x, t)
+    }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.label); out.push(": hsl(")
+        out.push_u64(self.hue_deg.to_u64()); out.push(",")
+        out.push_u64(self.sat_pct.to_u64()); out.push("%,")
+        out.push_u64(self.light_pct.to_u64()); out.push("%)\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: ColorWheelArea = self
+        let out: str = "{\"kind\":\"color_wheel_area\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "label", x.label)
+        ir_ku(mut out, "hue_deg", x.hue_deg.to_u64())
+        ir_ku(mut out, "sat_pct", x.sat_pct.to_u64())
+        ir_ku(mut out, "light_pct", x.light_pct.to_u64())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: ColorWheelArea = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        cwa_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for ColorWheelArea {
+    fn control_kind(self) -> str { "color_wheel_area" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: ColorWheelArea = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        cwa_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: ColorWheelArea = self
+        UiNode.Custom {
+            kind: "color_wheel_area",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: cwa_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

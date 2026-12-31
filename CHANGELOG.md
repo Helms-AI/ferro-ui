@@ -51,6 +51,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - `WhiteboardCanvas` (`src/ui/organisms/diagrams/whiteboard_canvas.ferro`)
   - `InteractiveTerminal` (`src/ui/organisms/workspace/interactive_terminal.ferro`)
 - **`emit_authoring_scheduling_ai_css()` (`src/ui/renderers/controls_css.ferro`)** token-only stylesheet (zero `#hex` literals) and TDD suite `tests/authoring_scheduling_ai_tests.ferro`.
+- **Media, Overlays & Utilities Components (16 single-file pure-Ferro components, theme-parameterized via `ThemeTokens` & `ControlBase`):**
+  - `BackToTop` (`src/ui/atoms/actions/back_to_top.ferro`)
+  - `BarcodeQrCode` (`src/ui/atoms/indicators/barcode_qr_code.ferro`)
+  - `WatermarkLayer` (`src/ui/atoms/layout/watermark_layer.ferro`)
+  - `ColorWheelArea` (`src/ui/molecules/forms/color_wheel_area.ferro`)
+  - `PhoneInput` (`src/ui/molecules/forms/phone_input.ferro`)
+  - `ImageLightbox` (`src/ui/molecules/display/image_lightbox.ferro`)
+  - `ImageCompareSlider` (`src/ui/molecules/display/image_compare_slider.ferro`)
+  - `PersonaBadge` (`src/ui/molecules/display/persona_badge.ferro`)
+  - `MarqueeTicker` (`src/ui/molecules/display/marquee_ticker.ferro`)
+  - `HoverPreviewCard` (`src/ui/molecules/overlays/hover_preview_card.ferro`)
+  - `WaveformScrubber` (`src/ui/molecules/navigation/waveform_scrubber.ferro`)
+  - `GuidedTour` (`src/ui/organisms/overlays/guided_tour.ferro`)
+  - `Tearsheet` (`src/ui/organisms/overlays/tearsheet.ferro`)
+  - `ActionSheet` (`src/ui/organisms/overlays/action_sheet.ferro`)
+  - `MediaGallery` (`src/ui/organisms/editors/media_gallery.ferro`)
+  - `ResultStatusPage` (`src/ui/organisms/composites/result_status_page.ferro`)
+- **`emit_media_overlays_utilities_css()` (`src/ui/renderers/controls_css.ferro`)** token-only stylesheet (zero `#hex` literals) and TDD suite `tests/media_overlays_utilities_tests.ferro`.
 
 ## [0.5.1] - 2026-12-31
 
