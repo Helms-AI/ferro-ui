@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-31
+
+### Changed
+
+- **Canonical `ferro pkg` workspace resolution (`Helms-AI/ferro@v0.4.2`):** Removed the temporary `../ferro-theme/src/theme` entry from `workspace.ferro`, updated `src/ui/core/package.ferro` to use `Dep { name: "theme", source: .Git { url: "github:Helms-AI/ferro-theme", tag: "v0.3.1" } }`, and committed root `package.lock` generated and verified with `ferro pkg lock` and `ferro pkg fetch --frozen`.
+- **CI workflow upgrade:** Updated `.github/workflows/ferro.yml` to `Helms-AI/ferro-workflows@v1.3.1` (`workflows-ref: v1.3.1`, `ferro-version: "0.4.2"`), retaining `deps: "Helms-AI/ferro-theme@v0.3.1"` temporarily for `examples/*/plugger.lock` on clean CI runners.
+- Bumped SemVer lockstep (`VERSION`, `src/ui/core/version.ferro`, `README.md`, `CHANGELOG.md`, and all 11 `package.ferro` manifests) to `0.6.2`.
+
 ## [0.6.1] - 2026-12-31
 
 ### Added
