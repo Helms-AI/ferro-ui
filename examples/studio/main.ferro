@@ -7,7 +7,7 @@
 //   - @ferro/genui@1 (A2UI 0.9 / OpenUI 1.0, 5-tier Atomic composer, upward-only G005 + A001..A010 firewall)
 //
 // Usage:
-//   studio serve [--port 4173] [--transport sse|ws] [--theme ferro]
+//   studio serve [--port 4173] [--pid-file /tmp/ferro_genui_studio.pid] [--transport sse|ws] [--theme ferro]
 //   studio docs --format okf-0.2|genui-catalog|json-schema|html [--out <dir>] [--ui-root src/ui]
 //   studio harnesses [--json]
 //   studio generate --level atom|molecule|organism|template|page --prompt "..." [--harness auto|replay|claude|codex|opencode] [--protocol a2ui|openui] [--emit-ferro] [--out <file>]
@@ -617,11 +617,91 @@ priv fn st_http_body(raw: str) -> str {
 }
 
 @noinline
+@noinline
+priv fn st_parse_pid_u64(raw: str) -> u64 {
+    let t: str = raw.trim()
+    if t.len() == 0u64 { return 0u64 }
+    let acc: u64 = 0u64
+    let i: u64 = 0u64
+    while i < t.len() {
+        let b: u8 = t.byte(i)
+        if b < 48u8 || b > 57u8 { return 0u64 }
+        acc = acc * 10u64 + (b - 48u8).to_u64()
+        i = i + 1u64
+    }
+    acc
+}
+
+@noinline
+priv fn st_self_pid() -> u64 {
+    let cmd: str = "printf '%s' "
+    cmd.push_byte(36u8)
+    cmd.push("PPID")
+    st_parse_pid_u64(std.sys.Process.capture_sh(cmd))
+}
+
+@noinline
+priv fn st_stop_existing_instance(pid_file: str, self_pid: u64) {
+    if pid_file.len() == 0u64 || !std.sys.Fs.exists(pid_file) { return () }
+    let old_pid: u64 = st_parse_pid_u64(std.sys.Fs.read_str(pid_file))
+    if old_pid > 1u64 && old_pid != self_pid {
+        let pid_s: str = ""
+        pid_s.push_u64(old_pid)
+        let ps_cmd: str = "ps -o command= -p "
+        ps_cmd.push(pid_s)
+        ps_cmd.push(" 2>/dev/null || true")
+        let proc_cmd: str = std.sys.Process.capture_sh(ps_cmd).trim()
+        if proc_cmd.len() > 0u64 && proc_cmd.contains("studio") {
+            let term_cmd: str = "kill -TERM "
+            term_cmd.push(pid_s)
+            term_cmd.push(" 2>/dev/null || true")
+            let _ = std.sys.Process.exec_sh(term_cmd)
+
+            let probe_cmd: str = "kill -0 "
+            probe_cmd.push(pid_s)
+            probe_cmd.push(" 2>/dev/null")
+            let alive: bool = true
+            let tries: u32 = 0u32
+            while tries < 20u32 {
+                if std.sys.Process.exec_sh(probe_cmd) != 0i32 {
+                    alive = false
+                    break
+                }
+                std.tasks.sleep(50_000_000u64)
+                tries = tries + 1u32
+            }
+            if alive {
+                let kill_cmd: str = "kill -KILL "
+                kill_cmd.push(pid_s)
+                kill_cmd.push(" 2>/dev/null || true")
+                let _ = std.sys.Process.exec_sh(kill_cmd)
+                std.tasks.sleep(100_000_000u64)
+            }
+            let note: str = "studio: stopped previous instance (pid "
+            note.push(pid_s)
+            note.push(")\n")
+            std.sys.Stdio.write_err(note)
+        }
+    }
+    let _ = std.sys.Fs.remove(pid_file)
+}
+
+@noinline
+priv fn st_write_pid_file(pid_file: str, self_pid: u64) -> bool {
+    if pid_file.len() == 0u64 || self_pid == 0u64 { return true }
+    let line: str = ""
+    line.push_u64(self_pid)
+    line.push("\n")
+    std.sys.Fs.write_str(pid_file, line)
+}
+
+@noinline
 priv fn st_run_serve(
     port: u16,
     transport_kind: str,
     theme_id: str,
     ui_root: str,
+    pid_file: str,
 ) -> u8 {
     let tokens: ThemeTokens = resolve_theme_by_id(theme_id)
     let bundle: DocBundle = extract_atomic_docs(ui_root, ferro_ui_version())
@@ -640,12 +720,16 @@ priv fn st_run_serve(
     let okf_index: str = if okf_files.len() > 0u64 { okf_files[0u64].content.clone() } else { "" }
     let harness_json: str = disc.to_json()
 
+    let self_pid: u64 = st_self_pid()
+    st_stop_existing_instance(pid_file.clone(), self_pid)
+
     let fd: i32 = std.sys.Net.listen(std.sys.SocketAddr.localhost(port), std.sys.ListenOptions { backlog: 64u64 }) catch {
         _ => {
             std.sys.Stdio.write_err("studio: failed to bind localhost port\n")
             return 1u8
         }
     }
+    let _ = st_write_pid_file(pid_file.clone(), self_pid)
     let _ = std.sys.Net.set_nonblocking(fd, true)
     let poller: std.sys.Poller = std.sys.Poll.open() catch {
         _ => {
@@ -657,7 +741,9 @@ priv fn st_run_serve(
     let events: Vec<std.sys.Event> = Vec.new()
     let msg: str = "Ferro UI GenUI Studio listening at http://127.0.0.1:"
     msg.push_u64(port.to_u64())
-    msg.push(" (transport=")
+    msg.push(" (pid=")
+    msg.push_u64(self_pid)
+    msg.push(", transport=")
     msg.push(transport_kind)
     msg.push(", components=")
     msg.push_u64(bundle.components.len())
@@ -918,6 +1004,7 @@ pub fn main() -> u8 {
     let theme_id: str = "ferro"
     let transport_kind: str = "sse"
     let port: u16 = 4173u16
+    let pid_file: str = "/tmp/ferro_genui_studio.pid"
     let format_s: str = "okf-0.2"
     let out_path: str = ""
     let ui_root_hint: str = ""
@@ -935,6 +1022,7 @@ pub fn main() -> u8 {
         else if a == "--theme" && i + 1u64 < argc { theme_id = st_arg(i + 1u64); i = i + 2u64 }
         else if a == "--transport" && i + 1u64 < argc { transport_kind = st_arg(i + 1u64); i = i + 2u64 }
         else if a == "--port" && i + 1u64 < argc { port = st_str_to_u16(st_arg(i + 1u64), 4173u16); i = i + 2u64 }
+        else if a == "--pid-file" && i + 1u64 < argc { pid_file = st_arg(i + 1u64); i = i + 2u64 }
         else if a == "--format" && i + 1u64 < argc { format_s = st_arg(i + 1u64); i = i + 2u64 }
         else if a == "--out" && i + 1u64 < argc { out_path = st_arg(i + 1u64); i = i + 2u64 }
         else if a == "--ui-root" && i + 1u64 < argc { ui_root_hint = st_arg(i + 1u64); i = i + 2u64 }
@@ -950,7 +1038,7 @@ pub fn main() -> u8 {
     let ui_root: str = st_resolve_ui_root(ui_root_hint)
 
     if cmd == "serve" {
-        return st_run_serve(port, transport_kind, theme_id, ui_root)
+        return st_run_serve(port, transport_kind, theme_id, ui_root, pid_file)
     }
     if cmd == "harnesses" {
         let rep: HarnessDiscoveryReport = discover_local_harnesses("")

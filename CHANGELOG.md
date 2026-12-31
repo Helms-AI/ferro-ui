@@ -10,14 +10,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - **Canonical `package.ferro` manifests for all 11 monorepo members** (`ui.core`, `ui.atoms`, `ui.molecules`, `ui.organisms`, `ui.templates`, `ui.pages`, `ui.sys_controls`, `ui.genui`, `ui.renderers`, `ui.real_time`, `ui.docs`): minimal `caps` (`[.Fs, .Process]` on `ui.core`/`ui.docs`, `[.Env, .Fs, .Process]` on `ui.genui`, `[]` on all others), omitted `src` (`parse_package_manifest` forbids `src: "."`), sibling `deps`, and `ui.core` wired to `github:Helms-AI/ferro-theme@v0.3.1`.
 - Migrated `workspace.ferro` to canonical `Workspace { members: [...] }` syntax (`../ferro-theme/src/theme` temporarily retained for `ferro v0.3.0` CI until `Helms-AI/ferro` releases `v0.4.0`).
-
-### Fixed
-
-- Excluded `package.ferro` and `workspace.ferro` from `dx_walk_tier` in `src/ui/docs/extractor.ferro` so component extraction continues to report all 359 Atomic Design components accurately.
+- **Single-instance PID reload in UI Studio:** Added `--pid-file <path>` (default `/tmp/ferro_genui_studio.pid`) to `examples/studio/main.ferro` so `studio serve` stops any previous verified Studio instance before binding, writes its own PID after bind succeeds, and logs `pid=<N>`, covered by `genui_studio_05_single_instance_pid_reload` in `tests/genui_studio_tests.ferro`.
 
 ### Changed
 
 - **Example lockfiles & UI Studio stylesheets:** Updated `examples/studio/plugger.lock`, `examples/showcase/plugger.lock`, and `examples/workbench/plugger.lock` to register all 359 atomic components across all 4 targets, wired `emit_forms_overlays_nav_css()`, `emit_selection_data_nav_css()`, `emit_authoring_scheduling_ai_css()`, and `emit_media_overlays_utilities_css()` into `examples/studio/main.ferro`, and added corresponding smoke assertions to `tests/genui_studio_tests.ferro`.
+
+### Fixed
+
+- Excluded `package.ferro` and `workspace.ferro` from `dx_walk_tier` in `src/ui/docs/extractor.ferro` so component extraction continues to report all 359 Atomic Design components accurately.
 
 ## [0.6.0] - 2026-12-31
 
