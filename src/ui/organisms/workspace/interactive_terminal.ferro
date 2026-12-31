@@ -1,0 +1,210 @@
+// Ferro UI — InteractiveTerminal Organism (organisms/workspace).
+// Interactive command terminal surface with transcript lines, cwd header & accessible prompt input.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub enum TerminalLineKind {
+    Command,
+    Output,
+    Error,
+    System,
+}
+
+pub struct TerminalLine {
+    pub kind: TerminalLineKind,
+    pub text: str,
+}
+
+pub struct InteractiveTerminal {
+    pub base: ControlBase,
+    pub title: str,
+    pub cwd: str,
+    pub prompt: str,
+    pub input_value: str,
+    pub placeholder: str,
+    pub running: bool,
+    pub disabled: bool,
+    pub lines: Vec<TerminalLine>,
+}
+
+@noinline
+pub fn InteractiveTerminal.new(id: str, title: str, cwd: str) -> InteractiveTerminal {
+    InteractiveTerminal {
+        base: ControlBase.default(id),
+        title: title,
+        cwd: cwd,
+        prompt: "$",
+        input_value: "",
+        placeholder: "Enter command…",
+        running: false,
+        disabled: false,
+        lines: Vec.new(),
+    }
+}
+
+impl InteractiveTerminal {
+    pub fn with_prompt(mut self, prompt: str) { self.prompt = prompt }
+    pub fn with_input(mut self, value: str, placeholder: str) {
+        self.input_value = value
+        self.placeholder = placeholder
+    }
+    pub fn with_running(mut self, running: bool) { self.running = running }
+    pub fn with_disabled(mut self, disabled: bool) { self.disabled = disabled }
+
+    @noinline
+    pub fn add_line(mut self, kind: TerminalLineKind, text: str) {
+        self.lines.push(TerminalLine { kind: kind, text: text })
+    }
+}
+
+@noinline
+priv fn itrm_kind_cls(kind: TerminalLineKind) -> str {
+    match kind {
+        .Command => "is-command",
+        .Error => "is-error",
+        .System => "is-system",
+        _ => "is-output",
+    }
+}
+
+@noinline
+pub fn push_interactive_terminal_html(mut out: str, mut x: InteractiveTerminal, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_elevated)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-itrm-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-itrm-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-itrm-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-itrm-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let cls: str = "ui-interactive-terminal"
+    if x.running { cls.push(" is-running") }
+    if x.disabled { cls.push(" is-disabled") }
+
+    emit_control_base_open_styled(mut out, "section", cls, mut x.base, st)
+    out.push(" role=\"region\" aria-label=\""); push_html_esc(mut out, x.title)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"itrm-header\"><span class=\"itrm-title\">")
+    push_html_esc(mut out, x.title)
+    out.push("</span>")
+    if x.cwd.len() > 0u64 {
+        out.push("<span class=\"itrm-cwd\">"); push_html_esc(mut out, x.cwd); out.push("</span>")
+    }
+    if x.running {
+        out.push("<span class=\"itrm-status\" role=\"status\">Running</span>")
+    }
+    out.push("</div>")
+
+    out.push("<div class=\"itrm-output\" role=\"log\" aria-live=\"polite\">")
+    if x.lines.len() == 0u64 {
+        out.push("<div class=\"itrm-empty\">Ready for commands</div>")
+    } else {
+        let i: u64 = 0u64
+        while i < x.lines.len() {
+            let ln: TerminalLine = x.lines[i]
+            out.push("<div class=\"itrm-line "); out.push(itrm_kind_cls(ln.kind))
+            out.push("\">"); push_html_esc(mut out, ln.text); out.push("</div>")
+            i = i + 1u64
+        }
+    }
+    out.push("</div>")
+
+    out.push("<form class=\"itrm-input-row\" novalidate><label class=\"itrm-prompt\" for=\"")
+    push_html_esc(mut out, x.base.id); out.push("-cmd\">")
+    push_html_esc(mut out, x.prompt)
+    out.push("</label><input type=\"text\" class=\"itrm-input\" id=\"")
+    push_html_esc(mut out, x.base.id); out.push("-cmd\" value=\"")
+    push_html_esc(mut out, x.input_value); out.push("\"")
+    if x.placeholder.len() > 0u64 {
+        out.push(" placeholder=\""); push_html_esc(mut out, x.placeholder); out.push("\"")
+    }
+    if x.disabled { out.push(" disabled aria-disabled=\"true\"") }
+    out.push(" aria-label=\"Terminal command\"></form></section>")
+}
+
+@noinline
+priv fn itrm_render_html(mut x: InteractiveTerminal, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_interactive_terminal_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn itrm_run_audit(mut x: InteractiveTerminal, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64 + x.lines.len()
+    audit_control_base(mut x.base, x.title, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+    if x.placeholder.len() > 40u64 {
+        v.push_violation("A004", x.base.id, "placeholder exceeds 40 characters")
+    }
+}
+
+impl InteractiveTerminal {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: InteractiveTerminal = self; itrm_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.title)
+        if self.cwd.len() > 0u64 { out.push(" ("); out.push(self.cwd); out.push(")") }
+        let i: u64 = 0u64
+        while i < self.lines.len() {
+            out.push("\n"); out.push(self.lines[i].text)
+            i = i + 1u64
+        }
+        out.push("\n"); out.push(self.prompt); out.push(" "); out.push(self.input_value)
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: InteractiveTerminal = self
+        let out: str = "{\"kind\":\"interactive_terminal\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "title", x.title)
+        ir_kv(mut out, "cwd", x.cwd)
+        out.push(",\"line_count\":"); out.push_u64(x.lines.len())
+        out.push(",\"running\":"); out.push(if x.running { "true" } else { "false" })
+        out.push(",\"disabled\":"); out.push(if x.disabled { "true" } else { "false" })
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: InteractiveTerminal = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        itrm_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for InteractiveTerminal {
+    fn control_kind(self) -> str { "interactive_terminal" }
+    fn slot_name(self) -> str { "bottom.dock" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: InteractiveTerminal = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        itrm_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: InteractiveTerminal = self
+        UiNode.Custom {
+            kind: "interactive_terminal",
+            id: x.base.id,
+            slot: "bottom.dock",
+            props_json: x.render_ir_json(),
+            fallback_html: itrm_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

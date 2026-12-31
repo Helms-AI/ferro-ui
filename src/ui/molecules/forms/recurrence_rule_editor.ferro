@@ -1,0 +1,289 @@
+// Ferro UI — RecurrenceRuleEditor Molecule (molecules/forms).
+// Accessible recurrence rule builder supporting frequency, interval, weekdays & end constraints.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum RecurrenceFreq {
+    Daily,
+    Weekly,
+    Monthly,
+    Yearly,
+}
+
+pub struct RecurrenceRuleEditor {
+    pub base: ControlBase,
+    pub label: str,
+    pub freq: RecurrenceFreq,
+    pub interval: u32,
+    pub weekdays_mask: u8,
+    pub end_date: str,
+    pub count_limit: u32,
+    pub summary: str,
+}
+
+@noinline
+pub fn RecurrenceRuleEditor.new(id: str, label: str) -> RecurrenceRuleEditor {
+    RecurrenceRuleEditor {
+        base: ControlBase.default(id),
+        label: label,
+        freq: RecurrenceFreq.Weekly,
+        interval: 1u32,
+        weekdays_mask: 2u8,
+        end_date: "",
+        count_limit: 0u32,
+        summary: "",
+    }
+}
+
+impl RecurrenceRuleEditor {
+    pub fn with_freq(mut self, f: RecurrenceFreq) { self.freq = f }
+    pub fn with_interval(mut self, n: u32) { self.interval = if n == 0u32 { 1u32 } else { n } }
+    pub fn with_weekdays_mask(mut self, mask: u8) { self.weekdays_mask = mask & 127u8 }
+    pub fn with_end_date(mut self, iso: str) { self.end_date = iso }
+    pub fn with_count_limit(mut self, count: u32) { self.count_limit = count }
+    pub fn with_summary(mut self, text: str) { self.summary = text }
+}
+
+@noinline
+priv fn rre_freq_code(f: RecurrenceFreq) -> str {
+    match f {
+        .Daily => "DAILY",
+        .Weekly => "WEEKLY",
+        .Monthly => "MONTHLY",
+        .Yearly => "YEARLY",
+    }
+}
+
+@noinline
+priv fn rre_freq_label(f: RecurrenceFreq) -> str {
+    match f {
+        .Daily => "day",
+        .Weekly => "week",
+        .Monthly => "month",
+        .Yearly => "year",
+    }
+}
+
+@noinline
+priv fn rre_day_label(idx: u8) -> str {
+    if idx == 0u8 { "Su" }
+    else if idx == 1u8 { "Mo" }
+    else if idx == 2u8 { "Tu" }
+    else if idx == 3u8 { "We" }
+    else if idx == 4u8 { "Th" }
+    else if idx == 5u8 { "Fr" }
+    else { "Sa" }
+}
+
+@noinline
+priv fn rre_format_summary(x: RecurrenceRuleEditor) -> str {
+    if x.summary.len() > 0u64 { return x.summary }
+    let out: str = "Every "
+    if x.interval > 1u32 {
+        out.push_u64(x.interval.to_u64())
+        out.push(" ")
+        out.push(rre_freq_label(x.freq))
+        out.push("s")
+    } else {
+        out.push(rre_freq_label(x.freq))
+    }
+    if x.end_date.len() > 0u64 {
+        out.push(" until ")
+        out.push(x.end_date)
+    } else if x.count_limit > 0u32 {
+        out.push(" for ")
+        out.push_u64(x.count_limit.to_u64())
+        out.push(if x.count_limit == 1u32 { " occurrence" } else { " occurrences" })
+    }
+    out
+}
+
+@noinline
+priv fn rre_build_rrule(x: RecurrenceRuleEditor) -> str {
+    let r: str = "FREQ="
+    r.push(rre_freq_code(x.freq))
+    r.push(";INTERVAL=")
+    r.push_u64(x.interval.to_u64())
+    if x.count_limit > 0u32 {
+        r.push(";COUNT=")
+        r.push_u64(x.count_limit.to_u64())
+    } else if x.end_date.len() > 0u64 {
+        r.push(";UNTIL=")
+        r.push(x.end_date)
+    }
+    r
+}
+
+@noinline
+pub fn push_recurrence_rule_editor_html(mut out: str, mut x: RecurrenceRuleEditor, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-rre-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-rre-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-rre-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-rre-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let disabled: bool = x.base.style.flags().is_disabled()
+    let is_weekly: bool = match x.freq { .Weekly => true, _ => false }
+    let rrule: str = rre_build_rrule(x)
+    let summary_txt: str = rre_format_summary(x)
+
+    emit_control_base_open_styled(mut out, "fieldset", "ui-recurrence-editor", mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\" data-rrule=\""); push_html_esc(mut out, rrule)
+    out.push("\"><legend class=\"rre-legend\">")
+    push_html_esc(mut out, x.label)
+    out.push("</legend><div class=\"rre-row\">")
+
+    out.push("<label class=\"rre-field\" for=\"rre_f_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\"><span class=\"rre-field-lbl\">Frequency</span><select class=\"rre-select\" id=\"rre_f_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\"")
+    if disabled { out.push(" disabled aria-disabled=\"true\"") }
+    out.push(">")
+    let fcode: str = rre_freq_code(x.freq)
+    out.push("<option value=\"DAILY\"")
+    if fcode == "DAILY" { out.push(" selected") }
+    out.push(">Daily</option><option value=\"WEEKLY\"")
+    if fcode == "WEEKLY" { out.push(" selected") }
+    out.push(">Weekly</option><option value=\"MONTHLY\"")
+    if fcode == "MONTHLY" { out.push(" selected") }
+    out.push(">Monthly</option><option value=\"YEARLY\"")
+    if fcode == "YEARLY" { out.push(" selected") }
+    out.push(">Yearly</option></select></label>")
+
+    out.push("<label class=\"rre-field\" for=\"rre_i_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\"><span class=\"rre-field-lbl\">Interval</span><input class=\"rre-input\" id=\"rre_i_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\" type=\"number\" min=\"1\" value=\"")
+    out.push_u64(x.interval.to_u64())
+    out.push("\"")
+    if disabled { out.push(" disabled aria-disabled=\"true\"") }
+    out.push("></label></div>")
+
+    if is_weekly {
+        out.push("<div class=\"rre-days\" role=\"group\" aria-label=\"Repeat on\">")
+        let d: u8 = 0u8
+        while d < 7u8 {
+            let bit: u8 = 1u8 << d
+            let on: bool = (x.weekdays_mask & bit) != 0u8
+            out.push("<button type=\"button\" class=\"rre-day")
+            if on { out.push(" is-active") }
+            out.push("\" aria-pressed=\"")
+            out.push(if on { "true" } else { "false" })
+            out.push("\" data-day-index=\"")
+            out.push_u64(d.to_u64())
+            out.push("\"")
+            if disabled { out.push(" disabled aria-disabled=\"true\"") }
+            out.push(">")
+            out.push(rre_day_label(d))
+            out.push("</button>")
+            d = d + 1u8
+        }
+        out.push("</div>")
+    }
+
+    out.push("<div class=\"rre-end-row\"><label class=\"rre-field\" for=\"rre_e_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\"><span class=\"rre-field-lbl\">End date</span><input class=\"rre-input\" id=\"rre_e_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\" type=\"date\" value=\"")
+    push_html_esc(mut out, x.end_date)
+    out.push("\"")
+    if disabled { out.push(" disabled aria-disabled=\"true\"") }
+    out.push("></label><label class=\"rre-field\" for=\"rre_c_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\"><span class=\"rre-field-lbl\">Max occurrences</span><input class=\"rre-input\" id=\"rre_c_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\" type=\"number\" min=\"0\" value=\"")
+    out.push_u64(x.count_limit.to_u64())
+    out.push("\"")
+    if disabled { out.push(" disabled aria-disabled=\"true\"") }
+    out.push("></label></div><p class=\"rre-summary\">")
+    push_html_esc(mut out, summary_txt)
+    out.push("</p></fieldset>")
+}
+
+@noinline
+priv fn rre_render_html(mut x: RecurrenceRuleEditor, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_recurrence_rule_editor_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn rre_run_audit(mut x: RecurrenceRuleEditor, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl RecurrenceRuleEditor {
+    @noinline fn render_html(self, t: ThemeTokens) -> str {
+        let x: RecurrenceRuleEditor = self
+        rre_render_html(mut x, t)
+    }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.label); out.push(": "); out.push(rre_format_summary(self))
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: RecurrenceRuleEditor = self
+        let out: str = "{\"kind\":\"recurrence_rule_editor\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "label", x.label)
+        ir_kv(mut out, "freq", rre_freq_code(x.freq))
+        ir_ku(mut out, "interval", x.interval.to_u64())
+        ir_ku(mut out, "weekdays_mask", x.weekdays_mask.to_u64())
+        ir_ku(mut out, "count_limit", x.count_limit.to_u64())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: RecurrenceRuleEditor = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        rre_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for RecurrenceRuleEditor {
+    fn control_kind(self) -> str { "recurrence_rule_editor" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: RecurrenceRuleEditor = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        rre_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: RecurrenceRuleEditor = self
+        UiNode.Custom {
+            kind: "recurrence_rule_editor",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: rre_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

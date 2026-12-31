@@ -1,0 +1,255 @@
+// Ferro UI — BlockEditor Organism (organisms/editors).
+// Structured block-based document editor with drag handles, active block state & semantic block tags.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum EditorBlockKind {
+    Paragraph,
+    Heading,
+    Quote,
+    Code,
+    ListItem,
+    Divider,
+}
+
+pub struct EditorBlock {
+    pub id: str,
+    pub kind: EditorBlockKind,
+    pub content: str,
+    pub meta: str,
+}
+
+pub struct BlockEditor {
+    pub base: ControlBase,
+    pub label: str,
+    pub placeholder: str,
+    pub readonly: bool,
+    pub active_block_id: str,
+    pub blocks: Vec<EditorBlock>,
+}
+
+@noinline
+pub fn BlockEditor.new(id: str, label: str, placeholder: str) -> BlockEditor {
+    BlockEditor {
+        base: ControlBase.default(id),
+        label: label,
+        placeholder: placeholder,
+        readonly: false,
+        active_block_id: "",
+        blocks: Vec.new(),
+    }
+}
+
+impl BlockEditor {
+    pub fn with_readonly(mut self, ro: bool) { self.readonly = ro }
+    pub fn with_active_block(mut self, block_id: str) { self.active_block_id = block_id }
+
+    @noinline
+    pub fn add_block(mut self, id: str, kind: EditorBlockKind, content: str, meta: str) {
+        self.blocks.push(EditorBlock { id: id, kind: kind, content: content, meta: meta })
+    }
+}
+
+@noinline
+priv fn blke_kind_str(k: EditorBlockKind) -> str {
+    match k {
+        .Paragraph => "paragraph",
+        .Heading => "heading",
+        .Quote => "quote",
+        .Code => "code",
+        .ListItem => "list_item",
+        .Divider => "divider",
+    }
+}
+
+@noinline
+priv fn blke_str_eq(a: str, b: str) -> bool {
+    let n: u64 = a.len()
+    if n != b.len() { return false }
+    let i: u64 = 0u64
+    while i < n {
+        if a.byte(i) != b.byte(i) { return false }
+        i = i + 1u64
+    }
+    true
+}
+
+@noinline
+pub fn push_block_editor_html(mut out: str, mut x: BlockEditor, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-blke-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-blke-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-blke-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-blke-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let n: u64 = x.blocks.len()
+    let ro: bool = x.readonly || x.base.style.flags().is_readonly()
+    let disabled: bool = x.base.style.flags().is_disabled()
+    let cls: str = if ro { "ui-block-editor is-readonly" } else { "ui-block-editor" }
+
+    emit_control_base_open_styled(mut out, "section", cls, mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\" role=\"region\" aria-label=\""); push_html_esc(mut out, x.label)
+    out.push("\"><div class=\"blke-header\"><span class=\"blke-label\">")
+    push_html_esc(mut out, x.label)
+    out.push("</span><span class=\"blke-count\">")
+    out.push_u64(n)
+    out.push(if n == 1u64 { " block" } else { " blocks" })
+    out.push("</span></div><div class=\"blke-canvas\" role=\"document\">")
+
+    if n == 0u64 {
+        out.push("<div class=\"blke-empty\">")
+        push_html_esc(mut out, x.placeholder)
+        out.push("</div>")
+    } else {
+        let i: u64 = 0u64
+        while i < n {
+            let b: EditorBlock = x.blocks[i]
+            let is_act: bool = x.active_block_id.len() > 0u64 && blke_str_eq(x.active_block_id, b.id)
+            let kstr: str = blke_kind_str(b.kind)
+            out.push("<div class=\"blke-block")
+            if is_act { out.push(" is-active") }
+            out.push("\" data-block-id=\""); push_html_esc(mut out, b.id)
+            out.push("\" data-block-kind=\""); out.push(kstr)
+            out.push("\">")
+            if !ro && !disabled {
+                out.push("<span class=\"blke-handle\" aria-hidden=\"true\">⋮⋮</span>")
+            }
+            out.push("<div class=\"blke-body\"")
+            if !ro && !disabled { out.push(" contenteditable=\"true\"") }
+            out.push(">")
+            match b.kind {
+                .Heading => {
+                    out.push("<h3 class=\"blke-heading\">")
+                    push_html_esc(mut out, b.content)
+                    out.push("</h3>")
+                },
+                .Quote => {
+                    out.push("<blockquote class=\"blke-quote\">")
+                    push_html_esc(mut out, b.content)
+                    out.push("</blockquote>")
+                },
+                .Code => {
+                    out.push("<pre class=\"blke-code\"")
+                    if b.meta.len() > 0u64 {
+                        out.push(" data-language=\"")
+                        push_html_esc(mut out, b.meta)
+                        out.push("\"")
+                    }
+                    out.push("><code>")
+                    push_html_esc(mut out, b.content)
+                    out.push("</code></pre>")
+                },
+                .ListItem => {
+                    out.push("<div class=\"blke-list-item\"><span class=\"blke-bullet\" aria-hidden=\"true\">•</span><span>")
+                    push_html_esc(mut out, b.content)
+                    out.push("</span></div>")
+                },
+                .Divider => {
+                    out.push("<hr class=\"blke-divider\" role=\"separator\">")
+                },
+                .Paragraph => {
+                    out.push("<p class=\"blke-para\">")
+                    push_html_esc(mut out, b.content)
+                    out.push("</p>")
+                },
+            }
+            out.push("</div></div>")
+            i = i + 1u64
+        }
+    }
+
+    out.push("</div>")
+    if !ro {
+        out.push("<div class=\"blke-footer\"><button type=\"button\" class=\"blke-add\" data-action=\"add-block\"")
+        if disabled { out.push(" disabled aria-disabled=\"true\"") }
+        out.push(">")
+        push_inline_icon_svg(mut out, "plus")
+        out.push("<span>Add block</span></button></div>")
+    }
+    out.push("</section>")
+}
+
+@noinline
+priv fn blke_render_html(mut x: BlockEditor, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_block_editor_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn blke_run_audit(mut x: BlockEditor, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.label, mut v)
+    if x.placeholder.len() > 40u64 {
+        v.push_violation("A004", x.base.id, "placeholder exceeds 40 characters")
+    }
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl BlockEditor {
+    @noinline fn render_html(self, t: ThemeTokens) -> str {
+        let x: BlockEditor = self
+        blke_render_html(mut x, t)
+    }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.label); out.push(" (")
+        out.push_u64(self.blocks.len()); out.push(" blocks)\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: BlockEditor = self
+        let out: str = "{\"kind\":\"block_editor\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "label", x.label)
+        out.push(",\"readonly\":"); out.push(if x.readonly { "true" } else { "false" })
+        ir_ku(mut out, "block_count", x.blocks.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: BlockEditor = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        blke_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for BlockEditor {
+    fn control_kind(self) -> str { "block_editor" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: BlockEditor = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        blke_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: BlockEditor = self
+        UiNode.Custom {
+            kind: "block_editor",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: blke_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

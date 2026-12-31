@@ -1,0 +1,205 @@
+// Ferro UI — DocumentProcessor Organism (organisms/editors).
+// Paginated document workspace with compact formatting toolbar, semantic sections & status bar.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DocumentSection {
+    pub id: str,
+    pub heading: str,
+    pub body: str,
+}
+
+pub struct DocumentProcessor {
+    pub base: ControlBase,
+    pub title: str,
+    pub status: str,
+    pub word_count: u64,
+    pub page_count: u32,
+    pub current_page: u32,
+    pub readonly: bool,
+    pub sections: Vec<DocumentSection>,
+}
+
+@noinline
+pub fn DocumentProcessor.new(id: str, title: str) -> DocumentProcessor {
+    DocumentProcessor {
+        base: ControlBase.default(id),
+        title: title,
+        status: "Saved",
+        word_count: 0u64,
+        page_count: 1u32,
+        current_page: 1u32,
+        readonly: false,
+        sections: Vec.new(),
+    }
+}
+
+impl DocumentProcessor {
+    pub fn with_status(mut self, s: str) { self.status = s }
+    pub fn with_word_count(mut self, wc: u64) { self.word_count = wc }
+    pub fn with_page(mut self, cur: u32, total: u32) {
+        let t: u32 = if total == 0u32 { 1u32 } else { total }
+        let c: u32 = if cur == 0u32 { 1u32 } else if cur > t { t } else { cur }
+        self.current_page = c
+        self.page_count = t
+    }
+    pub fn with_readonly(mut self, ro: bool) { self.readonly = ro }
+
+    @noinline
+    pub fn add_section(mut self, id: str, heading: str, body: str) {
+        self.sections.push(DocumentSection { id: id, heading: heading, body: body })
+    }
+}
+
+@noinline
+pub fn push_document_processor_html(mut out: str, mut x: DocumentProcessor, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-docp-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-docp-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-docp-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-docp-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let ro: bool = x.readonly || x.base.style.flags().is_readonly()
+    let disabled: bool = x.base.style.flags().is_disabled()
+    let cls: str = if ro { "ui-document-processor is-readonly" } else { "ui-document-processor" }
+
+    emit_control_base_open_styled(mut out, "section", cls, mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\" aria-label=\""); push_html_esc(mut out, x.title)
+    out.push("\"><div class=\"docp-toolbar\" role=\"toolbar\" aria-label=\"Document formatting\">")
+    out.push("<div class=\"docp-meta\"><span class=\"docp-title\">")
+    push_html_esc(mut out, x.title)
+    out.push("</span>")
+    if x.status.len() > 0u64 {
+        out.push("<span class=\"docp-status\">")
+        push_html_esc(mut out, x.status)
+        out.push("</span>")
+    }
+    out.push("</div><div class=\"docp-fmt-group\" role=\"group\" aria-label=\"Text styles\">")
+    let fmt_dis: bool = ro || disabled
+    out.push("<button type=\"button\" class=\"docp-fmt-btn\" data-cmd=\"bold\" aria-label=\"Bold\"")
+    if fmt_dis { out.push(" disabled aria-disabled=\"true\"") }
+    out.push(">B</button><button type=\"button\" class=\"docp-fmt-btn\" data-cmd=\"italic\" aria-label=\"Italic\"")
+    if fmt_dis { out.push(" disabled aria-disabled=\"true\"") }
+    out.push(">I</button><button type=\"button\" class=\"docp-fmt-btn\" data-cmd=\"heading\" aria-label=\"Heading\"")
+    if fmt_dis { out.push(" disabled aria-disabled=\"true\"") }
+    out.push(">H</button></div></div><div class=\"docp-viewport\"><article class=\"docp-page\" role=\"document\">")
+
+    let n: u64 = x.sections.len()
+    if n == 0u64 {
+        out.push("<div class=\"docp-empty\">Empty document</div>")
+    } else {
+        let i: u64 = 0u64
+        while i < n {
+            let s: DocumentSection = x.sections[i]
+            out.push("<section class=\"docp-section\" data-section-id=\"")
+            push_html_esc(mut out, s.id)
+            out.push("\">")
+            if s.heading.len() > 0u64 {
+                out.push("<h2 class=\"docp-heading\">")
+                push_html_esc(mut out, s.heading)
+                out.push("</h2>")
+            }
+            out.push("<p class=\"docp-body\"")
+            if !fmt_dis { out.push(" contenteditable=\"true\"") }
+            out.push(">")
+            push_html_esc(mut out, s.body)
+            out.push("</p></section>")
+            i = i + 1u64
+        }
+    }
+
+    out.push("</article></div><div class=\"docp-statusbar\"><span class=\"docp-words\">")
+    out.push_u64(x.word_count)
+    out.push(if x.word_count == 1u64 { " word" } else { " words" })
+    out.push("</span><span class=\"docp-page-ind\">Page ")
+    out.push_u64(x.current_page.to_u64())
+    out.push(" of ")
+    out.push_u64(x.page_count.to_u64())
+    out.push("</span></div></section>")
+}
+
+@noinline
+priv fn docp_render_html(mut x: DocumentProcessor, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_document_processor_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn docp_run_audit(mut x: DocumentProcessor, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.title, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl DocumentProcessor {
+    @noinline fn render_html(self, t: ThemeTokens) -> str {
+        let x: DocumentProcessor = self
+        docp_render_html(mut x, t)
+    }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.title); out.push(" (Page ")
+        out.push_u64(self.current_page.to_u64())
+        out.push("/"); out.push_u64(self.page_count.to_u64())
+        out.push(")\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: DocumentProcessor = self
+        let out: str = "{\"kind\":\"document_processor\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "title", x.title)
+        ir_kv(mut out, "status", x.status)
+        ir_ku(mut out, "word_count", x.word_count)
+        ir_ku(mut out, "current_page", x.current_page.to_u64())
+        ir_ku(mut out, "page_count", x.page_count.to_u64())
+        ir_ku(mut out, "section_count", x.sections.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: DocumentProcessor = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        docp_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for DocumentProcessor {
+    fn control_kind(self) -> str { "document_processor" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: DocumentProcessor = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        docp_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: DocumentProcessor = self
+        UiNode.Custom {
+            kind: "document_processor",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: docp_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

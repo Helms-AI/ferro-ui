@@ -1,0 +1,255 @@
+// Ferro UI — MarkdownEditor Organism (organisms/editors).
+// Split markdown authoring surface with live preview, mode switcher & formatting toolbar.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub enum MarkdownEditorMode {
+    Write,
+    Split,
+    Preview,
+}
+
+pub struct MarkdownEditor {
+    pub base: ControlBase,
+    pub title: str,
+    pub value: str,
+    pub placeholder: str,
+    pub mode: MarkdownEditorMode,
+    pub disabled: bool,
+    pub read_only: bool,
+    pub error: str,
+}
+
+@noinline
+pub fn MarkdownEditor.new(id: str, title: str, value: str) -> MarkdownEditor {
+    MarkdownEditor {
+        base: ControlBase.default(id),
+        title: title,
+        value: value,
+        placeholder: "Write markdown…",
+        mode: MarkdownEditorMode.Split,
+        disabled: false,
+        read_only: false,
+        error: "",
+    }
+}
+
+impl MarkdownEditor {
+    pub fn with_placeholder(mut self, placeholder: str) { self.placeholder = placeholder }
+    pub fn with_mode(mut self, mode: MarkdownEditorMode) { self.mode = mode }
+    pub fn with_disabled(mut self, disabled: bool) { self.disabled = disabled }
+    pub fn with_read_only(mut self, read_only: bool) { self.read_only = read_only }
+    pub fn with_error(mut self, error: str) { self.error = error }
+}
+
+@noinline
+priv fn mde_mode_str(mode: MarkdownEditorMode) -> str {
+    match mode {
+        .Write => "write",
+        .Split => "split",
+        .Preview => "preview",
+    }
+}
+
+@noinline
+priv fn mde_push_preview(mut out: str, md: str) {
+    let n: u64 = md.len()
+    if n == 0u64 {
+        out.push("<p class=\"mde-empty\">Nothing to preview</p>")
+        return ()
+    }
+    let pos: u64 = 0u64
+    let in_code: bool = false
+    let in_ul: bool = false
+    while pos <= n {
+        let eol: u64 = pos
+        while eol < n && md.byte(eol) != 10u8 { eol = eol + 1u64 }
+        let seg_len: u64 = eol - pos
+        let is_fence: bool = seg_len >= 3u64 && md.byte(pos) == 96u8 && md.byte(pos + 1u64) == 96u8 && md.byte(pos + 2u64) == 96u8
+        if is_fence {
+            if in_ul { out.push("</ul>"); in_ul = false }
+            if !in_code { out.push("<pre class=\"mde-pre\"><code>"); in_code = true }
+            else { out.push("</code></pre>"); in_code = false }
+        } else if in_code {
+            let seg: str = ""
+            let k: u64 = pos
+            while k < eol { seg.push_byte(md.byte(k)); k = k + 1u64 }
+            push_html_esc(mut out, seg); out.push("\n")
+        } else if seg_len >= 2u64 && md.byte(pos) == 45u8 && md.byte(pos + 1u64) == 32u8 {
+            if !in_ul { out.push("<ul class=\"mde-ul\">"); in_ul = true }
+            let seg: str = ""
+            let k: u64 = pos + 2u64
+            while k < eol { seg.push_byte(md.byte(k)); k = k + 1u64 }
+            out.push("<li>"); push_html_esc(mut out, seg); out.push("</li>")
+        } else {
+            if in_ul { out.push("</ul>"); in_ul = false }
+            if seg_len >= 3u64 && md.byte(pos) == 35u8 && md.byte(pos + 1u64) == 35u8 && md.byte(pos + 2u64) == 32u8 {
+                let seg: str = ""
+                let k: u64 = pos + 3u64
+                while k < eol { seg.push_byte(md.byte(k)); k = k + 1u64 }
+                out.push("<h2>"); push_html_esc(mut out, seg); out.push("</h2>")
+            } else if seg_len >= 2u64 && md.byte(pos) == 35u8 && md.byte(pos + 1u64) == 32u8 {
+                let seg: str = ""
+                let k: u64 = pos + 2u64
+                while k < eol { seg.push_byte(md.byte(k)); k = k + 1u64 }
+                out.push("<h1>"); push_html_esc(mut out, seg); out.push("</h1>")
+            } else if seg_len > 0u64 {
+                let seg: str = ""
+                let k: u64 = pos
+                while k < eol { seg.push_byte(md.byte(k)); k = k + 1u64 }
+                out.push("<p>"); push_html_esc(mut out, seg); out.push("</p>")
+            }
+        }
+        if eol >= n { break }
+        pos = eol + 1u64
+    }
+    if in_ul { out.push("</ul>") }
+    if in_code { out.push("</code></pre>") }
+}
+
+@noinline
+pub fn push_markdown_editor_html(mut out: str, mut x: MarkdownEditor, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-mde-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-mde-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-mde-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-mde-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let mstr: str = mde_mode_str(x.mode)
+    let show_write: bool = match x.mode { .Preview => false, _ => true }
+    let show_preview: bool = match x.mode { .Write => false, _ => true }
+    let is_write: bool = match x.mode { .Write => true, _ => false }
+    let is_split: bool = match x.mode { .Split => true, _ => false }
+    let is_prev: bool = match x.mode { .Preview => true, _ => false }
+
+    let cls: str = "ui-markdown-editor"
+    if x.error.len() > 0u64 { cls.push(" has-error") }
+    if x.disabled { cls.push(" is-disabled") }
+
+    emit_control_base_open_styled(mut out, "section", cls, mut x.base, st)
+    out.push(" role=\"region\" aria-label=\""); push_html_esc(mut out, x.title)
+    out.push("\" data-mode=\""); out.push(mstr)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"mde-toolbar\"><label class=\"mde-title\" for=\"")
+    push_html_esc(mut out, x.base.id); out.push("-input\">")
+    push_html_esc(mut out, x.title)
+    out.push("</label><div class=\"mde-modes\" role=\"tablist\" aria-label=\"Editor mode\">")
+    out.push("<button type=\"button\" class=\"mde-mode-btn")
+    if is_write { out.push(" is-active") }
+    out.push("\" role=\"tab\" aria-selected=\""); out.push(if is_write { "true" } else { "false" })
+    out.push("\" data-mode=\"write\">Write</button>")
+    out.push("<button type=\"button\" class=\"mde-mode-btn")
+    if is_split { out.push(" is-active") }
+    out.push("\" role=\"tab\" aria-selected=\""); out.push(if is_split { "true" } else { "false" })
+    out.push("\" data-mode=\"split\">Split</button>")
+    out.push("<button type=\"button\" class=\"mde-mode-btn")
+    if is_prev { out.push(" is-active") }
+    out.push("\" role=\"tab\" aria-selected=\""); out.push(if is_prev { "true" } else { "false" })
+    out.push("\" data-mode=\"preview\">Preview</button></div></div>")
+
+    out.push("<div class=\"mde-panes\">")
+    if show_write {
+        out.push("<div class=\"mde-write\"><textarea class=\"mde-input\" id=\"")
+        push_html_esc(mut out, x.base.id); out.push("-input\"")
+        if x.placeholder.len() > 0u64 {
+            out.push(" placeholder=\""); push_html_esc(mut out, x.placeholder); out.push("\"")
+        }
+        if x.disabled { out.push(" disabled aria-disabled=\"true\"") }
+        if x.read_only { out.push(" readonly aria-readonly=\"true\"") }
+        if x.error.len() > 0u64 { out.push(" aria-invalid=\"true\"") }
+        out.push(">"); push_html_esc(mut out, x.value); out.push("</textarea></div>")
+    }
+    if show_preview {
+        out.push("<article class=\"mde-preview\" aria-label=\"Markdown preview\">")
+        mde_push_preview(mut out, x.value)
+        out.push("</article>")
+    }
+    out.push("</div>")
+    if x.error.len() > 0u64 {
+        out.push("<div class=\"mde-error\" role=\"alert\">"); push_html_esc(mut out, x.error); out.push("</div>")
+    }
+    out.push("</section>")
+}
+
+@noinline
+priv fn mde_render_html(mut x: MarkdownEditor, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_markdown_editor_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn mde_run_audit(mut x: MarkdownEditor, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.title, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+    if x.placeholder.len() > 40u64 {
+        v.push_violation("A004", x.base.id, "placeholder exceeds 40 characters")
+    }
+}
+
+impl MarkdownEditor {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: MarkdownEditor = self; mde_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.title); out.push(" ["); out.push(mde_mode_str(self.mode)); out.push("]\n")
+        out.push(self.value)
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: MarkdownEditor = self
+        let out: str = "{\"kind\":\"markdown_editor\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "title", x.title)
+        ir_kv(mut out, "mode", mde_mode_str(x.mode))
+        out.push(",\"value_len\":"); out.push_u64(x.value.len())
+        out.push(",\"disabled\":"); out.push(if x.disabled { "true" } else { "false" })
+        out.push(",\"read_only\":"); out.push(if x.read_only { "true" } else { "false" })
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: MarkdownEditor = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        mde_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for MarkdownEditor {
+    fn control_kind(self) -> str { "markdown_editor" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: MarkdownEditor = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        mde_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: MarkdownEditor = self
+        UiNode.Custom {
+            kind: "markdown_editor",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: mde_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}
