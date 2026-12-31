@@ -1,0 +1,159 @@
+import FerroUIKit
+import SwiftUI
+
+/// Collapsible trace card showing tool name, semantic status dot, duration, and JSON payloads.
+public struct FerroToolCallCard: View {
+    public let trace: FerroChatToolTrace
+    public let tokens: FerroThemeTokens
+
+    @State private var isOpen: Bool
+    @State private var copiedInput = false
+    @State private var copiedOutput = false
+
+    public init(trace: FerroChatToolTrace, tokens: FerroThemeTokens) {
+        self.trace = trace
+        self.tokens = tokens
+        self._isOpen = State(initialValue: trace.open)
+    }
+
+    private var statusColor: Color {
+        switch trace.status {
+        case .running: tokens.accentColor
+        case .succeeded: tokens.successColor
+        case .failed: tokens.dangerColor
+        case .denied: tokens.warningColor
+        }
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.14)) {
+                    isOpen.toggle()
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "terminal")
+                        .font(.system(size: 11))
+                        .foregroundStyle(tokens.textSecondaryColor)
+                    Text(trace.toolName)
+                        .font(.system(size: 12, weight: .medium, design: .monospaced))
+                        .foregroundStyle(tokens.textPrimaryColor)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 6)
+                    if trace.durationMs > 0 {
+                        Text("\(trace.durationMs) ms")
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(tokens.textMutedColor)
+                            .fixedSize()
+                    }
+                    HStack(spacing: 4) {
+                        Circle()
+                            .fill(statusColor)
+                            .frame(width: 6, height: 6)
+                        Text(trace.status.label)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(statusColor)
+                    }
+                    .fixedSize()
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(tokens.textMutedColor)
+                        .rotationEffect(.degrees(isOpen ? 0 : -90))
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(trace.toolName), \(trace.status.label)")
+
+            if isOpen {
+                Rectangle()
+                    .fill(tokens.borderSubtleColor)
+                    .frame(height: 1)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    if !trace.inputJSON.isEmpty {
+                        payloadSection(
+                            label: "Input",
+                            payload: trace.inputJSON,
+                            copied: copiedInput
+                        ) {
+                            FerroPasteboard.copy(trace.inputJSON)
+                            copiedInput = true
+                            Task { @MainActor in
+                                try? await Task.sleep(for: .seconds(1.4))
+                                copiedInput = false
+                            }
+                        }
+                    }
+                    if !trace.outputJSON.isEmpty {
+                        payloadSection(
+                            label: "Output",
+                            payload: trace.outputJSON,
+                            copied: copiedOutput
+                        ) {
+                            FerroPasteboard.copy(trace.outputJSON)
+                            copiedOutput = true
+                            Task { @MainActor in
+                                try? await Task.sleep(for: .seconds(1.4))
+                                copiedOutput = false
+                            }
+                        }
+                    }
+                }
+                .padding(10)
+                .background(tokens.bgCanvasColor.opacity(0.65))
+            }
+        }
+        .background(tokens.bgSurfaceColor)
+        .overlay(
+            RoundedRectangle(cornerRadius: tokens.cornerRadius)
+                .stroke(tokens.borderSubtleColor, lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+    }
+
+    private func payloadSection(
+        label: String,
+        payload: String,
+        copied: Bool,
+        onCopy: @escaping () -> Void
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(label)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(tokens.textSecondaryColor)
+                Spacer()
+                Button(action: onCopy) {
+                    HStack(spacing: 4) {
+                        Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                            .font(.system(size: 10))
+                        Text(copied ? "Copied" : "Copy")
+                            .font(.system(size: 10))
+                    }
+                    .foregroundStyle(copied ? tokens.successColor : tokens.textMutedColor)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Copy \(label.lowercased()) JSON for \(trace.toolName)")
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                Text(payload)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(tokens.textPrimaryColor)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(8)
+            }
+            .background(tokens.bgCanvasColor)
+            .overlay(
+                RoundedRectangle(cornerRadius: tokens.cornerRadius)
+                    .stroke(tokens.borderSubtleColor, lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+        }
+    }
+}
