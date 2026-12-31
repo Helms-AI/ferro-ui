@@ -1,0 +1,58 @@
+// Ferro UI — ToolCallCard (molecules/display).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum ToolStatus { Running, Succeeded, Denied, Failed }
+
+pub struct ToolCallCard {
+    pub base: ControlBase,
+    pub tool_name: str,
+    pub duration_ms: u32,
+    pub status: ToolStatus,
+    pub input_json: str,
+    pub output_json: str,
+    pub open: bool,
+}
+
+@noinline
+pub fn ToolCallCard.new(id: str, tool_name: str, duration_ms: u32, status: ToolStatus, input_json: str, output_json: str, open: bool) -> ToolCallCard {
+    ToolCallCard { base: ControlBase.default(id), tool_name: tool_name, duration_ms: duration_ms, status: status, input_json: input_json, output_json: output_json, open: open }
+}
+
+@noinline
+priv fn gs_tool_status_label(st: ToolStatus) -> str {
+    match st { .Running => "Running", .Succeeded => "Succeeded", .Denied => "Denied", .Failed => "Failed" }
+}
+
+@noinline
+priv fn gs_render_tool_html(mut tc: ToolCallCard) -> str {
+    let st_cls: str = match tc.status { .Running => "st-run", .Succeeded => "st-ok", .Denied => "st-deny", .Failed => "st-fail" }
+    let out: str = ""
+    emit_control_base_open(mut out, "details", "ui-toolcard", mut tc.base)
+    if tc.open { out.push(" open") }
+    out.push("><summary class=\"ui-tc-sum\"><div class=\"ui-tc-l\">")
+    push_inline_icon_svg(mut out, "terminal")
+    out.push("<span class=\"ui-tc-name\">"); push_html_esc(mut out, tc.tool_name); out.push("</span></div><div class=\"ui-tc-r\">")
+    out.push("<span class=\"ui-tc-dur\">"); out.push_u64(tc.duration_ms.to_u64()); out.push(" ms</span>")
+    out.push("<span class=\"ui-tc-st "); out.push(st_cls); out.push("\">"); out.push(gs_tool_status_label(tc.status)); out.push("</span>")
+    out.push("<span class=\"ui-acc-chev\">"); push_inline_icon_svg(mut out, "chevron-right"); out.push("</span></div></summary>")
+    out.push("<div class=\"ui-tc-body\"><div class=\"ui-tc-lbl\">Input</div><pre class=\"ui-tc-pre\">")
+    push_html_esc(mut out, tc.input_json); out.push("</pre><div class=\"ui-tc-lbl\">Output</div><pre class=\"ui-tc-pre\">")
+    push_html_esc(mut out, tc.output_json); out.push("</pre></div></details>")
+    out
+}
+
+impl ToolCallCard {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let c: ToolCallCard = self; gs_render_tool_html(mut c) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "[tool: "; o.push(self.tool_name); o.push(" · "); o.push(gs_tool_status_label(self.status)); o.push("]"); o }
+    @noinline fn render_ir_json(self) -> str { let c: ToolCallCard = self; let o: str = "{\"kind\":\"tool_call_card\""; ir_kv(mut o, "id", c.base.id); ir_kv(mut o, "tool_name", c.tool_name); ir_ku(mut o, "duration_ms", c.duration_ms.to_u64()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ToolCallCard {
+    fn control_kind(self) -> str { "tool_call_card" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let c: ToolCallCard = self; UiNode.Custom { kind: "tool_call_card", id: c.base.id, slot: "center.main", props_json: c.render_ir_json(), fallback_html: gs_render_tool_html(mut c), fallback_text: c.render_tui(t) } }
+}

@@ -1,0 +1,48 @@
+// Ferro UI — DateTimePicker (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DateTimePicker {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn DateTimePicker.new(id: str, title: str) -> DateTimePicker {
+    DateTimePicker { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn inp_render_datetime_html(mut dtp: DateTimePicker) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-datetime", mut dtp.base)
+    out.push(" data-dtp-cur-d=\"30\" data-dtp-cur-h=\"14\" data-dtp-cur-tz=\"UTC\"><div class=\"dtp-hdr\"><span class=\"dtp-title\">")
+    push_html_esc(mut out, dtp.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Timezone\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-dtp-tz=\"UTC\" aria-pressed=\"true\">UTC</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-dtp-tz=\"EST\" aria-pressed=\"false\">EST</button>")
+    out.push("</div></div><div class=\"dtp-body\"><div class=\"dtp-grp\"><span class=\"dtp-glbl\">Day (Dec 2026)</span><div class=\"dtp-row\">")
+    out.push("<button type=\"button\" class=\"dtp-day dg-num\" data-dtp-d=\"28\" aria-pressed=\"false\">28</button>")
+    out.push("<button type=\"button\" class=\"dtp-day dg-num\" data-dtp-d=\"29\" aria-pressed=\"false\">29</button>")
+    out.push("<button type=\"button\" class=\"dtp-day dg-num active\" data-dtp-d=\"30\" aria-pressed=\"true\">30</button>")
+    out.push("</div></div><div class=\"dtp-grp\"><span class=\"dtp-glbl\">Hour Slot</span><div class=\"dtp-row\">")
+    out.push("<button type=\"button\" class=\"dtp-hr dg-num\" data-dtp-h=\"09\" aria-pressed=\"false\">09:00</button>")
+    out.push("<button type=\"button\" class=\"dtp-hr dg-num active\" data-dtp-h=\"14\" aria-pressed=\"true\">14:00</button>")
+    out.push("<button type=\"button\" class=\"dtp-hr dg-num\" data-dtp-h=\"18\" aria-pressed=\"false\">18:00</button>")
+    out.push("</div></div></div><div class=\"dtp-foot\"><span class=\"dtp-flbl\">ISO-8601</span><code class=\"dtp-iso dg-num\" data-dtp-iso>2026-12-30T14:00:00Z</code></div></section>")
+    out
+}
+
+impl DateTimePicker {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DateTimePicker = self; inp_render_datetime_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DateTimePicker: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DateTimePicker = self; let o: str = "{\"kind\":\"date_time_picker\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DateTimePicker {
+    fn control_kind(self) -> str { "date_time_picker" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DateTimePicker = self; UiNode.Custom { kind: "date_time_picker", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: inp_render_datetime_html(mut x), fallback_text: x.render_tui(t) } }
+}

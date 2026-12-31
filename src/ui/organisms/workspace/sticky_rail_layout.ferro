@@ -1,0 +1,42 @@
+// Ferro UI — StickyRailLayout (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct StickyRailLayout {
+    pub base: ControlBase,
+    pub rail_title: str,
+    pub rail_width_px: u32,
+    pub main_html: str,
+    pub rail_html: str,
+}
+
+@noinline
+pub fn StickyRailLayout.new(id: str, rail_title: str, rail_width_px: u32, main_html: str, rail_html: str) -> StickyRailLayout {
+    StickyRailLayout { base: ControlBase.default(id), rail_title: rail_title, rail_width_px: rail_width_px, main_html: main_html, rail_html: rail_html }
+}
+
+@noinline
+priv fn adv_render_stickyrail_html(mut sr: StickyRailLayout) -> str {
+    let rw: u32 = if sr.rail_width_px < 160u32 { 210u32 } else { sr.rail_width_px }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-stickyrail", mut sr.base)
+    out.push("><div class=\"sr-grid\" style=\"grid-template-columns:1fr "); out.push_u64(rw.to_u64()); out.push("px\">")
+    out.push("<div class=\"sr-main\">"); out.push(sr.main_html); out.push("</div>")
+    out.push("<aside class=\"sr-rail\"><div class=\"sr-hdr\">"); push_html_esc(mut out, sr.rail_title)
+    out.push("</div><div class=\"sr-body\">"); out.push(sr.rail_html); out.push("</div></aside></div></section>")
+    out
+}
+
+impl StickyRailLayout {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: StickyRailLayout = self; adv_render_stickyrail_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "StickyRail: "; o.push(self.rail_title); o }
+    @noinline fn render_ir_json(self) -> str { let x: StickyRailLayout = self; let o: str = "{\"kind\":\"sticky_rail_layout\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "rail_title", x.rail_title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for StickyRailLayout {
+    fn control_kind(self) -> str { "sticky_rail_layout" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: StickyRailLayout = self; UiNode.Custom { kind: "sticky_rail_layout", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: adv_render_stickyrail_html(mut x), fallback_text: x.render_tui(t) } }
+}

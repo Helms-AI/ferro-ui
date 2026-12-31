@@ -1,0 +1,82 @@
+// Ferro UI — Drawer (organisms/overlays).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum DrawerSide { Left, Right, Bottom }
+
+pub struct Drawer {
+    pub base: ControlBase,
+    pub side: DrawerSide,
+    pub title: str,
+    pub subtitle: str,
+    pub body_text: str,
+    pub actions: Vec<UiButton>,
+    pub open: bool,
+}
+
+@noinline
+pub fn Drawer.new(id: str, side: DrawerSide, title: str, subtitle: str) -> Drawer {
+    Drawer { base: ControlBase.default(id), side: side, title: title, subtitle: subtitle, body_text: "", actions: Vec.new(), open: false }
+}
+
+@noinline
+priv fn no_render_drawer_html(mut dr: Drawer) -> str {
+    if !dr.open { return "" }
+    let scls: str = match dr.side { .Left => "ui-drawer drawer-left", .Right => "ui-drawer drawer-right", .Bottom => "ui-drawer drawer-bottom" }
+    let out: str = ""
+    emit_control_base_open(mut out, "aside", scls, mut dr.base)
+    out.push(" role=\"dialog\" aria-label=\""); push_html_esc(mut out, dr.title)
+    out.push("\"><div class=\"ui-dr-hdr\"><div><div class=\"ui-dr-title\">"); push_html_esc(mut out, dr.title); out.push("</div>")
+    if dr.subtitle.len() > 0u64 { out.push("<div class=\"ui-dr-sub\">"); push_html_esc(mut out, dr.subtitle); out.push("</div>") }
+    out.push("</div><span class=\"ui-dr-x\" aria-hidden=\"true\">"); push_inline_icon_svg(mut out, "close"); out.push("</span></div><div class=\"ui-dr-body\">")
+    push_html_esc(mut out, dr.body_text); out.push("</div>")
+    if dr.actions.len() > 0u64 {
+        out.push("<div class=\"ui-dr-ftr\">")
+        let i: u64 = 0u64
+        while i < dr.actions.len() {
+            out.push("<button type=\"button\" class=\"ui-btn\" data-action=\""); push_html_esc(mut out, dr.actions[i].action_id)
+            out.push("\">"); push_html_esc(mut out, dr.actions[i].label); out.push("</button>")
+            i = i + 1u64
+        }
+        out.push("</div>")
+    }
+    out.push("</aside>")
+    out
+}
+
+@noinline
+priv fn no_render_drawer_tui(mut dr: Drawer) -> str {
+    if !dr.open { return "" }
+    let out: str = "[Drawer: "
+    out.push(dr.title); out.push("] "); out.push(dr.body_text)
+    out
+}
+
+@noinline
+priv fn no_render_drawer_ir(mut dr: Drawer) -> str {
+    let out: str = "{\"kind\":\"drawer\""
+    ir_kv(mut out, "id", dr.base.id)
+    push_control_base_ir(mut out, mut dr.base)
+    ir_kv(mut out, "title", dr.title)
+    out.push(",\"open\":"); out.push(if dr.open { "true" } else { "false" })
+    out.push("}")
+    out
+}
+
+impl Drawer {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let d: Drawer = self; no_render_drawer_html(mut d) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let d: Drawer = self; no_render_drawer_tui(mut d) }
+    @noinline fn render_ir_json(self) -> str { let d: Drawer = self; no_render_drawer_ir(mut d) }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for Drawer {
+    fn control_kind(self) -> str { "drawer" }
+    fn slot_name(self) -> str { "overlay" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, _t: ThemeTokens) -> UiNode {
+        let d: Drawer = self
+        UiNode.Custom { kind: "drawer", id: d.base.id, slot: "overlay", props_json: no_render_drawer_ir(mut d), fallback_html: no_render_drawer_html(mut d), fallback_text: no_render_drawer_tui(mut d) }
+    }
+}

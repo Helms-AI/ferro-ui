@@ -1,0 +1,76 @@
+// Ferro UI — SpreadsheetGrid (organisms/data).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SheetRow {
+    pub row_no: u32,
+    pub c1: str,
+    pub c2: str,
+    pub c3: str,
+    pub c4: str,
+    pub fx2: str,
+}
+
+pub struct SpreadsheetGrid {
+    pub base: ControlBase,
+    pub title: str,
+    pub sheet1: Vec<SheetRow>,
+    pub sheet2: Vec<SheetRow>,
+}
+
+@noinline
+pub fn SpreadsheetGrid.new(id: str, title: str) -> SpreadsheetGrid {
+    SpreadsheetGrid { base: ControlBase.default(id), title: title, sheet1: Vec.new(), sheet2: Vec.new() }
+}
+
+@noinline
+priv fn egs_emit_sheet_pane(mut out: str, pane_id: str, hidden: bool, rows: Vec<SheetRow>, active_ref: str) {
+    out.push("<div class=\"shg-pane\" data-shg-pane=\""); out.push(pane_id); out.push("\"")
+    if hidden { out.push(" hidden") }
+    out.push("><div class=\"shg-row shg-head\"><span class=\"shg-rn\">#</span><span class=\"shg-ch\">A</span><span class=\"shg-ch\">B</span><span class=\"shg-ch\">C</span><span class=\"shg-ch\">D</span></div>")
+    let i: u64 = 0u64
+    while i < rows.len() {
+        let rn: u32 = rows[i].row_no
+        let ref_a: str = "A${rn}"
+        let ref_b: str = "B${rn}"
+        let ref_c: str = "C${rn}"
+        let ref_d: str = "D${rn}"
+        let b_act: bool = ref_b == active_ref
+        out.push("<div class=\"shg-row\"><span class=\"shg-rn dg-num\">${rn}</span>")
+        out.push("<button type=\"button\" class=\"shg-cell\" data-shg-ref=\""); out.push(ref_a); out.push("\" data-shg-fx=\""); push_html_esc(mut out, rows[i].c1); out.push("\">"); push_html_esc(mut out, rows[i].c1); out.push("</button>")
+        out.push("<button type=\"button\" class=\"shg-cell dg-num"); if b_act { out.push(" active") }
+        out.push("\" data-shg-ref=\""); out.push(ref_b); out.push("\" data-shg-fx=\""); push_html_esc(mut out, rows[i].fx2); out.push("\">"); push_html_esc(mut out, rows[i].c2); out.push("</button>")
+        out.push("<button type=\"button\" class=\"shg-cell dg-num\" data-shg-ref=\""); out.push(ref_c); out.push("\" data-shg-fx=\""); push_html_esc(mut out, rows[i].c3); out.push("\">"); push_html_esc(mut out, rows[i].c3); out.push("</button>")
+        out.push("<button type=\"button\" class=\"shg-cell\" data-shg-ref=\""); out.push(ref_d); out.push("\" data-shg-fx=\""); push_html_esc(mut out, rows[i].c4); out.push("\">"); push_html_esc(mut out, rows[i].c4); out.push("</button></div>")
+        i = i + 1u64
+    }
+    out.push("</div>")
+}
+
+@noinline
+priv fn egs_render_sheetgrid_html(mut shg: SpreadsheetGrid) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-sheetgrid", mut shg.base)
+    out.push("><div class=\"shg-hdr\"><span class=\"shg-title\">"); push_html_esc(mut out, shg.title)
+    out.push("</span></div><div class=\"shg-fxbar\"><span class=\"shg-fx\">fx</span><span class=\"shg-ref dg-num\" data-shg-ref-out>B5</span><span class=\"shg-fxval\" data-shg-fx-out>=SUM(B2:B4)</span></div>")
+    egs_emit_sheet_pane(mut out, "0", false, shg.sheet1, "B5")
+    egs_emit_sheet_pane(mut out, "1", true, shg.sheet2, "")
+    out.push("<div class=\"shg-tabs\" role=\"group\" aria-label=\"Workbook sheets\">")
+    out.push("<button type=\"button\" class=\"shg-tab active\" data-shg-sheet=\"0\" aria-pressed=\"true\">Sheet1</button>")
+    out.push("<button type=\"button\" class=\"shg-tab\" data-shg-sheet=\"1\" aria-pressed=\"false\">Summary</button></div></section>")
+    out
+}
+
+impl SpreadsheetGrid {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SpreadsheetGrid = self; egs_render_sheetgrid_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SpreadsheetGrid: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SpreadsheetGrid = self; let o: str = "{\"kind\":\"spreadsheet_grid\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.sheet1.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SpreadsheetGrid {
+    fn control_kind(self) -> str { "spreadsheet_grid" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SpreadsheetGrid = self; UiNode.Custom { kind: "spreadsheet_grid", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: egs_render_sheetgrid_html(mut x), fallback_text: x.render_tui(t) } }
+}

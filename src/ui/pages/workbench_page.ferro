@@ -1,0 +1,29 @@
+// Ferro UI — WorkbenchPage (Tier 5 Page wiring WorkbenchTemplate + IDE controls).
+namespace ui;
+
+pub struct WorkbenchPage {
+    pub title: str,
+    pub project_name: str,
+}
+
+@noinline
+pub fn WorkbenchPage.new(title: str, project_name: str) -> WorkbenchPage {
+    WorkbenchPage { title: title, project_name: project_name }
+}
+
+impl UiPage for WorkbenchPage {
+    fn page_id(self) -> str { "workbench" }
+    fn page_title(self) -> str { self.title }
+
+    @noinline
+    fn build_page_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str> {
+        let sh: AppShellTemplate = match WorkbenchTemplate.new(self.title).build_shell(tokens) {
+            .Ok(s) => s,
+            .Err(e) => { return Result<AppShellTemplate, str>.Err(e) },
+        }
+        let tkb: TaskBoardView = TaskBoardView.new("wbp_taskboard", self.project_name)
+        let n: UiNode = tkb.to_custom_node(tokens)
+        ui_push_node(mut sh.split.center, mut n)
+        Result<AppShellTemplate, str>.Ok(sh)
+    }
+}

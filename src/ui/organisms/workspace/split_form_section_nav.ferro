@@ -1,0 +1,67 @@
+// Ferro UI — SplitFormSectionNav (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct FormNavSection {
+    pub id: str,
+    pub num: str,
+    pub label: str,
+    pub body_html: str,
+}
+
+pub struct SplitFormSectionNav {
+    pub base: ControlBase,
+    pub title: str,
+    pub sections: Vec<FormNavSection>,
+}
+
+@noinline
+pub fn SplitFormSectionNav.new(id: str, title: str) -> SplitFormSectionNav {
+    SplitFormSectionNav { base: ControlBase.default(id), title: title, sections: Vec.new() }
+}
+
+@noinline
+priv fn m96_render_frmnav_html(mut fnv: SplitFormSectionNav) -> str {
+    let n: u64 = fnv.sections.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-frmnav", mut fnv.base)
+    out.push("><div class=\"fnv-hdr\"><span class=\"fnv-title\">"); push_html_esc(mut out, fnv.title)
+    out.push("</span></div><div class=\"fnv-body\"><nav class=\"fnv-rail\" aria-label=\"Form sections\">")
+    let i: u64 = 0u64
+    while i < n {
+        let act: bool = i == 0u64
+        out.push("<button type=\"button\" class=\"fnv-sec"); if act { out.push(" active") }
+        out.push("\" data-fnv-s=\""); push_html_esc(mut out, fnv.sections[i].id)
+        out.push("\" aria-pressed=\""); out.push(if act { "true" } else { "false" })
+        out.push("\"><span class=\"fnv-num dg-num\">"); push_html_esc(mut out, fnv.sections[i].num)
+        out.push("</span><span class=\"fnv-lbl\">"); push_html_esc(mut out, fnv.sections[i].label)
+        out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("</nav><div class=\"fnv-stage\">")
+    let j: u64 = 0u64
+    while j < n {
+        out.push("<div class=\"fnv-pane\" data-fnv-pane=\""); push_html_esc(mut out, fnv.sections[j].id); out.push("\"")
+        if j > 0u64 { out.push(" hidden") }
+        out.push(">"); out.push(fnv.sections[j].body_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div><div class=\"fnv-foot\"><span class=\"fnv-msg\" data-fnv-msg>All fields synced</span><div class=\"fnv-acts\">")
+    out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-fnv-act=\"rev\">Revert</button>")
+    out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-fnv-act=\"save\">Save Draft</button></div></div></section>")
+    out
+}
+
+impl SplitFormSectionNav {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitFormSectionNav = self; m96_render_frmnav_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "FormSectionNav: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitFormSectionNav = self; let o: str = "{\"kind\":\"split_form_section_nav\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "sections", x.sections.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitFormSectionNav {
+    fn control_kind(self) -> str { "split_form_section_nav" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitFormSectionNav = self; UiNode.Custom { kind: "split_form_section_nav", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m96_render_frmnav_html(mut x), fallback_text: x.render_tui(t) } }
+}

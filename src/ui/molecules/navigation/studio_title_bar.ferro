@@ -1,0 +1,51 @@
+// Ferro UI — StudioTitleBar Generic Molecule (molecules/navigation).
+// Uniform 40px studio header bar composed strictly from ControlBase + atoms.
+namespace ui;
+
+pub struct StudioTitleBar {
+    pub base: ControlBase,
+    pub title: str,
+    pub subtitle: str,
+    pub status_label: str,
+}
+
+@noinline
+pub fn StudioTitleBar.new(id: str, title: str, subtitle: str, status_label: str) -> StudioTitleBar {
+    StudioTitleBar { base: ControlBase.default(id), title: title, subtitle: subtitle, status_label: status_label }
+}
+
+@noinline
+priv fn stb_render_html(mut x: StudioTitleBar, t: ThemeTokens) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "header", "ui-studio-titlebar", mut x.base)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"ui-stb-l\"><span class=\"ui-stb-t\">"); push_html_esc(mut out, x.title)
+    out.push("</span><span class=\"ui-stb-s\">"); push_html_esc(mut out, x.subtitle)
+    out.push("</span></div><div class=\"ui-stb-r\"><span class=\"ui-stb-st\">"); push_html_esc(mut out, x.status_label)
+    out.push("</span></div></header>")
+    out
+}
+
+impl StudioTitleBar {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: StudioTitleBar = self; stb_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let out: str = ""
+        push_ansi_fg(mut out, t.text_primary); out.push(self.title); out.push(" · "); out.push(self.subtitle); out.push(" ["); out.push(self.status_label); out.push("]\x1b[0m"); out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: StudioTitleBar = self
+        let out: str = "{\"kind\":\"studio_title_bar\""
+        ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "title", x.title); ir_kv(mut out, "subtitle", x.subtitle); ir_kv(mut out, "status", x.status_label)
+        push_control_base_ir(mut out, mut x.base); out.push("}"); out
+    }
+}
+
+impl CustomControl for StudioTitleBar {
+    fn control_kind(self) -> str { "studio_title_bar" }
+    fn slot_name(self) -> str { "toolbar.leading" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: StudioTitleBar = self
+        UiNode.Custom { kind: "studio_title_bar", id: x.base.id, slot: "toolbar.leading", props_json: x.render_ir_json(), fallback_html: stb_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

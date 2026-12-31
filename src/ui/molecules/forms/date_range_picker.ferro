@@ -1,0 +1,67 @@
+// Ferro UI — DateRangePicker (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DateRangePicker {
+    pub base: ControlBase,
+    pub title: str,
+    pub start_date: str,
+    pub end_date: str,
+    pub span_label: str,
+}
+
+@noinline
+pub fn DateRangePicker.new(id: str, title: str, start_date: str, end_date: str, span_label: str) -> DateRangePicker {
+    DateRangePicker { base: ControlBase.default(id), title: title, start_date: start_date, end_date: end_date, span_label: span_label }
+}
+
+@noinline
+priv fn inp_emit_cal_days(mut out: str, start_day: u32, end_day: u32, edge_lo: u32, edge_hi: u32) {
+    let d: u32 = start_day
+    while d <= end_day {
+        out.push("<span class=\"drp-day")
+        if d == edge_lo || d == edge_hi {
+            out.push(" is-edge")
+        } else if edge_lo > 0u32 && d > edge_lo && d < edge_hi {
+            out.push(" in-range")
+        }
+        out.push(" dg-num\">${d}</span>")
+        d = d + 1u32
+    }
+}
+
+@noinline
+priv fn inp_render_daterange_html(mut drp: DateRangePicker) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-daterange", mut drp.base)
+    out.push("><div class=\"drp-hdr\"><span class=\"drp-title\">"); push_html_esc(mut out, drp.title)
+    out.push("</span><div class=\"drp-ctrls\"><div class=\"sb-group\" role=\"group\" aria-label=\"Range presets\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-drp-pre=\"7d\" aria-pressed=\"true\">7d</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-drp-pre=\"30d\" aria-pressed=\"false\">30d</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-drp-pre=\"qtr\" aria-pressed=\"false\">Qtr</button>")
+    out.push("</div><span class=\"drp-days dg-num\" data-drp-days>"); push_html_esc(mut out, drp.span_label)
+    out.push("</span></div></div><div class=\"drp-bar\"><span class=\"drp-lbl\">Start</span><span class=\"drp-val dg-num\" data-drp-start>")
+    push_html_esc(mut out, drp.start_date)
+    out.push("</span><span class=\"drp-sep\">&#8594;</span><span class=\"drp-lbl\">End</span><span class=\"drp-val dg-num\" data-drp-end>")
+    push_html_esc(mut out, drp.end_date)
+    out.push("</span></div><div class=\"drp-months\"><div class=\"drp-mo\"><div class=\"drp-mhdr\">Dec 2026</div><div class=\"drp-grid\">")
+    inp_emit_cal_days(mut out, 18u32, 31u32, 24u32, 30u32)
+    out.push("</div></div><div class=\"drp-mo\"><div class=\"drp-mhdr\">Jan 2027</div><div class=\"drp-grid\">")
+    inp_emit_cal_days(mut out, 1u32, 14u32, 0u32, 0u32)
+    out.push("</div></div></div></section>")
+    out
+}
+
+impl DateRangePicker {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DateRangePicker = self; inp_render_daterange_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DateRangePicker: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DateRangePicker = self; let o: str = "{\"kind\":\"date_range_picker\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "start", x.start_date); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DateRangePicker {
+    fn control_kind(self) -> str { "date_range_picker" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DateRangePicker = self; UiNode.Custom { kind: "date_range_picker", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: inp_render_daterange_html(mut x), fallback_text: x.render_tui(t) } }
+}

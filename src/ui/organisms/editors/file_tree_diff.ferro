@@ -1,0 +1,102 @@
+// Ferro UI — FileTreeDiff (organisms/editors).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DiffFileItem {
+    pub path: str,
+    pub git_status: str,
+    pub added: u32,
+    pub removed: u32,
+    pub selected: bool,
+}
+
+pub struct FileTreeDiff {
+    pub base: ControlBase,
+    pub active_file: str,
+    pub files: Vec<DiffFileItem>,
+    pub diff_lines: Vec<DiffLine>,
+}
+
+@noinline
+pub fn FileTreeDiff.new(id: str, active_file: str) -> FileTreeDiff {
+    FileTreeDiff { base: ControlBase.default(id), active_file: active_file, files: Vec.new(), diff_lines: Vec.new() }
+}
+
+@noinline
+priv fn dp_last_slash(p: str) -> u64 {
+    let n: u64 = p.len()
+    let i: u64 = n
+    while i > 0u64 {
+        i = i - 1u64
+        if p.byte(i) == 47u8 { return i }
+    }
+    n
+}
+
+@noinline
+priv fn dp_push_path_parts(mut out: str, p: str) {
+    let sl: u64 = dp_last_slash(p)
+    let n: u64 = p.len()
+    if sl < n {
+        let dir: str = ""
+        let i: u64 = 0u64
+        while i <= sl { dir.push_byte(p.byte(i)); i = i + 1u64 }
+        let base: str = ""
+        let j: u64 = sl + 1u64
+        while j < n { base.push_byte(p.byte(j)); j = j + 1u64 }
+        out.push("<span class=\"ftd-p\"><span class=\"ftd-name\">"); push_html_esc(mut out, base)
+        out.push("</span><span class=\"ftd-dir\">"); push_html_esc(mut out, dir); out.push("</span></span>")
+    } else {
+        out.push("<span class=\"ftd-p\"><span class=\"ftd-name\">"); push_html_esc(mut out, p); out.push("</span></span>")
+    }
+}
+
+@noinline
+priv fn dp_render_ftdiff_html(mut ft: FileTreeDiff) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-ftdiff", mut ft.base)
+    out.push(" data-feed-scope=\""); push_html_esc(mut out, ft.base.id); out.push("\">")
+    out.push("<div class=\"ftd-tree\"><div class=\"ftd-hdr\">Changed Files ("); out.push_u64(ft.files.len()); out.push(")</div>")
+    let i: u64 = 0u64
+    while i < ft.files.len() {
+        let scls: str = if ft.files[i].git_status == "A" { "st-a" } else if ft.files[i].git_status == "D" { "st-d" } else { "st-m" }
+        out.push("<button type=\"button\" class=\"ftd-file"); if ft.files[i].selected { out.push(" is-selected") }
+        out.push("\""); push_feed_out_attr(mut out, "diff.file"); push_feed_value_attr(mut out, ft.files[i].path)
+        out.push("><span class=\"ftd-st "); out.push(scls); out.push("\">"); push_html_esc(mut out, ft.files[i].git_status)
+        out.push("</span>"); dp_push_path_parts(mut out, ft.files[i].path)
+        out.push("<span class=\"ftd-stat dg-num\"><span class=\"is-add\">+"); out.push_u64(ft.files[i].added.to_u64())
+        out.push("</span>/<span class=\"is-rem\">-"); out.push_u64(ft.files[i].removed.to_u64()); out.push("</span></span></button>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"ftd-view\"><div class=\"ui-diff\"><div class=\"ui-diff-hdr\"><span class=\"ui-diff-path\"")
+    push_feed_in_attrs(mut out, "diff.file", FeedOp.BindText)
+    out.push(">"); push_html_esc(mut out, ft.active_file); out.push("</span><span class=\"ui-badge ui-badge-cat\">Unified Diff</span></div><div class=\"ui-diff-body\">")
+    let j: u64 = 0u64
+    while j < ft.diff_lines.len() {
+        let kcls: str = match ft.diff_lines[j].kind { .Added => " is-added", .Removed => " is-removed", .Context => "" }
+        let sig: str = match ft.diff_lines[j].kind { .Added => "+", .Removed => "-", .Context => "&nbsp;" }
+        out.push("<div class=\"ui-diff-ln"); out.push(kcls); out.push("\"><span class=\"ui-diff-g\">")
+        if ft.diff_lines[j].old_no > 0u32 { out.push_u64(ft.diff_lines[j].old_no.to_u64()) } else { out.push("&nbsp;") }
+        out.push("</span><span class=\"ui-diff-g\">")
+        if ft.diff_lines[j].new_no > 0u32 { out.push_u64(ft.diff_lines[j].new_no.to_u64()) } else { out.push("&nbsp;") }
+        out.push("</span><span class=\"ui-diff-sig\">"); out.push(sig); out.push("</span><span class=\"ui-diff-tx\">")
+        push_html_esc(mut out, ft.diff_lines[j].text); out.push("</span></div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></div></section>")
+    out
+}
+
+impl FileTreeDiff {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: FileTreeDiff = self; dp_render_ftdiff_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "FileTreeDiff: "; o.push(self.active_file); o }
+    @noinline fn render_ir_json(self) -> str { let x: FileTreeDiff = self; let o: str = "{\"kind\":\"file_tree_diff\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "files", x.files.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for FileTreeDiff {
+    fn control_kind(self) -> str { "file_tree_diff" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: FileTreeDiff = self; UiNode.Custom { kind: "file_tree_diff", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dp_render_ftdiff_html(mut x), fallback_text: x.render_tui(t) } }
+}

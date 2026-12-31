@@ -1,0 +1,43 @@
+// Ferro UI — PinnedActionFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct PinnedActionFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub subtitle: str,
+    pub status_text: str,
+    pub body_html: str,
+}
+
+@noinline
+pub fn PinnedActionFrame.new(id: str, title: str, subtitle: str, status_text: str, body_html: str) -> PinnedActionFrame {
+    PinnedActionFrame { base: ControlBase.default(id), title: title, subtitle: subtitle, status_text: status_text, body_html: body_html }
+}
+
+@noinline
+priv fn wl_render_pinframe_html(mut pf: PinnedActionFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-pinframe", mut pf.base)
+    out.push("><div class=\"pf-head\"><div class=\"pf-title\">"); push_html_esc(mut out, pf.title)
+    out.push("</div><div class=\"pf-sub\">"); push_html_esc(mut out, pf.subtitle)
+    out.push("</div></div><div class=\"pf-scroll\">"); out.push(pf.body_html)
+    out.push("</div><div class=\"pf-foot\"><span class=\"pf-status dg-num\" data-pf-status>")
+    push_html_esc(mut out, pf.status_text)
+    out.push("</span><div class=\"pf-acts\"><button type=\"button\" class=\"ui-btn sz-xs\" data-pf-act=\"reset\">Reset</button><button type=\"button\" class=\"ui-btn sz-xs\" data-pf-act=\"save\">Save Draft</button></div></div></section>")
+    out
+}
+
+impl PinnedActionFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: PinnedActionFrame = self; wl_render_pinframe_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "PinnedActionFrame: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: PinnedActionFrame = self; let o: str = "{\"kind\":\"pinned_action_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for PinnedActionFrame {
+    fn control_kind(self) -> str { "pinned_action_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: PinnedActionFrame = self; UiNode.Custom { kind: "pinned_action_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wl_render_pinframe_html(mut x), fallback_text: x.render_tui(t) } }
+}

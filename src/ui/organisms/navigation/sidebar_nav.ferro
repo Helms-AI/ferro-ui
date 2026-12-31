@@ -1,0 +1,14 @@
+// Ferro UI — sidebar_nav.
+namespace ui;
+
+pub struct SidebarNavItem {
+    pub id: str,
+    pub label: str,
+    pub active: bool,
+}
+
+pub struct SidebarNav {
+    pub title: str,
+    pub items: Vec<SidebarNavItem>,
+    pub footer: Vec<UiNode>,
+}

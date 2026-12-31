@@ -1,0 +1,80 @@
+// Ferro UI — BrandMark (atoms/identity).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct BrandMark {
+    pub base: ControlBase,
+    pub brand_id: str,
+    pub display_name: str,
+    pub size_px: u32,
+    pub show_label: bool,
+    pub action_id: str,
+}
+
+@noinline
+pub fn BrandMark.new(id: str, brand_id: str, display_name: str, size_px: u32, show_label: bool, action_id: str) -> BrandMark {
+    BrandMark { base: ControlBase.default(id), brand_id: brand_id, display_name: display_name, size_px: size_px, show_label: show_label, action_id: action_id }
+}
+
+@noinline
+priv fn dsi_brand_glyph(name: str) -> str {
+    let out: str = ""
+    let n: u64 = name.len()
+    let i: u64 = 0u64
+    let taken: u64 = 0u64
+    while i < n && taken < 2u64 {
+        let b: u8 = name.byte(i)
+        if b != 32u8 && b != 45u8 && b != 95u8 {
+            out.push_byte(if b >= 97u8 && b <= 122u8 { b - 32u8 } else { b })
+            taken = taken + 1u64
+        }
+        i = i + 1u64
+    }
+    if out.len() == 0u64 { "?" } else { out }
+}
+
+@noinline
+priv fn dsi_render_brand_html(mut bm: BrandMark) -> str {
+    let sz: u32 = if bm.size_px == 0u32 { 24u32 } else { bm.size_px }
+    let st: str = "--bm-sz:"; st.push_u64(sz.to_u64()); st.push("px;")
+    let out: str = ""
+    emit_control_base_open_styled(mut out, "span", "ui-brand-mark", mut bm.base, st)
+    out.push(" data-brand=\""); push_html_esc(mut out, bm.brand_id)
+    out.push("\" title=\""); push_html_esc(mut out, bm.display_name); out.push("\"")
+    if bm.action_id.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, bm.action_id); out.push("\"") }
+    out.push("><i class=\"bm-glyph\" aria-hidden=\"true\">"); push_html_esc(mut out, dsi_brand_glyph(bm.display_name)); out.push("</i>")
+    if bm.show_label {
+        out.push("<span class=\"bm-lbl\">"); push_html_esc(mut out, bm.display_name); out.push("</span>")
+    } else {
+        out.push("<span class=\"ui-sr\">"); push_html_esc(mut out, bm.display_name); out.push("</span>")
+    }
+    out.push("</span>")
+    out
+}
+
+impl BrandMark {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: BrandMark = self; dsi_render_brand_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { self.display_name }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"brand_mark\""
+        ir_kv(mut out, "id", self.base.id)
+        ir_kv(mut out, "brand_id", self.brand_id)
+        ir_kv(mut out, "display_name", self.display_name)
+        ir_ku(mut out, "size_px", self.size_px.to_u64())
+        dsi_kb(mut out, "show_label", self.show_label)
+        ir_kv(mut out, "action_id", self.action_id)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport {
+        let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64
+        if self.display_name.trim().len() == 0u64 { v.push_violation("A009", self.base.id, "BrandMark missing accessible display_name") }
+        v.finish()
+    }
+}
+
+impl CustomControl for BrandMark {
+    fn control_kind(self) -> str { "brand_mark" }
+    fn slot_name(self) -> str { "toolbar.leading" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: BrandMark = self; UiNode.Custom { kind: "brand_mark", id: x.base.id, slot: "toolbar.leading", props_json: x.render_ir_json(), fallback_html: dsi_render_brand_html(mut x), fallback_text: x.render_tui(t) } }
+}

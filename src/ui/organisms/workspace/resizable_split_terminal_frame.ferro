@@ -1,0 +1,57 @@
+// Ferro UI — ResizableSplitTerminalFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ResizableSplitTerminalFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub preset: str,
+    pub stage_html: str,
+    pub term_lines: Vec<str>,
+}
+
+@noinline
+pub fn ResizableSplitTerminalFrame.new(id: str, title: str, preset: str, stage_html: str) -> ResizableSplitTerminalFrame {
+    ResizableSplitTerminalFrame { base: ControlBase.default(id), title: title, preset: preset, stage_html: stage_html, term_lines: Vec.new() }
+}
+
+@noinline
+priv fn m84_render_trmspl_html(mut tms: ResizableSplitTerminalFrame) -> str {
+    let is_lg: bool = tms.preset == "lg"
+    let is_off: bool = tms.preset == "off"
+    let is_sm: bool = !is_lg && !is_off
+    let hcls: str = if is_lg { "ui-trmspl h-lg" } else if is_off { "ui-trmspl h-off" } else { "ui-trmspl h-sm" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", hcls, mut tms.base)
+    out.push("><div class=\"tms-hdr\"><span class=\"tms-title\">"); push_html_esc(mut out, tms.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Terminal height preset\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_sm { out.push(" active") }
+    out.push("\" data-tms-h=\"sm\" aria-pressed=\""); out.push(if is_sm { "true" } else { "false" }); out.push("\">Compact</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_lg { out.push(" active") }
+    out.push("\" data-tms-h=\"lg\" aria-pressed=\""); out.push(if is_lg { "true" } else { "false" }); out.push("\">Tall</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_off { out.push(" active") }
+    out.push("\" data-tms-h=\"off\" aria-pressed=\""); out.push(if is_off { "true" } else { "false" }); out.push("\">Hidden</button>")
+    out.push("</div></div><div class=\"tms-stage\">"); out.push(tms.stage_html)
+    out.push("</div><div class=\"tms-dock\"><div class=\"tms-dhdr\">Terminal Output</div><div class=\"tms-lines\">")
+    let i: u64 = 0u64
+    while i < tms.term_lines.len() {
+        out.push("<div class=\"tms-line\">"); push_html_esc(mut out, tms.term_lines[i]); out.push("</div>")
+        i = i + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl ResizableSplitTerminalFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ResizableSplitTerminalFrame = self; m84_render_trmspl_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SplitTerminal: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ResizableSplitTerminalFrame = self; let o: str = "{\"kind\":\"resizable_split_terminal_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "lines", x.term_lines.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ResizableSplitTerminalFrame {
+    fn control_kind(self) -> str { "resizable_split_terminal_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ResizableSplitTerminalFrame = self; UiNode.Custom { kind: "resizable_split_terminal_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m84_render_trmspl_html(mut x), fallback_text: x.render_tui(t) } }
+}

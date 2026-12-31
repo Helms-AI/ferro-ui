@@ -1,0 +1,7 @@
+// Ferro UI — Thin Compatibility Facade Over Standalone Helms-AI/ferro-theme (@ferro/theme@2).
+namespace ui;
+
+@noinline
+pub fn audit_dummy_tokens() -> ThemeTokens {
+    default_theme_tokens()
+}

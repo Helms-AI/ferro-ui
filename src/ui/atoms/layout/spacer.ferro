@@ -1,0 +1,50 @@
+// Ferro UI — Spacer Atom (atoms/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens + AtomThemeOverride Parameterized.
+namespace ui;
+
+pub struct Spacer {
+    pub base: ControlBase,
+    pub size_px: u32,
+    pub horizontal: bool,
+}
+
+@noinline
+pub fn Spacer.new(id: str, size_px: u32, horizontal: bool) -> Spacer {
+    Spacer { base: ControlBase.default(id), size_px: size_px, horizontal: horizontal }
+}
+
+@noinline
+priv fn sp_render_html(mut x: Spacer, t: ThemeTokens) -> str {
+    let px: u32 = if x.size_px == 0u32 { t.space_md } else { x.size_px }
+    let st: str = ""
+    if x.horizontal { st.push("width:"); st.push_u64(px.to_u64()); st.push("px;flex:0 0 auto;") }
+    else { st.push("height:"); st.push_u64(px.to_u64()); st.push("px;flex:0 0 auto;") }
+    let out: str = ""
+    emit_control_base_open_styled(mut out, "div", "ui-spacer", mut x.base, st)
+    out.push(" aria-hidden=\"true\"></div>")
+    out
+}
+
+impl Spacer {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: Spacer = self; sp_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let _ = t.space_md
+        if self.horizontal { " " } else { "\n" }
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: Spacer = self
+        let out: str = "{\"kind\":\"spacer\""
+        ir_kv(mut out, "id", x.base.id); ir_ku(mut out, "size_px", x.size_px.to_u64()); ir_kb(mut out, "horizontal", x.horizontal)
+        out.push("}"); out
+    }
+}
+
+impl CustomControl for Spacer {
+    fn control_kind(self) -> str { "spacer" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: Spacer = self
+        UiNode.Custom { kind: "spacer", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: sp_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

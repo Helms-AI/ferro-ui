@@ -1,0 +1,52 @@
+// Ferro UI — StatCounter (atoms/typography).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct StatCounter {
+    pub base: ControlBase,
+    pub value: str,
+    pub target_num: u64,
+    pub label: str,
+    pub unit: str,
+    pub action_id: str,
+}
+
+@noinline
+pub fn StatCounter.new(id: str, value: str, target_num: u64, label: str, unit: str, action_id: str) -> StatCounter {
+    StatCounter { base: ControlBase.default(id), value: value, target_num: target_num, label: label, unit: unit, action_id: action_id }
+}
+
+@noinline
+priv fn dsa_render_stat_html(mut sc: StatCounter) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-stat-counter", mut sc.base)
+    out.push(" data-target=\""); out.push_u64(sc.target_num)
+    if sc.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, sc.action_id) }
+    out.push("\"><b class=\"sc-val\">"); push_html_esc(mut out, sc.value); out.push("</b>")
+    if sc.unit.len() > 0u64 { out.push(" <span class=\"sc-unit\">"); push_html_esc(mut out, sc.unit); out.push("</span>") }
+    out.push("<span class=\"sc-lbl\">"); push_html_esc(mut out, sc.label); out.push("</span></div>")
+    out
+}
+
+impl StatCounter {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: StatCounter = self; dsa_render_stat_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let o: str = self.value; o.push(" "); o.push(self.label); o }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"stat_counter\""
+        ir_kv(mut out, "id", self.base.id)
+        ir_kv(mut out, "value", self.value)
+        ir_ku(mut out, "target_num", self.target_num)
+        ir_kv(mut out, "label", self.label)
+        ir_kv(mut out, "unit", self.unit)
+        ir_kv(mut out, "action_id", self.action_id)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for StatCounter {
+    fn control_kind(self) -> str { "stat_counter" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: StatCounter = self; UiNode.Custom { kind: "stat_counter", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsa_render_stat_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,59 @@
+// Ferro UI — TextArea (atoms/inputs).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct TextArea {
+    pub base: ControlBase,
+    pub label: str,
+    pub placeholder: str,
+    pub value: str,
+    pub rows: u32,
+    pub max_chars: u32,
+    pub monospace: bool,
+    pub error_msg: str,
+    pub help_text: str,
+}
+
+@noinline
+pub fn TextArea.new(id: str, label: str, placeholder: str, value: str) -> TextArea {
+    TextArea { base: ControlBase.default(id), label: label, placeholder: placeholder, value: value, rows: 3u32, max_chars: 0u32, monospace: false, error_msg: "", help_text: "" }
+}
+
+@noinline
+priv fn ie_render_ta_html(mut ta: TextArea) -> str {
+    let cls: str = if ta.error_msg.len() > 0u64 { "ui-field ui-ta is-invalid" } else { "ui-field ui-ta" }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", cls, mut ta.base)
+    out.push("><label class=\"ui-label\" for=\"ta_"); push_html_esc(mut out, ta.base.id); out.push("\">")
+    push_html_esc(mut out, ta.label); out.push("</label><textarea class=\"ui-ta-in")
+    if ta.monospace { out.push(" is-mono") }
+    out.push("\" id=\"ta_"); push_html_esc(mut out, ta.base.id)
+    out.push("\" rows=\""); out.push_u64(if ta.rows == 0u32 { 3u64 } else { ta.rows.to_u64() })
+    out.push("\" placeholder=\""); push_html_esc(mut out, ta.placeholder); out.push("\">")
+    push_html_esc(mut out, ta.value); out.push("</textarea>")
+    ie_push_field_meta(mut out, ta.error_msg, ta.help_text, ta.value.len(), ta.max_chars)
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn ie_audit_ta(mut ta: TextArea) -> UiAuditReport {
+    let v: UiAuditVisitor = UiAuditVisitor.new()
+    v.nodes_visited = 1u64
+    ie_audit_label_placeholder(ta.base.id, ta.label, ta.placeholder, mut v)
+    v.finish()
+}
+
+impl TextArea {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let a: TextArea = self; ie_render_ta_html(mut a) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let o: str = self.label; o.push(": "); o.push(self.value); o }
+    @noinline fn render_ir_json(self) -> str { let a: TextArea = self; let o: str = "{\"kind\":\"text_area\""; ir_kv(mut o, "id", a.base.id); ir_kv(mut o, "label", a.label); ir_ku(mut o, "rows", a.rows.to_u64()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let a: TextArea = self; ie_audit_ta(mut a) }
+}
+
+impl CustomControl for TextArea {
+    fn control_kind(self) -> str { "text_area" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { let a: TextArea = self; ie_audit_ta(mut a).violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let a: TextArea = self; UiNode.Custom { kind: "text_area", id: a.base.id, slot: "center.main", props_json: a.render_ir_json(), fallback_html: ie_render_ta_html(mut a), fallback_text: a.render_tui(t) } }
+}

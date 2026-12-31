@@ -1,0 +1,66 @@
+// Ferro UI — DockedAuditLogFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct AuditLogEntry {
+    pub sev: str,
+    pub stamp: str,
+    pub title: str,
+    pub detail: str,
+}
+
+pub struct DockedAuditLogFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub policy_html: str,
+    pub rows: Vec<AuditLogEntry>,
+}
+
+@noinline
+pub fn DockedAuditLogFrame.new(id: str, title: str, policy_html: str) -> DockedAuditLogFrame {
+    DockedAuditLogFrame { base: ControlBase.default(id), title: title, policy_html: policy_html, rows: Vec.new() }
+}
+
+@noinline
+priv fn m81_render_audlog_html(mut adl: DockedAuditLogFrame) -> str {
+    let n: u64 = adl.rows.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-audlog", mut adl.base)
+    out.push("><div class=\"adl-hdr\"><span class=\"adl-title\">"); push_html_esc(mut out, adl.title)
+    out.push("</span><div class=\"adl-ctrls\"><div class=\"sb-group\" role=\"group\" aria-label=\"Audit severity filter\">")
+    out.push("<button type=\"button\" class=\"sb-tog adl-sev active\" data-adl-sev=\"all\" aria-pressed=\"true\">All</button>")
+    out.push("<button type=\"button\" class=\"sb-tog adl-sev\" data-adl-sev=\"ok\" aria-pressed=\"false\">OK</button>")
+    out.push("<button type=\"button\" class=\"sb-tog adl-sev\" data-adl-sev=\"warn\" aria-pressed=\"false\">Warn</button>")
+    out.push("</div><span class=\"adl-cnt dg-num\" data-adl-cnt>"); out.push_u64(n); out.push(" events</span>")
+    out.push("<div class=\"sb-group\" role=\"group\" aria-label=\"Policy rail toggle\"><button type=\"button\" class=\"sb-tog active\" data-adl-tog=\"1\" aria-pressed=\"true\">Policy</button></div></div></div>")
+    out.push("<div class=\"adl-body\"><div class=\"adl-list\">")
+    let i: u64 = 0u64
+    while i < n {
+        let sv: str = if adl.rows[i].sev == "warn" { "warn" } else { "ok" }
+        out.push("<div class=\"adl-row is-"); out.push(sv)
+        out.push("\" data-adl-sev=\""); out.push(sv)
+        out.push("\"><span class=\"adl-dot\" aria-hidden=\"true\"></span><span class=\"adl-stamp dg-num\">")
+        push_html_esc(mut out, adl.rows[i].stamp)
+        out.push("</span><span class=\"adl-rtitle\">"); push_html_esc(mut out, adl.rows[i].title)
+        out.push("</span><span class=\"adl-rdet\">"); push_html_esc(mut out, adl.rows[i].detail)
+        out.push("</span></div>")
+        i = i + 1u64
+    }
+    out.push("</div><aside class=\"adl-rail\"><div class=\"adl-rhdr\">Policy Summary</div><div class=\"adl-rbody\">")
+    out.push(adl.policy_html); out.push("</div></aside></div></section>")
+    out
+}
+
+impl DockedAuditLogFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DockedAuditLogFrame = self; m81_render_audlog_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "AuditLog: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DockedAuditLogFrame = self; let o: str = "{\"kind\":\"docked_audit_log_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DockedAuditLogFrame {
+    fn control_kind(self) -> str { "docked_audit_log_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DockedAuditLogFrame = self; UiNode.Custom { kind: "docked_audit_log_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m81_render_audlog_html(mut x), fallback_text: x.render_tui(t) } }
+}

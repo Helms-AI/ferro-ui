@@ -1,0 +1,62 @@
+// Ferro UI — SplitActionHeaderFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ActionHeaderRow {
+    pub label: str,
+    pub detail: str,
+    pub meta: str,
+}
+
+pub struct SplitActionHeaderFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub subtitle: str,
+    pub density: str,
+    pub rows: Vec<ActionHeaderRow>,
+}
+
+@noinline
+pub fn SplitActionHeaderFrame.new(id: str, title: str, subtitle: str, density: str) -> SplitActionHeaderFrame {
+    SplitActionHeaderFrame { base: ControlBase.default(id), title: title, subtitle: subtitle, density: density, rows: Vec.new() }
+}
+
+@noinline
+priv fn lm_render_acthdr_html(mut spt: SplitActionHeaderFrame) -> str {
+    let dn: str = if spt.density == "dense" { "dense" } else { "std" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-acthdr", mut spt.base)
+    out.push(" data-dense=\""); out.push(dn)
+    out.push("\"><div class=\"spt-hdr\"><div class=\"spt-left\"><span class=\"spt-title\">"); push_html_esc(mut out, spt.title)
+    out.push("</span><span class=\"spt-sub dg-num\">"); push_html_esc(mut out, spt.subtitle)
+    out.push("</span></div><div class=\"sb-group\" role=\"group\" aria-label=\"Row density\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if dn == "std" { out.push(" active") }
+    out.push("\" data-spt-dense=\"std\" aria-pressed=\""); out.push(if dn == "std" { "true" } else { "false" }); out.push("\">Standard</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if dn == "dense" { out.push(" active") }
+    out.push("\" data-spt-dense=\"dense\" aria-pressed=\""); out.push(if dn == "dense" { "true" } else { "false" }); out.push("\">Dense</button>")
+    out.push("</div></div><div class=\"spt-rows\">")
+    let i: u64 = 0u64
+    while i < spt.rows.len() {
+        out.push("<div class=\"spt-row\"><span class=\"spt-rlbl\">"); push_html_esc(mut out, spt.rows[i].label)
+        out.push("</span><span class=\"spt-rdet\">"); push_html_esc(mut out, spt.rows[i].detail)
+        out.push("</span><span class=\"spt-rmeta dg-num\">"); push_html_esc(mut out, spt.rows[i].meta)
+        out.push("</span></div>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl SplitActionHeaderFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitActionHeaderFrame = self; lm_render_acthdr_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SplitActionHeader: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitActionHeaderFrame = self; let o: str = "{\"kind\":\"split_action_header_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitActionHeaderFrame {
+    fn control_kind(self) -> str { "split_action_header_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitActionHeaderFrame = self; UiNode.Custom { kind: "split_action_header_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lm_render_acthdr_html(mut x), fallback_text: x.render_tui(t) } }
+}

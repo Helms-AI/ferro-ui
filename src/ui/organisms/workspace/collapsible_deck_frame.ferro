@@ -1,0 +1,67 @@
+// Ferro UI — CollapsibleDeckFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CollapsibleDeckSection {
+    pub id: str,
+    pub title: str,
+    pub meta: str,
+    pub open: bool,
+    pub body_html: str,
+}
+
+pub struct CollapsibleDeckFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub sections: Vec<CollapsibleDeckSection>,
+}
+
+@noinline
+pub fn CollapsibleDeckFrame.new(id: str, title: str) -> CollapsibleDeckFrame {
+    CollapsibleDeckFrame { base: ControlBase.default(id), title: title, sections: Vec.new() }
+}
+
+@noinline
+priv fn pl_render_cdeck_html(mut dk: CollapsibleDeckFrame) -> str {
+    let n: u64 = dk.sections.len()
+    let open_n: u64 = 0u64
+    let ci: u64 = 0u64
+    while ci < n {
+        if dk.sections[ci].open { open_n = open_n + 1u64 }
+        ci = ci + 1u64
+    }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-cdeck", mut dk.base)
+    out.push("><div class=\"dk-hdr\"><span class=\"dk-title\">"); push_html_esc(mut out, dk.title)
+    out.push("</span><div class=\"dk-ctrls\"><span class=\"dk-count dg-num\" data-dk-count>")
+    out.push_u64(open_n); out.push(" / "); out.push_u64(n); out.push(" open</span>")
+    out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-dk-all=\"open\">Expand All</button>")
+    out.push("<button type=\"button\" class=\"ui-btn sz-xs\" data-dk-all=\"close\">Collapse All</button>")
+    out.push("</div></div><div class=\"dk-body\">")
+    let i: u64 = 0u64
+    while i < n {
+        out.push("<details class=\"dk-card\" data-dk-sec=\""); push_html_esc(mut out, dk.sections[i].id); out.push("\"")
+        if dk.sections[i].open { out.push(" open") }
+        out.push("><summary class=\"dk-sum\"><span class=\"dk-chev\" aria-hidden=\"true\">▸</span><span class=\"dk-stitle\">")
+        push_html_esc(mut out, dk.sections[i].title); out.push("</span><span class=\"dk-smeta dg-num\">")
+        push_html_esc(mut out, dk.sections[i].meta); out.push("</span></summary><div class=\"dk-cbody\">")
+        out.push(dk.sections[i].body_html); out.push("</div></details>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl CollapsibleDeckFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: CollapsibleDeckFrame = self; pl_render_cdeck_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "CollapsibleDeck: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: CollapsibleDeckFrame = self; let o: str = "{\"kind\":\"collapsible_deck_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "sections", x.sections.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for CollapsibleDeckFrame {
+    fn control_kind(self) -> str { "collapsible_deck_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: CollapsibleDeckFrame = self; UiNode.Custom { kind: "collapsible_deck_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pl_render_cdeck_html(mut x), fallback_text: x.render_tui(t) } }
+}

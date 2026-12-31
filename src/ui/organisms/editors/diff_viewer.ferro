@@ -1,0 +1,77 @@
+// Ferro UI — DiffViewer (organisms/editors).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum DiffLineKind { Context, Added, Removed }
+
+pub struct DiffLine {
+    pub old_no: u32,
+    pub new_no: u32,
+    pub kind: DiffLineKind,
+    pub text: str,
+}
+
+pub struct DiffViewer {
+    pub base: ControlBase,
+    pub file_path: str,
+    pub added_count: u32,
+    pub removed_count: u32,
+    pub lines: Vec<DiffLine>,
+}
+
+@noinline
+pub fn DiffViewer.new(id: str, file_path: str, added_count: u32, removed_count: u32) -> DiffViewer {
+    DiffViewer { base: ControlBase.default(id), file_path: file_path, added_count: added_count, removed_count: removed_count, lines: Vec.new() }
+}
+
+@noinline
+priv fn gs_render_diff_html(mut dv: DiffViewer) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-diff", mut dv.base)
+    out.push("><div class=\"ui-diff-hdr\"><span class=\"ui-diff-path\">"); push_inline_icon_svg(mut out, "file")
+    push_html_esc(mut out, dv.file_path); out.push("</span><span class=\"ui-diff-stats\"><span class=\"is-add\">+")
+    out.push_u64(dv.added_count.to_u64()); out.push("</span> <span class=\"is-rem\">-")
+    out.push_u64(dv.removed_count.to_u64()); out.push("</span></span></div><div class=\"ui-diff-body\">")
+    let i: u64 = 0u64
+    while i < dv.lines.len() {
+        let kcls: str = match dv.lines[i].kind { .Added => " is-added", .Removed => " is-removed", .Context => "" }
+        let sig: str = match dv.lines[i].kind { .Added => "+", .Removed => "-", .Context => " " }
+        out.push("<div class=\"ui-diff-ln"); out.push(kcls); out.push("\"><span class=\"ui-diff-g\">")
+        if dv.lines[i].old_no > 0u32 { out.push_u64(dv.lines[i].old_no.to_u64()) }
+        out.push("</span><span class=\"ui-diff-g\">")
+        if dv.lines[i].new_no > 0u32 { out.push_u64(dv.lines[i].new_no.to_u64()) }
+        out.push("</span><span class=\"ui-diff-sig\">"); out.push(sig); out.push("</span><span class=\"ui-diff-tx\">")
+        push_html_esc(mut out, dv.lines[i].text); out.push("</span></div>")
+        i = i + 1u64
+    }
+    out.push("</div></div>")
+    out
+}
+
+@noinline
+priv fn gs_render_diff_tui(mut dv: DiffViewer) -> str {
+    let out: str = "--- "
+    out.push(dv.file_path); out.push("\n")
+    let i: u64 = 0u64
+    while i < dv.lines.len() {
+        out.push(match dv.lines[i].kind { .Added => "+", .Removed => "-", .Context => " " })
+        out.push(dv.lines[i].text); out.push("\n")
+        i = i + 1u64
+    }
+    out
+}
+
+impl DiffViewer {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let d: DiffViewer = self; gs_render_diff_html(mut d) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let d: DiffViewer = self; gs_render_diff_tui(mut d) }
+    @noinline fn render_ir_json(self) -> str { let d: DiffViewer = self; let o: str = "{\"kind\":\"diff_viewer\""; ir_kv(mut o, "id", d.base.id); ir_kv(mut o, "file_path", d.file_path); ir_ku(mut o, "lines", d.lines.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DiffViewer {
+    fn control_kind(self) -> str { "diff_viewer" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let d: DiffViewer = self; UiNode.Custom { kind: "diff_viewer", id: d.base.id, slot: "center.main", props_json: d.render_ir_json(), fallback_html: gs_render_diff_html(mut d), fallback_text: d.render_tui(t) } }
+}

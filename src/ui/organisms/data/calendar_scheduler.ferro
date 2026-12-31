@@ -1,0 +1,97 @@
+// Ferro UI — CalendarScheduler (organisms/data).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ScheduleEvent {
+    pub id: str,
+    pub day_idx: u8,
+    pub start_slot: u8,
+    pub span_slots: u8,
+    pub title: str,
+    pub subtitle: str,
+    pub duration: str,
+    pub tone: ControlTone,
+}
+
+pub struct CalendarScheduler {
+    pub base: ControlBase,
+    pub title: str,
+    pub now_pct: u32,
+    pub events: Vec<ScheduleEvent>,
+}
+
+@noinline
+pub fn CalendarScheduler.new(id: str, title: str, now_pct: u32) -> CalendarScheduler {
+    CalendarScheduler { base: ControlBase.default(id), title: title, now_pct: now_pct, events: Vec.new() }
+}
+
+@noinline
+priv fn ep_day_name(d: u8) -> str {
+    if d == 0u8 { return "Mon" }
+    if d == 1u8 { return "Tue" }
+    if d == 2u8 { return "Wed" }
+    if d == 3u8 { return "Thu" }
+    "Fri"
+}
+
+@noinline
+priv fn ep_render_sched_html(mut cs: CalendarScheduler) -> str {
+    let now_p: u64 = if cs.now_pct > 100u32 { 100u64 } else { cs.now_pct.to_u64() }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-sched", mut cs.base)
+    out.push("><div class=\"ui-sched-hdr\"><span>"); push_html_esc(mut out, cs.title)
+    out.push("</span><span class=\"ui-badge ui-badge-cat\">Mon–Fri</span></div><div class=\"ui-sched-grid\">")
+    out.push("<div class=\"ui-sched-col-h\"></div><div class=\"ui-sched-col-h\">Mon</div><div class=\"ui-sched-col-h\">Tue</div><div class=\"ui-sched-col-h\">Wed</div><div class=\"ui-sched-col-h\">Thu</div><div class=\"ui-sched-col-h\">Fri</div>")
+    out.push("<div class=\"ui-sched-times\"><span>09:00</span><span>11:00</span><span>13:00</span><span>15:00</span></div>")
+    let day: u8 = 0u8
+    while day < 5u8 {
+        out.push("<div class=\"ui-sched-day\">")
+        if day == 0u8 {
+            out.push("<span class=\"ui-sched-now\" style=\"top:"); out.push_u64(now_p); out.push("%\" aria-hidden=\"true\"></span>")
+        }
+        let ei: u64 = 0u64
+        while ei < cs.events.len() {
+            if cs.events[ei].day_idx == day {
+                let top_p: u64 = cs.events[ei].start_slot.to_u64() * 25u64
+                let h_p: u64 = if cs.events[ei].span_slots == 0u8 { 24u64 } else { cs.events[ei].span_slots.to_u64() * 25u64 - 2u64 }
+                out.push("<div class=\"ui-sched-ev tone-"); out.push(control_tone_str(cs.events[ei].tone))
+                out.push("\" style=\"top:"); out.push_u64(top_p); out.push("%;height:"); out.push_u64(h_p)
+                out.push("%\" data-tooltip=\""); push_html_esc(mut out, cs.events[ei].title); out.push(" · ")
+                push_html_esc(mut out, cs.events[ei].duration); out.push("\"><div class=\"ui-sched-ev-t\">")
+                push_html_esc(mut out, cs.events[ei].title); out.push("</div><div class=\"ui-sched-ev-s\">")
+                push_html_esc(mut out, cs.events[ei].subtitle); out.push("</div></div>")
+            }
+            ei = ei + 1u64
+        }
+        out.push("</div>")
+        day = day + 1u8
+    }
+    out.push("</div></div>")
+    out
+}
+
+@noinline
+priv fn ep_render_sched_tui(mut cs: CalendarScheduler) -> str {
+    let out: str = cs.title; out.push("\n")
+    let i: u64 = 0u64
+    while i < cs.events.len() {
+        out.push("  "); out.push(ep_day_name(cs.events[i].day_idx)); out.push(" ")
+        out.push(cs.events[i].duration); out.push(" "); out.push(cs.events[i].title); out.push("\n")
+        i = i + 1u64
+    }
+    out
+}
+
+impl CalendarScheduler {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: CalendarScheduler = self; ep_render_sched_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let x: CalendarScheduler = self; ep_render_sched_tui(mut x) }
+    @noinline fn render_ir_json(self) -> str { let x: CalendarScheduler = self; let o: str = "{\"kind\":\"calendar_scheduler\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "events", x.events.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for CalendarScheduler {
+    fn control_kind(self) -> str { "calendar_scheduler" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: CalendarScheduler = self; UiNode.Custom { kind: "calendar_scheduler", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ep_render_sched_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,60 @@
+// Ferro UI — ColorGradientPicker (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ColorGradientPicker {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn ColorGradientPicker.new(id: str, title: str) -> ColorGradientPicker {
+    ColorGradientPicker { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn sel_emit_swatch(mut out: str, hex: str, rgb: str, name: str, act: bool) {
+    out.push("<button type=\"button\" class=\"cgp-sw"); if act { out.push(" active") }
+    out.push("\" data-cgp-hex=\""); out.push(hex); out.push("\" data-cgp-rgb=\""); out.push(rgb)
+    out.push("\" data-cgp-name=\""); push_html_esc(mut out, name)
+    out.push("\" aria-label=\""); push_html_esc(mut out, name)
+    out.push("\" aria-pressed=\""); out.push(if act { "true" } else { "false" })
+    out.push("\" style=\"background:"); out.push(hex); out.push("\"></button>")
+}
+
+@noinline
+priv fn sel_render_colorgrad_html(mut cgp: ColorGradientPicker) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-colorgrad", mut cgp.base)
+    out.push(" data-cgp-cur-hex=\"#EF4444\" data-cgp-cur-rgb=\"239, 68, 68\" data-cgp-cur-alpha=\"100\"><div class=\"cgp-hdr\"><span class=\"cgp-title\">")
+    push_html_esc(mut out, cgp.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Opacity presets\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-cgp-alpha=\"100\" aria-pressed=\"true\">100%</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-cgp-alpha=\"80\" aria-pressed=\"false\">80%</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-cgp-alpha=\"50\" aria-pressed=\"false\">50%</button>")
+    out.push("</div></div><div class=\"cgp-body\"><div class=\"cgp-field\"><span class=\"cgp-pin\" aria-hidden=\"true\"></span></div><div class=\"cgp-hue\"></div>")
+    out.push("<div class=\"cgp-swatches\" role=\"group\" aria-label=\"Curated Ferro swatches\">")
+    sel_emit_swatch(mut out, "#EF4444", "239, 68, 68", "Ferro Crimson", true)
+    sel_emit_swatch(mut out, "#38BDF8", "56, 189, 248", "Electric Cyan", false)
+    sel_emit_swatch(mut out, "#10B981", "16, 185, 129", "Signal Emerald", false)
+    sel_emit_swatch(mut out, "#F59E0B", "245, 158, 11", "Forge Amber", false)
+    sel_emit_swatch(mut out, "#8B5CF6", "139, 92, 246", "Plasma Violet", false)
+    sel_emit_swatch(mut out, "#94A3B8", "148, 163, 184", "Tungsten Slate", false)
+    out.push("</div><div class=\"cgp-out\"><span class=\"cgp-prev\" data-cgp-preview style=\"background:rgba(239, 68, 68, 1.00)\"></span>")
+    out.push("<code class=\"cgp-code\" data-cgp-hex-out>#EF4444</code><code class=\"cgp-code cgp-muted\" data-cgp-rgb-out>rgba(239, 68, 68, 1.00)</code></div></div></section>")
+    out
+}
+
+impl ColorGradientPicker {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ColorGradientPicker = self; sel_render_colorgrad_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ColorGradientPicker: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ColorGradientPicker = self; let o: str = "{\"kind\":\"color_gradient_picker\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ColorGradientPicker {
+    fn control_kind(self) -> str { "color_gradient_picker" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ColorGradientPicker = self; UiNode.Custom { kind: "color_gradient_picker", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: sel_render_colorgrad_html(mut x), fallback_text: x.render_tui(t) } }
+}

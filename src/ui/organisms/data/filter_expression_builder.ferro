@@ -1,0 +1,65 @@
+// Ferro UI — FilterExpressionBuilder (organisms/data).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct FilterRuleItem {
+    pub id: str,
+    pub field: str,
+    pub op: str,
+    pub val: str,
+    pub expr: str,
+}
+
+pub struct FilterExpressionBuilder {
+    pub base: ControlBase,
+    pub title: str,
+    pub rules: Vec<FilterRuleItem>,
+}
+
+@noinline
+pub fn FilterExpressionBuilder.new(id: str, title: str) -> FilterExpressionBuilder {
+    FilterExpressionBuilder { base: ControlBase.default(id), title: title, rules: Vec.new() }
+}
+
+@noinline
+priv fn egs_render_fltbuild_html(mut flb: FilterExpressionBuilder) -> str {
+    let n: u64 = flb.rules.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-fltbuild", mut flb.base)
+    out.push("><div class=\"flb-hdr\"><span class=\"flb-title\">"); push_html_esc(mut out, flb.title)
+    out.push("</span><div class=\"flb-ctrls\"><div class=\"sb-group\" role=\"group\" aria-label=\"Logical combinator\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-flb-op=\"AND\" aria-pressed=\"true\">AND</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-flb-op=\"OR\" aria-pressed=\"false\">OR</button>")
+    out.push("</div><button type=\"button\" class=\"ui-btn sz-xs\" data-flb-rst=\"1\">Reset</button></div></div><div class=\"flb-rules\">")
+    let prev: str = ""
+    let i: u64 = 0u64
+    while i < n {
+        if i > 0u64 { prev.push(" AND ") }
+        prev.push(flb.rules[i].expr)
+        out.push("<div class=\"flb-row\"><button type=\"button\" class=\"flb-tog active\" data-flb-r=\""); push_html_esc(mut out, flb.rules[i].id)
+        out.push("\" data-flb-expr=\""); push_html_esc(mut out, flb.rules[i].expr)
+        out.push("\" aria-pressed=\"true\"><span class=\"flb-chk\" aria-hidden=\"true\">&#10003;</span></button>")
+        out.push("<span class=\"flb-fld\">"); push_html_esc(mut out, flb.rules[i].field)
+        out.push("</span><span class=\"flb-op\">"); push_html_esc(mut out, flb.rules[i].op)
+        out.push("</span><span class=\"flb-val\">"); push_html_esc(mut out, flb.rules[i].val)
+        out.push("</span></div>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"flb-bar\"><span class=\"flb-blbl\">Expression</span><code class=\"flb-prev\" data-flb-preview>")
+    push_html_esc(mut out, prev); out.push("</code></div></section>")
+    out
+}
+
+impl FilterExpressionBuilder {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: FilterExpressionBuilder = self; egs_render_fltbuild_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "FilterExpressionBuilder: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: FilterExpressionBuilder = self; let o: str = "{\"kind\":\"filter_expression_builder\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rules", x.rules.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for FilterExpressionBuilder {
+    fn control_kind(self) -> str { "filter_expression_builder" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: FilterExpressionBuilder = self; UiNode.Custom { kind: "filter_expression_builder", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: egs_render_fltbuild_html(mut x), fallback_text: x.render_tui(t) } }
+}

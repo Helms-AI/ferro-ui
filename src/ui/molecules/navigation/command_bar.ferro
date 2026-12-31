@@ -1,0 +1,59 @@
+// Ferro UI — CommandBar (molecules/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CommandBar {
+    pub base: ControlBase,
+    pub search_placeholder: str,
+    pub primary_label: str,
+    pub primary_action: str,
+    pub secondary_label: str,
+    pub secondary_action: str,
+    pub active_view: str,
+}
+
+@noinline
+pub fn CommandBar.new(id: str, search_placeholder: str, primary_label: str, primary_action: str, secondary_label: str, secondary_action: str, active_view: str) -> CommandBar {
+    CommandBar { base: ControlBase.default(id), search_placeholder: search_placeholder, primary_label: primary_label, primary_action: primary_action, secondary_label: secondary_label, secondary_action: secondary_action, active_view: active_view }
+}
+
+@noinline
+priv fn ew_render_cmdbar_html(mut cb: CommandBar) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-cmdbar", mut cb.base)
+    out.push(" role=\"toolbar\" aria-label=\"Command bar\"><div class=\"cb-left\"><input type=\"search\" class=\"ui-input cb-search\" aria-label=\"Search items\" placeholder=\"")
+    push_html_esc(mut out, cb.search_placeholder); out.push("\"")
+    push_feed_out_attr(mut out, "cmdbar.query")
+    out.push(" /></div><div class=\"cb-mid\">")
+    if cb.primary_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn ui-btn-primary sz-sm\" data-action=\""); push_html_esc(mut out, cb.primary_action)
+        out.push("\">"); push_html_esc(mut out, cb.primary_label); out.push("</button>")
+    }
+    if cb.secondary_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn sz-sm\" data-action=\""); push_html_esc(mut out, cb.secondary_action)
+        out.push("\">"); push_html_esc(mut out, cb.secondary_label); out.push("</button>")
+    }
+    out.push("</div><div class=\"ui-segmented cb-view\" role=\"group\" aria-label=\"View mode\">")
+    out.push("<button type=\"button\" class=\"ui-seg"); if cb.active_view == "list" { out.push(" active") }
+    out.push("\" data-feed-out=\"view.mode\" data-feed-value=\"list\">List</button>")
+    out.push("<button type=\"button\" class=\"ui-seg"); if cb.active_view == "grid" { out.push(" active") }
+    out.push("\" data-feed-out=\"view.mode\" data-feed-value=\"grid\">Grid</button>")
+    out.push("<button type=\"button\" class=\"ui-seg"); if cb.active_view == "board" { out.push(" active") }
+    out.push("\" data-feed-out=\"view.mode\" data-feed-value=\"board\">Board</button>")
+    out.push("</div></div>")
+    out
+}
+
+impl CommandBar {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: CommandBar = self; ew_render_cmdbar_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "CommandBar: "; o.push(self.primary_label); o }
+    @noinline fn render_ir_json(self) -> str { let x: CommandBar = self; let o: str = "{\"kind\":\"command_bar\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "active_view", x.active_view); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for CommandBar {
+    fn control_kind(self) -> str { "command_bar" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: CommandBar = self; UiNode.Custom { kind: "command_bar", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ew_render_cmdbar_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,16 @@
+// Ferro UI — Template Builder Helpers.
+namespace ui;
+
+@noinline
+priv fn tmpl_make_row(id: str, title: str, sub: str, status_lbl: str, cat_lbl: str, act_id: str, act_lbl: str, selected: bool) -> ListRow {
+    let row: ListRow = ListRow.new(id, title, sub)
+    if selected { row.flags = row.flags.with_selected(true) }
+    if status_lbl.len() > 0u64 { row.badges.push(UiBadge.new(status_lbl, BadgeKind.Status)) }
+    if cat_lbl.len() > 0u64 { row.badges.push(UiBadge.new(cat_lbl, BadgeKind.Category)) }
+    if act_id.len() > 0u64 {
+        let act: UiButton = UiButton.new(act_id, act_lbl, ButtonTone.Secondary, act_id)
+        act.base.style = act.base.style.with_size(ControlSize.Sm)
+        row.actions.push(act)
+    }
+    row
+}

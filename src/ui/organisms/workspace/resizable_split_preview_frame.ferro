@@ -1,0 +1,53 @@
+// Ferro UI — ResizableSplitPreviewFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ResizableSplitPreviewFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub ratio: str,
+    pub editor_html: str,
+    pub preview_html: str,
+}
+
+@noinline
+pub fn ResizableSplitPreviewFrame.new(id: str, title: str, ratio: str, editor_html: str, preview_html: str) -> ResizableSplitPreviewFrame {
+    ResizableSplitPreviewFrame { base: ControlBase.default(id), title: title, ratio: ratio, editor_html: editor_html, preview_html: preview_html }
+}
+
+@noinline
+priv fn m75_render_rprev_html(mut rpv: ResizableSplitPreviewFrame) -> str {
+    let is_30: bool = rpv.ratio == "30"
+    let is_70: bool = rpv.ratio == "70"
+    let is_50: bool = !is_30 && !is_70
+    let rcls: str = if is_30 { "ui-rprev r-30" } else if is_70 { "ui-rprev r-70" } else { "ui-rprev r-50" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", rcls, mut rpv.base)
+    out.push("><div class=\"rpv-hdr\"><span class=\"rpv-title\">"); push_html_esc(mut out, rpv.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Split ratio presets\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_30 { out.push(" active") }
+    out.push("\" data-rpv-r=\"30\" aria-pressed=\""); out.push(if is_30 { "true" } else { "false" }); out.push("\">30/70</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_50 { out.push(" active") }
+    out.push("\" data-rpv-r=\"50\" aria-pressed=\""); out.push(if is_50 { "true" } else { "false" }); out.push("\">50/50</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_70 { out.push(" active") }
+    out.push("\" data-rpv-r=\"70\" aria-pressed=\""); out.push(if is_70 { "true" } else { "false" }); out.push("\">70/30</button>")
+    out.push("</div></div><div class=\"rpv-body\"><div class=\"rpv-pane rpv-ed\"><div class=\"rpv-phdr\">Spec Editor</div><div class=\"rpv-pbody\">")
+    out.push(rpv.editor_html)
+    out.push("</div></div><div class=\"rpv-pane rpv-pv\"><div class=\"rpv-phdr\">Live Preview</div><div class=\"rpv-pbody\">")
+    out.push(rpv.preview_html); out.push("</div></div></div></section>")
+    out
+}
+
+impl ResizableSplitPreviewFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ResizableSplitPreviewFrame = self; m75_render_rprev_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SplitPreview: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ResizableSplitPreviewFrame = self; let o: str = "{\"kind\":\"resizable_split_preview_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "ratio", x.ratio); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ResizableSplitPreviewFrame {
+    fn control_kind(self) -> str { "resizable_split_preview_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ResizableSplitPreviewFrame = self; UiNode.Custom { kind: "resizable_split_preview_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m75_render_rprev_html(mut x), fallback_text: x.render_tui(t) } }
+}

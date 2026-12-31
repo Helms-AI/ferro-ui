@@ -1,0 +1,114 @@
+// Ferro UI — ChatThread (organisms/genui).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum ChatRole { User, Assistant, System }
+
+pub struct CitationItem {
+    pub index: u32,
+    pub label: str,
+    pub source_path: str,
+    pub excerpt: str,
+}
+
+pub struct ChatMessage {
+    pub id: str,
+    pub role: ChatRole,
+    pub author: str,
+    pub timestamp: str,
+    pub body_markdown: str,
+    pub citations: Vec<CitationItem>,
+    pub streaming: bool,
+}
+
+pub struct ChatThread {
+    pub base: ControlBase,
+    pub messages: Vec<ChatMessage>,
+}
+
+@noinline
+pub fn ChatThread.new(id: str) -> ChatThread {
+    ChatThread { base: ControlBase.default(id), messages: Vec.new() }
+}
+
+@noinline
+priv fn gs_role_str(r: ChatRole) -> str {
+    match r { .User => "user", .Assistant => "assistant", .System => "system" }
+}
+
+@noinline
+priv fn gs_render_chat_html(mut ct: ChatThread) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-chat", mut ct.base)
+    out.push(" role=\"log\" aria-label=\"Conversation\">")
+    let i: u64 = 0u64
+    while i < ct.messages.len() {
+        let r_s: str = gs_role_str(ct.messages[i].role)
+        out.push("<article class=\"ui-msg ui-msg-"); out.push(r_s)
+        if ct.messages[i].streaming { out.push(" is-streaming") }
+        out.push("\" id=\""); push_html_esc(mut out, ct.messages[i].id)
+        out.push("\"><div class=\"ui-msg-av\">")
+        let ic: str = match ct.messages[i].role { .User => "user", .Assistant => "bot", .System => "shield" }
+        push_inline_icon_svg(mut out, ic)
+        out.push("</div><div class=\"ui-msg-main\"><div class=\"ui-msg-hdr\"><span class=\"ui-msg-author\">")
+        push_html_esc(mut out, ct.messages[i].author); out.push("</span><span class=\"ui-msg-ts\">")
+        push_html_esc(mut out, ct.messages[i].timestamp); out.push("</span></div><div class=\"ui-msg-body\">")
+        gs_push_safe_inline_md(mut out, ct.messages[i].body_markdown)
+        if ct.messages[i].streaming { out.push("<span class=\"ui-caret\" aria-hidden=\"true\"></span>") }
+        out.push("</div>")
+        if ct.messages[i].citations.len() > 0u64 {
+            out.push("<div class=\"ui-cite-row\">")
+            let ci: u64 = 0u64
+            while ci < ct.messages[i].citations.len() {
+                out.push("<span class=\"ui-cite\" data-tooltip=\"")
+                push_html_esc(mut out, ct.messages[i].citations[ci].excerpt)
+                out.push("\" title=\""); push_html_esc(mut out, ct.messages[i].citations[ci].source_path)
+                out.push("\">["); out.push_u64(ct.messages[i].citations[ci].index.to_u64()); out.push("] ")
+                push_html_esc(mut out, ct.messages[i].citations[ci].label); out.push("</span>")
+                ci = ci + 1u64
+            }
+            out.push("</div>")
+        }
+        out.push("</div></article>")
+        i = i + 1u64
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn gs_render_chat_tui(mut ct: ChatThread) -> str {
+    let out: str = ""
+    let i: u64 = 0u64
+    while i < ct.messages.len() {
+        out.push("["); out.push(ct.messages[i].author); out.push("] ")
+        out.push(ct.messages[i].body_markdown); out.push("\n")
+        i = i + 1u64
+    }
+    out
+}
+
+@noinline
+priv fn gs_render_chat_ir(mut ct: ChatThread) -> str {
+    let out: str = "{\"kind\":\"chat_thread\""
+    ir_kv(mut out, "id", ct.base.id)
+    push_control_base_ir(mut out, mut ct.base)
+    ir_ku(mut out, "messages", ct.messages.len())
+    out.push("}")
+    out
+}
+
+impl ChatThread {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let c: ChatThread = self; gs_render_chat_html(mut c) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let c: ChatThread = self; gs_render_chat_tui(mut c) }
+    @noinline fn render_ir_json(self) -> str { let c: ChatThread = self; gs_render_chat_ir(mut c) }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ChatThread {
+    fn control_kind(self) -> str { "chat_thread" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let c: ChatThread = self; UiNode.Custom { kind: "chat_thread", id: c.base.id, slot: "center.main", props_json: gs_render_chat_ir(mut c), fallback_html: gs_render_chat_html(mut c), fallback_text: c.render_tui(t) } }
+}

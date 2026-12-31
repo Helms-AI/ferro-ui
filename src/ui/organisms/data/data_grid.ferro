@@ -1,0 +1,619 @@
+// Ferro UI — DataGrid (organisms/data).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum ColAlign { Left, Center, Right }
+
+@derive(Copy)
+pub enum SortDir { None, Asc, Desc }
+
+@derive(Copy)
+pub enum PinSide { None, Left, Right }
+
+pub struct GridColumn {
+    pub key: str,
+    pub title: str,
+    pub width_px: u32,
+    pub align: ColAlign,
+    pub sortable: bool,
+    pub sort_dir: SortDir,
+    pub filterable: bool,
+    pub filter_value: str,
+    pub pinned: PinSide,
+    pub numeric: bool,
+}
+
+pub enum GridCell {
+    Text(str),
+    Mono(str),
+    Number(str),
+    Badge { label: str, tone: ControlTone },
+    Progress { value: u32, max_value: u32 },
+    Action { id: str, label: str, action_id: str },
+}
+
+pub struct GridRow {
+    pub id: str,
+    pub cells: Vec<GridCell>,
+    pub selected: bool,
+    pub expanded: bool,
+    pub detail: str,
+}
+
+pub struct DataGrid {
+    pub base: ControlBase,
+    pub columns: Vec<GridColumn>,
+    pub rows: Vec<GridRow>,
+    pub total_rows: u64,
+    pub viewport_start: u64,
+    pub page: u32,
+    pub total_pages: u32,
+    pub striped: bool,
+    pub show_filter_row: bool,
+    pub show_pagination: bool,
+    pub summary_cells: Vec<str>,
+}
+
+@noinline
+pub fn DataGrid.new(id: str) -> DataGrid {
+    DataGrid {
+        base: ControlBase.default(id),
+        columns: Vec.new(),
+        rows: Vec.new(),
+        total_rows: 0u64,
+        viewport_start: 1u64,
+        page: 1u32,
+        total_pages: 1u32,
+        striped: false,
+        show_filter_row: false,
+        show_pagination: false,
+        summary_cells: Vec.new(),
+    }
+}
+
+@noinline
+priv fn dm_cell_plain_text(c: GridCell) -> str {
+    match c {
+        .Text(s) => s,
+        .Mono(s) => s,
+        .Number(s) => s,
+        .Badge { label, .. } => label,
+        .Progress { value, max_value } => {
+            let pct: u64 = if max_value == 0u32 { 0u64 } else { (value.to_u64() * 100u64) / max_value.to_u64() }
+            let out: str = ""
+            out.push_u64(pct)
+            out.push("%")
+            out
+        },
+        .Action { label, .. } => label,
+    }
+}
+
+@noinline
+priv fn dm_clone_cell(c: GridCell) -> GridCell {
+    match c {
+        .Text(s) => GridCell.Text(s),
+        .Mono(s) => GridCell.Mono(s),
+        .Number(s) => GridCell.Number(s),
+        .Badge { label, tone } => GridCell.Badge { label: label, tone: tone },
+        .Progress { value, max_value } => GridCell.Progress { value: value, max_value: max_value },
+        .Action { id, label, action_id } => GridCell.Action { id: id, label: label, action_id: action_id },
+    }
+}
+
+@noinline
+priv fn dm_clone_grid_columns(mut src: DataGrid) -> Vec<GridColumn> {
+    let cols: Vec<GridColumn> = Vec.new()
+    let i: u64 = 0u64
+    while i < src.columns.len() {
+        cols.push(GridColumn {
+            key: src.columns[i].key,
+            title: src.columns[i].title,
+            width_px: src.columns[i].width_px,
+            align: src.columns[i].align,
+            sortable: src.columns[i].sortable,
+            sort_dir: src.columns[i].sort_dir,
+            filterable: src.columns[i].filterable,
+            filter_value: src.columns[i].filter_value,
+            pinned: src.columns[i].pinned,
+            numeric: src.columns[i].numeric,
+        })
+        i = i + 1u64
+    }
+    cols
+}
+
+@noinline
+priv fn dm_push_cloned_row(mut dst: Vec<GridRow>, mut src: DataGrid, ri: u64) {
+    let cells: Vec<GridCell> = Vec.new()
+    let ci: u64 = 0u64
+    while ci < src.rows[ri].cells.len() {
+        cells.push(dm_clone_cell(src.rows[ri].cells[ci]))
+        ci = ci + 1u64
+    }
+    dst.push(GridRow {
+        id: src.rows[ri].id,
+        cells: cells,
+        selected: src.rows[ri].selected,
+        expanded: src.rows[ri].expanded,
+        detail: src.rows[ri].detail,
+    })
+}
+
+@noinline
+pub fn datagrid_filter_rows(mut g: DataGrid, query: str) -> DataGrid {
+    let out: DataGrid = DataGrid.new(g.base.id)
+    out.base = ControlBase { id: g.base.id, attrs: g.base.attrs, style: g.base.style }
+    out.columns = dm_clone_grid_columns(mut g)
+    out.viewport_start = 1u64
+    out.page = 1u32
+    out.total_pages = 1u32
+    out.striped = g.striped
+    out.show_filter_row = g.show_filter_row
+    out.show_pagination = false
+
+    let ri: u64 = 0u64
+    while ri < g.rows.len() {
+        let matched: bool = query.len() == 0u64
+        if !matched {
+            let ci: u64 = 0u64
+            while ci < g.rows[ri].cells.len() {
+                if dm_ascii_lower_contains(dm_cell_plain_text(g.rows[ri].cells[ci]), query) {
+                    matched = true
+                    break
+                }
+                ci = ci + 1u64
+            }
+            if !matched && dm_ascii_lower_contains(g.rows[ri].detail, query) {
+                matched = true
+            }
+        }
+        if matched {
+            dm_push_cloned_row(mut out.rows, mut g, ri)
+        }
+        ri = ri + 1u64
+    }
+    out.total_rows = out.rows.len()
+    out
+}
+
+@noinline
+pub fn datagrid_sort_by_col(mut g: DataGrid, col_idx: u64, dir: SortDir) -> DataGrid {
+    let out: DataGrid = DataGrid.new(g.base.id)
+    out.base = ControlBase { id: g.base.id, attrs: g.base.attrs, style: g.base.style }
+    out.columns = dm_clone_grid_columns(mut g)
+    out.total_rows = g.total_rows
+    out.viewport_start = g.viewport_start
+    out.page = g.page
+    out.total_pages = g.total_pages
+    out.striped = g.striped
+    out.show_filter_row = g.show_filter_row
+    out.show_pagination = g.show_pagination
+
+    if col_idx < out.columns.len() {
+        let ci: u64 = 0u64
+        while ci < out.columns.len() {
+            out.columns[ci].sort_dir = if ci == col_idx { dir } else { SortDir.None }
+            ci = ci + 1u64
+        }
+    }
+
+    // Build index vector + stable insertion sort over cell text at col_idx (zero GridRow copies during sort)
+    let idxs: Vec<u64> = Vec.new()
+    let keys: Vec<str> = Vec.new()
+    let ri: u64 = 0u64
+    while ri < g.rows.len() {
+        idxs.push(ri)
+        let k: str = if col_idx < g.rows[ri].cells.len() { dm_cell_plain_text(g.rows[ri].cells[col_idx]) } else { "" }
+        keys.push(k)
+        ri = ri + 1u64
+    }
+
+    let is_desc: bool = match dir { .Desc => true, _ => false }
+    let is_none: bool = match dir { .None => true, _ => false }
+    if !is_none {
+        let si: u64 = 1u64
+        while si < idxs.len() {
+            let cur_idx: u64 = idxs[si]
+            let cur_key: str = keys[cur_idx]
+            let sj: u64 = si
+            while sj > 0u64 {
+                let prev_idx: u64 = idxs[sj - 1u64]
+                let cmp: i32 = dm_str_cmp(keys[prev_idx], cur_key)
+                let swap: bool = if is_desc { cmp < 0i32 } else { cmp > 0i32 }
+                if !swap { break }
+                idxs[sj] = prev_idx
+                sj = sj - 1u64
+            }
+            idxs[sj] = cur_idx
+            si = si + 1u64
+        }
+    }
+
+    let oi: u64 = 0u64
+    while oi < idxs.len() {
+        dm_push_cloned_row(mut out.rows, mut g, idxs[oi])
+        oi = oi + 1u64
+    }
+    out
+}
+
+@noinline
+pub fn datagrid_to_csv(mut g: DataGrid) -> str {
+    let out: str = ""
+    let ci: u64 = 0u64
+    while ci < g.columns.len() {
+        if ci > 0u64 { out.push_byte(44u8) }
+        dm_push_csv_field(mut out, g.columns[ci].title)
+        ci = ci + 1u64
+    }
+    out.push("\n")
+    let ri: u64 = 0u64
+    while ri < g.rows.len() {
+        let cj: u64 = 0u64
+        while cj < g.columns.len() {
+            if cj > 0u64 { out.push_byte(44u8) }
+            if cj < g.rows[ri].cells.len() {
+                dm_push_csv_field(mut out, dm_cell_plain_text(g.rows[ri].cells[cj]))
+            }
+            cj = cj + 1u64
+        }
+        out.push("\n")
+        ri = ri + 1u64
+    }
+    out
+}
+
+@noinline
+pub fn datagrid_to_json(mut g: DataGrid) -> str {
+    let out: str = "["
+    let ri: u64 = 0u64
+    while ri < g.rows.len() {
+        if ri > 0u64 { out.push(",") }
+        out.push("{")
+        let ci: u64 = 0u64
+        while ci < g.columns.len() {
+            if ci > 0u64 { out.push(",") }
+            out.push("\""); push_ui_json_esc(mut out, g.columns[ci].key); out.push("\":\"")
+            if ci < g.rows[ri].cells.len() {
+                push_ui_json_esc(mut out, dm_cell_plain_text(g.rows[ri].cells[ci]))
+            }
+            out.push("\"")
+            ci = ci + 1u64
+        }
+        out.push("}")
+        ri = ri + 1u64
+    }
+    out.push("]")
+    out
+}
+
+@noinline
+priv fn dm_push_grid_cols_style(mut out: str, mut g: DataGrid) {
+    out.push("grid-template-columns:")
+    let ci: u64 = 0u64
+    while ci < g.columns.len() {
+        if ci > 0u64 { out.push(" ") }
+        let w: u32 = if g.columns[ci].width_px > 0u32 { g.columns[ci].width_px } else { 120u32 }
+        if ci == 0u64 {
+            out.push("minmax("); out.push_u64(w.to_u64()); out.push("px,1.4fr)")
+        } else {
+            out.push("minmax("); out.push_u64(w.to_u64()); out.push("px,1fr)")
+        }
+        ci = ci + 1u64
+    }
+}
+
+@noinline
+priv fn dm_push_col_classes(mut out: str, mut g: DataGrid, ci: u64) {
+    match g.columns[ci].align {
+        .Right => { out.push(" dg-align-r") },
+        .Center => { out.push(" dg-align-c") },
+        .Left => {},
+    }
+    if g.columns[ci].numeric { out.push(" dg-num") }
+    match g.columns[ci].pinned {
+        .Left => { out.push(" dg-col-pinned dg-pin-l") },
+        .Right => { out.push(" dg-col-pinned dg-pin-r") },
+        .None => {},
+    }
+}
+
+@noinline
+priv fn dm_push_grid_cell_html(mut out: str, mut g: DataGrid, ri: u64, ci: u64) {
+    out.push("<div class=\"dg-cell")
+    if ci < g.columns.len() { dm_push_col_classes(mut out, mut g, ci) }
+    out.push("\" role=\"gridcell\">")
+    if ci < g.rows[ri].cells.len() {
+        match g.rows[ri].cells[ci] {
+            .Text(s) => { push_html_esc(mut out, s) },
+            .Mono(s) => { out.push("<span class=\"dg-mono\">"); push_html_esc(mut out, s); out.push("</span>") },
+            .Number(s) => { out.push("<span class=\"dg-num\">"); push_html_esc(mut out, s); out.push("</span>") },
+            .Badge { label, tone } => {
+                out.push("<span class=\"dg-badge tone-"); out.push(control_tone_str(tone)); out.push("\">")
+                push_html_esc(mut out, label); out.push("</span>")
+            },
+            .Progress { value, max_value } => {
+                let pct: u64 = if max_value == 0u32 { 0u64 } else { (value.to_u64() * 100u64) / max_value.to_u64() }
+                let clamped: u64 = if pct > 100u64 { 100u64 } else { pct }
+                out.push("<div class=\"dg-prog\"><div class=\"dg-prog-track\"><div class=\"dg-prog-fill\" style=\"width:")
+                out.push_u64(clamped); out.push("%\"></div></div><span class=\"dg-num\">")
+                out.push_u64(clamped); out.push("%</span></div>")
+            },
+            .Action { id, label, action_id } => {
+                out.push("<button type=\"button\" class=\"ui-btn dg-act\" id=\""); push_html_esc(mut out, id)
+                out.push("\" data-action=\""); push_html_esc(mut out, action_id); out.push("\">")
+                push_html_esc(mut out, label); out.push("</button>")
+            },
+        }
+    }
+    out.push("</div>")
+}
+
+@noinline
+priv fn dm_render_datagrid_html(mut g: DataGrid) -> str {
+    let total_r: u64 = if g.total_rows >= g.rows.len() { g.total_rows } else { g.rows.len() }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-dg", mut g.base)
+    out.push(" role=\"grid\" aria-rowcount=\""); out.push_u64(total_r)
+    out.push("\" aria-colcount=\""); out.push_u64(g.columns.len()); out.push("\">")
+
+    // Sticky Header Row
+    out.push("<div class=\"dg-hdr\" role=\"row\" style=\"")
+    dm_push_grid_cols_style(mut out, mut g)
+    out.push("\">")
+    let ci: u64 = 0u64
+    while ci < g.columns.len() {
+        out.push("<div class=\"dg-th")
+        dm_push_col_classes(mut out, mut g, ci)
+        out.push("\" role=\"columnheader\"")
+        match g.columns[ci].sort_dir {
+            .Asc => { out.push(" aria-sort=\"ascending\"") },
+            .Desc => { out.push(" aria-sort=\"descending\"") },
+            .None => {},
+        }
+        out.push("><span>"); push_html_esc(mut out, g.columns[ci].title); out.push("</span>")
+        match g.columns[ci].sort_dir {
+            .Asc => { push_inline_icon_svg(mut out, "sort-asc") },
+            .Desc => { push_inline_icon_svg(mut out, "sort-desc") },
+            .None => {},
+        }
+        out.push("</div>")
+        ci = ci + 1u64
+    }
+    out.push("</div>")
+
+    // Optional Filter Row
+    if g.show_filter_row {
+        out.push("<div class=\"dg-filter-row\" role=\"row\" style=\"")
+        dm_push_grid_cols_style(mut out, mut g)
+        out.push("\">")
+        let fi: u64 = 0u64
+        while fi < g.columns.len() {
+            out.push("<div class=\"dg-fcell\">")
+            if g.columns[fi].filterable {
+                out.push("<input class=\"dg-filter\" type=\"search\" role=\"searchbox\" aria-label=\"Filter ")
+                push_html_esc(mut out, g.columns[fi].title)
+                out.push("\" placeholder=\"Filter…\" value=\"")
+                push_html_esc(mut out, g.columns[fi].filter_value)
+                out.push("\" />")
+            }
+            out.push("</div>")
+            fi = fi + 1u64
+        }
+        out.push("</div>")
+    }
+
+    // Virtualized Viewport Body Rows (O(viewport))
+    out.push("<div class=\"dg-body\" role=\"rowgroup\">")
+    let ri: u64 = 0u64
+    while ri < g.rows.len() {
+        out.push("<div class=\"dg-row")
+        if g.striped && (ri % 2u64) == 1u64 { out.push(" is-striped") }
+        if g.rows[ri].selected { out.push(" is-selected") }
+        out.push("\" role=\"row\" aria-rowindex=\""); out.push_u64(g.viewport_start + ri)
+        out.push("\" data-row-id=\""); push_html_esc(mut out, g.rows[ri].id)
+        if g.rows[ri].selected { out.push("\" aria-selected=\"true") }
+        out.push("\" style=\"")
+        dm_push_grid_cols_style(mut out, mut g)
+        out.push("\">")
+        let cj: u64 = 0u64
+        while cj < g.columns.len() {
+            dm_push_grid_cell_html(mut out, mut g, ri, cj)
+            cj = cj + 1u64
+        }
+        out.push("</div>")
+        if g.rows[ri].expanded && g.rows[ri].detail.len() > 0u64 {
+            out.push("<div class=\"dg-detail-row\" role=\"row\"><div class=\"dg-detail-cell\" role=\"gridcell\">")
+            push_html_esc(mut out, g.rows[ri].detail)
+            out.push("</div></div>")
+        }
+        ri = ri + 1u64
+    }
+    out.push("</div>")
+
+    // Optional Aggregation Summary Footer Row
+    if g.summary_cells.len() > 0u64 {
+        out.push("<div class=\"dg-summary\" role=\"row\" style=\"")
+        dm_push_grid_cols_style(mut out, mut g)
+        out.push("\">")
+        let si: u64 = 0u64
+        while si < g.columns.len() {
+            out.push("<div class=\"dg-cell")
+            dm_push_col_classes(mut out, mut g, si)
+            out.push("\" role=\"gridcell\">")
+            if si < g.summary_cells.len() { push_html_esc(mut out, g.summary_cells[si]) }
+            out.push("</div>")
+            si = si + 1u64
+        }
+        out.push("</div>")
+    }
+
+    // Smart Paginator (A006: hidden when total_pages <= 1; compact when <= 2)
+    if g.show_pagination && g.total_pages > 1u32 {
+        let start_n: u64 = if g.rows.len() == 0u64 { 0u64 } else { g.viewport_start }
+        let end_n: u64 = if g.rows.len() == 0u64 { 0u64 } else { g.viewport_start + g.rows.len() - 1u64 }
+        out.push("<div class=\"dg-pager\"><span class=\"dg-pager-range dg-num\">")
+        dm_push_commas_u64(mut out, start_n); out.push("–")
+        dm_push_commas_u64(mut out, end_n); out.push(" of ")
+        dm_push_commas_u64(mut out, total_r); out.push(" rows</span><div class=\"dg-pager-ctrls\">")
+        if g.total_pages > 2u32 {
+            out.push("<span class=\"dg-pg-btn\" aria-label=\"First page\">&laquo;</span>")
+        }
+        out.push("<span class=\"dg-pg-btn\" aria-label=\"Previous page\">&lsaquo;</span>")
+        out.push("<span class=\"dg-pg-cur dg-num\">"); out.push_u64(g.page.to_u64()); out.push(" / ")
+        dm_push_commas_u64(mut out, g.total_pages.to_u64()); out.push("</span>")
+        out.push("<span class=\"dg-pg-btn\" aria-label=\"Next page\">&rsaquo;</span>")
+        if g.total_pages > 2u32 {
+            out.push("<span class=\"dg-pg-btn\" aria-label=\"Last page\">&raquo;</span>")
+        }
+        out.push("</div></div>")
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn dm_render_datagrid_tui(mut g: DataGrid) -> str {
+    let out: str = "\x1b[1m"
+    let ci: u64 = 0u64
+    while ci < g.columns.len() {
+        if ci > 0u64 { out.push(" | ") }
+        out.push(g.columns[ci].title)
+        ci = ci + 1u64
+    }
+    out.push("\x1b[0m\n")
+    let ri: u64 = 0u64
+    while ri < g.rows.len() {
+        if g.rows[ri].selected { out.push("\x1b[7m> ") } else { out.push("  ") }
+        let cj: u64 = 0u64
+        while cj < g.columns.len() {
+            if cj > 0u64 { out.push(" | ") }
+            if cj < g.rows[ri].cells.len() {
+                out.push(dm_cell_plain_text(g.rows[ri].cells[cj]))
+            }
+            cj = cj + 1u64
+        }
+        if g.rows[ri].selected { out.push("\x1b[0m") }
+        out.push("\n")
+        ri = ri + 1u64
+    }
+    if g.summary_cells.len() > 0u64 {
+        out.push("= ")
+        let si: u64 = 0u64
+        while si < g.summary_cells.len() {
+            if si > 0u64 { out.push(" | ") }
+            out.push(g.summary_cells[si])
+            si = si + 1u64
+        }
+        out.push("\n")
+    }
+    out
+}
+
+@noinline
+priv fn dm_render_datagrid_ir(mut g: DataGrid) -> str {
+    let total_r: u64 = if g.total_rows >= g.rows.len() { g.total_rows } else { g.rows.len() }
+    let out: str = "{\"kind\":\"data_grid\""
+    ir_kv(mut out, "id", g.base.id)
+    push_control_base_ir(mut out, mut g.base)
+    ir_ku(mut out, "total_rows", total_r)
+    ir_ku(mut out, "viewport_start", g.viewport_start)
+    ir_ku(mut out, "page", g.page.to_u64())
+    ir_ku(mut out, "total_pages", g.total_pages.to_u64())
+    out.push(",\"columns\":[")
+    let ci: u64 = 0u64
+    while ci < g.columns.len() {
+        if ci > 0u64 { out.push(",") }
+        out.push("{\"key\":\""); push_ui_json_esc(mut out, g.columns[ci].key)
+        out.push("\",\"title\":\""); push_ui_json_esc(mut out, g.columns[ci].title)
+        out.push("\",\"width_px\":"); out.push_u64(g.columns[ci].width_px.to_u64())
+        out.push("}")
+        ci = ci + 1u64
+    }
+    out.push("],\"rows\":[")
+    let ri: u64 = 0u64
+    while ri < g.rows.len() {
+        if ri > 0u64 { out.push(",") }
+        out.push("{\"id\":\""); push_ui_json_esc(mut out, g.rows[ri].id)
+        out.push("\",\"selected\":"); out.push(if g.rows[ri].selected { "true" } else { "false" })
+        out.push(",\"expanded\":"); out.push(if g.rows[ri].expanded { "true" } else { "false" })
+        out.push(",\"cells\":[")
+        let cj: u64 = 0u64
+        while cj < g.rows[ri].cells.len() {
+            if cj > 0u64 { out.push(",") }
+            out.push("\""); push_ui_json_esc(mut out, dm_cell_plain_text(g.rows[ri].cells[cj])); out.push("\"")
+            cj = cj + 1u64
+        }
+        out.push("]}")
+        ri = ri + 1u64
+    }
+    out.push("]")
+    if g.summary_cells.len() > 0u64 {
+        out.push(",\"summary_cells\":[")
+        let si: u64 = 0u64
+        while si < g.summary_cells.len() {
+            if si > 0u64 { out.push(",") }
+            out.push("\""); push_ui_json_esc(mut out, g.summary_cells[si]); out.push("\"")
+            si = si + 1u64
+        }
+        out.push("]")
+    }
+    out.push("}")
+    out
+}
+
+@noinline
+priv fn dm_audit_datagrid(mut g: DataGrid) -> UiAuditReport {
+    let v: UiAuditVisitor = UiAuditVisitor.new()
+    v.nodes_visited = 1u64 + g.columns.len() + g.rows.len()
+    if g.show_pagination && g.total_pages <= 1u32 {
+        v.push_violation("A006", g.base.id, "DataGrid pagination bar must be hidden when total_pages <= 1")
+    }
+    if g.columns.len() == 0u64 {
+        v.push_violation("A001", g.base.id, "DataGrid must declare at least 1 column")
+    }
+    v.finish()
+}
+
+impl DataGrid {
+    @noinline
+    fn render_html(self, _tokens: ThemeTokens) -> str {
+        let g: DataGrid = self
+        dm_render_datagrid_html(mut g)
+    }
+    @noinline
+    fn render_tui(self, _tokens: ThemeTokens) -> str {
+        let g: DataGrid = self
+        dm_render_datagrid_tui(mut g)
+    }
+    @noinline
+    fn render_ir_json(self) -> str {
+        let g: DataGrid = self
+        dm_render_datagrid_ir(mut g)
+    }
+    @noinline
+    fn audit(self) -> UiAuditReport {
+        let g: DataGrid = self
+        dm_audit_datagrid(mut g)
+    }
+}
+
+impl CustomControl for DataGrid {
+    fn control_kind(self) -> str { "data_grid" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline
+    fn audit_control(self) -> Vec<UiAuditViolation> {
+        let g: DataGrid = self
+        dm_audit_datagrid(mut g).violations
+    }
+    @noinline
+    fn to_custom_node(self, _tokens: ThemeTokens) -> UiNode {
+        let g: DataGrid = self
+        let html: str = dm_render_datagrid_html(mut g)
+        let tui: str = dm_render_datagrid_tui(mut g)
+        let ir: str = dm_render_datagrid_ir(mut g)
+        UiNode.Custom { kind: "data_grid", id: g.base.id, slot: "center.main", props_json: ir, fallback_html: html, fallback_text: tui }
+    }
+}

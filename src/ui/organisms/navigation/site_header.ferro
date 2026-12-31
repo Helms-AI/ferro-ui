@@ -1,0 +1,178 @@
+// Ferro UI — SiteHeader (organisms/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SiteNavLink {
+    pub id: str,
+    pub label: str,
+    pub href: str,
+    pub active: bool,
+    pub action_id: str,
+}
+
+pub struct SiteRailStation {
+    pub id: str,
+    pub label: str,
+    pub progress_pct: u32,
+    pub passed: bool,
+    pub action_id: str,
+}
+
+pub struct SiteHeader {
+    pub base: ControlBase,
+    pub brand_name: str,
+    pub brand_href: str,
+    pub nav_links: Vec<SiteNavLink>,
+    pub stations: Vec<SiteRailStation>,
+    pub theme_label: str,
+    pub theme_id: str,
+    pub theme_action: str,
+    pub search_label: str,
+    pub search_shortcut: str,
+    pub search_action: str,
+    pub progress_pct: u32,
+}
+
+@noinline
+pub fn SiteHeader.new(
+
+    id: str,
+
+    brand_name: str,
+
+    brand_href: str,
+
+    theme_label: str,
+
+    theme_id: str,
+
+    theme_action: str,
+
+    search_label: str,
+
+    search_shortcut: str,
+
+    search_action: str,
+
+    progress_pct: u32,
+
+) -> SiteHeader {
+    SiteHeader {
+        base: ControlBase.default(id),
+        brand_name: brand_name,
+        brand_href: brand_href,
+        nav_links: Vec.new(),
+        stations: Vec.new(),
+        theme_label: theme_label,
+        theme_id: theme_id,
+        theme_action: theme_action,
+        search_label: search_label,
+        search_shortcut: search_shortcut,
+        search_action: search_action,
+        progress_pct: progress_pct,
+    }
+}
+
+@noinline
+priv fn dsl_render_hdr_html(mut sh: SiteHeader) -> str {
+    let pct: u32 = if sh.progress_pct > 100u32 { 100u32 } else { sh.progress_pct }
+    let out: str = ""
+    emit_control_base_open(mut out, "header", "ui-site-hdr", mut sh.base)
+    out.push(" data-theme-id=\""); push_html_esc(mut out, sh.theme_id)
+    out.push("\"><div class=\"sh-wrap\"><a class=\"sh-mark\" href=\""); push_html_esc(mut out, if sh.brand_href.len() > 0u64 { sh.brand_href } else { "/" })
+    out.push("\"><i class=\"sh-sq\" aria-hidden=\"true\"></i><span>"); push_html_esc(mut out, sh.brand_name); out.push("</span></a><nav class=\"sh-nav\" aria-label=\"Main\">")
+    let ni: u64 = 0u64
+    while ni < sh.nav_links.len() {
+        let lnk: SiteNavLink = sh.nav_links[ni]
+        out.push("<a class=\"sh-link\" href=\""); push_html_esc(mut out, lnk.href); out.push("\"")
+        if lnk.active { out.push(" aria-current=\"page\"") }
+        if lnk.action_id.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, lnk.action_id); out.push("\"") }
+        out.push(">"); push_html_esc(mut out, lnk.label); out.push("</a>")
+        ni = ni + 1u64
+    }
+    out.push("</nav><div class=\"sh-tools\">")
+    if sh.search_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"sh-tool-btn\" aria-label=\""); push_html_esc(mut out, sh.search_label); out.push("\"")
+        if sh.search_action.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, sh.search_action); out.push("\"") }
+        out.push("><span>"); push_html_esc(mut out, sh.search_label); out.push("</span>")
+        if sh.search_shortcut.len() > 0u64 { out.push(" <kbd>"); push_html_esc(mut out, sh.search_shortcut); out.push("</kbd>") }
+        out.push("</button>")
+    }
+    if sh.theme_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"sh-tool-btn sh-theme-btn\"")
+        if sh.theme_action.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, sh.theme_action); out.push("\"") }
+        out.push(" data-theme-target=\""); push_html_esc(mut out, sh.theme_id)
+        out.push("\">"); push_html_esc(mut out, sh.theme_label); out.push("</button>")
+    }
+    out.push("</div></div><div class=\"sh-rail\" aria-hidden=\"true\" style=\"--sh-scroll:")
+    dsl_push_unit_frac(mut out, pct); out.push("\"><div class=\"sh-rail-fill\"></div><i class=\"sh-rail-head\"></i>")
+    let si: u64 = 0u64
+    while si < sh.stations.len() {
+        let st: SiteRailStation = sh.stations[si]
+        out.push("<button type=\"button\" class=\"sh-station"); if st.passed { out.push(" is-passed") }
+        out.push("\" title=\""); push_html_esc(mut out, st.label)
+        out.push("\" style=\"--sh-st-x:"); out.push_u64((if st.progress_pct > 100u32 { 100u32 } else { st.progress_pct }).to_u64()); out.push("%\"")
+        if st.action_id.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, st.action_id); out.push("\"") }
+        out.push(" tabindex=\"-1\"></button>")
+        si = si + 1u64
+    }
+    out.push("</div></header>")
+    out
+}
+
+@noinline
+priv fn dsl_render_hdr_ir(mut sh: SiteHeader) -> str {
+    let out: str = "{\"kind\":\"site_header\""
+    ir_kv(mut out, "id", sh.base.id)
+    ir_kv(mut out, "brand_name", sh.brand_name)
+    ir_kv(mut out, "brand_href", sh.brand_href)
+    ir_kv(mut out, "theme_label", sh.theme_label)
+    ir_kv(mut out, "theme_id", sh.theme_id)
+    ir_kv(mut out, "theme_action", sh.theme_action)
+    ir_kv(mut out, "search_label", sh.search_label)
+    ir_kv(mut out, "search_shortcut", sh.search_shortcut)
+    ir_kv(mut out, "search_action", sh.search_action)
+    ir_ku(mut out, "progress_pct", sh.progress_pct.to_u64())
+    out.push(",\"nav_links\":[")
+    let ni: u64 = 0u64
+    while ni < sh.nav_links.len() {
+        if ni > 0u64 { out.push(",") }
+        let l: SiteNavLink = sh.nav_links[ni]
+        out.push("{\"id\":\""); push_ui_json_esc(mut out, l.id); out.push("\"")
+        ir_kv(mut out, "label", l.label); ir_kv(mut out, "href", l.href)
+        dsl_kb(mut out, "active", l.active); ir_kv(mut out, "action_id", l.action_id); out.push("}")
+        ni = ni + 1u64
+    }
+    out.push("],\"stations\":[")
+    let si: u64 = 0u64
+    while si < sh.stations.len() {
+        if si > 0u64 { out.push(",") }
+        let s: SiteRailStation = sh.stations[si]
+        out.push("{\"id\":\""); push_ui_json_esc(mut out, s.id); out.push("\"")
+        ir_kv(mut out, "label", s.label); ir_ku(mut out, "progress_pct", s.progress_pct.to_u64())
+        dsl_kb(mut out, "passed", s.passed); ir_kv(mut out, "action_id", s.action_id); out.push("}")
+        si = si + 1u64
+    }
+    out.push("]}")
+    out
+}
+
+impl SiteHeader {
+    @noinline fn add_nav(mut self, id: str, label: str, href: str, active: bool, action_id: str) {
+        self.nav_links.push(SiteNavLink { id: id, label: label, href: href, active: active, action_id: action_id })
+    }
+    @noinline fn add_station(mut self, id: str, label: str, progress_pct: u32, passed: bool, action_id: str) {
+        self.stations.push(SiteRailStation { id: id, label: label, progress_pct: progress_pct, passed: passed, action_id: action_id })
+    }
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SiteHeader = self; dsl_render_hdr_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "== "; o.push(self.brand_name); o.push(" =="); o }
+    @noinline fn render_ir_json(self) -> str { let x: SiteHeader = self; dsl_render_hdr_ir(mut x) }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SiteHeader {
+    fn control_kind(self) -> str { "site_header" }
+    fn slot_name(self) -> str { "toolbar.leading" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SiteHeader = self; UiNode.Custom { kind: "site_header", id: x.base.id, slot: "toolbar.leading", props_json: x.render_ir_json(), fallback_html: dsl_render_hdr_html(mut x), fallback_text: x.render_tui(t) } }
+}

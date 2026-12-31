@@ -1,0 +1,55 @@
+// Ferro UI — QuadrantGridFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct QuadrantPane {
+    pub id: str,
+    pub title: str,
+    pub meta: str,
+    pub body_html: str,
+}
+
+pub struct QuadrantGridFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub panes: Vec<QuadrantPane>,
+}
+
+@noinline
+pub fn QuadrantGridFrame.new(id: str, title: str) -> QuadrantGridFrame {
+    QuadrantGridFrame { base: ControlBase.default(id), title: title, panes: Vec.new() }
+}
+
+@noinline
+priv fn lm_render_quadgrid_html(mut qdr: QuadrantGridFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-quadgrid", mut qdr.base)
+    out.push("><div class=\"qdr-hdr\"><span class=\"qdr-title\">"); push_html_esc(mut out, qdr.title)
+    out.push("</span></div><div class=\"qdr-grid\">")
+    let i: u64 = 0u64
+    while i < qdr.panes.len() {
+        out.push("<article class=\"qdr-pane\" data-qdr-id=\""); push_html_esc(mut out, qdr.panes[i].id)
+        out.push("\"><div class=\"qdr-phdr\"><span class=\"qdr-ptitle\">"); push_html_esc(mut out, qdr.panes[i].title)
+        out.push("</span><div class=\"qdr-pright\"><span class=\"qdr-pmeta dg-num\">"); push_html_esc(mut out, qdr.panes[i].meta)
+        out.push("</span><button type=\"button\" class=\"sb-tog\" data-qdr-max=\""); push_html_esc(mut out, qdr.panes[i].id)
+        out.push("\" aria-pressed=\"false\">Expand</button></div></div><div class=\"qdr-pbody\">")
+        out.push(qdr.panes[i].body_html); out.push("</div></article>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl QuadrantGridFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: QuadrantGridFrame = self; lm_render_quadgrid_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "QuadrantGrid: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: QuadrantGridFrame = self; let o: str = "{\"kind\":\"quadrant_grid_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "panes", x.panes.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for QuadrantGridFrame {
+    fn control_kind(self) -> str { "quadrant_grid_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: QuadrantGridFrame = self; UiNode.Custom { kind: "quadrant_grid_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lm_render_quadgrid_html(mut x), fallback_text: x.render_tui(t) } }
+}

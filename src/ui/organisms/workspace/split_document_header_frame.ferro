@@ -1,0 +1,51 @@
+// Ferro UI — SplitDocumentHeaderFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SplitDocumentHeaderFrame {
+    pub base: ControlBase,
+    pub crumb: str,
+    pub title: str,
+    pub meta_html: str,
+    pub over_html: str,
+    pub met_html: str,
+    pub con_html: str,
+}
+
+@noinline
+pub fn SplitDocumentHeaderFrame.new(id: str, crumb: str, title: str, meta_html: str, over_html: str, met_html: str, con_html: str) -> SplitDocumentHeaderFrame {
+    SplitDocumentHeaderFrame { base: ControlBase.default(id), crumb: crumb, title: title, meta_html: meta_html, over_html: over_html, met_html: met_html, con_html: con_html }
+}
+
+@noinline
+priv fn m84_render_dochdr_html(mut dhd: SplitDocumentHeaderFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-dochdr", mut dhd.base)
+    out.push("><div class=\"dhd-top\"><div class=\"dhd-id\"><span class=\"dhd-crumb\">"); push_html_esc(mut out, dhd.crumb)
+    out.push("</span><span class=\"dhd-title\">"); push_html_esc(mut out, dhd.title)
+    out.push("</span></div><div class=\"dhd-ctrls\"><div class=\"sb-group\" role=\"group\" aria-label=\"Document sections\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-dhd-tab=\"over\" aria-pressed=\"true\">Overview</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-dhd-tab=\"met\" aria-pressed=\"false\">Metrics</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-dhd-tab=\"con\" aria-pressed=\"false\">Constraints</button>")
+    out.push("</div><div class=\"sb-group\" role=\"group\" aria-label=\"Metadata toggle\"><button type=\"button\" class=\"sb-tog active\" data-dhd-meta=\"1\" aria-pressed=\"true\">Meta</button></div></div></div>")
+    out.push("<div class=\"dhd-meta\">"); out.push(dhd.meta_html); out.push("</div>")
+    out.push("<div class=\"dhd-body\"><div class=\"dhd-pane\" data-dhd-pane=\"over\">"); out.push(dhd.over_html)
+    out.push("</div><div class=\"dhd-pane\" data-dhd-pane=\"met\" hidden>"); out.push(dhd.met_html)
+    out.push("</div><div class=\"dhd-pane\" data-dhd-pane=\"con\" hidden>"); out.push(dhd.con_html)
+    out.push("</div></div></section>")
+    out
+}
+
+impl SplitDocumentHeaderFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitDocumentHeaderFrame = self; m84_render_dochdr_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DocHeader: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitDocumentHeaderFrame = self; let o: str = "{\"kind\":\"split_document_header_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitDocumentHeaderFrame {
+    fn control_kind(self) -> str { "split_document_header_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitDocumentHeaderFrame = self; UiNode.Custom { kind: "split_document_header_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m84_render_dochdr_html(mut x), fallback_text: x.render_tui(t) } }
+}

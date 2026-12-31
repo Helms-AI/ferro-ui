@@ -1,0 +1,67 @@
+// Ferro UI — MiddleTruncatePath Precision Atom (atoms/typography).
+// Preserves technical casing and distinguishing leaf suffix.
+namespace ui;
+
+pub struct MiddleTruncatePath {
+    pub base: ControlBase,
+    pub path: str,
+    pub max_chars: u32,
+}
+
+@noinline
+pub fn MiddleTruncatePath.new(id: str, path: str, max_chars: u32) -> MiddleTruncatePath {
+    MiddleTruncatePath { base: ControlBase.default(id), path: path, max_chars: if max_chars < 10u32 { 32u32 } else { max_chars } }
+}
+
+@noinline
+pub fn middle_truncate_str(s: str, max_chars: u32) -> str {
+    let n: u64 = s.len()
+    let cap: u64 = max_chars.to_u64()
+    if n <= cap || cap < 7u64 { return s }
+    let tail: u64 = (cap - 3u64) / 2u64 + ((cap - 3u64) % 2u64)
+    let head: u64 = cap - 3u64 - tail
+    let out: str = ""
+    let i: u64 = 0u64
+    while i < head { out.push_byte(s.byte(i)); i = i + 1u64 }
+    out.push("...")
+    let j: u64 = n - tail
+    while j < n { out.push_byte(s.byte(j)); j = j + 1u64 }
+    out
+}
+
+@noinline
+priv fn mtp_render_html(mut x: MiddleTruncatePath, t: ThemeTokens) -> str {
+    let disp: str = middle_truncate_str(x.path, x.max_chars)
+    let out: str = ""
+    emit_control_base_open(mut out, "code", "ui-mid-path", mut x.base)
+    out.push(" title=\""); push_html_esc(mut out, x.path)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\">"); push_html_esc(mut out, disp); out.push("</code>")
+    out
+}
+
+impl MiddleTruncatePath {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: MiddleTruncatePath = self; mtp_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(middle_truncate_str(self.path, self.max_chars)); out.push("\x1b[0m"); out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: MiddleTruncatePath = self
+        let out: str = "{\"kind\":\"middle_truncate_path\""
+        ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "path", x.path); ir_ku(mut out, "max_chars", x.max_chars.to_u64())
+        push_control_base_ir(mut out, mut x.base); out.push("}"); out
+    }
+}
+
+impl CustomControl for MiddleTruncatePath {
+    fn control_kind(self) -> str { "middle_truncate_path" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: MiddleTruncatePath = self
+        UiNode.Custom { kind: "middle_truncate_path", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: mtp_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

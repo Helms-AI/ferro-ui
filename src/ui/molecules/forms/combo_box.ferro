@@ -1,0 +1,102 @@
+// Ferro UI — ComboBox (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ComboOption {
+    pub value: str,
+    pub label: str,
+    pub description: str,
+    pub icon: str,
+    pub badge: str,
+}
+
+pub struct ComboBox {
+    pub base: ControlBase,
+    pub label: str,
+    pub placeholder: str,
+    pub selected_value: str,
+    pub query: str,
+    pub options: Vec<ComboOption>,
+    pub open_preview: bool,
+    pub allow_custom: bool,
+}
+
+@noinline
+pub fn ComboBox.new(id: str, label: str, placeholder: str, selected_value: str) -> ComboBox {
+    ComboBox { base: ControlBase.default(id), label: label, placeholder: placeholder, selected_value: selected_value, query: "", options: Vec.new(), open_preview: false, allow_custom: false }
+}
+
+@noinline
+priv fn ie_render_combo_html(mut cb: ComboBox) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-field ui-combo", mut cb.base)
+    out.push("><label class=\"ui-label\" for=\"cb_"); push_html_esc(mut out, cb.base.id); out.push("\">")
+    push_html_esc(mut out, cb.label); out.push("</label><div class=\"ui-tf-box\">")
+    out.push("<input class=\"ui-tf-in\" role=\"combobox\" aria-expanded=\"")
+    out.push(if cb.open_preview { "true" } else { "false" })
+    out.push("\" id=\"cb_"); push_html_esc(mut out, cb.base.id)
+    out.push("\" list=\"dl_"); push_html_esc(mut out, cb.base.id)
+    out.push("\" placeholder=\""); push_html_esc(mut out, cb.placeholder)
+    out.push("\" value=\""); push_html_esc(mut out, if cb.query.len() > 0u64 { cb.query } else { cb.selected_value })
+    out.push("\" /><span class=\"ui-tf-ic\" aria-hidden=\"true\">"); push_inline_icon_svg(mut out, "chevron-down"); out.push("</span></div>")
+    out.push("<datalist id=\"dl_"); push_html_esc(mut out, cb.base.id); out.push("\">")
+    let i: u64 = 0u64
+    while i < cb.options.len() {
+        out.push("<option value=\""); push_html_esc(mut out, cb.options[i].value); out.push("\">")
+        push_html_esc(mut out, cb.options[i].label); out.push("</option>")
+        i = i + 1u64
+    }
+    out.push("</datalist>")
+    if cb.open_preview && cb.options.len() > 0u64 {
+        out.push("<div class=\"ui-combo-menu\" role=\"listbox\">")
+        let j: u64 = 0u64
+        while j < cb.options.len() {
+            let sel: bool = cb.options[j].value == cb.selected_value
+            out.push("<div class=\"ui-combo-opt"); if sel { out.push(" is-selected") }
+            out.push("\" role=\"option\" aria-selected=\""); out.push(if sel { "true" } else { "false" }); out.push("\"><div class=\"ui-combo-l\">")
+            if cb.options[j].icon.len() > 0u64 { push_inline_icon_svg(mut out, cb.options[j].icon) }
+            out.push("<div><div class=\"ui-combo-lbl\">"); push_html_esc(mut out, cb.options[j].label); out.push("</div>")
+            if cb.options[j].description.len() > 0u64 { out.push("<div class=\"ui-combo-desc\">"); push_html_esc(mut out, cb.options[j].description); out.push("</div>") }
+            out.push("</div></div>")
+            if cb.options[j].badge.len() > 0u64 { out.push("<span class=\"ui-badge ui-badge-cat\">"); push_html_esc(mut out, cb.options[j].badge); out.push("</span>") }
+            out.push("</div>")
+            j = j + 1u64
+        }
+        out.push("</div>")
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn ie_render_combo_tui(mut cb: ComboBox) -> str {
+    let o: str = cb.label; o.push(": ")
+    let i: u64 = 0u64
+    while i < cb.options.len() {
+        if cb.options[i].value == cb.selected_value { o.push(cb.options[i].label); return o }
+        i = i + 1u64
+    }
+    o.push(cb.selected_value); o
+}
+
+@noinline
+priv fn ie_audit_combo(mut cb: ComboBox) -> UiAuditReport {
+    let v: UiAuditVisitor = UiAuditVisitor.new()
+    v.nodes_visited = 1u64
+    ie_audit_label_placeholder(cb.base.id, cb.label, cb.placeholder, mut v)
+    v.finish()
+}
+
+impl ComboBox {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let c: ComboBox = self; ie_render_combo_html(mut c) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let c: ComboBox = self; ie_render_combo_tui(mut c) }
+    @noinline fn render_ir_json(self) -> str { let c: ComboBox = self; let o: str = "{\"kind\":\"combo_box\""; ir_kv(mut o, "id", c.base.id); ir_kv(mut o, "selected", c.selected_value); ir_ku(mut o, "options", c.options.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let c: ComboBox = self; ie_audit_combo(mut c) }
+}
+
+impl CustomControl for ComboBox {
+    fn control_kind(self) -> str { "combo_box" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { let c: ComboBox = self; ie_audit_combo(mut c).violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let c: ComboBox = self; UiNode.Custom { kind: "combo_box", id: c.base.id, slot: "center.main", props_json: c.render_ir_json(), fallback_html: ie_render_combo_html(mut c), fallback_text: c.render_tui(t) } }
+}

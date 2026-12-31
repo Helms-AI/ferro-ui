@@ -1,0 +1,20 @@
+// Ferro UI — TuiAnsiRenderer (@ferro/renderer@1).
+namespace ui;
+
+pub struct TuiAnsiRenderer { pub tag: u8 }
+pub fn TuiAnsiRenderer.new() -> TuiAnsiRenderer { TuiAnsiRenderer { tag: 2u8 } }
+
+impl UiRenderer for TuiAnsiRenderer {
+    fn renderer_id(self) -> str { "tui-ansi" }
+    fn render_shell(self, shell: AppShellTemplate, tokens: ThemeTokens) -> str {
+        let s: AppShellTemplate = shell
+        let t: ThemeTokens = tokens
+        render_shell_mode(1u8, mut s, mut t, TextDir.Ltr)
+    }
+}
+
+// =========================================================================
+// 3. SwiftUiIrRenderer ("swiftui-ir")
+// =========================================================================
+
+@derive(Copy)

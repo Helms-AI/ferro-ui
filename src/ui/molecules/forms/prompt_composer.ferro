@@ -1,0 +1,70 @@
+// Ferro UI — PromptComposer (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct PromptComposer {
+    pub base: ControlBase,
+    pub placeholder: str,
+    pub draft: str,
+    pub model_label: str,
+    pub protocol_label: str,
+    pub token_hint: str,
+    pub attachments: Vec<str>,
+    pub streaming: bool,
+}
+
+@noinline
+pub fn PromptComposer.new(id: str, placeholder: str, draft: str, model_label: str, protocol_label: str, token_hint: str, streaming: bool) -> PromptComposer {
+    PromptComposer { base: ControlBase.default(id), placeholder: placeholder, draft: draft, model_label: model_label, protocol_label: protocol_label, token_hint: token_hint, attachments: Vec.new(), streaming: streaming }
+}
+
+@noinline
+priv fn gs_render_composer_html(mut pc: PromptComposer) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-composer", mut pc.base)
+    out.push(">")
+    if pc.attachments.len() > 0u64 {
+        out.push("<div class=\"ui-comp-atts\">")
+        let i: u64 = 0u64
+        while i < pc.attachments.len() {
+            out.push("<span class=\"ui-chip\">"); push_inline_icon_svg(mut out, "file")
+            out.push("<span>"); push_html_esc(mut out, pc.attachments[i]); out.push("</span></span>")
+            i = i + 1u64
+        }
+        out.push("</div>")
+    }
+    out.push("<textarea class=\"ui-comp-in\" rows=\"2\" aria-label=\"Prompt composer\" placeholder=\"")
+    push_html_esc(mut out, pc.placeholder); out.push("\">"); push_html_esc(mut out, pc.draft)
+    out.push("</textarea><div class=\"ui-comp-bar\"><div class=\"ui-comp-pills\">")
+    out.push("<span class=\"ui-comp-pill\">"); push_inline_icon_svg(mut out, "bot"); push_html_esc(mut out, pc.model_label); out.push("</span>")
+    out.push("<span class=\"ui-comp-pill\">"); push_inline_icon_svg(mut out, "sparkle"); push_html_esc(mut out, pc.protocol_label); out.push("</span>")
+    out.push("</div><div class=\"ui-comp-r\"><span class=\"ui-comp-tok\">"); push_html_esc(mut out, pc.token_hint); out.push("</span>")
+    if pc.streaming {
+        out.push("<button type=\"button\" class=\"ui-btn\" data-action=\"stop_stream\">Stop</button>")
+    } else {
+        out.push("<button type=\"button\" class=\"ui-btn\" data-action=\"send_prompt\">"); push_inline_icon_svg(mut out, "send"); out.push("Send</button>")
+    }
+    out.push("</div></div></div>")
+    out
+}
+
+impl PromptComposer {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let p: PromptComposer = self; gs_render_composer_html(mut p) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "> ["; o.push(self.model_label); o.push(" · "); o.push(self.protocol_label); o.push("] "); o.push(self.placeholder); o }
+    @noinline fn render_ir_json(self) -> str { let p: PromptComposer = self; let o: str = "{\"kind\":\"prompt_composer\""; ir_kv(mut o, "id", p.base.id); ir_kv(mut o, "model", p.model_label); ir_kv(mut o, "protocol", p.protocol_label); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport {
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        v.nodes_visited = 1u64
+        if self.placeholder.len() > 40u64 {
+            v.push_violation("A003", self.base.id, "PromptComposer placeholder exceeds 40 chars")
+        }
+        v.finish()
+    }
+}
+
+impl CustomControl for PromptComposer {
+    fn control_kind(self) -> str { "prompt_composer" }
+    fn slot_name(self) -> str { "center.bottom" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let p: PromptComposer = self; UiNode.Custom { kind: "prompt_composer", id: p.base.id, slot: "center.bottom", props_json: p.render_ir_json(), fallback_html: gs_render_composer_html(mut p), fallback_text: p.render_tui(t) } }
+}

@@ -1,0 +1,57 @@
+// Ferro UI — SwitchToggleGroup (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SwitchToggleGroup {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn SwitchToggleGroup.new(id: str, title: str) -> SwitchToggleGroup {
+    SwitchToggleGroup { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn sel_emit_tristate_row(mut out: str, row_id: str, label: str, cur_st: str) {
+    let is_off: bool = cur_st == "off"
+    let is_auto: bool = cur_st == "auto"
+    let is_on: bool = cur_st == "on"
+    out.push("<div class=\"stg-row\"><span class=\"stg-rlbl\">"); push_html_esc(mut out, label)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\""); push_html_esc(mut out, label); out.push("\">")
+    out.push("<button type=\"button\" class=\"sb-tog stg-opt"); if is_off { out.push(" active") }
+    out.push("\" data-stg-row=\""); out.push(row_id); out.push("\" data-stg-st=\"off\" aria-pressed=\""); out.push(if is_off { "true" } else { "false" }); out.push("\">Off</button>")
+    out.push("<button type=\"button\" class=\"sb-tog stg-opt"); if is_auto { out.push(" active") }
+    out.push("\" data-stg-row=\""); out.push(row_id); out.push("\" data-stg-st=\"auto\" aria-pressed=\""); out.push(if is_auto { "true" } else { "false" }); out.push("\">Auto</button>")
+    out.push("<button type=\"button\" class=\"sb-tog stg-opt"); if is_on { out.push(" active") }
+    out.push("\" data-stg-row=\""); out.push(row_id); out.push("\" data-stg-st=\"on\" aria-pressed=\""); out.push(if is_on { "true" } else { "false" }); out.push("\">On</button>")
+    out.push("</div></div>")
+}
+
+@noinline
+priv fn sel_render_tristate_html(mut stg: SwitchToggleGroup) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-tristate", mut stg.base)
+    out.push("><div class=\"stg-hdr\"><span class=\"stg-title\">"); push_html_esc(mut out, stg.title)
+    out.push("</span><span class=\"stg-sum dg-num\" data-stg-summary>2 On · 1 Auto · 1 Off</span></div><div class=\"stg-list\">")
+    sel_emit_tristate_row(mut out, "0", "Hardware Compositing", "on")
+    sel_emit_tristate_row(mut out, "1", "Adaptive Prefetch", "auto")
+    sel_emit_tristate_row(mut out, "2", "Verbose Telemetry", "off")
+    out.push("<div class=\"stg-row stg-locked\"><div class=\"stg-linfo\"><span class=\"stg-rlbl\">Strict CSP (script-src 'none')</span><span class=\"stg-lsub\">Enforced by host security invariant</span></div>")
+    out.push("<span class=\"stg-prot\">On · Protected</span></div></div></section>")
+    out
+}
+
+impl SwitchToggleGroup {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SwitchToggleGroup = self; sel_render_tristate_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SwitchToggleGroup: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SwitchToggleGroup = self; let o: str = "{\"kind\":\"switch_toggle_group\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SwitchToggleGroup {
+    fn control_kind(self) -> str { "switch_toggle_group" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SwitchToggleGroup = self; UiNode.Custom { kind: "switch_toggle_group", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: sel_render_tristate_html(mut x), fallback_text: x.render_tui(t) } }
+}

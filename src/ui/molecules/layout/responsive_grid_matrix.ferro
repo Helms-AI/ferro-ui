@@ -1,0 +1,62 @@
+// Ferro UI — ResponsiveGridMatrix (molecules/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct GridMatrixTile {
+    pub title: str,
+    pub meta: str,
+    pub body: str,
+}
+
+pub struct ResponsiveGridMatrix {
+    pub base: ControlBase,
+    pub title: str,
+    pub gap: str,
+    pub tiles: Vec<GridMatrixTile>,
+}
+
+@noinline
+pub fn ResponsiveGridMatrix.new(id: str, title: str, gap: str) -> ResponsiveGridMatrix {
+    ResponsiveGridMatrix { base: ControlBase.default(id), title: title, gap: gap, tiles: Vec.new() }
+}
+
+@noinline
+priv fn lfp_render_gridmatrix_html(mut grd: ResponsiveGridMatrix) -> str {
+    let g: str = if grd.gap == "tight" || grd.gap == "wide" { grd.gap } else { "std" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-gridmatrix", mut grd.base)
+    out.push(" data-gap=\""); out.push(g)
+    out.push("\"><div class=\"grd-hdr\"><span class=\"grd-title\">"); push_html_esc(mut out, grd.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Grid gap density\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if g == "tight" { out.push(" active") }
+    out.push("\" data-grd-gap=\"tight\" aria-pressed=\""); out.push(if g == "tight" { "true" } else { "false" }); out.push("\">Tight</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if g == "std" { out.push(" active") }
+    out.push("\" data-grd-gap=\"std\" aria-pressed=\""); out.push(if g == "std" { "true" } else { "false" }); out.push("\">Standard</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if g == "wide" { out.push(" active") }
+    out.push("\" data-grd-gap=\"wide\" aria-pressed=\""); out.push(if g == "wide" { "true" } else { "false" }); out.push("\">Spacious</button>")
+    out.push("</div></div><div class=\"grd-grid\">")
+    let i: u64 = 0u64
+    while i < grd.tiles.len() {
+        out.push("<article class=\"grd-tile\"><div class=\"grd-thdr\"><span class=\"grd-ttitle\">")
+        push_html_esc(mut out, grd.tiles[i].title); out.push("</span><span class=\"grd-tmeta dg-num\">")
+        push_html_esc(mut out, grd.tiles[i].meta); out.push("</span></div><p class=\"grd-tbody\">")
+        push_html_esc(mut out, grd.tiles[i].body); out.push("</p></article>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl ResponsiveGridMatrix {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ResponsiveGridMatrix = self; lfp_render_gridmatrix_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ResponsiveGridMatrix: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ResponsiveGridMatrix = self; let o: str = "{\"kind\":\"responsive_grid_matrix\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "tiles", x.tiles.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ResponsiveGridMatrix {
+    fn control_kind(self) -> str { "responsive_grid_matrix" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ResponsiveGridMatrix = self; UiNode.Custom { kind: "responsive_grid_matrix", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lfp_render_gridmatrix_html(mut x), fallback_text: x.render_tui(t) } }
+}

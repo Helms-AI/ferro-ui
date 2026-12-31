@@ -1,0 +1,73 @@
+// Ferro UI — MetricTrendCard (molecules/display).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum TrendDir { Up, Down, Flat }
+
+pub struct MetricTrendCard {
+    pub base: ControlBase,
+    pub label: str,
+    pub value: str,
+    pub delta_text: str,
+    pub trend: TrendDir,
+    pub positive_is_good: bool,
+    pub spark_points: Vec<u32>,
+}
+
+@noinline
+pub fn MetricTrendCard.new(id: str, label: str, value: str, delta_text: str, trend: TrendDir, positive_is_good: bool) -> MetricTrendCard {
+    MetricTrendCard { base: ControlBase.default(id), label: label, value: value, delta_text: delta_text, trend: trend, positive_is_good: positive_is_good, spark_points: Vec.new() }
+}
+
+@noinline
+priv fn wp_render_mtrend_html(mut mt: MetricTrendCard) -> str {
+    let is_good: bool = match mt.trend { .Flat => true, .Up => mt.positive_is_good, .Down => mt.positive_is_good }
+    let dcls: str = if is_good { "mt-delta is-good" } else { "mt-delta is-bad" }
+    let ic: str = match mt.trend { .Up => "arrow-up", .Down => "arrow-down", .Flat => "minus" }
+
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-mtrend", mut mt.base)
+    out.push("><div class=\"mt-top\"><span class=\"mt-lbl\">"); push_html_esc(mut out, mt.label)
+    out.push("</span><span class=\""); out.push(dcls); out.push("\">"); push_inline_icon_svg(mut out, ic)
+    push_html_esc(mut out, mt.delta_text); out.push("</span></div><div class=\"mt-bot\"><span class=\"mt-val dg-num\">")
+    push_html_esc(mut out, mt.value); out.push("</span>")
+    if mt.spark_points.len() >= 2u64 {
+        let mn: u32 = mt.spark_points[0u64]
+        let mx: u32 = mt.spark_points[0u64]
+        let i: u64 = 1u64
+        while i < mt.spark_points.len() {
+            if mt.spark_points[i] < mn { mn = mt.spark_points[i] }
+            if mt.spark_points[i] > mx { mx = mt.spark_points[i] }
+            i = i + 1u64
+        }
+        let span: u64 = if mx > mn { (mx - mn).to_u64() } else { 1u64 }
+        let n: u64 = mt.spark_points.len()
+        out.push("<svg class=\"mt-spark\" viewBox=\"0 0 80 24\" width=\"80\" height=\"24\" aria-hidden=\"true\"><polyline fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" points=\"")
+        let j: u64 = 0u64
+        while j < n {
+            if j > 0u64 { out.push(" ") }
+            let x: u64 = (j * 76u64) / (n - 1u64) + 2u64
+            let y: u64 = 22u64 - (((mt.spark_points[j] - mn).to_u64() * 18u64) / span)
+            out.push_u64(x); out.push(","); out.push_u64(y)
+            j = j + 1u64
+        }
+        out.push("\" /></svg>")
+    }
+    out.push("</div></div>")
+    out
+}
+
+impl MetricTrendCard {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: MetricTrendCard = self; wp_render_mtrend_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.label; o.push(": "); o.push(self.value); o.push(" ("); o.push(self.delta_text); o.push(")"); o }
+    @noinline fn render_ir_json(self) -> str { let x: MetricTrendCard = self; let o: str = "{\"kind\":\"metric_trend_card\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "value", x.value); ir_kv(mut o, "delta", x.delta_text); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for MetricTrendCard {
+    fn control_kind(self) -> str { "metric_trend_card" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: MetricTrendCard = self; UiNode.Custom { kind: "metric_trend_card", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wp_render_mtrend_html(mut x), fallback_text: x.render_tui(t) } }
+}

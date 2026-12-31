@@ -1,0 +1,52 @@
+// Ferro UI — ChunkProgressBar (atoms/indicators).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ChunkProgressBar {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn ChunkProgressBar.new(id: str, title: str) -> ChunkProgressBar {
+    ChunkProgressBar { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn of_render_chunkprog_html(mut cpb: ChunkProgressBar) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-chunkprog", mut cpb.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, cpb.title)
+    h.push("\" data-cpb-cur=\"3\" data-cpb-max=\"5\">")
+    of_hdr(mut h, "cpb-hdr", "cpb-title", cpb.title)
+    h.push("<span class=\"cpb-stat\" data-cpb-stat>3 / 5 chunks · 60%</span></div>")
+    h.push("<div class=\"cpb-body\"><div class=\"cpb-track\" data-cpb-track role=\"progressbar\" aria-label=\"Deployment stages\" aria-valuemin=\"0\" aria-valuemax=\"5\" aria-valuenow=\"3\">")
+    h.push("<div class=\"cpb-seg is-done\" data-cpb-i=\"0\"></div>")
+    h.push("<div class=\"cpb-seg is-done\" data-cpb-i=\"1\"></div>")
+    h.push("<div class=\"cpb-seg is-done\" data-cpb-i=\"2\"></div>")
+    h.push("<div class=\"cpb-seg\" data-cpb-i=\"3\"></div>")
+    h.push("<div class=\"cpb-seg\" data-cpb-i=\"4\"></div>")
+    h.push("</div><div class=\"cpb-ctrls\"><div class=\"cpb-steps\">")
+    h.push("<button type=\"button\" class=\"cpb-step\" data-cpb-dir=\"-1\" aria-label=\"Decrease chunk\">−</button>")
+    h.push("<button type=\"button\" class=\"cpb-step\" data-cpb-dir=\"1\" aria-label=\"Increase chunk\">+</button>")
+    h.push("</div><div class=\"cpb-pres\" role=\"group\" aria-label=\"Chunk presets\">")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-cpb-val=\"1\" aria-pressed=\"false\">1 / 5</button>")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-cpb-val=\"3\" aria-pressed=\"true\">3 / 5</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-cpb-val=\"5\" aria-pressed=\"false\">5 / 5</button>")
+    h.push("</div></div></div></section>")
+    h
+}
+
+impl ChunkProgressBar {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ChunkProgressBar = self; of_render_chunkprog_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let o: str = "ChunkProgressBar: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ChunkProgressBar = self; let o: str = "{\"kind\":\"chunk_progress_bar\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "chunks", 5u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ChunkProgressBar {
+    fn control_kind(self) -> str { "chunk_progress_bar" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ChunkProgressBar = self; UiNode.Custom { kind: "chunk_progress_bar", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: of_render_chunkprog_html(mut x), fallback_text: x.render_tui(t) } }
+}

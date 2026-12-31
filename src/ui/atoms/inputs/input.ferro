@@ -1,0 +1,17 @@
+// Ferro UI — input.
+namespace ui;
+
+pub struct UiInput {
+    pub flags: ControlFlags,
+    pub id: str,
+    pub label: str,
+    pub placeholder: str,
+    pub value: str,
+    pub error_msg: str,
+    pub action_id: str,
+}
+
+@noinline
+pub fn UiInput.new(id: str, label: str, placeholder: str, value: str, action_id: str) -> UiInput {
+    UiInput { flags: ControlFlags.empty(), id: id, label: label, placeholder: placeholder, value: value, error_msg: "", action_id: action_id }
+}

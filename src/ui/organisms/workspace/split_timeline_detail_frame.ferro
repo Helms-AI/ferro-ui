@@ -1,0 +1,65 @@
+// Ferro UI — SplitTimelineDetailFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct TimelineDetailStep {
+    pub id: str,
+    pub stamp: str,
+    pub title: str,
+    pub detail_html: str,
+}
+
+pub struct SplitTimelineDetailFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub steps: Vec<TimelineDetailStep>,
+}
+
+@noinline
+pub fn SplitTimelineDetailFrame.new(id: str, title: str) -> SplitTimelineDetailFrame {
+    SplitTimelineDetailFrame { base: ControlBase.default(id), title: title, steps: Vec.new() }
+}
+
+@noinline
+priv fn m72_render_tldet_html(mut tld: SplitTimelineDetailFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-tldet", mut tld.base)
+    out.push("><div class=\"tld-hdr\"><span class=\"tld-title\">"); push_html_esc(mut out, tld.title)
+    out.push("</span></div><div class=\"tld-body\"><div class=\"tld-spine\" role=\"group\" aria-label=\"Milestone timeline\">")
+    let n: u64 = tld.steps.len()
+    let i: u64 = 0u64
+    while i < n {
+        let act: bool = i == 0u64
+        out.push("<button type=\"button\" class=\"tld-step"); if act { out.push(" active") }
+        out.push("\" data-tld-id=\""); push_html_esc(mut out, tld.steps[i].id)
+        out.push("\" aria-pressed=\""); out.push(if act { "true" } else { "false" })
+        out.push("\"><span class=\"tld-dot\" aria-hidden=\"true\"></span><span class=\"tld-meta\"><span class=\"tld-stamp dg-num\">")
+        push_html_esc(mut out, tld.steps[i].stamp); out.push("</span><span class=\"tld-slbl\">")
+        push_html_esc(mut out, tld.steps[i].title); out.push("</span></span></button>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"tld-detail\">")
+    let j: u64 = 0u64
+    while j < n {
+        out.push("<div class=\"tld-card\" data-tld-card=\""); push_html_esc(mut out, tld.steps[j].id); out.push("\"")
+        if j > 0u64 { out.push(" hidden") }
+        out.push(">"); out.push(tld.steps[j].detail_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl SplitTimelineDetailFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitTimelineDetailFrame = self; m72_render_tldet_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "TimelineDetail: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitTimelineDetailFrame = self; let o: str = "{\"kind\":\"split_timeline_detail_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "steps", x.steps.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitTimelineDetailFrame {
+    fn control_kind(self) -> str { "split_timeline_detail_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitTimelineDetailFrame = self; UiNode.Custom { kind: "split_timeline_detail_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m72_render_tldet_html(mut x), fallback_text: x.render_tui(t) } }
+}

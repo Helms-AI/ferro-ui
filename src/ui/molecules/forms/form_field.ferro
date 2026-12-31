@@ -1,0 +1,7 @@
+// Ferro UI — form_field.
+namespace ui;
+
+pub struct FormField {
+    pub input: UiInput,
+    pub help_text: str,
+}

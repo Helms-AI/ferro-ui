@@ -1,0 +1,59 @@
+// Ferro UI — DockedCommandPaletteHost (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct PaletteHostRow {
+    pub scope: str,
+    pub label: str,
+    pub shortcut: str,
+}
+
+pub struct DockedCommandPaletteHost {
+    pub base: ControlBase,
+    pub title: str,
+    pub rows: Vec<PaletteHostRow>,
+}
+
+@noinline
+pub fn DockedCommandPaletteHost.new(id: str, title: str) -> DockedCommandPaletteHost {
+    DockedCommandPaletteHost { base: ControlBase.default(id), title: title, rows: Vec.new() }
+}
+
+@noinline
+priv fn m90_render_palhst_html(mut plh: DockedCommandPaletteHost) -> str {
+    let n: u64 = plh.rows.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-palhst", mut plh.base)
+    out.push("><div class=\"plh-hdr\"><span class=\"plh-title\">"); push_html_esc(mut out, plh.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Palette visibility\"><button type=\"button\" class=\"sb-tog active\" data-plh-tog=\"1\" aria-pressed=\"true\">Palette</button></div></div>")
+    out.push("<div class=\"plh-sheet\"><div class=\"plh-bar\"><div class=\"sb-group\" role=\"group\" aria-label=\"Palette scope\">")
+    out.push("<button type=\"button\" class=\"sb-tog plh-sc active\" data-plh-sc=\"all\" aria-pressed=\"true\">All</button>")
+    out.push("<button type=\"button\" class=\"sb-tog plh-sc\" data-plh-sc=\"go\" aria-pressed=\"false\">Go</button>")
+    out.push("<button type=\"button\" class=\"sb-tog plh-sc\" data-plh-sc=\"act\" aria-pressed=\"false\">Actions</button>")
+    out.push("</div><span class=\"plh-cnt dg-num\" data-plh-cnt>"); out.push_u64(n); out.push(" matches</span></div><div class=\"plh-list\">")
+    let i: u64 = 0u64
+    while i < n {
+        let sc: str = if plh.rows[i].scope == "act" { "act" } else { "go" }
+        out.push("<div class=\"plh-row\" data-plh-sc=\""); out.push(sc)
+        out.push("\"><span class=\"plh-rlbl\">"); push_html_esc(mut out, plh.rows[i].label)
+        out.push("</span><kbd class=\"plh-kbd\">"); push_html_esc(mut out, plh.rows[i].shortcut)
+        out.push("</kbd></div>")
+        i = i + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl DockedCommandPaletteHost {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DockedCommandPaletteHost = self; m90_render_palhst_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "CommandPaletteHost: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DockedCommandPaletteHost = self; let o: str = "{\"kind\":\"docked_command_palette_host\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DockedCommandPaletteHost {
+    fn control_kind(self) -> str { "docked_command_palette_host" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DockedCommandPaletteHost = self; UiNode.Custom { kind: "docked_command_palette_host", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m90_render_palhst_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,84 @@
+// Ferro UI — NotificationStack (molecules/overlays).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ToastItem {
+    pub id: str,
+    pub tone: BannerTone,
+    pub title: str,
+    pub message: str,
+    pub timestamp: str,
+    pub action_label: str,
+}
+
+pub struct NotificationStack {
+    pub base: ControlBase,
+    pub items: Vec<ToastItem>,
+}
+
+@noinline
+pub fn NotificationStack.new(id: str) -> NotificationStack {
+    NotificationStack { base: ControlBase.default(id), items: Vec.new() }
+}
+
+@noinline
+priv fn no_render_toasts_html(mut ns: NotificationStack) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-toast-stack", mut ns.base)
+    out.push(" role=\"status\" aria-live=\"polite\">")
+    let i: u64 = 0u64
+    while i < ns.items.len() {
+        out.push("<div class=\"ui-toast ui-toast-"); out.push(no_banner_tone_str(ns.items[i].tone)); out.push("\"><span class=\"ui-toast-ic\">")
+        push_inline_icon_svg(mut out, no_banner_icon(ns.items[i].tone))
+        out.push("</span><div class=\"ui-toast-body\"><div class=\"ui-toast-top\"><span class=\"ui-toast-title\">")
+        push_html_esc(mut out, ns.items[i].title); out.push("</span>")
+        if ns.items[i].timestamp.len() > 0u64 { out.push("<span class=\"ui-toast-ts\">"); push_html_esc(mut out, ns.items[i].timestamp); out.push("</span>") }
+        out.push("</div><div class=\"ui-toast-msg\">"); push_html_esc(mut out, ns.items[i].message); out.push("</div></div>")
+        if ns.items[i].action_label.len() > 0u64 {
+            out.push("<button type=\"button\" class=\"ui-btn sz-xs\">"); push_html_esc(mut out, ns.items[i].action_label); out.push("</button>")
+        }
+        out.push("<button type=\"button\" class=\"ui-toast-x\" aria-label=\"Dismiss notification\">"); push_inline_icon_svg(mut out, "close"); out.push("</button></div>")
+        i = i + 1u64
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn no_render_toasts_tui(mut ns: NotificationStack) -> str {
+    let out: str = ""
+    let i: u64 = 0u64
+    while i < ns.items.len() {
+        out.push("["); out.push(no_banner_tone_str(ns.items[i].tone)); out.push("] ")
+        out.push(ns.items[i].title); out.push(": "); out.push(ns.items[i].message); out.push("\n")
+        i = i + 1u64
+    }
+    out
+}
+
+@noinline
+priv fn no_render_toasts_ir(mut ns: NotificationStack) -> str {
+    let out: str = "{\"kind\":\"notification_stack\""
+    ir_kv(mut out, "id", ns.base.id)
+    push_control_base_ir(mut out, mut ns.base)
+    ir_ku(mut out, "count", ns.items.len())
+    out.push("}")
+    out
+}
+
+impl NotificationStack {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let n: NotificationStack = self; no_render_toasts_html(mut n) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let n: NotificationStack = self; no_render_toasts_tui(mut n) }
+    @noinline fn render_ir_json(self) -> str { let n: NotificationStack = self; no_render_toasts_ir(mut n) }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for NotificationStack {
+    fn control_kind(self) -> str { "notification_stack" }
+    fn slot_name(self) -> str { "overlay" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, _t: ThemeTokens) -> UiNode {
+        let n: NotificationStack = self
+        UiNode.Custom { kind: "notification_stack", id: n.base.id, slot: "overlay", props_json: no_render_toasts_ir(mut n), fallback_html: no_render_toasts_html(mut n), fallback_text: no_render_toasts_tui(mut n) }
+    }
+}

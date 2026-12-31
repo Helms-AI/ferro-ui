@@ -1,0 +1,78 @@
+// Ferro UI — SplitFilterTreeFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct FilterTreeLeaf {
+    pub id: str,
+    pub group: str,
+    pub label: str,
+    pub meta: str,
+    pub detail_html: str,
+}
+
+pub struct SplitFilterTreeFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub leaves: Vec<FilterTreeLeaf>,
+}
+
+@noinline
+pub fn SplitFilterTreeFrame.new(id: str, title: str) -> SplitFilterTreeFrame {
+    SplitFilterTreeFrame { base: ControlBase.default(id), title: title, leaves: Vec.new() }
+}
+
+@noinline
+priv fn m72_emit_tree_group(mut out: str, grp_id: str, grp_label: str, leaves: Vec<FilterTreeLeaf>) {
+    out.push("<button type=\"button\" class=\"ftr-grp\" data-ftr-grp=\""); push_html_esc(mut out, grp_id)
+    out.push("\" aria-expanded=\"true\"><span class=\"ftr-chev\" aria-hidden=\"true\">&#9662;</span><span class=\"ftr-glbl\">")
+    push_html_esc(mut out, grp_label)
+    out.push("</span></button><div class=\"ftr-sub\" data-ftr-sub=\""); push_html_esc(mut out, grp_id); out.push("\">")
+    let i: u64 = 0u64
+    while i < leaves.len() {
+        if leaves[i].group == grp_id {
+            let act: bool = i == 0u64
+            out.push("<button type=\"button\" class=\"ftr-leaf"); if act { out.push(" active") }
+            out.push("\" data-ftr-leaf=\""); push_html_esc(mut out, leaves[i].id)
+            out.push("\" aria-pressed=\""); out.push(if act { "true" } else { "false" })
+            out.push("\"><span class=\"ftr-llbl\">"); push_html_esc(mut out, leaves[i].label)
+            out.push("</span><span class=\"ftr-lmeta dg-num\">"); push_html_esc(mut out, leaves[i].meta)
+            out.push("</span></button>")
+        }
+        i = i + 1u64
+    }
+    out.push("</div>")
+}
+
+@noinline
+priv fn m72_render_fltree_html(mut ftr: SplitFilterTreeFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-fltree", mut ftr.base)
+    out.push("><div class=\"ftr-hdr\"><span class=\"ftr-title\">"); push_html_esc(mut out, ftr.title)
+    out.push("</span></div><div class=\"ftr-body\"><nav class=\"ftr-nav\" aria-label=\"Filter tree\">")
+    m72_emit_tree_group(mut out, "core", "Core Modules", ftr.leaves)
+    m72_emit_tree_group(mut out, "ext", "Extensions", ftr.leaves)
+    out.push("</nav><div class=\"ftr-stage\">")
+    let j: u64 = 0u64
+    while j < ftr.leaves.len() {
+        out.push("<div class=\"ftr-pane\" data-ftr-pane=\""); push_html_esc(mut out, ftr.leaves[j].id); out.push("\"")
+        if j > 0u64 { out.push(" hidden") }
+        out.push(">"); out.push(ftr.leaves[j].detail_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl SplitFilterTreeFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitFilterTreeFrame = self; m72_render_fltree_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "FilterTree: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitFilterTreeFrame = self; let o: str = "{\"kind\":\"split_filter_tree_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "leaves", x.leaves.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitFilterTreeFrame {
+    fn control_kind(self) -> str { "split_filter_tree_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitFilterTreeFrame = self; UiNode.Custom { kind: "split_filter_tree_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m72_render_fltree_html(mut x), fallback_text: x.render_tui(t) } }
+}

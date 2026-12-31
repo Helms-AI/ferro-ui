@@ -1,0 +1,58 @@
+// Ferro UI — SpeechVoiceInputBar (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SpeechVoiceInputBar {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn SpeechVoiceInputBar.new(id: str, title: str) -> SpeechVoiceInputBar {
+    SpeechVoiceInputBar { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn of_render_voicebar_html(mut svi: SpeechVoiceInputBar) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-voicebar", mut svi.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, svi.title)
+    h.push("\" data-svi-live=\"0\" data-svi-cur-lang=\"en-US\">")
+    of_hdr(mut h, "svi-hdr", "svi-title", svi.title)
+    h.push("<span class=\"svi-stat\" data-svi-stat>Standby · en-US</span></div>")
+    h.push("<div class=\"svi-body\"><div class=\"svi-row\">")
+    h.push("<button type=\"button\" class=\"svi-rec\" data-svi-rec aria-pressed=\"false\">Record</button>")
+    h.push("<svg class=\"svi-wave\" data-svi-wave viewBox=\"0 0 180 28\" role=\"img\" aria-label=\"Voice input levels\">")
+    h.push("<rect x=\"4\" y=\"10\" width=\"6\" height=\"8\" rx=\"2\"/><rect x=\"16\" y=\"6\" width=\"6\" height=\"16\" rx=\"2\"/>")
+    h.push("<rect x=\"28\" y=\"3\" width=\"6\" height=\"22\" rx=\"2\"/><rect x=\"40\" y=\"8\" width=\"6\" height=\"12\" rx=\"2\"/>")
+    h.push("<rect x=\"52\" y=\"5\" width=\"6\" height=\"18\" rx=\"2\"/><rect x=\"64\" y=\"9\" width=\"6\" height=\"10\" rx=\"2\"/>")
+    h.push("<rect x=\"76\" y=\"4\" width=\"6\" height=\"20\" rx=\"2\"/><rect x=\"88\" y=\"7\" width=\"6\" height=\"14\" rx=\"2\"/>")
+    h.push("<rect x=\"100\" y=\"10\" width=\"6\" height=\"8\" rx=\"2\"/><rect x=\"112\" y=\"6\" width=\"6\" height=\"16\" rx=\"2\"/>")
+    h.push("<rect x=\"124\" y=\"3\" width=\"6\" height=\"22\" rx=\"2\"/><rect x=\"136\" y=\"9\" width=\"6\" height=\"10\" rx=\"2\"/>")
+    h.push("<rect x=\"148\" y=\"6\" width=\"6\" height=\"16\" rx=\"2\"/><rect x=\"160\" y=\"10\" width=\"6\" height=\"8\" rx=\"2\"/></svg>")
+    h.push("<div class=\"svi-langs\" role=\"group\" aria-label=\"Speech locale\">")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-svi-lang=\"en-US\" aria-pressed=\"true\">en-US</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-svi-lang=\"de-DE\" aria-pressed=\"false\">de-DE</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-svi-lang=\"ja-JP\" aria-pressed=\"false\">ja-JP</button>")
+    h.push("</div></div>")
+    h.push("<div class=\"svi-out\" data-svi-out>Tap Record or choose a sample command below…</div>")
+    h.push("<div class=\"svi-samps\" role=\"group\" aria-label=\"Sample utterances\">")
+    h.push("<button type=\"button\" class=\"svi-sample\" data-svi-txt=\"Open latency dashboard\">\"Open latency dashboard\"</button>")
+    h.push("<button type=\"button\" class=\"svi-sample\" data-svi-txt=\"Filter P0 incidents\">\"Filter P0 incidents\"</button>")
+    h.push("</div></div></section>")
+    h
+}
+
+impl SpeechVoiceInputBar {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SpeechVoiceInputBar = self; of_render_voicebar_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SpeechVoiceInputBar: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SpeechVoiceInputBar = self; let o: str = "{\"kind\":\"speech_voice_input_bar\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "lang", "en-US"); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SpeechVoiceInputBar {
+    fn control_kind(self) -> str { "speech_voice_input_bar" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SpeechVoiceInputBar = self; UiNode.Custom { kind: "speech_voice_input_bar", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: of_render_voicebar_html(mut x), fallback_text: x.render_tui(t) } }
+}

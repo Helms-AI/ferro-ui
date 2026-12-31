@@ -1,0 +1,77 @@
+// Ferro UI — DropdownMenu (molecules/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DropdownMenuItem {
+    pub id: str,
+    pub label: str,
+    pub icon: str,
+    pub shortcut: str,
+    pub danger: bool,
+    pub disabled: bool,
+    pub separator_before: bool,
+}
+
+pub struct DropdownMenu {
+    pub base: ControlBase,
+    pub title: str,
+    pub items: Vec<DropdownMenuItem>,
+}
+
+@noinline
+pub fn DropdownMenu.new(id: str, title: str) -> DropdownMenu {
+    DropdownMenu { base: ControlBase.default(id), title: title, items: Vec.new() }
+}
+
+@noinline
+priv fn ep_render_ctxmenu_html(mut cm: DropdownMenu) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-ctxmenu el-floating", mut cm.base)
+    out.push(" role=\"menu\" aria-label=\""); push_html_esc(mut out, cm.title); out.push("\">")
+    if cm.title.len() > 0u64 { out.push("<div class=\"ui-ctx-hdr\">"); push_html_esc(mut out, cm.title); out.push("</div>") }
+    let i: u64 = 0u64
+    while i < cm.items.len() {
+        if cm.items[i].separator_before { out.push("<div class=\"ui-ctx-sep\" role=\"separator\"></div>") }
+        out.push("<div class=\"ui-ctx-item")
+        if cm.items[i].danger { out.push(" is-danger") }
+        if cm.items[i].disabled { out.push(" is-disabled") }
+        out.push("\" role=\"menuitem\" id=\""); push_html_esc(mut out, cm.items[i].id)
+        if cm.items[i].disabled { out.push("\" aria-disabled=\"true") }
+        out.push("\"><span class=\"ui-ctx-l\">")
+        if cm.items[i].icon.len() > 0u64 { push_inline_icon_svg(mut out, cm.items[i].icon) }
+        out.push("<span>"); push_html_esc(mut out, cm.items[i].label); out.push("</span></span>")
+        if cm.items[i].shortcut.len() > 0u64 { push_kbd_keycaps_html(mut out, cm.items[i].shortcut) }
+        out.push("</div>")
+        i = i + 1u64
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn ep_render_ctxmenu_tui(mut cm: DropdownMenu) -> str {
+    let out: str = "["; out.push(cm.title); out.push("]\n")
+    let i: u64 = 0u64
+    while i < cm.items.len() {
+        if cm.items[i].separator_before { out.push("  ---\n") }
+        out.push("  "); out.push(cm.items[i].label)
+        if cm.items[i].shortcut.len() > 0u64 { out.push(" ["); out.push(cm.items[i].shortcut); out.push("]") }
+        out.push("\n")
+        i = i + 1u64
+    }
+    out
+}
+
+impl DropdownMenu {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DropdownMenu = self; ep_render_ctxmenu_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let x: DropdownMenu = self; ep_render_ctxmenu_tui(mut x) }
+    @noinline fn render_ir_json(self) -> str { let x: DropdownMenu = self; let o: str = "{\"kind\":\"dropdown_menu\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", x.items.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DropdownMenu {
+    fn control_kind(self) -> str { "dropdown_menu" }
+    fn slot_name(self) -> str { "overlay" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DropdownMenu = self; UiNode.Custom { kind: "dropdown_menu", id: x.base.id, slot: "overlay", props_json: x.render_ir_json(), fallback_html: ep_render_ctxmenu_html(mut x), fallback_text: x.render_tui(t) } }
+}

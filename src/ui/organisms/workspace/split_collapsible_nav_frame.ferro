@@ -1,0 +1,70 @@
+// Ferro UI — SplitCollapsibleNavFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CollNavTab {
+    pub id: str,
+    pub glyph: str,
+    pub label: str,
+    pub body_html: str,
+}
+
+pub struct SplitCollapsibleNavFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub active_tab: str,
+    pub tabs: Vec<CollNavTab>,
+}
+
+@noinline
+pub fn SplitCollapsibleNavFrame.new(id: str, title: str, active_tab: str) -> SplitCollapsibleNavFrame {
+    SplitCollapsibleNavFrame { base: ControlBase.default(id), title: title, active_tab: active_tab, tabs: Vec.new() }
+}
+
+@noinline
+priv fn ws_render_collnav_html(mut cnv: SplitCollapsibleNavFrame) -> str {
+    let at: str = if cnv.active_tab.len() == 0u64 && cnv.tabs.len() > 0u64 { cnv.tabs[0u64].id } else { cnv.active_tab }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-collnav", mut cnv.base)
+    out.push("><div class=\"cnv-hdr\"><span class=\"cnv-title\">"); push_html_esc(mut out, cnv.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Navigation rail mode\"><button type=\"button\" class=\"sb-tog\" data-cnv-rail=\"1\" aria-pressed=\"false\">Rail</button></div></div><div class=\"cnv-body\"><nav class=\"cnv-side\" role=\"tablist\" aria-label=\"Workspace navigation\">")
+    let i: u64 = 0u64
+    while i < cnv.tabs.len() {
+        let act: bool = cnv.tabs[i].id == at
+        out.push("<button type=\"button\" class=\"cnv-nav"); if act { out.push(" active") }
+        out.push("\" data-cnv-tab=\""); push_html_esc(mut out, cnv.tabs[i].id)
+        out.push("\" aria-selected=\""); out.push(if act { "true" } else { "false" })
+        out.push("\" title=\""); push_html_esc(mut out, cnv.tabs[i].label)
+        out.push("\" aria-label=\""); push_html_esc(mut out, cnv.tabs[i].label)
+        out.push("\"><span class=\"cnv-glyph dg-num\">"); push_html_esc(mut out, cnv.tabs[i].glyph)
+        out.push("</span><span class=\"cnv-lbl\">"); push_html_esc(mut out, cnv.tabs[i].label)
+        out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("</nav><div class=\"cnv-stage\">")
+    let j: u64 = 0u64
+    while j < cnv.tabs.len() {
+        let act: bool = cnv.tabs[j].id == at
+        out.push("<div class=\"cnv-pane"); if act { out.push(" is-active") }
+        out.push("\" data-cnv-pane=\""); push_html_esc(mut out, cnv.tabs[j].id); out.push("\"")
+        if !act { out.push(" hidden") }
+        out.push(">"); out.push(cnv.tabs[j].body_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl SplitCollapsibleNavFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitCollapsibleNavFrame = self; ws_render_collnav_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "CollNav: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitCollapsibleNavFrame = self; let o: str = "{\"kind\":\"split_collapsible_nav_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "tabs", x.tabs.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitCollapsibleNavFrame {
+    fn control_kind(self) -> str { "split_collapsible_nav_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitCollapsibleNavFrame = self; UiNode.Custom { kind: "split_collapsible_nav_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ws_render_collnav_html(mut x), fallback_text: x.render_tui(t) } }
+}

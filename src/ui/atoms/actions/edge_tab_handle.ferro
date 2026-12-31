@@ -1,0 +1,52 @@
+// Ferro UI — EdgeTabHandle Precision Atom (atoms/actions).
+// Machined draggable edge handle tab (e.g. "Terminal").
+namespace ui;
+
+pub struct EdgeTabHandle {
+    pub base: ControlBase,
+    pub label: str,
+    pub edge: str,
+    pub active: bool,
+}
+
+@noinline
+pub fn EdgeTabHandle.new(id: str, label: str, edge: str, active: bool) -> EdgeTabHandle {
+    EdgeTabHandle { base: ControlBase.default(id), label: label, edge: edge, active: active }
+}
+
+@noinline
+priv fn eth_render_html(mut x: EdgeTabHandle, t: ThemeTokens) -> str {
+    let cls: str = if x.active { "ui-edge-tab active" } else { "ui-edge-tab" }
+    let out: str = ""
+    emit_control_base_open(mut out, "button", cls, mut x.base)
+    out.push(" type=\"button\" data-edge=\""); push_html_esc(mut out, x.edge)
+    out.push("\" aria-pressed=\""); out.push(if x.active { "true" } else { "false" })
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><span class=\"ui-eth-grip\" aria-hidden=\"true\">⋮</span><span>"); push_html_esc(mut out, x.label); out.push("</span></button>")
+    out
+}
+
+impl EdgeTabHandle {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: EdgeTabHandle = self; eth_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = if self.active { resolve_atom_accent(t, self.base.theme) } else { resolve_atom_fg(t, self.base.theme, t.text_secondary) }
+        let out: str = ""
+        push_ansi_fg(mut out, fg); out.push("["); out.push(self.label); out.push("]\x1b[0m"); out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: EdgeTabHandle = self
+        let out: str = "{\"kind\":\"edge_tab_handle\""
+        ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "label", x.label); ir_kv(mut out, "edge", x.edge); ir_kb(mut out, "active", x.active)
+        push_control_base_ir(mut out, mut x.base); out.push("}"); out
+    }
+}
+
+impl CustomControl for EdgeTabHandle {
+    fn control_kind(self) -> str { "edge_tab_handle" }
+    fn slot_name(self) -> str { "status.bar" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: EdgeTabHandle = self
+        UiNode.Custom { kind: "edge_tab_handle", id: x.base.id, slot: "status.bar", props_json: x.render_ir_json(), fallback_html: eth_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

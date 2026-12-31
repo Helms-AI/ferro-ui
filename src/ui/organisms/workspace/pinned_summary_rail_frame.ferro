@@ -1,0 +1,41 @@
+// Ferro UI — PinnedSummaryRailFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct PinnedSummaryRailFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub stage_html: str,
+    pub rail_html: str,
+}
+
+@noinline
+pub fn PinnedSummaryRailFrame.new(id: str, title: str, stage_html: str, rail_html: str) -> PinnedSummaryRailFrame {
+    PinnedSummaryRailFrame { base: ControlBase.default(id), title: title, stage_html: stage_html, rail_html: rail_html }
+}
+
+@noinline
+priv fn df_render_sumrail_html(mut smr: PinnedSummaryRailFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-sumrail", mut smr.base)
+    out.push("><div class=\"smr-hdr\"><span class=\"smr-title\">"); push_html_esc(mut out, smr.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Summary rail toggle\"><button type=\"button\" class=\"sb-tog active\" data-smr-tog=\"1\" aria-pressed=\"true\">Summary</button></div></div><div class=\"smr-body\"><div class=\"smr-stage\">")
+    out.push(smr.stage_html)
+    out.push("</div><aside class=\"smr-rail\"><div class=\"smr-rhdr\">Summary</div><div class=\"smr-rbody\">")
+    out.push(smr.rail_html); out.push("</div></aside></div></section>")
+    out
+}
+
+impl PinnedSummaryRailFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: PinnedSummaryRailFrame = self; df_render_sumrail_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SummaryRail: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: PinnedSummaryRailFrame = self; let o: str = "{\"kind\":\"pinned_summary_rail_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for PinnedSummaryRailFrame {
+    fn control_kind(self) -> str { "pinned_summary_rail_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: PinnedSummaryRailFrame = self; UiNode.Custom { kind: "pinned_summary_rail_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: df_render_sumrail_html(mut x), fallback_text: x.render_tui(t) } }
+}

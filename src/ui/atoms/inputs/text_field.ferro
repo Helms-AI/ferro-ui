@@ -1,0 +1,69 @@
+// Ferro UI — TextField (atoms/inputs).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct TextField {
+    pub base: ControlBase,
+    pub label: str,
+    pub placeholder: str,
+    pub value: str,
+    pub prefix_text: str,
+    pub suffix_text: str,
+    pub clearable: bool,
+    pub password: bool,
+    pub max_chars: u32,
+    pub error_msg: str,
+    pub help_text: str,
+}
+
+@noinline
+pub fn TextField.new(id: str, label: str, placeholder: str, value: str) -> TextField {
+    TextField { base: ControlBase.default(id), label: label, placeholder: placeholder, value: value, prefix_text: "", suffix_text: "", clearable: false, password: false, max_chars: 0u32, error_msg: "", help_text: "" }
+}
+
+@noinline
+priv fn ie_render_tf_html(mut tf: TextField) -> str {
+    let cls: str = if tf.error_msg.len() > 0u64 { "ui-field ui-tf is-invalid" } else { "ui-field ui-tf" }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", cls, mut tf.base)
+    out.push("><label class=\"ui-label\" for=\"in_"); push_html_esc(mut out, tf.base.id); out.push("\">")
+    push_html_esc(mut out, tf.label); out.push("</label><div class=\"ui-tf-box\">")
+    let li: str = tf.base.leading_icon()
+    if li.len() > 0u64 { out.push("<span class=\"ui-tf-ic\">"); push_inline_icon_svg(mut out, li); out.push("</span>") }
+    if tf.prefix_text.len() > 0u64 { out.push("<span class=\"ui-ctrl-prefix\">"); push_html_esc(mut out, tf.prefix_text); out.push("</span>") }
+    out.push("<input class=\"ui-tf-in\" id=\"in_"); push_html_esc(mut out, tf.base.id)
+    out.push("\" type=\""); out.push(if tf.password { "password" } else { "text" })
+    out.push("\" placeholder=\""); push_html_esc(mut out, tf.placeholder)
+    out.push("\" value=\""); push_html_esc(mut out, tf.value); out.push("\"")
+    if tf.max_chars > 0u32 { out.push(" maxlength=\""); out.push_u64(tf.max_chars.to_u64()); out.push("\"") }
+    if tf.error_msg.len() > 0u64 { out.push(" aria-invalid=\"true\"") }
+    out.push(" />")
+    if tf.clearable && tf.value.len() > 0u64 { out.push("<span class=\"ui-tf-clr\" aria-hidden=\"true\">"); push_inline_icon_svg(mut out, "close"); out.push("</span>") }
+    if tf.suffix_text.len() > 0u64 { out.push("<span class=\"ui-ctrl-suffix\">"); push_html_esc(mut out, tf.suffix_text); out.push("</span>") }
+    out.push("</div>")
+    ie_push_field_meta(mut out, tf.error_msg, tf.help_text, tf.value.len(), tf.max_chars)
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn ie_audit_tf(mut tf: TextField) -> UiAuditReport {
+    let v: UiAuditVisitor = UiAuditVisitor.new()
+    v.nodes_visited = 1u64
+    ie_audit_label_placeholder(tf.base.id, tf.label, tf.placeholder, mut v)
+    v.finish()
+}
+
+impl TextField {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let f: TextField = self; ie_render_tf_html(mut f) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let o: str = self.label; o.push(": ["); o.push(self.prefix_text); o.push(self.value); o.push(self.suffix_text); o.push("]"); o }
+    @noinline fn render_ir_json(self) -> str { let f: TextField = self; let o: str = "{\"kind\":\"text_field\""; ir_kv(mut o, "id", f.base.id); push_control_base_ir(mut o, mut f.base); ir_kv(mut o, "label", f.label); ir_kv(mut o, "value", f.value); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let f: TextField = self; ie_audit_tf(mut f) }
+}
+
+impl CustomControl for TextField {
+    fn control_kind(self) -> str { "text_field" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { let f: TextField = self; ie_audit_tf(mut f).violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let f: TextField = self; UiNode.Custom { kind: "text_field", id: f.base.id, slot: "center.main", props_json: f.render_ir_json(), fallback_html: ie_render_tf_html(mut f), fallback_text: f.render_tui(t) } }
+}

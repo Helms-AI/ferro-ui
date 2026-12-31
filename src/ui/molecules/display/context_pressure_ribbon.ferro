@@ -1,0 +1,50 @@
+// Ferro UI — ContextPressureRibbon Generic Molecule (molecules/display, Audit C102).
+// Segmented context meter with 80% compaction tick and hatched reserve tail.
+namespace ui;
+
+pub struct ContextPressureRibbon {
+    pub base: ControlBase,
+    pub used_pct: u32,
+    pub compact_tick_pct: u32,
+    pub summary: str,
+}
+
+@noinline
+pub fn ContextPressureRibbon.new(id: str, used_pct: u32, compact_tick_pct: u32, summary: str) -> ContextPressureRibbon {
+    ContextPressureRibbon { base: ControlBase.default(id), used_pct: used_pct, compact_tick_pct: compact_tick_pct, summary: summary }
+}
+
+@noinline
+priv fn cpr_render_html(mut x: ContextPressureRibbon, t: ThemeTokens) -> str {
+    let bar: ReserveTickBar = ReserveTickBar.new("cpr_bar", x.used_pct, x.compact_tick_pct, "Context pressure")
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-ctx-pressure", mut x.base)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"ui-cpr-hdr\"><span>Context Pressure</span><span>"); push_html_esc(mut out, x.summary)
+    out.push("</span></div>"); out.push(bar.render_html(t)); out.push("</div>")
+    out
+}
+
+impl ContextPressureRibbon {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ContextPressureRibbon = self; cpr_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let bar: ReserveTickBar = ReserveTickBar.new("cpr_bar", self.used_pct, self.compact_tick_pct, self.summary)
+        bar.render_tui(t)
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: ContextPressureRibbon = self
+        let out: str = "{\"kind\":\"context_pressure_ribbon\""
+        ir_kv(mut out, "id", x.base.id); ir_ku(mut out, "used_pct", x.used_pct.to_u64()); ir_ku(mut out, "compact_tick_pct", x.compact_tick_pct.to_u64()); ir_kv(mut out, "summary", x.summary)
+        push_control_base_ir(mut out, mut x.base); out.push("}"); out
+    }
+}
+
+impl CustomControl for ContextPressureRibbon {
+    fn control_kind(self) -> str { "context_pressure_ribbon" }
+    fn slot_name(self) -> str { "status.bar" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: ContextPressureRibbon = self
+        UiNode.Custom { kind: "context_pressure_ribbon", id: x.base.id, slot: "status.bar", props_json: x.render_ir_json(), fallback_html: cpr_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

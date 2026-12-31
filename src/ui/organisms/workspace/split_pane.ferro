@@ -1,0 +1,9 @@
+// Ferro UI — split_pane.
+namespace ui;
+
+pub struct SplitPane {
+    pub sidebar_width: u32,
+    pub min_center_width: u32,
+    pub sidebar: Vec<UiNode>,
+    pub center: Vec<UiNode>,
+}

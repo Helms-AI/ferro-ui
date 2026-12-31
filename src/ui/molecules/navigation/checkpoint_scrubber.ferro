@@ -1,0 +1,57 @@
+// Ferro UI — CheckpointScrubber Generic Molecule (molecules/navigation, Audit C108).
+// RulerAxis + draggable checkpoint tick handle + MonoDiffStat delta.
+namespace ui;
+
+pub struct CheckpointScrubber {
+    pub base: ControlBase,
+    pub current_step: u32,
+    pub total_steps: u32,
+    pub added: u32,
+    pub removed: u32,
+}
+
+@noinline
+pub fn CheckpointScrubber.new(id: str, current_step: u32, total_steps: u32, added: u32, removed: u32) -> CheckpointScrubber {
+    CheckpointScrubber { base: ControlBase.default(id), current_step: current_step, total_steps: total_steps, added: added, removed: removed }
+}
+
+@noinline
+priv fn cks_render_html(mut x: CheckpointScrubber, t: ThemeTokens) -> str {
+    let ruler: RulerAxis = RulerAxis.new("cks_ruler", x.total_steps, 1u32, "")
+    let diff: MonoDiffStat = MonoDiffStat.new("cks_diff", x.added, x.removed)
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-ckpt-scrubber", mut x.base)
+    out.push(" data-step=\""); out.push_u64(x.current_step.to_u64())
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"ui-cks-top\"><span>Checkpoint "); out.push_u64(x.current_step.to_u64())
+    out.push(" / "); out.push_u64(x.total_steps.to_u64()); out.push("</span>")
+    out.push(diff.render_html(t)); out.push("</div>")
+    out.push(ruler.render_html(t)); out.push("</div>")
+    out
+}
+
+impl CheckpointScrubber {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: CheckpointScrubber = self; cks_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let diff: MonoDiffStat = MonoDiffStat.new("cks_diff", self.added, self.removed)
+        let out: str = "Checkpoint "
+        out.push_u64(self.current_step.to_u64()); out.push("/"); out.push_u64(self.total_steps.to_u64()); out.push(" ")
+        out.push(diff.render_tui(t)); out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: CheckpointScrubber = self
+        let out: str = "{\"kind\":\"checkpoint_scrubber\""
+        ir_kv(mut out, "id", x.base.id); ir_ku(mut out, "current_step", x.current_step.to_u64()); ir_ku(mut out, "total_steps", x.total_steps.to_u64())
+        push_control_base_ir(mut out, mut x.base); out.push("}"); out
+    }
+}
+
+impl CustomControl for CheckpointScrubber {
+    fn control_kind(self) -> str { "checkpoint_scrubber" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: CheckpointScrubber = self
+        UiNode.Custom { kind: "checkpoint_scrubber", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: cks_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

@@ -1,0 +1,86 @@
+// Ferro UI — GanttChartPanel (organisms/data).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct GanttTask {
+    pub name: str,
+    pub owner: str,
+    pub pct: u32,
+    pub start_pct: u32,
+    pub width_pct: u32,
+    pub milestone: bool,
+}
+
+pub struct GanttChartPanel {
+    pub base: ControlBase,
+    pub title: str,
+    pub zoom: str,
+    pub tasks: Vec<GanttTask>,
+}
+
+@noinline
+pub fn GanttChartPanel.new(id: str, title: str, zoom: str) -> GanttChartPanel {
+    GanttChartPanel { base: ControlBase.default(id), title: title, zoom: zoom, tasks: Vec.new() }
+}
+
+@noinline
+priv fn egs_render_gantt_html(mut gnt: GanttChartPanel) -> str {
+    let is_day: bool = gnt.zoom == "day"
+    let is_mon: bool = gnt.zoom == "month"
+    let is_wk: bool = !is_day && !is_mon
+    let zcls: str = if is_day { "ui-gantt z-day" } else if is_mon { "ui-gantt z-month" } else { "ui-gantt z-week" }
+    let slbl: str = if is_day { "Scale: Day" } else if is_mon { "Scale: Month" } else { "Scale: Week" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", zcls, mut gnt.base)
+    out.push("><div class=\"gnt-hdr\"><span class=\"gnt-title\">"); push_html_esc(mut out, gnt.title)
+    out.push("</span><div class=\"gnt-ctrls\"><span class=\"gnt-scale dg-num\" data-gnt-scale>"); out.push(slbl)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Timeline zoom\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_day { out.push(" active") }
+    out.push("\" data-gnt-z=\"day\" aria-pressed=\""); out.push(if is_day { "true" } else { "false" }); out.push("\">Day</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_wk { out.push(" active") }
+    out.push("\" data-gnt-z=\"week\" aria-pressed=\""); out.push(if is_wk { "true" } else { "false" }); out.push("\">Week</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if is_mon { out.push(" active") }
+    out.push("\" data-gnt-z=\"month\" aria-pressed=\""); out.push(if is_mon { "true" } else { "false" }); out.push("\">Month</button>")
+    out.push("</div></div></div><div class=\"gnt-body\"><div class=\"gnt-wbs\"><div class=\"gnt-whdr\"><span>Task</span><span>Owner</span><span class=\"gnt-r\">Done</span></div>")
+    let n: u64 = gnt.tasks.len()
+    let i: u64 = 0u64
+    while i < n {
+        let p: u32 = gnt.tasks[i].pct
+        out.push("<div class=\"gnt-wrow\"><span class=\"gnt-tname\">"); push_html_esc(mut out, gnt.tasks[i].name)
+        out.push("</span><span class=\"gnt-own\">"); push_html_esc(mut out, gnt.tasks[i].owner)
+        out.push("</span><span class=\"gnt-pct dg-num\">${p}%</span></div>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"gnt-tl\"><div class=\"gnt-thdr\"><span>W1</span><span>W2</span><span>W3</span><span>W4</span></div><div class=\"gnt-tracks\">")
+    out.push("<svg class=\"gnt-conn\" viewBox=\"0 0 100 136\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><path d=\"M36 17 H42 V51 H36\" fill=\"none\" stroke=\"var(--ui-text-muted)\" stroke-width=\"1.2\" vector-effect=\"non-scaling-stroke\"/></svg>")
+    let j: u64 = 0u64
+    while j < n {
+        let sp: u32 = gnt.tasks[j].start_pct
+        let wp: u32 = gnt.tasks[j].width_pct
+        let pc: u32 = gnt.tasks[j].pct
+        out.push("<div class=\"gnt-trow\">")
+        if gnt.tasks[j].milestone {
+            out.push("<span class=\"gnt-diamond\" style=\"left:${sp}%\" title=\"Milestone\"></span>")
+        } else {
+            out.push("<div class=\"gnt-bar\" style=\"left:${sp}%;width:${wp}%\"><div class=\"gnt-fill\" style=\"width:${pc}%\"></div></div>")
+        }
+        out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></div></section>")
+    out
+}
+
+impl GanttChartPanel {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: GanttChartPanel = self; egs_render_gantt_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "GanttChartPanel: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: GanttChartPanel = self; let o: str = "{\"kind\":\"gantt_chart_panel\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "tasks", x.tasks.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for GanttChartPanel {
+    fn control_kind(self) -> str { "gantt_chart_panel" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: GanttChartPanel = self; UiNode.Custom { kind: "gantt_chart_panel", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: egs_render_gantt_html(mut x), fallback_text: x.render_tui(t) } }
+}

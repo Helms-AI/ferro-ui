@@ -1,0 +1,51 @@
+// Ferro UI — SplitPreviewEditorFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SplitPreviewEditorFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub mode: str,
+    pub source_text: str,
+    pub preview_html: str,
+}
+
+@noinline
+pub fn SplitPreviewEditorFrame.new(id: str, title: str, mode: str, source_text: str, preview_html: str) -> SplitPreviewEditorFrame {
+    SplitPreviewEditorFrame { base: ControlBase.default(id), title: title, mode: mode, source_text: source_text, preview_html: preview_html }
+}
+
+@noinline
+priv fn lc_render_mdframe_html(mut md: SplitPreviewEditorFrame) -> str {
+    let m: str = if md.mode == "edit" || md.mode == "preview" { md.mode } else { "split" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-mdframe", mut md.base)
+    out.push(" data-mode=\""); out.push(m)
+    out.push("\"><div class=\"md-hdr\"><span class=\"md-title\">"); push_html_esc(mut out, md.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Editor mode\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if m == "edit" { out.push(" active") }
+    out.push("\" data-md-mode=\"edit\" aria-pressed=\""); out.push(if m == "edit" { "true" } else { "false" }); out.push("\">Edit</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if m == "split" { out.push(" active") }
+    out.push("\" data-md-mode=\"split\" aria-pressed=\""); out.push(if m == "split" { "true" } else { "false" }); out.push("\">Split</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if m == "preview" { out.push(" active") }
+    out.push("\" data-md-mode=\"preview\" aria-pressed=\""); out.push(if m == "preview" { "true" } else { "false" }); out.push("\">Preview</button>")
+    out.push("</div></div><div class=\"md-body\"><div class=\"md-src\"><div class=\"md-plbl\">Source</div><pre class=\"md-code\">")
+    push_html_esc(mut out, md.source_text)
+    out.push("</pre></div><div class=\"md-out\"><div class=\"md-plbl\">Preview</div><div class=\"md-prev\">")
+    out.push(md.preview_html); out.push("</div></div></div></section>")
+    out
+}
+
+impl SplitPreviewEditorFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitPreviewEditorFrame = self; lc_render_mdframe_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SplitPreviewEditor: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitPreviewEditorFrame = self; let o: str = "{\"kind\":\"split_preview_editor_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "mode", x.mode); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitPreviewEditorFrame {
+    fn control_kind(self) -> str { "split_preview_editor_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitPreviewEditorFrame = self; UiNode.Custom { kind: "split_preview_editor_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lc_render_mdframe_html(mut x), fallback_text: x.render_tui(t) } }
+}

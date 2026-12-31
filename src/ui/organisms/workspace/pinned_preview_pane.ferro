@@ -1,0 +1,65 @@
+// Ferro UI — PinnedPreviewPane (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct PreviewListItem {
+    pub id: str,
+    pub label: str,
+    pub meta: str,
+    pub active: bool,
+    pub detail_html: str,
+}
+
+pub struct PinnedPreviewPane {
+    pub base: ControlBase,
+    pub title: str,
+    pub items: Vec<PreviewListItem>,
+}
+
+@noinline
+pub fn PinnedPreviewPane.new(id: str, title: str) -> PinnedPreviewPane {
+    PinnedPreviewPane { base: ControlBase.default(id), title: title, items: Vec.new() }
+}
+
+@noinline
+priv fn wg_render_pinprev_html(mut prw: PinnedPreviewPane) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-pinprev", mut prw.base)
+    out.push("><div class=\"prw-hdr\"><span class=\"prw-title\">"); push_html_esc(mut out, prw.title)
+    out.push("</span></div><div class=\"prw-body\"><div class=\"prw-list\" role=\"listbox\" aria-label=\"Preview items\">")
+    let i: u64 = 0u64
+    while i < prw.items.len() {
+        out.push("<button type=\"button\" class=\"prw-row"); if prw.items[i].active { out.push(" active") }
+        out.push("\" data-prw-id=\""); push_html_esc(mut out, prw.items[i].id)
+        out.push("\" aria-selected=\""); out.push(if prw.items[i].active { "true" } else { "false" })
+        out.push("\"><span class=\"prw-rlbl\">"); push_html_esc(mut out, prw.items[i].label)
+        out.push("</span><span class=\"prw-rmeta dg-num\">"); push_html_esc(mut out, prw.items[i].meta)
+        out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"prw-prev\">")
+    let j: u64 = 0u64
+    while j < prw.items.len() {
+        out.push("<div class=\"prw-card"); if prw.items[j].active { out.push(" is-active") }
+        out.push("\" data-prw-card=\""); push_html_esc(mut out, prw.items[j].id); out.push("\"")
+        if !prw.items[j].active { out.push(" hidden") }
+        out.push(">"); out.push(prw.items[j].detail_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl PinnedPreviewPane {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: PinnedPreviewPane = self; wg_render_pinprev_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "PinnedPreview: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: PinnedPreviewPane = self; let o: str = "{\"kind\":\"pinned_preview_pane\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", x.items.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for PinnedPreviewPane {
+    fn control_kind(self) -> str { "pinned_preview_pane" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: PinnedPreviewPane = self; UiNode.Custom { kind: "pinned_preview_pane", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wg_render_pinprev_html(mut x), fallback_text: x.render_tui(t) } }
+}

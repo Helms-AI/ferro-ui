@@ -1,0 +1,54 @@
+// Ferro UI — PageHeader (molecules/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct PageHeader {
+    pub base: ControlBase,
+    pub breadcrumb: str,
+    pub title: str,
+    pub subtitle: str,
+    pub primary_label: str,
+    pub primary_action: str,
+    pub secondary_label: str,
+    pub secondary_action: str,
+}
+
+@noinline
+pub fn PageHeader.new(id: str, breadcrumb: str, title: str, subtitle: str, primary_label: str, primary_action: str, secondary_label: str, secondary_action: str) -> PageHeader {
+    PageHeader { base: ControlBase.default(id), breadcrumb: breadcrumb, title: title, subtitle: subtitle, primary_label: primary_label, primary_action: primary_action, secondary_label: secondary_label, secondary_action: secondary_action }
+}
+
+@noinline
+priv fn pf_render_pagehdr_html(mut ph: PageHeader) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "header", "ui-pagehdr", mut ph.base)
+    out.push("><div class=\"ph-l\">")
+    if ph.breadcrumb.len() > 0u64 { out.push("<div class=\"ph-bc\">"); push_html_esc(mut out, ph.breadcrumb); out.push("</div>") }
+    out.push("<h2 class=\"ph-title\">"); push_html_esc(mut out, ph.title); out.push("</h2>")
+    if ph.subtitle.len() > 0u64 { out.push("<div class=\"ph-sub\">"); push_html_esc(mut out, ph.subtitle); out.push("</div>") }
+    out.push("</div><div class=\"ph-acts\">")
+    if ph.secondary_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn sz-sm\" data-action=\""); push_html_esc(mut out, ph.secondary_action)
+        out.push("\">"); push_html_esc(mut out, ph.secondary_label); out.push("</button>")
+    }
+    if ph.primary_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn ui-btn-primary sz-sm\" data-action=\""); push_html_esc(mut out, ph.primary_action)
+        out.push("\">"); push_html_esc(mut out, ph.primary_label); out.push("</button>")
+    }
+    out.push("</div></header>")
+    out
+}
+
+impl PageHeader {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: PageHeader = self; pf_render_pagehdr_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = self.title; o.push(" — "); o.push(self.subtitle); o }
+    @noinline fn render_ir_json(self) -> str { let x: PageHeader = self; let o: str = "{\"kind\":\"page_header\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for PageHeader {
+    fn control_kind(self) -> str { "page_header" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: PageHeader = self; UiNode.Custom { kind: "page_header", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pf_render_pagehdr_html(mut x), fallback_text: x.render_tui(t) } }
+}

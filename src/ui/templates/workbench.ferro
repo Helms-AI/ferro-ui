@@ -1,0 +1,62 @@
+// Ferro UI — WorkbenchTemplate (@ferro/template@1).
+namespace ui;
+
+pub struct WorkbenchTemplate {
+    pub title: str,
+    pub sidebar_width: u32,
+    pub min_center_width: u32,
+}
+
+pub fn WorkbenchTemplate.new(title: str) -> WorkbenchTemplate {
+    WorkbenchTemplate { title: title, sidebar_width: 228u32, min_center_width: 500u32 }
+}
+
+impl UiTemplate for WorkbenchTemplate {
+    fn template_id(self) -> str { "workbench" }
+
+    fn build_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str> {
+        if self.title.trim().len() == 0u64 { return Result<AppShellTemplate, str>.Err("WorkbenchTemplate requires non-empty title") }
+        if self.min_center_width < 480u32 { return Result<AppShellTemplate, str>.Err("WorkbenchTemplate min_center_width must be >= 480") }
+        let b: AppShellBuilder = AppShellBuilder.new(self.title)
+        b.with_theme(tokens.id)
+        b.with_sidebar_width(self.sidebar_width)
+        b.with_min_center_width(self.min_center_width)
+
+        let nav: Vec<SidebarNavItem> = Vec.new()
+        nav.push(SidebarNavItem { id: "wb_nav_files", label: "Workspace", active: true })
+        nav.push(SidebarNavItem { id: "wb_nav_contracts", label: "Contracts", active: false })
+        nav.push(SidebarNavItem { id: "wb_nav_audit", label: "Health Checks", active: false })
+        b.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Workbench", items: nav, footer: Vec.new() }))
+
+        let hdr_acts: Vec<UiNode> = Vec.new()
+        let b_rel: UiButton = UiButton.new("wb_reload", "Reload", ButtonTone.Secondary, "reload")
+        b_rel.base.with_leading_icon("refresh")
+        let b_run: UiButton = UiButton.primary("wb_run", "Run Checks", "run_checks")
+        b_run.base.with_leading_icon("play")
+        hdr_acts.push(UiNode.Button(b_rel))
+        hdr_acts.push(UiNode.Button(b_run))
+        b.add_center_node(UiNode.Stack { gap: 8u32, horizontal: true, children: hdr_acts })
+
+        let kpis: Vec<UiNode> = Vec.new()
+        kpis.push(UiNode.MetricCard(MetricCard.new("Quality Checks", "All Passing", "WCAG AA · Layout verified")))
+        kpis.push(UiNode.MetricCard(MetricCard.new("Active Contracts", "8 Modules", "Signed lockfile bindings")))
+        b.add_center_node(UiNode.Stack { gap: 12u32, horizontal: true, children: kpis })
+
+        b.add_center_node(UiNode.FormField(FormField {
+            input: UiInput.new("wb_filter", "Filter symbols", "Search symbols...", "", "filter"),
+            help_text: "Matches contract names and workspace modules.",
+        }))
+        let rows: Vec<ListRow> = Vec.new()
+        rows.push(tmpl_make_row("r_sys", "@ferro/sys-controls@1", "Window chrome, menus, and safe areas", "Verified", "System", "act_sys", "Inspect", true))
+        rows.push(tmpl_make_row("r_tmpl", "@ferro/template@1", "Composable cross-platform layouts", "Active", "Layout", "act_tmpl", "Preview", false))
+        let cols: Vec<str> = Vec.new()
+        cols.push("Contract"); cols.push("Status")
+        b.add_center_node(UiNode.DataTable(DataTable.new("wb_tbl", cols, rows)))
+
+        b.with_inspector_visible("Inspector", true)
+        b.with_inspector_dock(DockPosition.Right)
+        b.add_inspector_node(UiNode.MetricCard(MetricCard.new("Selected", "@ferro/sys-controls@1", "macOS · Linux · Windows · Web")))
+        b.add_inspector_node(UiNode.StatusBanner(StatusBanner.new(BannerTone.Success, "All layout and contrast checks pass.")))
+        Result<AppShellTemplate, str>.Ok(b.build())
+    }
+}

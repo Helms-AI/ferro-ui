@@ -1,0 +1,14 @@
+// Ferro UI — text.
+namespace ui;
+
+pub enum TextVariant {
+    Heading,
+    Body,
+    Caption,
+    Code,
+}
+
+pub struct UiText {
+    pub content: str,
+    pub variant: TextVariant,
+}

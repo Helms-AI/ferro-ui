@@ -1,0 +1,96 @@
+// Ferro UI — Stepper (molecules/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum StepState { Completed, Active, Pending, Error }
+
+pub struct StepItem {
+    pub number: u32,
+    pub title: str,
+    pub description: str,
+    pub state: StepState,
+}
+
+pub struct Stepper {
+    pub base: ControlBase,
+    pub vertical: bool,
+    pub steps: Vec<StepItem>,
+}
+
+@noinline
+pub fn Stepper.new(id: str, vertical: bool) -> Stepper {
+    Stepper { base: ControlBase.default(id), vertical: vertical, steps: Vec.new() }
+}
+
+@noinline
+priv fn no_render_stepper_html(mut st: Stepper) -> str {
+    let cls: str = if st.vertical { "ui-stepper is-vert" } else { "ui-stepper" }
+    let out: str = ""
+    emit_control_base_open(mut out, "ol", cls, mut st.base)
+    out.push(" aria-label=\"Progress Steps\">")
+    let i: u64 = 0u64
+    while i < st.steps.len() {
+        let sc: str = match st.steps[i].state { .Completed => " is-completed", .Active => " is-active", .Error => " is-error", .Pending => " is-pending" }
+        let is_act: bool = match st.steps[i].state { .Active => true, _ => false }
+        out.push("<li class=\"ui-step"); out.push(sc); out.push("\"")
+        if is_act { out.push(" aria-current=\"step\"") }
+        out.push("><div class=\"ui-step-dot\">")
+        match st.steps[i].state {
+            .Completed => { push_inline_icon_svg(mut out, "check") },
+            .Error => { push_inline_icon_svg(mut out, "close") },
+            _ => { out.push_u64(st.steps[i].number.to_u64()) },
+        }
+        out.push("</div><div class=\"ui-step-meta\"><div class=\"ui-step-title\">")
+        push_html_esc(mut out, st.steps[i].title); out.push("</div>")
+        if st.steps[i].description.len() > 0u64 {
+            out.push("<div class=\"ui-step-desc\">"); push_html_esc(mut out, st.steps[i].description); out.push("</div>")
+        }
+        out.push("</div>")
+        if i + 1u64 < st.steps.len() { out.push("<span class=\"ui-step-line\" aria-hidden=\"true\"></span>") }
+        out.push("</li>")
+        i = i + 1u64
+    }
+    out.push("</ol>")
+    out
+}
+
+@noinline
+priv fn no_render_stepper_tui(mut st: Stepper) -> str {
+    let out: str = ""
+    let i: u64 = 0u64
+    while i < st.steps.len() {
+        if i > 0u64 { out.push(" -> ") }
+        match st.steps[i].state { .Completed => { out.push("✓ ") }, .Active => { out.push("● ") }, .Error => { out.push("✕ ") }, .Pending => { out.push("○ ") } }
+        out.push(st.steps[i].title)
+        i = i + 1u64
+    }
+    out
+}
+
+@noinline
+priv fn no_render_stepper_ir(mut st: Stepper) -> str {
+    let out: str = "{\"kind\":\"stepper\""
+    ir_kv(mut out, "id", st.base.id)
+    push_control_base_ir(mut out, mut st.base)
+    ir_ku(mut out, "count", st.steps.len())
+    out.push("}")
+    out
+}
+
+impl Stepper {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let st: Stepper = self; no_render_stepper_html(mut st) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let st: Stepper = self; no_render_stepper_tui(mut st) }
+    @noinline fn render_ir_json(self) -> str { let st: Stepper = self; no_render_stepper_ir(mut st) }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for Stepper {
+    fn control_kind(self) -> str { "stepper" }
+    fn slot_name(self) -> str { "center.top" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, _t: ThemeTokens) -> UiNode {
+        let st: Stepper = self
+        UiNode.Custom { kind: "stepper", id: st.base.id, slot: "center.top", props_json: no_render_stepper_ir(mut st), fallback_html: no_render_stepper_html(mut st), fallback_text: no_render_stepper_tui(mut st) }
+    }
+}

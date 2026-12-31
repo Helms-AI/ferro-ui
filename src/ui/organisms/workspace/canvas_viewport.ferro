@@ -1,0 +1,64 @@
+// Ferro UI — CanvasViewport (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CanvasNodeCard {
+    pub id: str,
+    pub title: str,
+    pub tag: str,
+    pub x_px: u32,
+    pub y_px: u32,
+    pub body: str,
+}
+
+pub struct CanvasViewport {
+    pub base: ControlBase,
+    pub title: str,
+    pub height_px: u32,
+    pub zoom_pct: u32,
+    pub nodes: Vec<CanvasNodeCard>,
+}
+
+@noinline
+pub fn CanvasViewport.new(id: str, title: str, height_px: u32, zoom_pct: u32) -> CanvasViewport {
+    CanvasViewport { base: ControlBase.default(id), title: title, height_px: height_px, zoom_pct: zoom_pct, nodes: Vec.new() }
+}
+
+@noinline
+priv fn sf_render_canvas_html(mut cv: CanvasViewport) -> str {
+    let h: u32 = if cv.height_px < 180u32 { 220u32 } else { cv.height_px }
+    let z: u32 = if cv.zoom_pct == 0u32 { 100u32 } else { cv.zoom_pct }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-canvasvp", mut cv.base)
+    out.push("><div class=\"cv-hdr\"><span class=\"cv-title\">"); push_html_esc(mut out, cv.title)
+    out.push("</span><span class=\"cv-hint\">Dot-Grid Spatial Canvas</span></div><div class=\"cv-port\" style=\"min-height:")
+    out.push_u64(h.to_u64()); out.push("px\"><div class=\"cv-stage\" data-canvas-stage=\""); push_html_esc(mut out, cv.base.id)
+    out.push("\" style=\"transform:scale(1);transform-origin:0 0\">")
+    let i: u64 = 0u64
+    while i < cv.nodes.len() {
+        out.push("<div class=\"cv-node\" data-canvas-node=\""); push_html_esc(mut out, cv.nodes[i].id)
+        out.push("\" style=\"left:"); out.push_u64(cv.nodes[i].x_px.to_u64())
+        out.push("px;top:"); out.push_u64(cv.nodes[i].y_px.to_u64())
+        out.push("px\"><div class=\"cv-nhdr\"><span class=\"cv-nt\">"); push_html_esc(mut out, cv.nodes[i].title)
+        out.push("</span><span class=\"cv-ntag\">"); push_html_esc(mut out, cv.nodes[i].tag)
+        out.push("</span></div><div class=\"cv-nb\">"); push_html_esc(mut out, cv.nodes[i].body); out.push("</div></div>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"cv-zoombar\" role=\"toolbar\" aria-label=\"Canvas zoom\"><button type=\"button\" class=\"cv-zbtn\" data-canvas-zoom=\"out\" aria-label=\"Zoom out\">−</button><span class=\"cv-zpct dg-num\" data-canvas-pct>")
+    out.push_u64(z.to_u64()); out.push("%</span><button type=\"button\" class=\"cv-zbtn\" data-canvas-zoom=\"in\" aria-label=\"Zoom in\">+</button><button type=\"button\" class=\"cv-zbtn\" data-canvas-zoom=\"reset\" aria-label=\"Reset zoom\">Fit</button></div></div></section>")
+    out
+}
+
+impl CanvasViewport {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: CanvasViewport = self; sf_render_canvas_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "CanvasViewport: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: CanvasViewport = self; let o: str = "{\"kind\":\"canvas_viewport\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "nodes", x.nodes.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for CanvasViewport {
+    fn control_kind(self) -> str { "canvas_viewport" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: CanvasViewport = self; UiNode.Custom { kind: "canvas_viewport", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: sf_render_canvas_html(mut x), fallback_text: x.render_tui(t) } }
+}

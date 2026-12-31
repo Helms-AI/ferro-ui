@@ -1,0 +1,51 @@
+// Ferro UI — SafeAreaShellFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SafeAreaShellFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub os_mode: str,
+    pub body_html: str,
+}
+
+@noinline
+pub fn SafeAreaShellFrame.new(id: str, title: str, os_mode: str, body_html: str) -> SafeAreaShellFrame {
+    SafeAreaShellFrame { base: ControlBase.default(id), title: title, os_mode: os_mode, body_html: body_html }
+}
+
+@noinline
+priv fn lp_render_safeshell_html(mut sa: SafeAreaShellFrame) -> str {
+    let os: str = if sa.os_mode == "linux" || sa.os_mode == "windows" || sa.os_mode == "mobile" { sa.os_mode } else { "macos" }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-safeshell", mut sa.base)
+    out.push(" data-os=\""); out.push(os)
+    out.push("\"><div class=\"sa-hdr\"><span class=\"sa-title\">"); push_html_esc(mut out, sa.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Target OS chrome\">")
+    out.push("<button type=\"button\" class=\"sb-tog"); if os == "macos" { out.push(" active") }
+    out.push("\" data-sa-os=\"macos\" aria-pressed=\""); out.push(if os == "macos" { "true" } else { "false" }); out.push("\">macOS</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if os == "linux" { out.push(" active") }
+    out.push("\" data-sa-os=\"linux\" aria-pressed=\""); out.push(if os == "linux" { "true" } else { "false" }); out.push("\">Linux</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if os == "windows" { out.push(" active") }
+    out.push("\" data-sa-os=\"windows\" aria-pressed=\""); out.push(if os == "windows" { "true" } else { "false" }); out.push("\">Windows</button>")
+    out.push("<button type=\"button\" class=\"sb-tog"); if os == "mobile" { out.push(" active") }
+    out.push("\" data-sa-os=\"mobile\" aria-pressed=\""); out.push(if os == "mobile" { "true" } else { "false" }); out.push("\">Mobile</button>")
+    out.push("</div></div><div class=\"sa-stage\"><div class=\"sa-frame\"><div class=\"sa-chrome\"><div class=\"sa-dots\" aria-hidden=\"true\"><span class=\"sa-dot sa-d-r\"></span><span class=\"sa-dot sa-d-y\"></span><span class=\"sa-dot sa-d-g\"></span></div><span class=\"sa-notch\" aria-hidden=\"true\"></span><span class=\"sa-wtitle\">Ferro Workspace</span><div class=\"sa-wctrls\" aria-hidden=\"true\"><span>&#8212;</span><span>&#9633;</span><span>&#215;</span></div></div><div class=\"sa-body\">")
+    out.push(sa.body_html)
+    out.push("</div><div class=\"sa-homebar\" aria-hidden=\"true\"><span></span></div></div></div></section>")
+    out
+}
+
+impl SafeAreaShellFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SafeAreaShellFrame = self; lp_render_safeshell_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SafeAreaShell: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SafeAreaShellFrame = self; let o: str = "{\"kind\":\"safe_area_shell_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "os_mode", x.os_mode); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SafeAreaShellFrame {
+    fn control_kind(self) -> str { "safe_area_shell_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SafeAreaShellFrame = self; UiNode.Custom { kind: "safe_area_shell_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lp_render_safeshell_html(mut x), fallback_text: x.render_tui(t) } }
+}

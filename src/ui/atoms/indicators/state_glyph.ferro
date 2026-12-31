@@ -1,0 +1,73 @@
+// Ferro UI — StateGlyph Precision Atom (atoms/indicators).
+// Geometric shape + semantic tone (◐ run, ◆ wait, ● pass, ✕ fail, ○ queue).
+namespace ui;
+
+@derive(Copy)
+pub enum StateGlyphKind { Run, Wait, Pass, Fail, Queue }
+
+pub struct StateGlyph {
+    pub base: ControlBase,
+    pub state: StateGlyphKind,
+    pub label: str,
+}
+
+@noinline
+pub fn StateGlyph.new(id: str, state: StateGlyphKind, label: str) -> StateGlyph {
+    let b: ControlBase = ControlBase.default(id)
+    b.with_aria_label(label)
+    StateGlyph { base: b, state: state, label: label }
+}
+
+@noinline
+priv fn sg_glyph_char(s: StateGlyphKind) -> str {
+    match s { .Run => "◐", .Wait => "◆", .Pass => "●", .Fail => "✕", .Queue => "○" }
+}
+
+@noinline
+priv fn sg_state_str(s: StateGlyphKind) -> str {
+    match s { .Run => "run", .Wait => "wait", .Pass => "pass", .Fail => "fail", .Queue => "queue" }
+}
+
+@noinline
+priv fn sg_state_rgb(t: ThemeTokens, s: StateGlyphKind) -> Rgb {
+    match s { .Run => t.info, .Wait => t.warning, .Pass => t.success, .Fail => t.danger, .Queue => t.text_muted }
+}
+
+@noinline
+priv fn sg_render_html(mut x: StateGlyph, t: ThemeTokens) -> str {
+    let col: Rgb = if x.base.theme.has_fg { x.base.theme.fg } else { sg_state_rgb(t, x.state) }
+    let st: str = "color:"; push_rgb_hex(mut st, col); st.push(";")
+    let out: str = ""
+    emit_control_base_open_styled(mut out, "span", "ui-state-glyph", mut x.base, st)
+    out.push(" data-state=\""); out.push(sg_state_str(x.state))
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><span aria-hidden=\"true\">"); out.push(sg_glyph_char(x.state))
+    out.push("</span> "); push_html_esc(mut out, x.label); out.push("</span>")
+    out
+}
+
+impl StateGlyph {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: StateGlyph = self; sg_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let col: Rgb = sg_state_rgb(t, self.state)
+        let out: str = ""
+        push_ansi_fg(mut out, col)
+        out.push(sg_glyph_char(self.state)); out.push(" "); out.push(self.label); out.push("\x1b[0m"); out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: StateGlyph = self
+        let out: str = "{\"kind\":\"state_glyph\""
+        ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "state", sg_state_str(x.state)); ir_kv(mut out, "label", x.label)
+        push_control_base_ir(mut out, mut x.base); out.push("}"); out
+    }
+}
+
+impl CustomControl for StateGlyph {
+    fn control_kind(self) -> str { "state_glyph" }
+    fn slot_name(self) -> str { "status.bar" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: StateGlyph = self
+        UiNode.Custom { kind: "state_glyph", id: x.base.id, slot: "status.bar", props_json: x.render_ir_json(), fallback_html: sg_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

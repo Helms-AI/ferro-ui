@@ -1,0 +1,88 @@
+// Ferro UI — SplitReleaseNotesFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ReleaseNoteVersion {
+    pub id: str,
+    pub tag: str,
+    pub date: str,
+}
+
+pub struct ReleaseNoteItem {
+    pub version_id: str,
+    pub breaking: bool,
+    pub text: str,
+}
+
+pub struct SplitReleaseNotesFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub versions: Vec<ReleaseNoteVersion>,
+    pub items: Vec<ReleaseNoteItem>,
+}
+
+@noinline
+pub fn SplitReleaseNotesFrame.new(id: str, title: str) -> SplitReleaseNotesFrame {
+    SplitReleaseNotesFrame { base: ControlBase.default(id), title: title, versions: Vec.new(), items: Vec.new() }
+}
+
+@noinline
+priv fn m90_render_relnot_html(mut rln: SplitReleaseNotesFrame) -> str {
+    let vn: u64 = rln.versions.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-relnot", mut rln.base)
+    out.push("><div class=\"rln-hdr\"><span class=\"rln-title\">"); push_html_esc(mut out, rln.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Release filter\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-rln-flt=\"all\" aria-pressed=\"true\">All</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-rln-flt=\"brk\" aria-pressed=\"false\">Breaking</button>")
+    out.push("</div></div><div class=\"rln-body\"><nav class=\"rln-rail\" aria-label=\"Release versions\">")
+    let i: u64 = 0u64
+    while i < vn {
+        let act: bool = i == 0u64
+        out.push("<button type=\"button\" class=\"rln-ver"); if act { out.push(" active") }
+        out.push("\" data-rln-v=\""); push_html_esc(mut out, rln.versions[i].id)
+        out.push("\" aria-pressed=\""); out.push(if act { "true" } else { "false" })
+        out.push("\"><span class=\"rln-tag\">"); push_html_esc(mut out, rln.versions[i].tag)
+        out.push("</span><span class=\"rln-date dg-num\">"); push_html_esc(mut out, rln.versions[i].date)
+        out.push("</span></button>")
+        i = i + 1u64
+    }
+    out.push("</nav><div class=\"rln-stage\">")
+    let j: u64 = 0u64
+    while j < vn {
+        let vid: str = rln.versions[j].id
+        out.push("<div class=\"rln-pane\" data-rln-pane=\""); push_html_esc(mut out, vid); out.push("\"")
+        if j > 0u64 { out.push(" hidden") }
+        out.push("><div class=\"rln-phead\"><span class=\"rln-ptag\">"); push_html_esc(mut out, rln.versions[j].tag)
+        out.push("</span><span class=\"rln-pdate dg-num\">"); push_html_esc(mut out, rln.versions[j].date)
+        out.push("</span></div><div class=\"rln-items\">")
+        let k: u64 = 0u64
+        while k < rln.items.len() {
+            if rln.items[k].version_id == vid {
+                let brk: bool = rln.items[k].breaking
+                out.push("<div class=\"rln-item "); out.push(if brk { "is-brk" } else { "is-feat" })
+                out.push("\"><span class=\"rln-dot\" aria-hidden=\"true\"></span><span class=\"rln-txt\">")
+                push_html_esc(mut out, rln.items[k].text); out.push("</span></div>")
+            }
+            k = k + 1u64
+        }
+        out.push("</div></div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl SplitReleaseNotesFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitReleaseNotesFrame = self; m90_render_relnot_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ReleaseNotes: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitReleaseNotesFrame = self; let o: str = "{\"kind\":\"split_release_notes_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "versions", x.versions.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitReleaseNotesFrame {
+    fn control_kind(self) -> str { "split_release_notes_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitReleaseNotesFrame = self; UiNode.Custom { kind: "split_release_notes_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m90_render_relnot_html(mut x), fallback_text: x.render_tui(t) } }
+}

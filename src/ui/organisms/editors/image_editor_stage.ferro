@@ -1,0 +1,66 @@
+// Ferro UI — ImageEditorStage (organisms/editors).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ImageEditorStage {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn ImageEditorStage.new(id: str, title: str) -> ImageEditorStage {
+    ImageEditorStage { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn dm_render_imgedit_html(mut ime: ImageEditorStage) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-imgedit", mut ime.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, ime.title)
+    h.push("\" data-ime-cur-flt=\"orig\" data-ime-cur-rot=\"0\" data-ime-cur-crop=\"16:9\">")
+    dm_hdr(mut h, "ime-hdr", "ime-title", ime.title)
+    h.push("<span class=\"ime-meta\" data-ime-meta>Original · 0° · 16:9</span></div>")
+    h.push("<div class=\"ime-bar\"><div class=\"ime-grp\" role=\"group\" aria-label=\"Color filter\">")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-ime-flt=\"orig\" aria-pressed=\"true\">Original</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-ime-flt=\"mono\" aria-pressed=\"false\">Mono</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-ime-flt=\"vivid\" aria-pressed=\"false\">Vivid</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-ime-flt=\"warm\" aria-pressed=\"false\">Warm</button>")
+    h.push("</div><div class=\"ime-grp\" role=\"group\" aria-label=\"Rotation\">")
+    h.push("<button type=\"button\" class=\"ime-rot active\" data-ime-rot=\"0\" aria-pressed=\"true\">0°</button>")
+    h.push("<button type=\"button\" class=\"ime-rot\" data-ime-rot=\"90\" aria-pressed=\"false\">90°</button>")
+    h.push("<button type=\"button\" class=\"ime-rot\" data-ime-rot=\"180\" aria-pressed=\"false\">180°</button>")
+    h.push("<button type=\"button\" class=\"ime-rot\" data-ime-rot=\"270\" aria-pressed=\"false\">270°</button>")
+    h.push("</div><div class=\"ime-grp\" role=\"group\" aria-label=\"Crop aspect\">")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-ime-crop=\"16:9\" aria-pressed=\"true\">16:9</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-ime-crop=\"4:3\" aria-pressed=\"false\">4:3</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-ime-crop=\"1:1\" aria-pressed=\"false\">1:1</button>")
+    h.push("</div></div>")
+    h.push("<div class=\"ime-stage\"><div class=\"ime-canvas crop-16-9\" data-ime-canvas>")
+    h.push("<svg class=\"ime-art\" viewBox=\"0 0 480 220\" role=\"img\" aria-label=\"Geometric architectural poster\">")
+    h.push("<defs><linearGradient id=\"imeSky\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0%\" stop-color=\"#0F172A\"/><stop offset=\"55%\" stop-color=\"#1E3A5F\"/><stop offset=\"100%\" stop-color=\"#0E7490\"/></linearGradient>")
+    h.push("<linearGradient id=\"imeSun\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"#F97316\"/><stop offset=\"100%\" stop-color=\"#EF4444\"/></linearGradient></defs>")
+    h.push("<rect width=\"480\" height=\"220\" fill=\"url(#imeSky)\"/>")
+    h.push("<circle cx=\"356\" cy=\"68\" r=\"34\" fill=\"url(#imeSun)\" opacity=\"0.92\"/>")
+    h.push("<polygon points=\"0,220 124,98 252,220\" fill=\"#1E293B\" opacity=\"0.92\"/>")
+    h.push("<polygon points=\"150,220 292,76 440,220\" fill=\"#334155\" opacity=\"0.88\"/>")
+    h.push("<polygon points=\"278,220 398,118 480,192 480,220\" fill=\"#0F172A\" opacity=\"0.95\"/>")
+    h.push("<line x1=\"0\" y1=\"188\" x2=\"480\" y2=\"188\" stroke=\"#38BDF8\" stroke-opacity=\"0.35\" stroke-width=\"1.5\"/>")
+    h.push("<rect x=\"24\" y=\"22\" width=\"118\" height=\"26\" rx=\"4\" fill=\"#0F172A\" fill-opacity=\"0.55\" stroke=\"#38BDF8\" stroke-opacity=\"0.4\"/>")
+    h.push("<text x=\"36\" y=\"39\" fill=\"#E2E8F0\" font-family=\"ui-monospace,monospace\" font-size=\"11\">FERRO STAGE v1</text>")
+    h.push("</svg></div></div></section>")
+    h
+}
+
+impl ImageEditorStage {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ImageEditorStage = self; dm_render_imgedit_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ImageEditorStage: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ImageEditorStage = self; let o: str = "{\"kind\":\"image_editor_stage\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "crop", "16:9"); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ImageEditorStage {
+    fn control_kind(self) -> str { "image_editor_stage" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ImageEditorStage = self; UiNode.Custom { kind: "image_editor_stage", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dm_render_imgedit_html(mut x), fallback_text: x.render_tui(t) } }
+}

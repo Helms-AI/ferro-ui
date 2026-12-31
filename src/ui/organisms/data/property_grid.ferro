@@ -1,0 +1,210 @@
+// Ferro UI — PropertyGrid (organisms/data).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum PropKind {
+    Text,
+    Mono,
+    BoolOn,
+    BoolOff,
+    ProtectedOn,
+    Number,
+    Badge,
+    ColorHex,
+    ProgressPct,
+}
+
+pub struct PropertyItem {
+    pub key: str,
+    pub label: str,
+    pub value: str,
+    pub kind: PropKind,
+    pub description: str,
+}
+
+pub struct PropertyGroup {
+    pub title: str,
+    pub collapsed: bool,
+    pub items: Vec<PropertyItem>,
+}
+
+pub struct PropertyGrid {
+    pub base: ControlBase,
+    pub groups: Vec<PropertyGroup>,
+}
+
+@noinline
+pub fn PropertyGrid.new(id: str) -> PropertyGrid {
+    PropertyGrid { base: ControlBase.default(id), groups: Vec.new() }
+}
+
+@noinline
+priv fn dm_render_propgrid_html(mut pg: PropertyGrid) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-propgrid", mut pg.base)
+    out.push(" role=\"region\" aria-label=\"Properties\">")
+
+    let gi: u64 = 0u64
+    while gi < pg.groups.len() {
+        out.push("<section class=\"pg-grp")
+        if pg.groups[gi].collapsed { out.push(" is-collapsed") }
+        out.push("\"><div class=\"pg-grp-hdr\">")
+        push_inline_icon_svg(mut out, if pg.groups[gi].collapsed { "chevron-right" } else { "chevron-down" })
+        out.push("<span>"); push_html_esc(mut out, pg.groups[gi].title); out.push("</span></div>")
+
+        if !pg.groups[gi].collapsed {
+            out.push("<div class=\"pg-rows\">")
+            let ii: u64 = 0u64
+            while ii < pg.groups[gi].items.len() {
+                out.push("<div class=\"pg-row\" data-prop-key=\"")
+                push_html_esc(mut out, pg.groups[gi].items[ii].key)
+                if pg.groups[gi].items[ii].description.len() > 0u64 {
+                    out.push("\" title=\""); push_html_esc(mut out, pg.groups[gi].items[ii].description)
+                }
+                out.push("\"><span class=\"pg-k\">")
+                push_html_esc(mut out, pg.groups[gi].items[ii].label)
+                out.push("</span><span class=\"pg-v\">")
+                match pg.groups[gi].items[ii].kind {
+                    .Text => { push_html_esc(mut out, pg.groups[gi].items[ii].value) },
+                    .Mono => { out.push("<span class=\"pg-mono\">"); push_html_esc(mut out, pg.groups[gi].items[ii].value); out.push("</span>") },
+                    .Number => { out.push("<span class=\"dg-num\">"); push_html_esc(mut out, pg.groups[gi].items[ii].value); out.push("</span>") },
+                    .BoolOn => { out.push("<span class=\"pg-bool is-on\">On</span>") },
+                    .BoolOff => { out.push("<span class=\"pg-bool is-off\">Off</span>") },
+                    .ProtectedOn => {
+                        out.push("<span class=\"pg-protected\">")
+                        push_inline_icon_svg(mut out, "lock")
+                        out.push("On · Protected</span>")
+                    },
+                    .Badge => {
+                        out.push("<span class=\"dg-badge tone-info\">")
+                        push_html_esc(mut out, pg.groups[gi].items[ii].value)
+                        out.push("</span>")
+                    },
+                    .ColorHex => {
+                        out.push("<span class=\"pg-color\"><span class=\"pg-swatch\" style=\"background:")
+                        push_html_esc(mut out, pg.groups[gi].items[ii].value)
+                        out.push("\"></span><span class=\"pg-mono\">")
+                        push_html_esc(mut out, pg.groups[gi].items[ii].value)
+                        out.push("</span></span>")
+                    },
+                    .ProgressPct => {
+                        let pct: u32 = dm_parse_pct_u32(pg.groups[gi].items[ii].value)
+                        out.push("<span class=\"pg-prog\"><span class=\"dg-prog-track\"><span class=\"dg-prog-fill\" style=\"width:")
+                        out.push_u64(pct.to_u64()); out.push("%\"></span></span><span class=\"dg-num\">")
+                        out.push_u64(pct.to_u64()); out.push("%</span></span>")
+                    },
+                }
+                out.push("</span></div>")
+                ii = ii + 1u64
+            }
+            out.push("</div>")
+        }
+        out.push("</section>")
+        gi = gi + 1u64
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn dm_render_propgrid_tui(mut pg: PropertyGrid) -> str {
+    let out: str = ""
+    let gi: u64 = 0u64
+    while gi < pg.groups.len() {
+        out.push("\x1b[1m["); out.push(pg.groups[gi].title); out.push("]\x1b[0m\n")
+        if !pg.groups[gi].collapsed {
+            let ii: u64 = 0u64
+            while ii < pg.groups[gi].items.len() {
+                out.push("  "); out.push(pg.groups[gi].items[ii].label); out.push(": ")
+                match pg.groups[gi].items[ii].kind {
+                    .ProtectedOn => { out.push("On · Protected") },
+                    .BoolOn => { out.push("On") },
+                    .BoolOff => { out.push("Off") },
+                    .ProgressPct => { out.push(pg.groups[gi].items[ii].value); out.push("%") },
+                    _ => { out.push(pg.groups[gi].items[ii].value) },
+                }
+                out.push("\n")
+                ii = ii + 1u64
+            }
+        }
+        gi = gi + 1u64
+    }
+    out
+}
+
+@noinline
+priv fn dm_render_propgrid_ir(mut pg: PropertyGrid) -> str {
+    let out: str = "{\"kind\":\"property_grid\""
+    ir_kv(mut out, "id", pg.base.id)
+    push_control_base_ir(mut out, mut pg.base)
+    out.push(",\"groups\":[")
+    let gi: u64 = 0u64
+    while gi < pg.groups.len() {
+        if gi > 0u64 { out.push(",") }
+        out.push("{\"title\":\""); push_ui_json_esc(mut out, pg.groups[gi].title)
+        out.push("\",\"collapsed\":"); out.push(if pg.groups[gi].collapsed { "true" } else { "false" })
+        out.push(",\"items\":[")
+        let ii: u64 = 0u64
+        while ii < pg.groups[gi].items.len() {
+            if ii > 0u64 { out.push(",") }
+            out.push("{\"key\":\""); push_ui_json_esc(mut out, pg.groups[gi].items[ii].key)
+            out.push("\",\"label\":\""); push_ui_json_esc(mut out, pg.groups[gi].items[ii].label)
+            out.push("\",\"value\":\""); push_ui_json_esc(mut out, pg.groups[gi].items[ii].value)
+            out.push("\"}")
+            ii = ii + 1u64
+        }
+        out.push("]}")
+        gi = gi + 1u64
+    }
+    out.push("]}")
+    out
+}
+
+@noinline
+priv fn dm_audit_propgrid(mut pg: PropertyGrid) -> UiAuditReport {
+    let v: UiAuditVisitor = UiAuditVisitor.new()
+    v.nodes_visited = 1u64 + pg.groups.len()
+    v.finish()
+}
+
+impl PropertyGrid {
+    @noinline
+    fn render_html(self, _tokens: ThemeTokens) -> str {
+        let pg: PropertyGrid = self
+        dm_render_propgrid_html(mut pg)
+    }
+    @noinline
+    fn render_tui(self, _tokens: ThemeTokens) -> str {
+        let pg: PropertyGrid = self
+        dm_render_propgrid_tui(mut pg)
+    }
+    @noinline
+    fn render_ir_json(self) -> str {
+        let pg: PropertyGrid = self
+        dm_render_propgrid_ir(mut pg)
+    }
+    @noinline
+    fn audit(self) -> UiAuditReport {
+        let pg: PropertyGrid = self
+        dm_audit_propgrid(mut pg)
+    }
+}
+
+impl CustomControl for PropertyGrid {
+    fn control_kind(self) -> str { "property_grid" }
+    fn slot_name(self) -> str { "inspector.main" }
+    @noinline
+    fn audit_control(self) -> Vec<UiAuditViolation> {
+        let pg: PropertyGrid = self
+        dm_audit_propgrid(mut pg).violations
+    }
+    @noinline
+    fn to_custom_node(self, _tokens: ThemeTokens) -> UiNode {
+        let pg: PropertyGrid = self
+        let html: str = dm_render_propgrid_html(mut pg)
+        let tui: str = dm_render_propgrid_tui(mut pg)
+        let ir: str = dm_render_propgrid_ir(mut pg)
+        UiNode.Custom { kind: "property_grid", id: pg.base.id, slot: "inspector.main", props_json: ir, fallback_html: html, fallback_text: tui }
+    }
+}

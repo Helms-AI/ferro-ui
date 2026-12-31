@@ -1,0 +1,39 @@
+// Ferro UI — FormSection (molecules/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct FormSection {
+    pub base: ControlBase,
+    pub title: str,
+    pub description: str,
+    pub body_html: str,
+}
+
+@noinline
+pub fn FormSection.new(id: str, title: str, description: str, body_html: str) -> FormSection {
+    FormSection { base: ControlBase.default(id), title: title, description: description, body_html: body_html }
+}
+
+@noinline
+priv fn pf_render_formsec_html(mut fs: FormSection) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-formsec", mut fs.base)
+    out.push("><div class=\"fs-grid\"><div class=\"fs-meta\"><h3 class=\"fs-t\">"); push_html_esc(mut out, fs.title)
+    out.push("</h3><p class=\"fs-d\">"); push_html_esc(mut out, fs.description)
+    out.push("</p></div><div class=\"fs-card\">"); out.push(fs.body_html); out.push("</div></div></section>")
+    out
+}
+
+impl FormSection {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: FormSection = self; pf_render_formsec_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "FormSection: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: FormSection = self; let o: str = "{\"kind\":\"form_section\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for FormSection {
+    fn control_kind(self) -> str { "form_section" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: FormSection = self; UiNode.Custom { kind: "form_section", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pf_render_formsec_html(mut x), fallback_text: x.render_tui(t) } }
+}

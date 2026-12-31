@@ -1,0 +1,43 @@
+// Ferro UI — FloatingActionMenu (molecules/overlays).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct FloatingActionMenu {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn FloatingActionMenu.new(id: str, title: str) -> FloatingActionMenu {
+    FloatingActionMenu { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn nc_render_fabmenu_html(mut fab: FloatingActionMenu) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-fabmenu", mut fab.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, fab.title); h.push("\">")
+    nc_hdr(mut h, "fab-hdr", "fab-title", fab.title)
+    h.push("<span class=\"fab-out\" data-fab-out>Ready · Select quick action</span></div>")
+    h.push("<div class=\"fab-stage\"><div class=\"fab-note\">Anchored speed-dial claims dedicated flow without occluding sibling controls.</div>")
+    h.push("<div class=\"fab-anchor\"><div class=\"fab-list\" data-fab-list role=\"menu\" aria-label=\"Speed dial actions\">")
+    h.push("<button type=\"button\" class=\"fab-act\" data-fab-act=\"new\" data-fab-lbl=\"New Module\" role=\"menuitem\">New Module</button>")
+    h.push("<button type=\"button\" class=\"fab-act\" data-fab-act=\"audit\" data-fab-lbl=\"Run Audit\" role=\"menuitem\">Run Audit</button>")
+    h.push("<button type=\"button\" class=\"fab-act\" data-fab-act=\"export\" data-fab-lbl=\"Export Bundle\" role=\"menuitem\">Export Bundle</button>")
+    h.push("</div><button type=\"button\" class=\"fab-tog\" data-fab-tog aria-expanded=\"true\" aria-label=\"Toggle quick actions\">+</button></div></div></section>")
+    h
+}
+
+impl FloatingActionMenu {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: FloatingActionMenu = self; nc_render_fabmenu_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "FloatingActionMenu: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: FloatingActionMenu = self; let o: str = "{\"kind\":\"floating_action_menu\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "actions", 3u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for FloatingActionMenu {
+    fn control_kind(self) -> str { "floating_action_menu" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: FloatingActionMenu = self; UiNode.Custom { kind: "floating_action_menu", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: nc_render_fabmenu_html(mut x), fallback_text: x.render_tui(t) } }
+}

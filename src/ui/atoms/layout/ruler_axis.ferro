@@ -1,0 +1,58 @@
+// Ferro UI — RulerAxis Precision Atom (atoms/layout).
+// Pixel/time ruler with minor/major ticks and micro labels.
+namespace ui;
+
+pub struct RulerAxis {
+    pub base: ControlBase,
+    pub max_val: u32,
+    pub major_step: u32,
+    pub unit: str,
+}
+
+@noinline
+pub fn RulerAxis.new(id: str, max_val: u32, major_step: u32, unit: str) -> RulerAxis {
+    let step: u32 = if major_step == 0u32 { 20u32 } else { major_step }
+    RulerAxis { base: ControlBase.default(id), max_val: max_val, major_step: step, unit: unit }
+}
+
+@noinline
+priv fn ra_render_html(mut x: RulerAxis, t: ThemeTokens) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-ruler-axis", mut x.base)
+    out.push(" role=\"presentation\" data-theme=\""); push_html_esc(mut out, t.id); out.push("\">")
+    let cur: u32 = 0u32
+    let guard: u32 = 0u32
+    while cur <= x.max_val && guard < 16u32 {
+        out.push("<span class=\"ui-ruler-tick\">"); out.push_u64(cur.to_u64()); push_html_esc(mut out, x.unit); out.push("</span>")
+        cur = cur + x.major_step
+        guard = guard + 1u32
+    }
+    out.push("</div>")
+    out
+}
+
+impl RulerAxis {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: RulerAxis = self; ra_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_muted)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push("0"); out.push(self.unit); out.push(" ─── "); out.push_u64(self.max_val.to_u64()); out.push(self.unit); out.push("\x1b[0m"); out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: RulerAxis = self
+        let out: str = "{\"kind\":\"ruler_axis\""
+        ir_kv(mut out, "id", x.base.id); ir_ku(mut out, "max_val", x.max_val.to_u64()); ir_ku(mut out, "major_step", x.major_step.to_u64()); ir_kv(mut out, "unit", x.unit)
+        push_control_base_ir(mut out, mut x.base); out.push("}"); out
+    }
+}
+
+impl CustomControl for RulerAxis {
+    fn control_kind(self) -> str { "ruler_axis" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: RulerAxis = self
+        UiNode.Custom { kind: "ruler_axis", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ra_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

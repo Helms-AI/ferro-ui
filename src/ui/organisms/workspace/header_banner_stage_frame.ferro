@@ -1,0 +1,41 @@
+// Ferro UI — HeaderBannerStageFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct HeaderBannerStageFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub banner_text: str,
+    pub stage_html: str,
+}
+
+@noinline
+pub fn HeaderBannerStageFrame.new(id: str, title: str, banner_text: str, stage_html: str) -> HeaderBannerStageFrame {
+    HeaderBannerStageFrame { base: ControlBase.default(id), title: title, banner_text: banner_text, stage_html: stage_html }
+}
+
+@noinline
+priv fn mf_render_bannerstage_html(mut bgl: HeaderBannerStageFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-bannerstage", mut bgl.base)
+    out.push("><div class=\"bgl-hdr\"><span class=\"bgl-title\">"); push_html_esc(mut out, bgl.title)
+    out.push("</span><button type=\"button\" class=\"ui-btn sz-xs\" data-bgl-restore hidden>Restore Banner</button></div><div class=\"bgl-banner\" role=\"status\"><span class=\"bgl-btxt\">")
+    push_html_esc(mut out, bgl.banner_text)
+    out.push("</span><button type=\"button\" class=\"ui-btn sz-xs\" data-bgl-dismiss>Dismiss</button></div><div class=\"bgl-stage\">")
+    out.push(bgl.stage_html); out.push("</div></section>")
+    out
+}
+
+impl HeaderBannerStageFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: HeaderBannerStageFrame = self; mf_render_bannerstage_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "HeaderBannerStage: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: HeaderBannerStageFrame = self; let o: str = "{\"kind\":\"header_banner_stage_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for HeaderBannerStageFrame {
+    fn control_kind(self) -> str { "header_banner_stage_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: HeaderBannerStageFrame = self; UiNode.Custom { kind: "header_banner_stage_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: mf_render_bannerstage_html(mut x), fallback_text: x.render_tui(t) } }
+}

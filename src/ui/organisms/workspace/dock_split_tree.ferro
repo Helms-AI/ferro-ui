@@ -1,0 +1,61 @@
+// Ferro UI — DockSplitTree (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DockSplitTree {
+    pub base: ControlBase,
+    pub title: str,
+    pub show_left: bool,
+    pub show_right: bool,
+    pub show_bottom: bool,
+    pub left_title: str,
+    pub left_html: str,
+    pub center_title: str,
+    pub center_html: str,
+    pub right_title: str,
+    pub right_html: str,
+    pub bottom_html: str,
+}
+
+@noinline
+pub fn DockSplitTree.new(id: str, title: str, show_left: bool, show_right: bool, show_bottom: bool) -> DockSplitTree {
+    DockSplitTree { base: ControlBase.default(id), title: title, show_left: show_left, show_right: show_right, show_bottom: show_bottom, left_title: "", left_html: "", center_title: "", center_html: "", right_title: "", right_html: "", bottom_html: "" }
+}
+
+@noinline
+priv fn wf_render_docktree_html(mut dt: DockSplitTree) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-docktree", mut dt.base)
+    out.push("><div class=\"dt-hdr\">"); push_html_esc(mut out, dt.title)
+    out.push("</div><div class=\"dt-main-row\">")
+    if dt.show_left {
+        out.push("<aside class=\"dt-left\"><div class=\"dt-zone-h\">"); push_html_esc(mut out, dt.left_title)
+        out.push("</div><div class=\"dt-zone-b\">"); out.push(dt.left_html); out.push("</div></aside>")
+    }
+    out.push("<div class=\"dt-center\"><div class=\"dt-zone-h\">"); push_html_esc(mut out, dt.center_title)
+    out.push("</div><div class=\"dt-zone-b\">"); out.push(dt.center_html); out.push("</div></div>")
+    if dt.show_right {
+        out.push("<aside class=\"dt-right\"><div class=\"dt-zone-h\">"); push_html_esc(mut out, dt.right_title)
+        out.push("</div><div class=\"dt-zone-b\">"); out.push(dt.right_html); out.push("</div></aside>")
+    }
+    out.push("</div>")
+    if dt.show_bottom {
+        out.push("<footer class=\"dt-bottom\">"); out.push(dt.bottom_html); out.push("</footer>")
+    }
+    out.push("</section>")
+    out
+}
+
+impl DockSplitTree {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DockSplitTree = self; wf_render_docktree_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DockSplitTree: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: DockSplitTree = self; let o: str = "{\"kind\":\"dock_split_tree\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DockSplitTree {
+    fn control_kind(self) -> str { "dock_split_tree" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DockSplitTree = self; UiNode.Custom { kind: "dock_split_tree", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wf_render_docktree_html(mut x), fallback_text: x.render_tui(t) } }
+}

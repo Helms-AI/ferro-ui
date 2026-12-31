@@ -1,0 +1,54 @@
+// Ferro UI — NumericInput (atoms/inputs).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct NumericInput {
+    pub base: ControlBase,
+    pub label: str,
+    pub value_str: str,
+    pub min_str: str,
+    pub max_str: str,
+    pub step_str: str,
+    pub unit_suffix: str,
+}
+
+@noinline
+pub fn NumericInput.new(id: str, label: str, value_str: str, min_str: str, max_str: str, step_str: str, unit_suffix: str) -> NumericInput {
+    NumericInput { base: ControlBase.default(id), label: label, value_str: value_str, min_str: min_str, max_str: max_str, step_str: step_str, unit_suffix: unit_suffix }
+}
+
+@noinline
+priv fn ie_render_num_html(mut ni: NumericInput) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-field ui-num-in", mut ni.base)
+    out.push("><label class=\"ui-label\" for=\"num_"); push_html_esc(mut out, ni.base.id); out.push("\">")
+    push_html_esc(mut out, ni.label); out.push("</label><div class=\"ui-tf-box\">")
+    out.push("<button type=\"button\" class=\"ui-num-step\" aria-label=\"Decrease\">-</button>")
+    out.push("<input class=\"ui-tf-in ui-num-val\" id=\"num_"); push_html_esc(mut out, ni.base.id)
+    out.push("\" type=\"number\" value=\""); push_html_esc(mut out, ni.value_str)
+    out.push("\" min=\""); push_html_esc(mut out, ni.min_str)
+    out.push("\" max=\""); push_html_esc(mut out, ni.max_str)
+    out.push("\" step=\""); push_html_esc(mut out, ni.step_str); out.push("\" />")
+    if ni.unit_suffix.len() > 0u64 { out.push("<span class=\"ui-ctrl-suffix\">"); push_html_esc(mut out, ni.unit_suffix); out.push("</span>") }
+    out.push("<button type=\"button\" class=\"ui-num-step\" aria-label=\"Increase\">+</button></div></div>")
+    out
+}
+
+impl NumericInput {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let n: NumericInput = self; ie_render_num_html(mut n) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let o: str = self.label
+        o.push(": "); o.push(self.value_str)
+        if self.unit_suffix.len() > 0u64 { o.push(" "); o.push(self.unit_suffix) }
+        o
+    }
+    @noinline fn render_ir_json(self) -> str { let n: NumericInput = self; let o: str = "{\"kind\":\"numeric_input\""; ir_kv(mut o, "id", n.base.id); ir_kv(mut o, "value", n.value_str); ir_kv(mut o, "unit", n.unit_suffix); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; ie_audit_label_placeholder(self.base.id, self.label, "", mut v); v.finish() }
+}
+
+impl CustomControl for NumericInput {
+    fn control_kind(self) -> str { "numeric_input" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let n: NumericInput = self; UiNode.Custom { kind: "numeric_input", id: n.base.id, slot: "center.main", props_json: n.render_ir_json(), fallback_html: ie_render_num_html(mut n), fallback_text: n.render_tui(t) } }
+}

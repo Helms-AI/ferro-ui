@@ -1,0 +1,70 @@
+// Ferro UI — ProductMark (atoms/identity).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ProductMark {
+    pub base: ControlBase,
+    pub product_name: str,
+    pub size_px: u32,
+    pub rail_count: u32,
+    pub show_node: bool,
+    pub href: str,
+    pub action_id: str,
+}
+
+@noinline
+pub fn ProductMark.new(id: str, product_name: str, size_px: u32, rail_count: u32, show_node: bool, href: str, action_id: str) -> ProductMark {
+    ProductMark { base: ControlBase.default(id), product_name: product_name, size_px: size_px, rail_count: rail_count, show_node: show_node, href: href, action_id: action_id }
+}
+
+@noinline
+priv fn dsi_render_pm_html(mut pm: ProductMark) -> str {
+    let sz: u32 = if pm.size_px < 16u32 { 28u32 } else { pm.size_px }
+    let rails: u32 = if pm.rail_count == 0u32 { 3u32 } else if pm.rail_count > 4u32 { 4u32 } else { pm.rail_count }
+    let tag: str = if pm.href.len() > 0u64 { "a" } else { "span" }
+    let out: str = ""
+    emit_control_base_open(mut out, tag, "ui-product-mark", mut pm.base)
+    if pm.href.len() > 0u64 { out.push(" href=\""); push_html_esc(mut out, pm.href); out.push("\"") }
+    if pm.action_id.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, pm.action_id); out.push("\"") }
+    out.push(" aria-label=\""); push_html_esc(mut out, pm.product_name)
+    out.push("\"><svg class=\"pm-svg\" width=\""); out.push_u64(sz.to_u64()); out.push("\" height=\""); out.push_u64(sz.to_u64())
+    out.push("\" viewBox=\"0 0 72 72\" aria-hidden=\"true\">")
+    let ri: u32 = 0u32
+    while ri < rails {
+        let y: u32 = 16u32 + ri * 16u32
+        let w: u32 = if ri == 1u32 { 48u32 } else { 38u32 }
+        out.push("<rect class=\"pm-rail\" x=\"12\" y=\""); out.push_u64(y.to_u64()); out.push("\" width=\""); out.push_u64(w.to_u64()); out.push("\" height=\"8\" />")
+        ri = ri + 1u32
+    }
+    if pm.show_node { out.push("<circle class=\"pm-node\" cx=\"56\" cy=\"20\" r=\"7\" />") }
+    out.push("</svg><span class=\"pm-name\">"); push_html_esc(mut out, pm.product_name); out.push("</span></"); out.push(tag); out.push(">")
+    out
+}
+
+impl ProductMark {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ProductMark = self; dsi_render_pm_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { self.product_name }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"product_mark\""
+        ir_kv(mut out, "id", self.base.id)
+        ir_kv(mut out, "product_name", self.product_name)
+        ir_ku(mut out, "size_px", self.size_px.to_u64())
+        ir_ku(mut out, "rail_count", self.rail_count.to_u64())
+        dsi_kb(mut out, "show_node", self.show_node)
+        ir_kv(mut out, "href", self.href)
+        ir_kv(mut out, "action_id", self.action_id)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport {
+        let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64
+        if self.product_name.trim().len() == 0u64 { v.push_violation("A009", self.base.id, "ProductMark missing product_name") }
+        v.finish()
+    }
+}
+
+impl CustomControl for ProductMark {
+    fn control_kind(self) -> str { "product_mark" }
+    fn slot_name(self) -> str { "toolbar.leading" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ProductMark = self; UiNode.Custom { kind: "product_mark", id: x.base.id, slot: "toolbar.leading", props_json: x.render_ir_json(), fallback_html: dsi_render_pm_html(mut x), fallback_text: x.render_tui(t) } }
+}

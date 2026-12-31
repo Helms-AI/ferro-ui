@@ -1,0 +1,58 @@
+// Ferro UI — StackedAccordionDrawerFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct AccDrawerSection {
+    pub id: str,
+    pub label: str,
+    pub open: bool,
+    pub body_html: str,
+}
+
+pub struct StackedAccordionDrawerFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub sections: Vec<AccDrawerSection>,
+}
+
+@noinline
+pub fn StackedAccordionDrawerFrame.new(id: str, title: str) -> StackedAccordionDrawerFrame {
+    StackedAccordionDrawerFrame { base: ControlBase.default(id), title: title, sections: Vec.new() }
+}
+
+@noinline
+priv fn ws_render_accdrw_html(mut acd: StackedAccordionDrawerFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-accdrw", mut acd.base)
+    out.push("><div class=\"acd-hdr\"><span class=\"acd-title\">"); push_html_esc(mut out, acd.title)
+    out.push("</span></div><div class=\"acd-list\">")
+    let i: u64 = 0u64
+    while i < acd.sections.len() {
+        let op: bool = acd.sections[i].open
+        out.push("<div class=\"acd-sec\"><button type=\"button\" class=\"acd-btn\" data-acd-sec=\"")
+        push_html_esc(mut out, acd.sections[i].id)
+        out.push("\" aria-expanded=\""); out.push(if op { "true" } else { "false" })
+        out.push("\"><span class=\"acd-lbl\">"); push_html_esc(mut out, acd.sections[i].label)
+        out.push("</span><span class=\"acd-chev\" aria-hidden=\"true\">&#9662;</span></button><div class=\"acd-body\" data-acd-body=\"")
+        push_html_esc(mut out, acd.sections[i].id); out.push("\"")
+        if !op { out.push(" hidden") }
+        out.push(">"); out.push(acd.sections[i].body_html); out.push("</div></div>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl StackedAccordionDrawerFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: StackedAccordionDrawerFrame = self; ws_render_accdrw_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "AccordionDrawer: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: StackedAccordionDrawerFrame = self; let o: str = "{\"kind\":\"stacked_accordion_drawer_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "sections", x.sections.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for StackedAccordionDrawerFrame {
+    fn control_kind(self) -> str { "stacked_accordion_drawer_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: StackedAccordionDrawerFrame = self; UiNode.Custom { kind: "stacked_accordion_drawer_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ws_render_accdrw_html(mut x), fallback_text: x.render_tui(t) } }
+}

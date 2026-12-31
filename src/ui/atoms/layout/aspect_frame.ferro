@@ -1,0 +1,51 @@
+// Ferro UI — AspectFrame (atoms/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum AspectRatio { Wide16x9, Standard4x3, Square1x1 }
+
+pub struct AspectFrame {
+    pub base: ControlBase,
+    pub ratio: AspectRatio,
+    pub title: str,
+    pub caption: str,
+    pub media_html: str,
+}
+
+@noinline
+pub fn AspectFrame.new(id: str, ratio: AspectRatio, title: str, caption: str, media_html: str) -> AspectFrame {
+    AspectFrame { base: ControlBase.default(id), ratio: ratio, title: title, caption: caption, media_html: media_html }
+}
+
+@noinline
+priv fn pf_render_aspect_html(mut af: AspectFrame) -> str {
+    let rcls: str = match af.ratio { .Wide16x9 => "ui-aspect ar-16x9", .Standard4x3 => "ui-aspect ar-4x3", .Square1x1 => "ui-aspect ar-1x1" }
+    let out: str = ""
+    emit_control_base_open(mut out, "figure", rcls, mut af.base)
+    out.push(">")
+    if af.media_html.len() > 0u64 {
+        out.push("<div class=\"af-media\">"); out.push(af.media_html); out.push("</div>")
+    } else {
+        out.push("<div class=\"af-fallback\" role=\"img\" aria-label=\""); push_html_esc(mut out, af.title)
+        out.push("\"><svg width=\"42\" height=\"32\" viewBox=\"0 0 42 32\" fill=\"none\" aria-hidden=\"true\"><rect x=\"1.5\" y=\"1.5\" width=\"39\" height=\"29\" rx=\"4\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-dasharray=\"3 3\"/><path d=\"M10 23L17 15L23 20L28 14L33 23\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"14\" cy=\"10\" r=\"2.2\" fill=\"currentColor\"/></svg><div class=\"af-fb-t\">")
+        push_html_esc(mut out, af.title); out.push("</div><div class=\"af-fb-c\">")
+        push_html_esc(mut out, af.caption); out.push("</div></div>")
+    }
+    out.push("</figure>")
+    out
+}
+
+impl AspectFrame {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: AspectFrame = self; pf_render_aspect_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { let o: str = "AspectFrame: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: AspectFrame = self; let o: str = "{\"kind\":\"aspect_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for AspectFrame {
+    fn control_kind(self) -> str { "aspect_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: AspectFrame = self; UiNode.Custom { kind: "aspect_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pf_render_aspect_html(mut x), fallback_text: x.render_tui(t) } }
+}

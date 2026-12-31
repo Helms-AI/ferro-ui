@@ -1,0 +1,71 @@
+// Ferro UI — DualListTransfer (organisms/data).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct TransferItem {
+    pub id: str,
+    pub label: str,
+    pub meta: str,
+    pub selected: bool,
+}
+
+pub struct DualListTransfer {
+    pub base: ControlBase,
+    pub left_title: str,
+    pub right_title: str,
+    pub available: Vec<TransferItem>,
+    pub chosen: Vec<TransferItem>,
+}
+
+@noinline
+pub fn DualListTransfer.new(id: str, left_title: str, right_title: str) -> DualListTransfer {
+    DualListTransfer { base: ControlBase.default(id), left_title: left_title, right_title: right_title, available: Vec.new(), chosen: Vec.new() }
+}
+
+@noinline
+priv fn ee_push_tr_pane(mut out: str, title: str, mut items: Vec<TransferItem>) {
+    out.push("<div class=\"ui-tr-pane\"><div class=\"ui-tr-hdr\"><span>"); push_html_esc(mut out, title)
+    out.push("</span><span class=\"dg-num\">"); out.push_u64(items.len()); out.push("</span></div><div class=\"ui-tr-list\">")
+    let i: u64 = 0u64
+    while i < items.len() {
+        out.push("<div class=\"ui-tr-item"); if items[i].selected { out.push(" is-selected") }
+        out.push("\"><span class=\"pg-mono\">"); push_html_esc(mut out, items[i].label)
+        out.push("</span><span class=\"ui-tr-meta\">"); push_html_esc(mut out, items[i].meta); out.push("</span></div>")
+        i = i + 1u64
+    }
+    out.push("</div></div>")
+}
+
+@noinline
+priv fn ee_render_transfer_html(mut dl: DualListTransfer) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-transfer", mut dl.base)
+    out.push(">")
+    ee_push_tr_pane(mut out, dl.left_title, mut dl.available)
+    out.push("<div class=\"ui-tr-btns\"><button type=\"button\" class=\"ui-btn sz-xs\" aria-label=\"Move right\">&rsaquo;</button><button type=\"button\" class=\"ui-btn sz-xs\" aria-label=\"Move all right\">&raquo;</button><button type=\"button\" class=\"ui-btn sz-xs\" aria-label=\"Move left\">&lsaquo;</button><button type=\"button\" class=\"ui-btn sz-xs\" aria-label=\"Move all left\">&laquo;</button></div>")
+    ee_push_tr_pane(mut out, dl.right_title, mut dl.chosen)
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn ee_render_transfer_tui(mut dl: DualListTransfer) -> str {
+    let out: str = dl.left_title; out.push(" <-> "); out.push(dl.right_title); out.push(": ")
+    let i: u64 = 0u64
+    while i < dl.chosen.len() { out.push(dl.chosen[i].label); out.push(" "); i = i + 1u64 }
+    out
+}
+
+impl DualListTransfer {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: DualListTransfer = self; ee_render_transfer_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let x: DualListTransfer = self; ee_render_transfer_tui(mut x) }
+    @noinline fn render_ir_json(self) -> str { let x: DualListTransfer = self; let o: str = "{\"kind\":\"dual_list_transfer\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "chosen", x.chosen.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for DualListTransfer {
+    fn control_kind(self) -> str { "dual_list_transfer" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: DualListTransfer = self; UiNode.Custom { kind: "dual_list_transfer", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: ee_render_transfer_html(mut x), fallback_text: x.render_tui(t) } }
+}

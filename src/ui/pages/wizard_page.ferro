@@ -1,0 +1,23 @@
+// Ferro UI — WizardPage (Tier 5 Page wiring WizardTemplate).
+namespace ui;
+
+pub struct WizardPage {
+    pub title: str,
+    pub step: u32,
+    pub total_steps: u32,
+}
+
+@noinline
+pub fn WizardPage.new(title: str, step: u32, total_steps: u32) -> WizardPage {
+    WizardPage { title: title, step: step, total_steps: total_steps }
+}
+
+impl UiPage for WizardPage {
+    fn page_id(self) -> str { "wizard" }
+    fn page_title(self) -> str { self.title }
+
+    @noinline
+    fn build_page_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str> {
+        WizardTemplate.new(self.title, self.step, self.total_steps).build_shell(tokens)
+    }
+}

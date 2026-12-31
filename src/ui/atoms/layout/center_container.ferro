@@ -1,0 +1,37 @@
+// Ferro UI — CenterContainer (atoms/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CenterContainer {
+    pub base: ControlBase,
+    pub width: ContainerWidth,
+    pub body_html: str,
+}
+
+@noinline
+pub fn CenterContainer.new(id: str, width: ContainerWidth, body_html: str) -> CenterContainer {
+    CenterContainer { base: ControlBase.default(id), width: width, body_html: body_html }
+}
+
+@noinline
+priv fn lay_render_center_html(mut cc: CenterContainer) -> str {
+    let wcls: str = match cc.width { .Sm => "ui-center-box cw-sm", .Md => "ui-center-box cw-md", .Lg => "ui-center-box cw-lg", .Xl => "ui-center-box cw-xl" }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", wcls, mut cc.base)
+    out.push(">"); out.push(cc.body_html); out.push("</div>")
+    out
+}
+
+impl CenterContainer {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: CenterContainer = self; lay_render_center_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { "CenterContainer" }
+    @noinline fn render_ir_json(self) -> str { let x: CenterContainer = self; let o: str = "{\"kind\":\"center_container\""; ir_kv(mut o, "id", x.base.id); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for CenterContainer {
+    fn control_kind(self) -> str { "center_container" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: CenterContainer = self; UiNode.Custom { kind: "center_container", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: lay_render_center_html(mut x), fallback_text: x.render_tui(t) } }
+}

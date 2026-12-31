@@ -1,0 +1,61 @@
+// Ferro UI — SplitCommandDrawerFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CommandDrawerItem {
+    pub cat: str,
+    pub label: str,
+    pub shortcut: str,
+}
+
+pub struct SplitCommandDrawerFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub stage_html: str,
+    pub items: Vec<CommandDrawerItem>,
+}
+
+@noinline
+pub fn SplitCommandDrawerFrame.new(id: str, title: str, stage_html: str) -> SplitCommandDrawerFrame {
+    SplitCommandDrawerFrame { base: ControlBase.default(id), title: title, stage_html: stage_html, items: Vec.new() }
+}
+
+@noinline
+priv fn m78_render_cmddrw_html(mut cmdw: SplitCommandDrawerFrame) -> str {
+    let n: u64 = cmdw.items.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-cmddrw is-open", mut cmdw.base)
+    out.push("><div class=\"cmdw-hdr\"><span class=\"cmdw-title\">"); push_html_esc(mut out, cmdw.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Shortcuts drawer toggle\"><button type=\"button\" class=\"sb-tog active\" data-cmdw-tog=\"1\" aria-pressed=\"true\">Shortcuts</button></div></div>")
+    out.push("<div class=\"cmdw-body\"><div class=\"cmdw-stage\">"); out.push(cmdw.stage_html)
+    out.push("</div><aside class=\"cmdw-drawer\"><div class=\"cmdw-dhdr\"><div class=\"sb-group\" role=\"group\" aria-label=\"Command category filter\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-cmdw-cat=\"all\" aria-pressed=\"true\">All</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-cmdw-cat=\"nav\" aria-pressed=\"false\">Nav</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-cmdw-cat=\"edit\" aria-pressed=\"false\">Edit</button>")
+    out.push("</div><span class=\"cmdw-cnt dg-num\" data-cmdw-cnt>"); out.push_u64(n); out.push(" commands</span></div><div class=\"cmdw-list\">")
+    let i: u64 = 0u64
+    while i < n {
+        let cat: str = if cmdw.items[i].cat == "edit" { "edit" } else { "nav" }
+        out.push("<div class=\"cmdw-item\" data-cmdw-cat=\""); out.push(cat)
+        out.push("\"><span class=\"cmdw-ilbl\">"); push_html_esc(mut out, cmdw.items[i].label)
+        out.push("</span><kbd class=\"cmdw-kbd\">"); push_html_esc(mut out, cmdw.items[i].shortcut)
+        out.push("</kbd></div>")
+        i = i + 1u64
+    }
+    out.push("</div></aside></div></section>")
+    out
+}
+
+impl SplitCommandDrawerFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitCommandDrawerFrame = self; m78_render_cmddrw_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "CommandDrawer: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitCommandDrawerFrame = self; let o: str = "{\"kind\":\"split_command_drawer_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", x.items.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitCommandDrawerFrame {
+    fn control_kind(self) -> str { "split_command_drawer_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitCommandDrawerFrame = self; UiNode.Custom { kind: "split_command_drawer_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m78_render_cmddrw_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,61 @@
+// Ferro UI — SplitMetricAlertFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct MetricAlertCard {
+    pub label: str,
+    pub value: str,
+    pub thresh: str,
+    pub breached: bool,
+}
+
+pub struct SplitMetricAlertFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub cards: Vec<MetricAlertCard>,
+}
+
+@noinline
+pub fn SplitMetricAlertFrame.new(id: str, title: str) -> SplitMetricAlertFrame {
+    SplitMetricAlertFrame { base: ControlBase.default(id), title: title, cards: Vec.new() }
+}
+
+@noinline
+priv fn m87_render_mtalrt_html(mut mta: SplitMetricAlertFrame) -> str {
+    let n: u64 = mta.cards.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-mtalrt", mut mta.base)
+    out.push("><div class=\"mta-hdr\"><span class=\"mta-title\">"); push_html_esc(mut out, mta.title)
+    out.push("</span><div class=\"mta-ctrls\"><div class=\"sb-group\" role=\"group\" aria-label=\"KPI threshold filter\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-mta-flt=\"all\" aria-pressed=\"true\">All</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-mta-flt=\"warn\" aria-pressed=\"false\">Breached</button>")
+    out.push("</div><span class=\"mta-cnt dg-num\" data-mta-cnt>"); out.push_u64(n); out.push(" KPIs</span></div></div>")
+    out.push("<div class=\"mta-grid\">")
+    let i: u64 = 0u64
+    while i < n {
+        let cls: str = if mta.cards[i].breached { "mta-card is-warn" } else { "mta-card is-ok" }
+        out.push("<article class=\""); out.push(cls)
+        out.push("\"><div class=\"mta-ctop\"><span class=\"mta-dot\" aria-hidden=\"true\"></span><span class=\"mta-lbl\">")
+        push_html_esc(mut out, mta.cards[i].label)
+        out.push("</span></div><div class=\"mta-val dg-num\">"); push_html_esc(mut out, mta.cards[i].value)
+        out.push("</div><div class=\"mta-thr dg-num\">Target "); push_html_esc(mut out, mta.cards[i].thresh)
+        out.push("</div></article>")
+        i = i + 1u64
+    }
+    out.push("</div></section>")
+    out
+}
+
+impl SplitMetricAlertFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitMetricAlertFrame = self; m87_render_mtalrt_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "MetricAlert: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitMetricAlertFrame = self; let o: str = "{\"kind\":\"split_metric_alert_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "cards", x.cards.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitMetricAlertFrame {
+    fn control_kind(self) -> str { "split_metric_alert_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitMetricAlertFrame = self; UiNode.Custom { kind: "split_metric_alert_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m87_render_mtalrt_html(mut x), fallback_text: x.render_tui(t) } }
+}

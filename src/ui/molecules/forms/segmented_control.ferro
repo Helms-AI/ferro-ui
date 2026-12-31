@@ -1,0 +1,91 @@
+// Ferro UI — SegmentedControl (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SegmentedOption {
+    pub value: str,
+    pub label: str,
+    pub count: u32,
+    pub show_count: bool,
+}
+
+pub struct SegmentedControl {
+    pub base: ControlBase,
+    pub aria_label: str,
+    pub selected: str,
+    pub options: Vec<SegmentedOption>,
+    pub action_id: str,
+}
+
+@noinline
+pub fn SegmentedControl.new(id: str, aria_label: str, selected: str, action_id: str) -> SegmentedControl {
+    SegmentedControl { base: ControlBase.default(id), aria_label: aria_label, selected: selected, options: Vec.new(), action_id: action_id }
+}
+
+@noinline
+priv fn dsa_render_seg_html(mut s: SegmentedControl) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-seg-ctl", mut s.base)
+    out.push(" role=\"group\" aria-label=\""); push_html_esc(mut out, s.aria_label)
+    if s.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, s.action_id) }
+    out.push("\">")
+    let i: u64 = 0u64
+    while i < s.options.len() {
+        let opt: SegmentedOption = s.options[i]
+        let active: bool = opt.value == s.selected
+        out.push("<button type=\"button\" class=\"ui-seg-btn"); if active { out.push(" is-active") }
+        out.push("\" aria-pressed=\""); out.push(if active { "true" } else { "false" })
+        out.push("\" data-value=\""); push_html_esc(mut out, opt.value)
+        if s.action_id.len() > 0u64 { out.push("\" data-action=\""); push_html_esc(mut out, s.action_id) }
+        out.push("\">"); push_html_esc(mut out, opt.label)
+        if opt.show_count { out.push(" <b class=\"ui-seg-cnt\">"); out.push_u64(opt.count.to_u64()); out.push("</b>") }
+        out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn dsa_render_seg_ir(mut s: SegmentedControl) -> str {
+    let out: str = "{\"kind\":\"segmented_control\""
+    ir_kv(mut out, "id", s.base.id)
+    ir_kv(mut out, "aria_label", s.aria_label)
+    ir_kv(mut out, "selected", s.selected)
+    ir_kv(mut out, "action_id", s.action_id)
+    out.push(",\"options\":[")
+    let i: u64 = 0u64
+    while i < s.options.len() {
+        if i > 0u64 { out.push(",") }
+        let opt: SegmentedOption = s.options[i]
+        out.push("{\"value\":\""); push_ui_json_esc(mut out, opt.value); out.push("\"")
+        ir_kv(mut out, "label", opt.label)
+        ir_ku(mut out, "count", opt.count.to_u64())
+        dsa_kb(mut out, "show_count", opt.show_count)
+        out.push("}")
+        i = i + 1u64
+    }
+    out.push("]}")
+    out
+}
+
+impl SegmentedControl {
+    @noinline fn add_option(mut self, value: str, label: str, count: u32, show_count: bool) {
+        self.options.push(SegmentedOption { value: value, label: label, count: count, show_count: show_count })
+    }
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SegmentedControl = self; dsa_render_seg_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "SegmentedControl: "; o.push(self.aria_label); o.push(" ["); o.push(self.selected); o.push("]"); o }
+    @noinline fn render_ir_json(self) -> str { let x: SegmentedControl = self; dsa_render_seg_ir(mut x) }
+    @noinline fn audit(self) -> UiAuditReport {
+        let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64
+        if self.aria_label.trim().len() == 0u64 { v.push_violation("A003", self.base.id, "SegmentedControl missing aria_label") }
+        v.finish()
+    }
+}
+
+impl CustomControl for SegmentedControl {
+    fn control_kind(self) -> str { "segmented_control" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SegmentedControl = self; UiNode.Custom { kind: "segmented_control", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsa_render_seg_html(mut x), fallback_text: x.render_tui(t) } }
+}

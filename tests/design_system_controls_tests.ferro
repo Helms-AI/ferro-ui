@@ -3,7 +3,7 @@
 namespace ui.tests;
 
 priv fn dsc_make_custom_square_theme(is_dark: bool) -> ThemeTokens {
-    let base: ThemeTokens = if is_dark { resolve_theme_by_id("helms") } else { resolve_theme_by_id("helms-light") }
+    let base: ThemeTokens = if is_dark { resolve_theme_by_id("cobalt") } else { resolve_theme_by_id("cobalt-light") }
     base.id = if is_dark { "custom-square-dark" } else { "custom-square-light" }
     base.name = if is_dark { "Custom Square Dark" } else { "Custom Square Light" }
     base.info = Rgb { r: 106u8, g: 168u8, b: 255u8 }
@@ -34,21 +34,21 @@ priv fn dsc_make_custom_square_theme(is_dark: bool) -> ThemeTokens {
     base
 }
 
-test "ui_ds_01_helms_light_and_dual_theme_tokens_and_patch" {
-    // 1. HelmsLightTheme provider passes WCAG 2.1 AA TCK (5/5)
-    let hl_prov: HelmsLightTheme = HelmsLightTheme.new()
-    let rep: ThemeTckReport = run_theme_tck(hl_prov)
-    assert rep.theme_id == "helms-light"
-    assert rep.ok && rep.passed == 5u64 && rep.failed == 0u64
+test "ui_ds_01_cobalt_light_and_dual_theme_tokens_and_patch" {
+    // 1. CobaltLightTheme provider passes WCAG 2.1 AA TCK (7/7)
+    let cl_prov: CobaltLightTheme = CobaltLightTheme.new()
+    let rep: ThemeTckReport = run_theme_tck(cl_prov)
+    assert rep.theme_id == "cobalt-light"
+    assert rep.ok && rep.passed == 9u64 && rep.failed == 0u64
 
-    let hl: ThemeTokens = resolve_theme_by_id("helms-light")
-    assert hl.id == "helms-light" && !hl.is_dark
+    let hl: ThemeTokens = resolve_theme_by_id("cobalt-light")
+    assert hl.id == "cobalt-light" && !hl.is_dark
     assert rgb_to_hex(hl.bg_canvas) == "#f3f8ff"
     assert rgb_to_hex(hl.bg_surface) == "#ffffff"
     assert rgb_to_hex(hl.accent) == "#1647ac"
     assert rgb_to_hex(hl.signal) == "#b03e08"
-    assert rgb_to_hex(hl.signal_node) == "#ff6b16"
-    assert rgb_to_hex(hl.focus_ring) == "#b03e08"
+    assert rgb_to_hex(hl.signal_node) == "#ea580c"
+    assert rgb_to_hex(hl.focus_ring) == "#1647ac"
     assert rgb_to_hex(hl.info) == "#1f5fcc"
     assert rgb_to_hex(hl.accent_soft) == "#e0eaff"
     assert rgb_to_hex(hl.signal_soft) == "#ffeadc"
@@ -59,7 +59,7 @@ test "ui_ds_01_helms_light_and_dual_theme_tokens_and_patch" {
 
     // 2. Arbitrary square 0px dark theme override through FullThemePatch
     let custom: ThemeTokens = dsc_make_custom_square_theme(true)
-    let applied: Result<ThemeTokens, ThemeTckReport> = apply_theme_patch(HelmsTheme.new(), FullThemePatch { replacement: custom })
+    let applied: Result<ThemeTokens, ThemeTckReport> = apply_theme_patch(CobaltTheme.new(), FullThemePatch { replacement: custom })
     match applied {
         .Ok(tk) => {
             let css: str = emit_theme_css_vars(tk)
@@ -90,22 +90,22 @@ test "ui_ds_01_helms_light_and_dual_theme_tokens_and_patch" {
     // 3. Adversarial low-contrast FullThemePatch MUST fail WCAG TCK
     let bad: ThemeTokens = dsc_make_custom_square_theme(true)
     bad.text_primary = bad.bg_canvas
-    let bad_res: Result<ThemeTokens, ThemeTckReport> = apply_theme_patch(HelmsTheme.new(), FullThemePatch { replacement: bad })
+    let bad_res: Result<ThemeTokens, ThemeTckReport> = apply_theme_patch(CobaltTheme.new(), FullThemePatch { replacement: bad })
     match bad_res {
         .Ok(_) => { assert false },
         .Err(r) => { assert !r.ok && r.failed >= 1u64 },
     }
 
-    // 4. Built-in theme stylesheet and selector include helms-light
+    // 4. Built-in theme stylesheet and selector include cobalt-light
     let sh: AppShellBuilder = AppShellBuilder.new("Dual Theme Check")
     let html: str = HtmlCssRenderer.new().render_shell(sh.build(), hl)
-    assert html.contains("data-ferro-theme=\"helms-light\"")
-    assert html.contains("[data-ferro-theme=\"helms-light\"]")
-    assert html.contains("<option value=\"helms-light\">Helms Light</option>")
+    assert html.contains("data-ferro-theme=\"cobalt-light\"")
+    assert html.contains("[data-ferro-theme=\"cobalt-light\"]")
+    assert html.contains("<option value=\"cobalt-light\">Cobalt Light</option>")
 }
 
 test "ui_ds_02_atoms_controls_html_tui_ir_and_picker_non_conflict" {
-    let tok: ThemeTokens = resolve_theme_by_id("helms-light")
+    let tok: ThemeTokens = resolve_theme_by_id("cobalt-light")
 
     // Existing UiPicker(segmented: true) still works alongside new SegmentedControl
     let pk_opts: Vec<PickerOption> = Vec.new()
@@ -276,7 +276,7 @@ test "ui_ds_04_specimen_helper_bridge_patch_and_css" {
     assert bundle.theme_id == "custom-square-dark"
     assert bundle.bridge_contract == "@ferro/ui-bridge@1"
     assert bundle.control_contract == "@ferro/ui-control@1"
-    assert bundle.theme_contract == "@ferro/theme@1"
+    assert bundle.theme_contract == "@ferro/theme@2"
     assert bundle.control_ids.len() == 18u64
     assert bundle.unknown_ids.len() == 1u64
     assert bundle.unknown_ids[0u64] == "nonexistent_widget"

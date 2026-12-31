@@ -1,0 +1,94 @@
+// Ferro UI — KanbanBoard (organisms/diagrams).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct KanbanCard {
+    pub id: str,
+    pub title: str,
+    pub subtitle: str,
+    pub priority: ControlTone,
+    pub tag: str,
+    pub assignee: str,
+    pub points: u32,
+}
+
+pub struct KanbanColumn {
+    pub id: str,
+    pub title: str,
+    pub wip_limit: u32,
+    pub tone: ControlTone,
+    pub cards: Vec<KanbanCard>,
+}
+
+pub struct KanbanBoard {
+    pub base: ControlBase,
+    pub columns: Vec<KanbanColumn>,
+}
+
+@noinline
+pub fn KanbanBoard.new(id: str) -> KanbanBoard {
+    KanbanBoard { base: ControlBase.default(id), columns: Vec.new() }
+}
+
+@noinline
+priv fn wp_render_kanban_html(mut kb: KanbanBoard) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-kanban", mut kb.base)
+    out.push(" role=\"region\" aria-label=\"Kanban Board\">")
+    let ci: u64 = 0u64
+    while ci < kb.columns.len() {
+        out.push("<section class=\"kb-col\" data-col-id=\""); push_html_esc(mut out, kb.columns[ci].id)
+        out.push("\"><div class=\"kb-col-hdr\"><span class=\"kb-col-t\">"); push_html_esc(mut out, kb.columns[ci].title)
+        out.push("</span><span class=\"kb-wip dg-num\">"); out.push_u64(kb.columns[ci].cards.len())
+        if kb.columns[ci].wip_limit > 0u32 { out.push(" / "); out.push_u64(kb.columns[ci].wip_limit.to_u64()) }
+        out.push("</span></div><div class=\"kb-cards\">")
+        let ki: u64 = 0u64
+        while ki < kb.columns[ci].cards.len() {
+            out.push("<article class=\"kb-card tone-"); out.push(control_tone_str(kb.columns[ci].cards[ki].priority))
+            out.push("\" data-card-id=\""); push_html_esc(mut out, kb.columns[ci].cards[ki].id)
+            out.push("\"><div class=\"kb-card-t\">"); push_html_esc(mut out, kb.columns[ci].cards[ki].title); out.push("</div>")
+            if kb.columns[ci].cards[ki].subtitle.len() > 0u64 {
+                out.push("<div class=\"kb-card-s\">"); push_html_esc(mut out, kb.columns[ci].cards[ki].subtitle); out.push("</div>")
+            }
+            out.push("<div class=\"kb-card-ftr\"><span class=\"kb-tag\">"); push_html_esc(mut out, kb.columns[ci].cards[ki].tag)
+            out.push("</span><div class=\"kb-card-r\"><span class=\"kb-pts dg-num\">")
+            out.push_u64(kb.columns[ci].cards[ki].points.to_u64()); out.push(" pt</span><span class=\"kb-av\">")
+            push_html_esc(mut out, kb.columns[ci].cards[ki].assignee); out.push("</span></div></div></article>")
+            ki = ki + 1u64
+        }
+        out.push("</div></section>")
+        ci = ci + 1u64
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn wp_render_kanban_tui(mut kb: KanbanBoard) -> str {
+    let out: str = ""
+    let ci: u64 = 0u64
+    while ci < kb.columns.len() {
+        out.push("["); out.push(kb.columns[ci].title); out.push("]\n")
+        let ki: u64 = 0u64
+        while ki < kb.columns[ci].cards.len() {
+            out.push("  - "); out.push(kb.columns[ci].cards[ki].title); out.push("\n")
+            ki = ki + 1u64
+        }
+        ci = ci + 1u64
+    }
+    out
+}
+
+impl KanbanBoard {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: KanbanBoard = self; wp_render_kanban_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let x: KanbanBoard = self; wp_render_kanban_tui(mut x) }
+    @noinline fn render_ir_json(self) -> str { let x: KanbanBoard = self; let o: str = "{\"kind\":\"kanban_board\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "columns", x.columns.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for KanbanBoard {
+    fn control_kind(self) -> str { "kanban_board" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: KanbanBoard = self; UiNode.Custom { kind: "kanban_board", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: wp_render_kanban_html(mut x), fallback_text: x.render_tui(t) } }
+}

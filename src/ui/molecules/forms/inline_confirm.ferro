@@ -1,0 +1,105 @@
+// Ferro UI — InlineConfirm (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct InlineConfirm {
+    pub base: ControlBase,
+    pub trigger_label: str,
+    pub question: str,
+    pub confirm_label: str,
+    pub cancel_label: str,
+    pub open: bool,
+    pub danger: bool,
+    pub open_action: str,
+    pub confirm_action: str,
+    pub cancel_action: str,
+}
+
+@noinline
+pub fn InlineConfirm.new(
+
+    id: str,
+
+    trigger_label: str,
+
+    question: str,
+
+    confirm_label: str,
+
+    cancel_label: str,
+
+    open: bool,
+
+    danger: bool,
+
+    open_action: str,
+
+    confirm_action: str,
+
+    cancel_action: str,
+
+) -> InlineConfirm {
+    InlineConfirm {
+        base: ControlBase.default(id),
+        trigger_label: trigger_label,
+        question: question,
+        confirm_label: confirm_label,
+        cancel_label: cancel_label,
+        open: open,
+        danger: danger,
+        open_action: open_action,
+        confirm_action: confirm_action,
+        cancel_action: cancel_action,
+    }
+}
+
+@noinline
+priv fn dsi_render_cf_html(mut cf: InlineConfirm) -> str {
+    let cls: str = if cf.open { "ui-inline-confirm is-open" } else { "ui-inline-confirm" }
+    let out: str = ""
+    emit_control_base_open(mut out, "span", cls, mut cf.base)
+    if cf.open {
+        out.push(" role=\"group\" aria-label=\""); push_html_esc(mut out, cf.question); out.push("\">")
+        out.push("<span class=\"icf-q\">"); push_html_esc(mut out, cf.question); out.push("</span>")
+        let bcls: str = if cf.danger { "ui-btn ui-btn-danger sz-sm" } else { "ui-btn ui-btn-primary sz-sm" }
+        out.push("<button type=\"button\" class=\""); out.push(bcls); out.push("\" data-action=\""); push_html_esc(mut out, cf.confirm_action)
+        out.push("\">"); push_html_esc(mut out, cf.confirm_label)
+        out.push("</button><button type=\"button\" class=\"ui-btn sz-sm\" data-action=\""); push_html_esc(mut out, cf.cancel_action)
+        out.push("\">"); push_html_esc(mut out, cf.cancel_label); out.push("</button></span>")
+    } else {
+        out.push("><button type=\"button\" class=\"ui-btn sz-sm\" data-action=\""); push_html_esc(mut out, cf.open_action)
+        out.push("\">"); push_html_esc(mut out, cf.trigger_label); out.push("</button></span>")
+    }
+    out
+}
+
+impl InlineConfirm {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: InlineConfirm = self; dsi_render_cf_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { if self.open { self.question } else { self.trigger_label } }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"inline_confirm\""
+        ir_kv(mut out, "id", self.base.id)
+        ir_kv(mut out, "trigger_label", self.trigger_label)
+        ir_kv(mut out, "question", self.question)
+        ir_kv(mut out, "confirm_label", self.confirm_label)
+        ir_kv(mut out, "cancel_label", self.cancel_label)
+        dsi_kb(mut out, "open", self.open)
+        dsi_kb(mut out, "danger", self.danger)
+        ir_kv(mut out, "open_action", self.open_action)
+        ir_kv(mut out, "confirm_action", self.confirm_action)
+        ir_kv(mut out, "cancel_action", self.cancel_action)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport {
+        let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64
+        if self.confirm_label.trim().len() == 0u64 { v.push_violation("A009", self.base.id, "InlineConfirm missing confirm_label verb") }
+        v.finish()
+    }
+}
+
+impl CustomControl for InlineConfirm {
+    fn control_kind(self) -> str { "inline_confirm" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: InlineConfirm = self; UiNode.Custom { kind: "inline_confirm", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dsi_render_cf_html(mut x), fallback_text: x.render_tui(t) } }
+}

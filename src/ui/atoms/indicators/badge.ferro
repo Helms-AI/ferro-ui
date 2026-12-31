@@ -1,0 +1,18 @@
+// Ferro UI — badge.
+namespace ui;
+
+pub enum BadgeKind {
+    Status,
+    Category,
+}
+
+pub struct UiBadge {
+    pub flags: ControlFlags,
+    pub label: str,
+    pub kind: BadgeKind,
+}
+
+@noinline
+pub fn UiBadge.new(label: str, kind: BadgeKind) -> UiBadge {
+    UiBadge { flags: ControlFlags.empty(), label: label, kind: kind }
+}

@@ -1,0 +1,91 @@
+// Ferro UI — TabStrip (molecules/navigation).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum TabStyle { Underline, Pill, Vertical }
+
+pub struct TabItem {
+    pub id: str,
+    pub label: str,
+    pub icon: str,
+    pub badge: str,
+    pub active: bool,
+    pub disabled: bool,
+}
+
+pub struct TabStrip {
+    pub base: ControlBase,
+    pub style: TabStyle,
+    pub items: Vec<TabItem>,
+}
+
+@noinline
+pub fn TabStrip.new(id: str, style: TabStyle) -> TabStrip {
+    TabStrip { base: ControlBase.default(id), style: style, items: Vec.new() }
+}
+
+@noinline
+priv fn no_render_tabs_html(mut ts: TabStrip) -> str {
+    let cls: str = match ts.style { .Underline => "ui-tabs ui-tabs-underline", .Pill => "ui-tabs ui-tabs-pill", .Vertical => "ui-tabs ui-tabs-vert" }
+    let out: str = ""
+    emit_control_base_open(mut out, "div", cls, mut ts.base)
+    out.push(" role=\"tablist\">")
+    let i: u64 = 0u64
+    while i < ts.items.len() {
+        out.push("<button type=\"button\" class=\"ui-tab-btn")
+        if ts.items[i].active { out.push(" is-active") }
+        if ts.items[i].disabled { out.push(" is-disabled") }
+        out.push("\" role=\"tab\" id=\""); push_html_esc(mut out, ts.items[i].id)
+        out.push("\" aria-selected=\""); out.push(if ts.items[i].active { "true" } else { "false" }); out.push("\"")
+        if ts.items[i].disabled { out.push(" disabled aria-disabled=\"true\"") }
+        out.push(">")
+        if ts.items[i].icon.len() > 0u64 { push_inline_icon_svg(mut out, ts.items[i].icon) }
+        out.push("<span>"); push_html_esc(mut out, ts.items[i].label); out.push("</span>")
+        if ts.items[i].badge.len() > 0u64 { out.push("<span class=\"ui-tab-badge\">"); push_html_esc(mut out, ts.items[i].badge); out.push("</span>") }
+        out.push("</button>")
+        i = i + 1u64
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn no_render_tabs_tui(mut ts: TabStrip) -> str {
+    let out: str = ""
+    let i: u64 = 0u64
+    while i < ts.items.len() {
+        if i > 0u64 { out.push(" | ") }
+        if ts.items[i].active { out.push("["); out.push(ts.items[i].label); out.push("]") }
+        else { out.push(ts.items[i].label) }
+        i = i + 1u64
+    }
+    out
+}
+
+@noinline
+priv fn no_render_tabs_ir(mut ts: TabStrip) -> str {
+    let out: str = "{\"kind\":\"tab_strip\""
+    ir_kv(mut out, "id", ts.base.id)
+    push_control_base_ir(mut out, mut ts.base)
+    ir_ku(mut out, "count", ts.items.len())
+    out.push("}")
+    out
+}
+
+impl TabStrip {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let ts: TabStrip = self; no_render_tabs_html(mut ts) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let ts: TabStrip = self; no_render_tabs_tui(mut ts) }
+    @noinline fn render_ir_json(self) -> str { let ts: TabStrip = self; no_render_tabs_ir(mut ts) }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TabStrip {
+    fn control_kind(self) -> str { "tab_strip" }
+    fn slot_name(self) -> str { "center.top" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, _t: ThemeTokens) -> UiNode {
+        let ts: TabStrip = self
+        UiNode.Custom { kind: "tab_strip", id: ts.base.id, slot: "center.top", props_json: no_render_tabs_ir(mut ts), fallback_html: no_render_tabs_html(mut ts), fallback_text: no_render_tabs_tui(mut ts) }
+    }
+}

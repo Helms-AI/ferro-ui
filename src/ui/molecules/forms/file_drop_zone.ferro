@@ -1,0 +1,71 @@
+// Ferro UI — FileDropZone (molecules/forms).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DroppedFile {
+    pub name: str,
+    pub size_label: str,
+    pub status: str,
+}
+
+pub struct FileDropZone {
+    pub base: ControlBase,
+    pub title: str,
+    pub subtitle: str,
+    pub accept_label: str,
+    pub max_size_label: str,
+    pub files: Vec<DroppedFile>,
+}
+
+@noinline
+pub fn FileDropZone.new(id: str, title: str, subtitle: str, accept_label: str, max_size_label: str) -> FileDropZone {
+    FileDropZone { base: ControlBase.default(id), title: title, subtitle: subtitle, accept_label: accept_label, max_size_label: max_size_label, files: Vec.new() }
+}
+
+@noinline
+priv fn ie_render_dropzone_html(mut fz: FileDropZone) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-dropzone", mut fz.base)
+    out.push("><div class=\"ui-dz-ic\">"); push_inline_icon_svg(mut out, "upload")
+    out.push("</div><div class=\"ui-dz-title\">"); push_html_esc(mut out, fz.title)
+    out.push("</div><div class=\"ui-dz-sub\">"); push_html_esc(mut out, fz.subtitle)
+    out.push("</div><div class=\"ui-dz-hint\">"); push_html_esc(mut out, fz.accept_label)
+    if fz.max_size_label.len() > 0u64 { out.push(" · "); push_html_esc(mut out, fz.max_size_label) }
+    out.push("</div>")
+    if fz.files.len() > 0u64 {
+        out.push("<div class=\"ui-dz-files\">")
+        let i: u64 = 0u64
+        while i < fz.files.len() {
+            out.push("<div class=\"ui-dz-file\"><span class=\"ui-dz-fname\">")
+            push_inline_icon_svg(mut out, "file"); push_html_esc(mut out, fz.files[i].name)
+            out.push("</span><span class=\"ui-dz-fmeta\">"); push_html_esc(mut out, fz.files[i].size_label)
+            out.push(" · "); push_html_esc(mut out, fz.files[i].status); out.push("</span></div>")
+            i = i + 1u64
+        }
+        out.push("</div>")
+    }
+    out.push("</div>")
+    out
+}
+
+@noinline
+priv fn ie_render_dropzone_tui(mut fz: FileDropZone) -> str {
+    let o: str = fz.title; o.push(": ")
+    let i: u64 = 0u64
+    while i < fz.files.len() { o.push(fz.files[i].name); o.push(" "); i = i + 1u64 }
+    o
+}
+
+impl FileDropZone {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let f: FileDropZone = self; ie_render_dropzone_html(mut f) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let f: FileDropZone = self; ie_render_dropzone_tui(mut f) }
+    @noinline fn render_ir_json(self) -> str { let f: FileDropZone = self; let o: str = "{\"kind\":\"file_drop_zone\""; ir_kv(mut o, "id", f.base.id); ir_ku(mut o, "files", f.files.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for FileDropZone {
+    fn control_kind(self) -> str { "file_drop_zone" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let f: FileDropZone = self; UiNode.Custom { kind: "file_drop_zone", id: f.base.id, slot: "center.main", props_json: f.render_ir_json(), fallback_html: ie_render_dropzone_html(mut f), fallback_text: f.render_tui(t) } }
+}

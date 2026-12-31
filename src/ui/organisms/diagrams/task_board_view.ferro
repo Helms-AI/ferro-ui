@@ -1,0 +1,66 @@
+// Ferro UI — TaskBoardView (organisms/diagrams).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct TaskBoardView {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn TaskBoardView.new(id: str, title: str) -> TaskBoardView {
+    TaskBoardView { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn tkb_push_card(mut h: str, id: str, pri: str, pri_lbl: str, col: str, title: str, owner: str) {
+    h.push("<article class=\"tkb-card\" data-tkb-id=\""); h.push(id)
+    h.push("\" data-tkb-pri=\""); h.push(pri); h.push("\" data-tkb-col=\""); h.push(col)
+    h.push("\"><div class=\"tkb-ctop\"><span class=\"tkb-pri is-"); h.push(pri); h.push("\">"); h.push(pri_lbl)
+    h.push("</span><span class=\"tkb-own\">"); h.push(owner); h.push("</span></div>")
+    h.push("<div class=\"tkb-ctit\">"); h.push(title); h.push("</div>")
+    h.push("<div class=\"tkb-cacts\"><button type=\"button\" class=\"tkb-mv\" data-tkb-card=\""); h.push(id)
+    h.push("\" data-tkb-dir=\"-1\" aria-label=\"Move card left\">←</button>")
+    h.push("<button type=\"button\" class=\"tkb-mv\" data-tkb-card=\""); h.push(id)
+    h.push("\" data-tkb-dir=\"1\" aria-label=\"Move card right\">→</button></div></article>")
+}
+
+@noinline
+priv fn db_render_taskboard_html(mut tkb: TaskBoardView) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-taskboard", mut tkb.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, tkb.title); h.push("\">")
+    db_hdr(mut h, "tkb-hdr", "tkb-title", tkb.title)
+    h.push("<div class=\"tkb-pris\" role=\"group\" aria-label=\"Priority filter\">")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-tkb-pri=\"all\" aria-pressed=\"true\">All</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-tkb-pri=\"p0\" aria-pressed=\"false\">P0</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-tkb-pri=\"p1\" aria-pressed=\"false\">P1</button>")
+    h.push("</div></div>")
+    h.push("<div class=\"tkb-board\">")
+    h.push("<div class=\"tkb-col\" data-tkb-col=\"0\"><div class=\"tkb-chdr\"><span>Queued</span><span class=\"tkb-cnt\" data-tkb-cnt=\"0\">2</span></div><div class=\"tkb-cards\" data-tkb-list=\"0\">")
+    tkb_push_card(mut h, "0", "p0", "P0", "0", "Wire Tier 2d bridge digest", "runtime")
+    tkb_push_card(mut h, "1", "p1", "P1", "0", "Audit compact 820px breakpoints", "design")
+    h.push("</div></div>")
+    h.push("<div class=\"tkb-col\" data-tkb-col=\"1\"><div class=\"tkb-chdr\"><span>In Progress</span><span class=\"tkb-cnt\" data-tkb-cnt=\"1\">2</span></div><div class=\"tkb-cards\" data-tkb-list=\"1\">")
+    tkb_push_card(mut h, "2", "p0", "P0", "1", "3-stage 0-byte LLVM fixed point", "compiler")
+    tkb_push_card(mut h, "3", "p1", "P1", "1", "Retina Dark & Light visual QA", "qa")
+    h.push("</div></div>")
+    h.push("<div class=\"tkb-col\" data-tkb-col=\"2\"><div class=\"tkb-chdr\"><span>Verified</span><span class=\"tkb-cnt\" data-tkb-cnt=\"2\">1</span></div><div class=\"tkb-cards\" data-tkb-list=\"2\">")
+    tkb_push_card(mut h, "4", "p0", "P0", "2", "CSP script-src none studio gate", "security")
+    h.push("</div></div></div></section>")
+    h
+}
+
+impl TaskBoardView {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: TaskBoardView = self; db_render_taskboard_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "TaskBoardView: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: TaskBoardView = self; let o: str = "{\"kind\":\"task_board_view\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "cards", 5u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for TaskBoardView {
+    fn control_kind(self) -> str { "task_board_view" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: TaskBoardView = self; UiNode.Custom { kind: "task_board_view", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: db_render_taskboard_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,75 @@
+// Ferro UI — CompositeFormWizard (organisms/composites).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CompositeFormWizard {
+    pub base: ControlBase,
+    pub slug: str,
+    pub budget_us: u32,
+    pub strict_csp: bool,
+}
+
+@noinline
+pub fn CompositeFormWizard.new(id: str, slug: str, budget_us: u32, strict_csp: bool) -> CompositeFormWizard {
+    CompositeFormWizard { base: ControlBase.default(id), slug: slug, budget_us: budget_us, strict_csp: strict_csp }
+}
+
+@noinline
+priv fn comp_wizard_pct(slug: str, budget_us: u32, strict_csp: bool) -> u64 {
+    let score: u64 = 0u64
+    if slug.trim().len() > 0u64 { score = score + 34u64 }
+    if budget_us > 0u32 { score = score + 33u64 }
+    if strict_csp { score = score + 33u64 }
+    score
+}
+
+@noinline
+priv fn comp_render_wizard_html(mut fw: CompositeFormWizard) -> str {
+    let pct: u64 = comp_wizard_pct(fw.slug, fw.budget_us, fw.strict_csp)
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-comp-card ui-comp-wizard", mut fw.base)
+    out.push(" data-feed-scope=\""); push_html_esc(mut out, fw.base.id); out.push("\">")
+    out.push("<div class=\"comp-hdr\"><div><div class=\"comp-title\">Composite Form Wizard</div><div class=\"comp-sub\">Stepper + Inputs feeding live Readiness % &amp; ApprovalGate</div></div>")
+    out.push("<span class=\"dg-badge tone-success\"")
+    push_feed_in_attrs(mut out, "wizard.fields", FeedOp.BindProgress)
+    out.push(">"); out.push_u64(pct); out.push("% ready</span></div>")
+
+    out.push("<ol class=\"ui-stepper\"><li class=\"ui-step is-completed\"><div class=\"ui-step-dot\">1</div><div class=\"ui-step-meta\"><div class=\"ui-step-title\">Configure</div></div><span class=\"ui-step-line\"></span></li>")
+    out.push("<li class=\"ui-step is-active\" aria-current=\"step\"><div class=\"ui-step-dot\">2</div><div class=\"ui-step-meta\"><div class=\"ui-step-title\">Validate</div></div><span class=\"ui-step-line\"></span></li>")
+    out.push("<li class=\"ui-step is-pending\"><div class=\"ui-step-dot\">3</div><div class=\"ui-step-meta\"><div class=\"ui-step-title\">Approve</div></div></li></ol>")
+
+    out.push("<div class=\"comp-2col\"><div class=\"comp-ctrl-col\"><div class=\"ui-field\"><label class=\"ui-label\">Service Slug</label><input class=\"ui-input\" type=\"text\" value=\"")
+    push_html_esc(mut out, fw.slug); out.push("\""); push_feed_out_attr(mut out, "wizard.fields")
+    out.push(" /></div><div class=\"ui-field\"><label class=\"ui-label\">Render Budget (us)</label><input class=\"ui-input\" type=\"number\" value=\"")
+    out.push_u64(fw.budget_us.to_u64()); out.push("\""); push_feed_out_attr(mut out, "wizard.fields")
+    out.push(" /></div><label class=\"ui-chk is-checked\"><input type=\"checkbox\"")
+    if fw.strict_csp { out.push(" checked") }
+    push_feed_out_attr(mut out, "wizard.fields")
+    out.push(" /><span>Enforce CSP script-src 'none'</span></label></div>")
+
+    out.push("<div class=\"comp-prev-col\"><div class=\"dg-prog\"><span class=\"dg-prog-track\"><span class=\"dg-prog-fill\"")
+    push_feed_in_attrs(mut out, "wizard.fields", FeedOp.BindProgress)
+    out.push(" style=\"width:"); out.push_u64(pct); out.push("%\"></span></span><span class=\"dg-num\">")
+    out.push_u64(pct); out.push("%</span></div><section class=\"ui-gate\" style=\"margin-top:8px\"><div class=\"ui-gate-hdr\"><div class=\"ui-gate-t\"><span>Deployment Summary</span></div><span class=\"ui-gate-risk risk-low\">Ready</span></div><div class=\"ui-gate-sub\"")
+    push_feed_in_attrs(mut out, "wizard.fields", FeedOp.BindText)
+    out.push(">Deploy "); push_html_esc(mut out, fw.slug); out.push(" (budget "); out.push_u64(fw.budget_us.to_u64())
+    out.push(" us)</div><div class=\"ui-gate-acts\"><button type=\"button\" class=\"ui-btn\">Cancel</button><button type=\"button\" class=\"ui-btn ui-btn-primary\">Approve Deploy</button></div></section></div></div></section>")
+    out
+}
+
+impl CompositeFormWizard {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: CompositeFormWizard = self; comp_render_wizard_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str {
+        let pct: u64 = comp_wizard_pct(self.slug, self.budget_us, self.strict_csp)
+        let o: str = "CompositeFormWizard: "; o.push(self.slug); o.push(" "); o.push_u64(pct); o.push("%"); o
+    }
+    @noinline fn render_ir_json(self) -> str { let x: CompositeFormWizard = self; let o: str = "{\"kind\":\"composite_form_wizard\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "slug", x.slug); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for CompositeFormWizard {
+    fn control_kind(self) -> str { "composite_form_wizard" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: CompositeFormWizard = self; UiNode.Custom { kind: "composite_form_wizard", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: comp_render_wizard_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,80 @@
+// Ferro UI — FileManagerExplorer (organisms/editors).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct FileManagerExplorer {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn FileManagerExplorer.new(id: str, title: str) -> FileManagerExplorer {
+    FileManagerExplorer { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn fme_push_dir(mut h: str, id: str, label: str, cnt: str, active: bool) {
+    h.push("<button type=\"button\" class=\"fme-dir")
+    if active { h.push(" active") }
+    h.push("\" data-fme-dir=\""); h.push(id); h.push("\" aria-pressed=\"")
+    if active { h.push("true") } else { h.push("false") }
+    h.push("\"><span class=\"fme-dico\" aria-hidden=\"true\">▸</span><span class=\"fme-dlbl\">")
+    h.push(label); h.push("</span><span class=\"fme-dcnt\">"); h.push(cnt); h.push("</span></button>")
+}
+
+@noinline
+priv fn fme_push_item(mut h: str, file: str, dir_p: str, size: str, kind: str, active: bool, hid: bool) {
+    h.push("<button type=\"button\" class=\"fme-item")
+    if active { h.push(" active") }
+    h.push("\" data-fme-file=\""); h.push(file); h.push("\" data-fme-dir-p=\""); h.push(dir_p)
+    h.push("\" data-fme-size=\""); h.push(size); h.push("\" data-fme-kind=\""); h.push(kind)
+    h.push("\" aria-pressed=\"")
+    if active { h.push("true") } else { h.push("false") }
+    h.push("\"")
+    if hid { h.push(" hidden") }
+    h.push("><span class=\"fme-fico\" aria-hidden=\"true\"></span><span class=\"fme-finfo\"><span class=\"fme-fname\">")
+    h.push(file); h.push("</span><span class=\"fme-fmeta\">"); h.push(kind); h.push(" · "); h.push(size)
+    h.push("</span></span></button>")
+}
+
+@noinline
+priv fn dm_render_filemgr_html(mut fme: FileManagerExplorer) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-filemgr", mut fme.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, fme.title); h.push("\">")
+    dm_hdr(mut h, "fme-hdr", "fme-title", fme.title)
+    h.push("<div class=\"fme-bar-r\"><code class=\"fme-path\" data-fme-path>workspace / src</code>")
+    h.push("<div class=\"fme-views\" role=\"group\" aria-label=\"View mode\">")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-fme-view=\"grid\" aria-pressed=\"true\">Grid</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-fme-view=\"list\" aria-pressed=\"false\">List</button>")
+    h.push("</div></div></div>")
+    h.push("<div class=\"fme-body\"><nav class=\"fme-side\" aria-label=\"Folders\">")
+    fme_push_dir(mut h, "src", "src/", "2", true)
+    fme_push_dir(mut h, "tests", "tests/", "2", false)
+    fme_push_dir(mut h, "assets", "assets/", "2", false)
+    h.push("</nav><div class=\"fme-list\" data-fme-list>")
+    fme_push_item(mut h, "main.ferro", "src", "14.2 KB", "Ferro", true, false)
+    fme_push_item(mut h, "renderers.ferro", "src", "28.6 KB", "Ferro", false, false)
+    fme_push_item(mut h, "ui_tests.ferro", "tests", "9.4 KB", "Test", false, true)
+    fme_push_item(mut h, "audit_tests.ferro", "tests", "6.1 KB", "Test", false, true)
+    fme_push_item(mut h, "tokens.svg", "assets", "3.8 KB", "Vector", false, true)
+    fme_push_item(mut h, "spec_v1.pdf", "assets", "42.0 KB", "Doc", false, true)
+    h.push("</div></div>")
+    h.push("<div class=\"fme-foot\"><span class=\"fme-sel\" data-fme-sel>main.ferro</span>")
+    h.push("<span class=\"fme-fsize\" data-fme-size>Ferro · 14.2 KB</span></div></section>")
+    h
+}
+
+impl FileManagerExplorer {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: FileManagerExplorer = self; dm_render_filemgr_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "FileManagerExplorer: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: FileManagerExplorer = self; let o: str = "{\"kind\":\"file_manager_explorer\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "files", 6u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for FileManagerExplorer {
+    fn control_kind(self) -> str { "file_manager_explorer" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: FileManagerExplorer = self; UiNode.Custom { kind: "file_manager_explorer", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dm_render_filemgr_html(mut x), fallback_text: x.render_tui(t) } }
+}

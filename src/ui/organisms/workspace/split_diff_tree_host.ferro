@@ -1,0 +1,72 @@
+// Ferro UI — SplitDiffTreeHost (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct DiffTreeFile {
+    pub id: str,
+    pub path: str,
+    pub add_stat: str,
+    pub del_stat: str,
+    pub hunk_html: str,
+}
+
+pub struct SplitDiffTreeHost {
+    pub base: ControlBase,
+    pub title: str,
+    pub files: Vec<DiffTreeFile>,
+}
+
+@noinline
+pub fn SplitDiffTreeHost.new(id: str, title: str) -> SplitDiffTreeHost {
+    SplitDiffTreeHost { base: ControlBase.default(id), title: title, files: Vec.new() }
+}
+
+@noinline
+priv fn m96_render_diftre_html(mut dtr: SplitDiffTreeHost) -> str {
+    let n: u64 = dtr.files.len()
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-diftre", mut dtr.base)
+    out.push("><div class=\"dtr-hdr\"><span class=\"dtr-title\">"); push_html_esc(mut out, dtr.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Changed files toggle\"><button type=\"button\" class=\"sb-tog active\" data-dtr-tog=\"1\" aria-pressed=\"true\">Files</button></div></div>")
+    out.push("<div class=\"dtr-body\"><nav class=\"dtr-rail\" aria-label=\"Changed files\">")
+    let i: u64 = 0u64
+    while i < n {
+        let act: bool = i == 0u64
+        out.push("<button type=\"button\" class=\"dtr-file"); if act { out.push(" active") }
+        out.push("\" data-dtr-id=\""); push_html_esc(mut out, dtr.files[i].id)
+        out.push("\" aria-pressed=\""); out.push(if act { "true" } else { "false" })
+        out.push("\"><span class=\"dtr-path\">"); push_html_esc(mut out, dtr.files[i].path)
+        out.push("</span><span class=\"dtr-stat dg-num\"><span class=\"dtr-add\">"); push_html_esc(mut out, dtr.files[i].add_stat)
+        out.push("</span> <span class=\"dtr-del\">"); push_html_esc(mut out, dtr.files[i].del_stat)
+        out.push("</span></span></button>")
+        i = i + 1u64
+    }
+    out.push("</nav><div class=\"dtr-stage\">")
+    let j: u64 = 0u64
+    while j < n {
+        out.push("<div class=\"dtr-pane\" data-dtr-pane=\""); push_html_esc(mut out, dtr.files[j].id); out.push("\"")
+        if j > 0u64 { out.push(" hidden") }
+        out.push("><div class=\"dtr-phdr\"><span class=\"dtr-ppath\">"); push_html_esc(mut out, dtr.files[j].path)
+        out.push("</span><span class=\"dtr-stat dg-num\"><span class=\"dtr-add\">"); push_html_esc(mut out, dtr.files[j].add_stat)
+        out.push("</span> <span class=\"dtr-del\">"); push_html_esc(mut out, dtr.files[j].del_stat)
+        out.push("</span></span></div><div class=\"dtr-hunk\">"); out.push(dtr.files[j].hunk_html)
+        out.push("</div></div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl SplitDiffTreeHost {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitDiffTreeHost = self; m96_render_diftre_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "DiffTreeHost: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitDiffTreeHost = self; let o: str = "{\"kind\":\"split_diff_tree_host\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "files", x.files.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitDiffTreeHost {
+    fn control_kind(self) -> str { "split_diff_tree_host" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitDiffTreeHost = self; UiNode.Custom { kind: "split_diff_tree_host", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: m96_render_diftre_html(mut x), fallback_text: x.render_tui(t) } }
+}

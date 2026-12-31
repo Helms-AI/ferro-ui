@@ -1,0 +1,53 @@
+// Ferro UI — SignalNode (atoms/indicators).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SignalNode {
+    pub base: ControlBase,
+    pub live: bool,
+    pub label: str,
+    pub size_px: u32,
+    pub action_id: str,
+}
+
+@noinline
+pub fn SignalNode.new(id: str, live: bool, label: str, size_px: u32, action_id: str) -> SignalNode {
+    SignalNode { base: ControlBase.default(id), live: live, label: label, size_px: size_px, action_id: action_id }
+}
+
+@noinline
+priv fn dsa_render_node_html(mut sn: SignalNode) -> str {
+    let cls: str = if sn.live { "ui-sig-node is-live" } else { "ui-sig-node" }
+    let sz: u32 = if sn.size_px == 0u32 { 10u32 } else { sn.size_px }
+    let st: str = "--sn-sz:"; st.push_u64(sz.to_u64()); st.push("px;")
+    let out: str = ""
+    emit_control_base_open_styled(mut out, "span", cls, mut sn.base, st)
+    out.push(" data-live=\""); out.push(if sn.live { "true" } else { "false" }); out.push("\"")
+    if sn.action_id.len() > 0u64 { out.push(" data-action=\""); push_html_esc(mut out, sn.action_id); out.push("\"") }
+    out.push("><i class=\"sn-dot\" aria-hidden=\"true\"></i><span class=\"ui-sr\">")
+    push_html_esc(mut out, if sn.label.len() > 0u64 { sn.label } else if sn.live { "Live" } else { "Idle" })
+    out.push("</span></span>")
+    out
+}
+
+impl SignalNode {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: SignalNode = self; dsa_render_node_html(mut x) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str { if self.live { "(*) " } else { "( ) " } }
+    @noinline fn render_ir_json(self) -> str {
+        let out: str = "{\"kind\":\"signal_node\""
+        ir_kv(mut out, "id", self.base.id)
+        dsa_kb(mut out, "live", self.live)
+        ir_kv(mut out, "label", self.label)
+        ir_ku(mut out, "size_px", self.size_px.to_u64())
+        ir_kv(mut out, "action_id", self.action_id)
+        out.push("}"); out
+    }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SignalNode {
+    fn control_kind(self) -> str { "signal_node" }
+    fn slot_name(self) -> str { "toolbar.trailing" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SignalNode = self; UiNode.Custom { kind: "signal_node", id: x.base.id, slot: "toolbar.trailing", props_json: x.render_ir_json(), fallback_html: dsa_render_node_html(mut x), fallback_text: x.render_tui(t) } }
+}

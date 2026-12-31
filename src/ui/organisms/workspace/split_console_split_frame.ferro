@@ -1,0 +1,46 @@
+// Ferro UI — SplitConsoleSplitFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct SplitConsoleSplitFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub stage_html: str,
+    pub events_html: str,
+    pub metrics_html: str,
+}
+
+@noinline
+pub fn SplitConsoleSplitFrame.new(id: str, title: str, stage_html: str, events_html: str, metrics_html: str) -> SplitConsoleSplitFrame {
+    SplitConsoleSplitFrame { base: ControlBase.default(id), title: title, stage_html: stage_html, events_html: events_html, metrics_html: metrics_html }
+}
+
+@noinline
+priv fn pc_render_conspl_html(mut cns: SplitConsoleSplitFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-conspl is-open", mut cns.base)
+    out.push("><div class=\"cns-hdr\"><span class=\"cns-title\">"); push_html_esc(mut out, cns.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Console tray toggle\"><button type=\"button\" class=\"sb-tog active\" data-cns-tray=\"1\" aria-pressed=\"true\">Tray</button></div></div>")
+    out.push("<div class=\"cns-stage\">"); out.push(cns.stage_html); out.push("</div>")
+    out.push("<div class=\"cns-tray\"><div class=\"cns-thdr\"><span class=\"cns-tlbl\">Trace Output</span><div class=\"sb-group\" role=\"group\" aria-label=\"Trace view tabs\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-cns-tab=\"events\" aria-pressed=\"true\">Events</button>")
+    out.push("<button type=\"button\" class=\"sb-tog\" data-cns-tab=\"metrics\" aria-pressed=\"false\">Metrics</button>")
+    out.push("</div></div><div class=\"cns-pane\" data-cns-pane=\"events\">"); out.push(cns.events_html)
+    out.push("</div><div class=\"cns-pane\" data-cns-pane=\"metrics\" hidden>"); out.push(cns.metrics_html)
+    out.push("</div></div></section>")
+    out
+}
+
+impl SplitConsoleSplitFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: SplitConsoleSplitFrame = self; pc_render_conspl_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ConsoleSplit: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: SplitConsoleSplitFrame = self; let o: str = "{\"kind\":\"split_console_split_frame\""; ir_kv(mut o, "id", x.base.id); ir_kv(mut o, "title", x.title); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for SplitConsoleSplitFrame {
+    fn control_kind(self) -> str { "split_console_split_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: SplitConsoleSplitFrame = self; UiNode.Custom { kind: "split_console_split_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pc_render_conspl_html(mut x), fallback_text: x.render_tui(t) } }
+}

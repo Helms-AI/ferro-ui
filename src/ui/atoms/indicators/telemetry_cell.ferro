@@ -1,0 +1,57 @@
+// Ferro UI — TelemetryCell Precision Atom (atoms/indicators).
+// Borderless mono telemetry cell separated by 1px vertical hairline.
+namespace ui;
+
+pub struct TelemetryCell {
+    pub base: ControlBase,
+    pub label: str,
+    pub value: str,
+    pub unit: str,
+}
+
+@noinline
+pub fn TelemetryCell.new(id: str, label: str, value: str, unit: str) -> TelemetryCell {
+    TelemetryCell { base: ControlBase.default(id), label: label, value: value, unit: unit }
+}
+
+@noinline
+priv fn tc_render_html(mut x: TelemetryCell, t: ThemeTokens) -> str {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let out: str = ""
+    emit_control_base_open(mut out, "div", "ui-telemetry-cell", mut x.base)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><span class=\"ui-tc-lbl\">"); push_html_esc(mut out, x.label)
+    out.push("</span><span class=\"ui-tc-val\" style=\"color:"); push_rgb_hex(mut out, fg)
+    out.push("\">"); push_html_esc(mut out, x.value)
+    if x.unit.len() > 0u64 { out.push("<span class=\"ui-tc-unit\"> "); push_html_esc(mut out, x.unit); out.push("</span>") }
+    out.push("</span></div>")
+    out
+}
+
+impl TelemetryCell {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: TelemetryCell = self; tc_render_html(mut x, t) }
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.label); out.push(": "); out.push(self.value)
+        if self.unit.len() > 0u64 { out.push(" "); out.push(self.unit) }
+        out.push("\x1b[0m"); out
+    }
+    @noinline fn render_ir_json(self) -> str {
+        let x: TelemetryCell = self
+        let out: str = "{\"kind\":\"telemetry_cell\""
+        ir_kv(mut out, "id", x.base.id); ir_kv(mut out, "label", x.label); ir_kv(mut out, "value", x.value); ir_kv(mut out, "unit", x.unit)
+        push_control_base_ir(mut out, mut x.base); out.push("}"); out
+    }
+}
+
+impl CustomControl for TelemetryCell {
+    fn control_kind(self) -> str { "telemetry_cell" }
+    fn slot_name(self) -> str { "status.bar" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: TelemetryCell = self
+        UiNode.Custom { kind: "telemetry_cell", id: x.base.id, slot: "status.bar", props_json: x.render_ir_json(), fallback_html: tc_render_html(mut x, t), fallback_text: x.render_tui(t) }
+    }
+}

@@ -1,0 +1,71 @@
+// Ferro UI — PdfDocumentViewer (organisms/editors).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct PdfDocumentViewer {
+    pub base: ControlBase,
+    pub title: str,
+}
+
+@noinline
+pub fn PdfDocumentViewer.new(id: str, title: str) -> PdfDocumentViewer {
+    PdfDocumentViewer { base: ControlBase.default(id), title: title }
+}
+
+@noinline
+priv fn pdf_push_sheet(mut h: str, p: str, heading: str, body1: str, body2: str, foot: str, hid: bool) {
+    h.push("<article class=\"pdf-sheet\" data-pdf-p=\""); h.push(p); h.push("\"")
+    if hid { h.push(" hidden") }
+    h.push("><div class=\"pdf-sh-top\"><span class=\"pdf-sh-tag\">FERRO TECHNICAL SPEC</span><span class=\"pdf-sh-num\">Page ")
+    h.push(p); h.push(" of 3</span></div><h4 class=\"pdf-sh-h\">"); h.push(heading)
+    h.push("</h4><p class=\"pdf-sh-p\">"); h.push(body1)
+    h.push("</p><p class=\"pdf-sh-p\">"); h.push(body2)
+    h.push("</p><div class=\"pdf-sh-foot\">"); h.push(foot); h.push("</div></article>")
+}
+
+@noinline
+priv fn dm_render_pdfview_html(mut pdf: PdfDocumentViewer) -> str {
+    let h: str = ""
+    emit_control_base_open(mut h, "section", "ui-pdfview", mut pdf.base)
+    h.push(" role=\"region\" aria-label=\""); push_html_esc(mut h, pdf.title)
+    h.push("\" data-pdf-cur=\"1\" data-pdf-total=\"3\">")
+    dm_hdr(mut h, "pdf-bar", "pdf-title", pdf.title)
+    h.push("<div class=\"pdf-ctrls\"><div class=\"pdf-nav-g\">")
+    h.push("<button type=\"button\" class=\"pdf-nav\" data-pdf-dir=\"-1\" aria-label=\"Previous page\">Prev</button>")
+    h.push("<span class=\"pdf-page\" data-pdf-page>Page 1 / 3</span>")
+    h.push("<button type=\"button\" class=\"pdf-nav\" data-pdf-dir=\"1\" aria-label=\"Next page\">Next</button>")
+    h.push("</div><div class=\"pdf-zoom-g\" role=\"group\" aria-label=\"Zoom level\">")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-pdf-z=\"75\" aria-pressed=\"false\">75%</button>")
+    h.push("<button type=\"button\" class=\"sb-tog active\" data-pdf-z=\"100\" aria-pressed=\"true\">100%</button>")
+    h.push("<button type=\"button\" class=\"sb-tog\" data-pdf-z=\"125\" aria-pressed=\"false\">125%</button>")
+    h.push("<span class=\"pdf-zoom\" data-pdf-zoom>100%</span></div></div></div>")
+    h.push("<div class=\"pdf-stage\" data-pdf-stage>")
+    pdf_push_sheet(mut h, "1", "1. Ferro Compiler Pipeline",
+        "The self-hosted Ferro compiler lowers typed AST modules into deterministic LLVM IR across macos-arm64, linux-x86_64, windows-x86_64, and wasm32 targets.",
+        "Every release verifies a 3-stage bootstrap fixed point with 0 bytes difference between stage2.ll and stage3.ll.",
+        "Invariant: zero vtables · memory-safe · sub-millisecond control render", false)
+    pdf_push_sheet(mut h, "2", "2. Zero-Vtable Control Layout",
+        "All controls embed a 56-byte ControlBase value type and emit pure semantic HTML5 with CSS container queries and WCAG 2.1 AA theme tokens.",
+        "Horizontal stacks negotiate layout flow cleanly via flex:1 1 0 and min-width:0 without z-layer collisions or mid-word clipping.",
+        "Invariant: container-type: inline-size · badge cap <= 2 per row", true)
+    pdf_push_sheet(mut h, "3", "3. Signed Bridge & CSP Verification",
+        "Studio HTML ships under strict Content-Security-Policy (script-src 'none') with zero inline script tags.",
+        "Optional interactive host bridges are compiled as tiered scripts sealed with FIPS 180-4 SHA-256 digests and verified before load.",
+        "Invariant: zero inline scripts in HTML · double-injection idempotent", true)
+    h.push("</div></section>")
+    h
+}
+
+impl PdfDocumentViewer {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: PdfDocumentViewer = self; dm_render_pdfview_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "PdfDocumentViewer: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: PdfDocumentViewer = self; let o: str = "{\"kind\":\"pdf_document_viewer\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "pages", 3u64); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for PdfDocumentViewer {
+    fn control_kind(self) -> str { "pdf_document_viewer" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: PdfDocumentViewer = self; UiNode.Custom { kind: "pdf_document_viewer", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: dm_render_pdfview_html(mut x), fallback_text: x.render_tui(t) } }
+}

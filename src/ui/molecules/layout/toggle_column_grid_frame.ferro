@@ -1,0 +1,58 @@
+// Ferro UI — ToggleColumnGridFrame (molecules/layout).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct ToggleColRow {
+    pub name: str,
+    pub size_txt: str,
+    pub latency_txt: str,
+    pub status_txt: str,
+}
+
+pub struct ToggleColumnGridFrame {
+    pub base: ControlBase,
+    pub title: str,
+    pub rows: Vec<ToggleColRow>,
+}
+
+@noinline
+pub fn ToggleColumnGridFrame.new(id: str, title: str) -> ToggleColumnGridFrame {
+    ToggleColumnGridFrame { base: ControlBase.default(id), title: title, rows: Vec.new() }
+}
+
+@noinline
+priv fn pw_render_colgrid_html(mut tgr: ToggleColumnGridFrame) -> str {
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-colgrid", mut tgr.base)
+    out.push("><div class=\"tgr-hdr\"><span class=\"tgr-title\">"); push_html_esc(mut out, tgr.title)
+    out.push("</span><div class=\"sb-group\" role=\"group\" aria-label=\"Visible columns\">")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-tgr-col=\"size\" aria-pressed=\"true\"><span class=\"sb-dot\" aria-hidden=\"true\"></span>Size</button>")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-tgr-col=\"latency\" aria-pressed=\"true\"><span class=\"sb-dot\" aria-hidden=\"true\"></span>Latency</button>")
+    out.push("<button type=\"button\" class=\"sb-tog active\" data-tgr-col=\"status\" aria-pressed=\"true\"><span class=\"sb-dot\" aria-hidden=\"true\"></span>Status</button>")
+    out.push("</div></div><div class=\"tgr-wrap\"><table class=\"tgr-tbl\"><thead><tr><th class=\"tgr-c-name\">Module</th><th class=\"tgr-c-size\">Size</th><th class=\"tgr-c-latency\">Latency</th><th class=\"tgr-c-status\">Status</th></tr></thead><tbody>")
+    let i: u64 = 0u64
+    while i < tgr.rows.len() {
+        out.push("<tr><td class=\"tgr-c-name\">"); push_html_esc(mut out, tgr.rows[i].name)
+        out.push("</td><td class=\"tgr-c-size dg-num\">"); push_html_esc(mut out, tgr.rows[i].size_txt)
+        out.push("</td><td class=\"tgr-c-latency dg-num\">"); push_html_esc(mut out, tgr.rows[i].latency_txt)
+        out.push("</td><td class=\"tgr-c-status\">"); push_html_esc(mut out, tgr.rows[i].status_txt)
+        out.push("</td></tr>")
+        i = i + 1u64
+    }
+    out.push("</tbody></table></div></section>")
+    out
+}
+
+impl ToggleColumnGridFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: ToggleColumnGridFrame = self; pw_render_colgrid_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "ToggleColGrid: "; o.push(self.title); o }
+    @noinline fn render_ir_json(self) -> str { let x: ToggleColumnGridFrame = self; let o: str = "{\"kind\":\"toggle_column_grid_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "rows", x.rows.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for ToggleColumnGridFrame {
+    fn control_kind(self) -> str { "toggle_column_grid_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: ToggleColumnGridFrame = self; UiNode.Custom { kind: "toggle_column_grid_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pw_render_colgrid_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,67 @@
+// Ferro UI — MasterDetailFrame (organisms/workspace).
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct MasterItem {
+    pub id: str,
+    pub title: str,
+    pub subtitle: str,
+    pub meta: str,
+    pub selected: bool,
+    pub detail_html: str,
+}
+
+pub struct MasterDetailFrame {
+    pub base: ControlBase,
+    pub list_title: str,
+    pub list_width_px: u32,
+    pub items: Vec<MasterItem>,
+}
+
+@noinline
+pub fn MasterDetailFrame.new(id: str, list_title: str, list_width_px: u32) -> MasterDetailFrame {
+    MasterDetailFrame { base: ControlBase.default(id), list_title: list_title, list_width_px: list_width_px, items: Vec.new() }
+}
+
+@noinline
+priv fn pf_render_mdf_html(mut mdf: MasterDetailFrame) -> str {
+    let lw: u32 = if mdf.list_width_px < 180u32 { 220u32 } else { mdf.list_width_px }
+    let out: str = ""
+    emit_control_base_open(mut out, "section", "ui-mdf", mut mdf.base)
+    out.push("><div class=\"mdf-grid\" style=\"grid-template-columns:"); out.push_u64(lw.to_u64()); out.push("px 1fr\">")
+    out.push("<div class=\"mdf-list\"><div class=\"mdf-lhdr\">"); push_html_esc(mut out, mdf.list_title); out.push("</div>")
+    let i: u64 = 0u64
+    while i < mdf.items.len() {
+        out.push("<button type=\"button\" class=\"mdf-item"); if mdf.items[i].selected { out.push(" is-selected") }
+        out.push("\" data-mdf-item=\""); push_html_esc(mut out, mdf.items[i].id)
+        out.push("\"><div class=\"mdf-itop\"><span class=\"mdf-it\">"); push_html_esc(mut out, mdf.items[i].title)
+        out.push("</span><span class=\"mdf-im dg-num\">"); push_html_esc(mut out, mdf.items[i].meta)
+        out.push("</span></div><div class=\"mdf-is\">"); push_html_esc(mut out, mdf.items[i].subtitle); out.push("</div></button>")
+        i = i + 1u64
+    }
+    out.push("</div><div class=\"mdf-detail\">")
+    let j: u64 = 0u64
+    while j < mdf.items.len() {
+        out.push("<div class=\"mdf-pane"); if mdf.items[j].selected { out.push(" is-active") }
+        out.push("\" data-mdf-pane=\""); push_html_esc(mut out, mdf.items[j].id); out.push("\"")
+        if !mdf.items[j].selected { out.push(" hidden") }
+        out.push(">"); out.push(mdf.items[j].detail_html); out.push("</div>")
+        j = j + 1u64
+    }
+    out.push("</div></div></section>")
+    out
+}
+
+impl MasterDetailFrame {
+    @noinline fn render_html(self, _t: ThemeTokens) -> str { let x: MasterDetailFrame = self; pf_render_mdf_html(mut x) }
+    @noinline fn render_tui(self, _t: ThemeTokens) -> str { let o: str = "MasterDetail: "; o.push(self.list_title); o }
+    @noinline fn render_ir_json(self) -> str { let x: MasterDetailFrame = self; let o: str = "{\"kind\":\"master_detail_frame\""; ir_kv(mut o, "id", x.base.id); ir_ku(mut o, "items", x.items.len()); o.push("}"); o }
+    @noinline fn audit(self) -> UiAuditReport { let v: UiAuditVisitor = UiAuditVisitor.new(); v.nodes_visited = 1u64; v.finish() }
+}
+
+impl CustomControl for MasterDetailFrame {
+    fn control_kind(self) -> str { "master_detail_frame" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { Vec.new() }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode { let x: MasterDetailFrame = self; UiNode.Custom { kind: "master_detail_frame", id: x.base.id, slot: "center.main", props_json: x.render_ir_json(), fallback_html: pf_render_mdf_html(mut x), fallback_text: x.render_tui(t) } }
+}

@@ -1,0 +1,65 @@
+// Ferro UI — UiPage Contract & Deterministic Page Render Pipeline (Tier 5 Pages).
+// Pages bind concrete domain state into reusable Templates (Tier 4).
+namespace ui;
+
+pub trait UiPage {
+    fn page_id(self) -> str
+    fn page_title(self) -> str
+    fn build_page_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str>
+}
+
+pub struct PagePipelineResult {
+    pub page_id: str,
+    pub theme_id: str,
+    pub rendered: str,
+    pub audit: UiAuditReport,
+}
+
+@noinline
+priv fn page_finalize_html(
+    page_id: str,
+    shell: AppShellTemplate,
+    tokens: ThemeTokens,
+    density_id: str,
+    dt: DensityTokens,
+    renderer_id: str,
+    raw: str,
+) -> PagePipelineResult {
+    let audit: UiAuditReport = audit_app_shell(shell)
+    let tf: TokenSheetFlyweight = TokenSheetFlyweight.new()
+    let sheet: str = tf.emit_tokens_once(tokens, density_id, dt, SafeAreaTokens.web())
+    let rendered: str = if renderer_id == "html-css" {
+        inject_style_before_head_close(raw, sheet)
+    } else {
+        raw
+    }
+    PagePipelineResult {
+        page_id: page_id,
+        theme_id: tokens.id,
+        rendered: rendered,
+        audit: audit,
+    }
+}
+
+pub fn render_page_pipeline<P: UiPage, T: ThemeProvider, D: DensityStrategy, R: UiRenderer>(
+    page: P,
+    theme_prov: T,
+    density: D,
+    renderer: R,
+) -> Result<PagePipelineResult, str> {
+    let tokens: ThemeTokens = theme_prov.tokens()
+    let shell: AppShellTemplate = match page.build_page_shell(tokens) {
+        .Ok(s) => s,
+        .Err(e) => { return Result<PagePipelineResult, str>.Err(e) },
+    }
+    let raw: str = renderer.render_shell(shell, tokens)
+    Result<PagePipelineResult, str>.Ok(page_finalize_html(
+        page.page_id(),
+        shell,
+        tokens,
+        density.density_id(),
+        density.density_tokens(),
+        renderer.renderer_id(),
+        raw,
+    ))
+}
