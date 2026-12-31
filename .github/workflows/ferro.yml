@@ -12,13 +12,21 @@ permissions:
 
 jobs:
   ferro:
-    uses: Helms-AI/ferro-workflows/.github/workflows/ferro-ci-lib.yml@v1.3.1
+    uses: Helms-AI/ferro-workflows/.github/workflows/ferro-ci-lib.yml@v1.4.0
     with:
-      ferro-version: "0.4.2"
+      ferro-version: "0.5.2"
       deps: "Helms-AI/ferro-theme@v0.3.1"
       atomic-guard: true
       architect-version: "0.5.0"
       version-file: src/ui/core/version.ferro
       pure-ferro-dirs: src tests
       smoke-cmd: "swift test --package-path hosts/swift-ferro-ui"
-      workflows-ref: v1.3.1
+      workflows-ref: v1.4.0
+  backmerge:
+    needs: [ferro]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: Helms-AI/ferro-workflows/.github/workflows/ferro-backmerge-develop.yml@v1.4.0
+    secrets: inherit
