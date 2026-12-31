@@ -1,0 +1,149 @@
+// Ferro UI — CopyButton Molecule (molecules/display).
+// Clipboard copy trigger with copied confirmation state, target binding & polite live region.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct CopyButton {
+    pub base: ControlBase,
+    pub label: str,
+    pub copied_label: str,
+    pub value: str,
+    pub target_id: str,
+    pub copied: bool,
+    pub disabled: bool,
+}
+
+@noinline
+pub fn CopyButton.new(id: str, label: str, value: str) -> CopyButton {
+    CopyButton {
+        base: ControlBase.default(id),
+        label: label,
+        copied_label: "Copied",
+        value: value,
+        target_id: "",
+        copied: false,
+        disabled: false,
+    }
+}
+
+impl CopyButton {
+    pub fn with_copied_label(mut self, copied_label: str) { self.copied_label = copied_label }
+    pub fn with_target_id(mut self, target_id: str) { self.target_id = target_id }
+    pub fn with_copied(mut self, copied: bool) { self.copied = copied }
+    pub fn with_disabled(mut self, disabled: bool) { self.disabled = disabled }
+}
+
+@noinline
+pub fn push_copy_button_html(mut out: str, mut x: CopyButton, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-cpyb-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-cpyb-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-cpyb-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-cpyb-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let shown_label: str = if x.copied { x.copied_label } else { x.label }
+    let icon_name: str = if x.copied { "check" } else { "copy" }
+
+    emit_control_base_open_styled(mut out, "div", "ui-copy-btn", mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\" data-copied=\""); out.push(if x.copied { "true" } else { "false" })
+    out.push("\"")
+    if x.value.len() > 0u64 {
+        out.push(" data-copy-value=\""); push_html_esc(mut out, x.value); out.push("\"")
+    }
+    if x.target_id.len() > 0u64 {
+        out.push(" data-copy-target=\""); push_html_esc(mut out, x.target_id); out.push("\"")
+    }
+    out.push("><button type=\"button\" class=\"cpyb-trigger")
+    if x.copied { out.push(" is-copied") }
+    out.push("\" aria-label=\""); push_html_esc(mut out, shown_label)
+    out.push("\" data-action=\"copy_to_clipboard\"")
+    if x.disabled { out.push(" disabled aria-disabled=\"true\"") }
+    out.push("><span class=\"cpyb-icon\">")
+    push_inline_icon_svg(mut out, icon_name)
+    out.push("</span><span class=\"cpyb-label\">")
+    push_html_esc(mut out, shown_label)
+    out.push("</span></button><span class=\"cpyb-live\" role=\"status\" aria-live=\"polite\">")
+    if x.copied { push_html_esc(mut out, x.copied_label) }
+    out.push("</span></div>")
+}
+
+@noinline
+priv fn cpyb_render_html(mut x: CopyButton, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_copy_button_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn cpyb_run_audit(mut x: CopyButton, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl CopyButton {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: CopyButton = self; cpyb_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push("[")
+        out.push(if self.copied { self.copied_label } else { self.label })
+        out.push(if self.copied { " ✓]\x1b[0m" } else { "]\x1b[0m" })
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: CopyButton = self
+        let out: str = "{\"kind\":\"copy_button\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "label", x.label)
+        ir_kv(mut out, "copied_label", x.copied_label)
+        ir_kv(mut out, "target_id", x.target_id)
+        out.push(",\"copied\":"); out.push(if x.copied { "true" } else { "false" })
+        out.push(",\"disabled\":"); out.push(if x.disabled { "true" } else { "false" })
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: CopyButton = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        cpyb_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for CopyButton {
+    fn control_kind(self) -> str { "copy_button" }
+    fn slot_name(self) -> str { "inline" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: CopyButton = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        cpyb_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: CopyButton = self
+        UiNode.Custom {
+            kind: "copy_button",
+            id: x.base.id,
+            slot: "inline",
+            props_json: x.render_ir_json(),
+            fallback_html: cpyb_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

@@ -1,0 +1,221 @@
+// Ferro UI — RepeatableFieldArray Molecule (molecules/forms).
+// Structured multi-row key/value field array with persistent labels, min/max bounds & validation slots.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct RepeatableFieldRow {
+    pub id: str,
+    pub key: str,
+    pub value: str,
+    pub error: str,
+}
+
+pub struct RepeatableFieldArray {
+    pub base: ControlBase,
+    pub legend: str,
+    pub key_label: str,
+    pub value_label: str,
+    pub key_placeholder: str,
+    pub value_placeholder: str,
+    pub add_label: str,
+    pub min_rows: u64,
+    pub max_rows: u64,
+    pub rows: Vec<RepeatableFieldRow>,
+}
+
+@noinline
+pub fn RepeatableFieldArray.new(id: str, legend: str) -> RepeatableFieldArray {
+    RepeatableFieldArray {
+        base: ControlBase.default(id),
+        legend: legend,
+        key_label: "Key",
+        value_label: "Value",
+        key_placeholder: "Enter key",
+        value_placeholder: "Enter value",
+        add_label: "Add row",
+        min_rows: 0u64,
+        max_rows: 0u64,
+        rows: Vec.new(),
+    }
+}
+
+impl RepeatableFieldArray {
+    pub fn with_field_labels(mut self, key_lbl: str, val_lbl: str) {
+        self.key_label = key_lbl
+        self.value_label = val_lbl
+    }
+    pub fn with_placeholders(mut self, key_ph: str, val_ph: str) {
+        self.key_placeholder = key_ph
+        self.value_placeholder = val_ph
+    }
+    pub fn with_add_label(mut self, lbl: str) { self.add_label = lbl }
+    pub fn with_bounds(mut self, min_r: u64, max_r: u64) {
+        self.min_rows = min_r
+        self.max_rows = max_r
+    }
+
+    @noinline
+    pub fn add_row(mut self, id: str, key: str, value: str, error: str) {
+        self.rows.push(RepeatableFieldRow { id: id, key: key, value: value, error: error })
+    }
+}
+
+@noinline
+pub fn push_repeatable_field_array_html(mut out: str, mut x: RepeatableFieldArray, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-rfa-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-rfa-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-rfa-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-rfa-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let n: u64 = x.rows.len()
+    let disabled: bool = x.base.style.flags().is_disabled()
+    let at_max: bool = x.max_rows > 0u64 && n >= x.max_rows
+    let at_min: bool = n <= x.min_rows
+
+    emit_control_base_open_styled(mut out, "fieldset", "ui-repeatable-fields", mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><legend class=\"rfa-legend\">")
+    push_html_esc(mut out, x.legend)
+    out.push("</legend><div class=\"rfa-rows\">")
+
+    if n == 0u64 {
+        out.push("<div class=\"rfa-empty\">No entries yet</div>")
+    } else {
+        let i: u64 = 0u64
+        while i < n {
+            let r: RepeatableFieldRow = x.rows[i]
+            let has_err: bool = r.error.len() > 0u64
+            out.push("<div class=\"rfa-row")
+            if has_err { out.push(" has-error") }
+            out.push("\" data-row-id=\""); push_html_esc(mut out, r.id)
+            out.push("\"><label class=\"rfa-field\"><span class=\"rfa-field-lbl\">")
+            push_html_esc(mut out, x.key_label)
+            out.push("</span><input class=\"rfa-input\" type=\"text\" value=\"")
+            push_html_esc(mut out, r.key)
+            out.push("\" placeholder=\""); push_html_esc(mut out, x.key_placeholder)
+            out.push("\"")
+            if has_err { out.push(" aria-invalid=\"true\"") }
+            if disabled { out.push(" disabled aria-disabled=\"true\"") }
+            out.push("></label><label class=\"rfa-field\"><span class=\"rfa-field-lbl\">")
+            push_html_esc(mut out, x.value_label)
+            out.push("</span><input class=\"rfa-input\" type=\"text\" value=\"")
+            push_html_esc(mut out, r.value)
+            out.push("\" placeholder=\""); push_html_esc(mut out, x.value_placeholder)
+            out.push("\"")
+            if has_err { out.push(" aria-invalid=\"true\"") }
+            if disabled { out.push(" disabled aria-disabled=\"true\"") }
+            out.push("></label><button type=\"button\" class=\"rfa-remove\" data-action=\"remove-row\" aria-label=\"Remove row ")
+            out.push_u64(i + 1u64)
+            out.push("\"")
+            if disabled || at_min { out.push(" disabled aria-disabled=\"true\"") }
+            out.push(">")
+            push_inline_icon_svg(mut out, "trash")
+            out.push("</button>")
+            if has_err {
+                out.push("<p class=\"rfa-error\" role=\"alert\">")
+                push_html_esc(mut out, r.error)
+                out.push("</p>")
+            }
+            out.push("</div>")
+            i = i + 1u64
+        }
+    }
+
+    out.push("</div><div class=\"rfa-footer\"><button type=\"button\" class=\"rfa-add\" data-action=\"add-row\"")
+    if disabled || at_max { out.push(" disabled aria-disabled=\"true\"") }
+    out.push(">")
+    push_inline_icon_svg(mut out, "plus")
+    out.push("<span>"); push_html_esc(mut out, x.add_label)
+    out.push("</span></button>")
+    if at_max {
+        out.push("<span class=\"rfa-limit\">Maximum ")
+        out.push_u64(x.max_rows)
+        out.push(" rows reached</span>")
+    }
+    out.push("</div></fieldset>")
+}
+
+@noinline
+priv fn rfa_render_html(mut x: RepeatableFieldArray, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_repeatable_field_array_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn rfa_run_audit(mut x: RepeatableFieldArray, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.legend, mut v)
+    if x.key_placeholder.len() > 40u64 || x.value_placeholder.len() > 40u64 {
+        v.push_violation("A004", x.base.id, "placeholder exceeds 40 characters")
+    }
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl RepeatableFieldArray {
+    @noinline fn render_html(self, t: ThemeTokens) -> str {
+        let x: RepeatableFieldArray = self
+        rfa_render_html(mut x, t)
+    }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.legend); out.push(" (")
+        out.push_u64(self.rows.len()); out.push(" rows)\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: RepeatableFieldArray = self
+        let out: str = "{\"kind\":\"repeatable_field_array\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "legend", x.legend)
+        ir_ku(mut out, "row_count", x.rows.len())
+        ir_ku(mut out, "min_rows", x.min_rows)
+        ir_ku(mut out, "max_rows", x.max_rows)
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: RepeatableFieldArray = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        rfa_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for RepeatableFieldArray {
+    fn control_kind(self) -> str { "repeatable_field_array" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: RepeatableFieldArray = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        rfa_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: RepeatableFieldArray = self
+        UiNode.Custom {
+            kind: "repeatable_field_array",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: rfa_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

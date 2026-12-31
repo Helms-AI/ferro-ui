@@ -1,0 +1,282 @@
+// Ferro UI — CurrencyUnitInput Molecule (molecules/forms).
+// Accessible numeric input with theme-parameterized currency or measurement unit affix/selector.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+@derive(Copy)
+pub enum UnitPosition {
+    Prefix,
+    Suffix,
+}
+
+pub struct CurrencyUnitOption {
+    pub code: str,
+    pub symbol: str,
+    pub label: str,
+}
+
+pub struct CurrencyUnitInput {
+    pub base: ControlBase,
+    pub label: str,
+    pub placeholder: str,
+    pub value: str,
+    pub unit_code: str,
+    pub unit_symbol: str,
+    pub unit_pos: UnitPosition,
+    pub error: str,
+    pub min: str,
+    pub max: str,
+    pub step: str,
+    pub options: Vec<CurrencyUnitOption>,
+}
+
+@noinline
+pub fn CurrencyUnitInput.new(id: str, label: str, placeholder: str) -> CurrencyUnitInput {
+    CurrencyUnitInput {
+        base: ControlBase.default(id),
+        label: label,
+        placeholder: placeholder,
+        value: "",
+        unit_code: "USD",
+        unit_symbol: "$",
+        unit_pos: UnitPosition.Prefix,
+        error: "",
+        min: "",
+        max: "",
+        step: "0.01",
+        options: Vec.new(),
+    }
+}
+
+impl CurrencyUnitInput {
+    pub fn with_value(mut self, v: str) { self.value = v }
+    pub fn with_unit(mut self, code: str, symbol: str, pos: UnitPosition) {
+        self.unit_code = code
+        self.unit_symbol = symbol
+        self.unit_pos = pos
+    }
+    pub fn with_error(mut self, err: str) { self.error = err }
+    pub fn with_bounds(mut self, min: str, max: str, step: str) {
+        self.min = min
+        self.max = max
+        self.step = step
+    }
+
+    @noinline
+    pub fn add_unit_option(mut self, code: str, symbol: str, label: str) {
+        self.options.push(CurrencyUnitOption { code: code, symbol: symbol, label: label })
+    }
+}
+
+@noinline
+priv fn cui_unit_pos_str(pos: UnitPosition) -> str {
+    match pos {
+        .Prefix => "prefix",
+        .Suffix => "suffix",
+    }
+}
+
+@noinline
+priv fn cui_str_eq(a: str, b: str) -> bool {
+    let n: u64 = a.len()
+    if n != b.len() { return false }
+    let i: u64 = 0u64
+    while i < n {
+        if a.byte(i) != b.byte(i) { return false }
+        i = i + 1u64
+    }
+    true
+}
+
+@noinline
+priv fn cui_push_unit_slot(mut out: str, mut x: CurrencyUnitInput, disabled: bool) {
+    out.push("<span class=\"cui-unit\">")
+    let n: u64 = x.options.len()
+    if n > 0u64 {
+        out.push("<select class=\"cui-select\" id=\"cui_u_")
+        push_html_esc(mut out, x.base.id)
+        out.push("\" aria-label=\"Unit\"")
+        if disabled { out.push(" disabled aria-disabled=\"true\"") }
+        out.push(">")
+        let i: u64 = 0u64
+        while i < n {
+            let opt: CurrencyUnitOption = x.options[i]
+            out.push("<option value=\"")
+            push_html_esc(mut out, opt.code)
+            out.push("\"")
+            if cui_str_eq(opt.code, x.unit_code) { out.push(" selected") }
+            out.push(">")
+            if opt.symbol.len() > 0u64 {
+                push_html_esc(mut out, opt.symbol)
+                out.push(" ")
+            }
+            push_html_esc(mut out, opt.label)
+            out.push("</option>")
+            i = i + 1u64
+        }
+        out.push("</select>")
+    } else {
+        out.push("<span class=\"cui-affix\" aria-hidden=\"true\">")
+        if x.unit_symbol.len() > 0u64 {
+            push_html_esc(mut out, x.unit_symbol)
+        } else {
+            push_html_esc(mut out, x.unit_code)
+        }
+        out.push("</span>")
+    }
+    out.push("</span>")
+}
+
+@noinline
+pub fn push_currency_unit_input_html(mut out: str, mut x: CurrencyUnitInput, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-cui-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-cui-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-cui-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-cui-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let has_err: bool = x.error.len() > 0u64
+    let is_prefix: bool = match x.unit_pos { .Prefix => true, .Suffix => false }
+    let disabled: bool = x.base.style.flags().is_disabled()
+    let cls: str = "ui-currency-unit-input"
+    if has_err { cls.push(" has-error") }
+    if is_prefix { cls.push(" is-prefix") } else { cls.push(" is-suffix") }
+
+    emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><label class=\"cui-label\" for=\"cui_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\">"); push_html_esc(mut out, x.label)
+    out.push("</label><div class=\"cui-frame\">")
+
+    if is_prefix {
+        cui_push_unit_slot(mut out, mut x, disabled)
+    }
+
+    out.push("<input class=\"cui-input\" id=\"cui_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\" type=\"text\" inputmode=\"decimal\" value=\"")
+    push_html_esc(mut out, x.value)
+    out.push("\" placeholder=\"")
+    push_html_esc(mut out, x.placeholder)
+    out.push("\"")
+    if x.min.len() > 0u64 { out.push(" data-min=\""); push_html_esc(mut out, x.min); out.push("\"") }
+    if x.max.len() > 0u64 { out.push(" data-max=\""); push_html_esc(mut out, x.max); out.push("\"") }
+    if x.step.len() > 0u64 { out.push(" data-step=\""); push_html_esc(mut out, x.step); out.push("\"") }
+    if disabled { out.push(" disabled aria-disabled=\"true\"") }
+    if x.base.style.flags().is_readonly() { out.push(" readonly") }
+    if has_err {
+        out.push(" aria-invalid=\"true\" aria-describedby=\"cui_err_")
+        push_html_esc(mut out, x.base.id)
+        out.push("\"")
+    }
+    out.push(">")
+
+    if !is_prefix {
+        cui_push_unit_slot(mut out, mut x, disabled)
+    }
+
+    out.push("</div>")
+    if has_err {
+        out.push("<p class=\"cui-error\" id=\"cui_err_")
+        push_html_esc(mut out, x.base.id)
+        out.push("\" role=\"alert\">")
+        push_html_esc(mut out, x.error)
+        out.push("</p>")
+    }
+    out.push("</div>")
+}
+
+@noinline
+priv fn cui_render_html(mut x: CurrencyUnitInput, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_currency_unit_input_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn cui_run_audit(mut x: CurrencyUnitInput, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.label, mut v)
+    if x.placeholder.len() > 40u64 {
+        v.push_violation("A004", x.base.id, "placeholder exceeds 40 characters")
+    }
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl CurrencyUnitInput {
+    @noinline fn render_html(self, t: ThemeTokens) -> str {
+        let x: CurrencyUnitInput = self
+        cui_render_html(mut x, t)
+    }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.label); out.push(": ")
+        let is_prefix: bool = match self.unit_pos { .Prefix => true, .Suffix => false }
+        if is_prefix {
+            out.push(self.unit_symbol)
+            out.push(self.value)
+        } else {
+            out.push(self.value)
+            out.push(" ")
+            if self.unit_symbol.len() > 0u64 { out.push(self.unit_symbol) } else { out.push(self.unit_code) }
+        }
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: CurrencyUnitInput = self
+        let out: str = "{\"kind\":\"currency_unit_input\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "label", x.label)
+        ir_kv(mut out, "value", x.value)
+        ir_kv(mut out, "unit_code", x.unit_code)
+        ir_kv(mut out, "unit_pos", cui_unit_pos_str(x.unit_pos))
+        ir_ku(mut out, "option_count", x.options.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: CurrencyUnitInput = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        cui_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for CurrencyUnitInput {
+    fn control_kind(self) -> str { "currency_unit_input" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: CurrencyUnitInput = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        cui_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: CurrencyUnitInput = self
+        UiNode.Custom {
+            kind: "currency_unit_input",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: cui_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

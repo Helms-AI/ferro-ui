@@ -1,6 +1,6 @@
-# Enterprise UI Component Roadmap (`ferro-ui`)
+# UI Component Catalog (`ferro-ui`)
 
-Deduplicated master catalog of enterprise UI components across **Infragistics** (Ignite UI / Ultimate UI), **Telerik / Kendo UI**, **DevExpress / DevExtreme**, **Syncfusion** (Essential Studio / EJ2), **Bryntum**, **AG Grid / Handsontable**, **Prime**, **Ant Design**, **MUI X**, **Vaadin**, and major design systems (**Fluent 2**, **IBM Carbon**, **Adobe Spectrum**, **Shopify Polaris**, **Radix / React Aria**).
+Deduplicated master catalog of UI components across **Infragistics** (Ignite UI / Ultimate UI), **Telerik / Kendo UI**, **DevExpress / DevExtreme**, **Syncfusion** (Essential Studio / EJ2), **Bryntum**, **AG Grid / Handsontable**, **Prime**, **Ant Design**, **MUI X**, **Vaadin**, and major design systems (**Fluent 2**, **IBM Carbon**, **Adobe Spectrum**, **Shopify Polaris**, **Radix / React Aria**).
 
 Every canonical component appears **once** (vendor aliases merged) and maps strictly to the Ferro 5-layer acyclic UI DAG:
 
@@ -8,15 +8,15 @@ Every canonical component appears **once** (vendor aliases merged) and maps stri
 - **Layer 1B — `Helms-AI/ferro-charts`** (Category 15): Strict peer library; composes into `ferro-ui` via `UiNode.Custom` + `ExtensionRegistry` (zero cross-imports).
 - **Layer 2 — `Helms-AI/ferro-designer`** (Category 16): Downstream visual studio & authoring layer.
 
-Baseline: `v0.5.1` (`4ccbbb3`) + **Wave 1A** (10 new components implemented on `feat/wave1-enterprise-components`).
+Baseline: `v0.5.1` (`4ccbbb3`) + **Forms, Overlays & Navigation** (10 components) + **Selection, Data & Navigation** (14 components).
 
 ---
 
 ## Summary Snapshot
 
-| Owning Layer | Total Canonical Components | Built (`v0.5.1` + Wave 1A) | Partial / Viewer-Only | Remaining To Build |
+| Owning Layer | Total Canonical Components | Built (`v0.5.1` + Forms/Selection/Data/Nav) | Partial / Viewer-Only | Remaining To Build |
 | :--- | :---: | :---: | :---: | :---: |
-| **Layer 1A — `ferro-ui`** (Categories 1–14) | **128** | **93** *(83 baseline + 10 Wave 1A)* | **7** | **28** |
+| **Layer 1A — `ferro-ui`** (Categories 1–14) | **128** | **107** *(83 baseline + 10 Forms/Overlays/Nav + 14 Selection/Data/Nav)* | **7** | **14** |
 | **Layer 1B — `ferro-charts`** (Category 15) | **12** | — *(peer repo)* | — | *(track in `ferro-charts`)* |
 | **Layer 2 — `ferro-designer`** (Category 16) | **4** | — *(downstream)* | — | *(track in `ferro-designer`)* |
 
@@ -31,9 +31,9 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Wave 1A** (10 new components implemented on `
 | **Link Button** | Atom | Link, ActionLink (Fluent, Polaris, Ant) | Built (`src/ui/atoms/actions/link_button.ferro`) |
 | **Toggle Button** | Atom | ToggleButton (Telerik, Syncfusion, MUI) | Built (`src/ui/atoms/actions/toggle_button.ferro`) |
 | **Split Button** | Atom | SplitButton (Telerik, Syncfusion, Prime, Fluent) | Built (`src/ui/atoms/actions/split_button.ferro`) |
-| **Dropdown Button** | Atom | DropDownButton, MenuButton (Kendo, Syncfusion, DevExtreme) | Built (Wave 1A — `src/ui/atoms/actions/dropdown_button.ferro`) |
-| **Button Group** | Molecule | ButtonGroup, ActionGroup (Infragistics, Telerik, Syncfusion, Spectrum) | To Build (Wave 1B) |
-| **Copy / Clipboard Button** | Molecule | CopyButton, CodeSnippet copy (Carbon, Ant, Polaris) | To Build (Wave 1B) |
+| **Dropdown Button** | Atom | DropDownButton, MenuButton (Kendo, Syncfusion, DevExtreme) | Built (Forms, Overlays & Navigation — `src/ui/atoms/actions/dropdown_button.ferro`) |
+| **Button Group** | Molecule | ButtonGroup, ActionGroup (Infragistics, Telerik, Syncfusion, Spectrum) | Built (Selection, Data & Navigation — `src/ui/molecules/navigation/button_group.ferro`) |
+| **Copy / Clipboard Button** | Molecule | CopyButton, CodeSnippet copy (Carbon, Ant, Polaris) | Built (Selection, Data & Navigation — `src/ui/molecules/display/copy_button.ferro`) |
 | **FAB & Speed Dial** | Molecule | FloatingActionButton, FloatButton, SpeedDial (Telerik, Syncfusion, MUI, Ant, Prime) | Partial (`src/ui/molecules/overlays/floating_action_menu.ferro`) |
 | **Command Bar / Toolbar** | Molecule | CommandBar, ToolBar (Fluent, Kendo, DevExpress, Syncfusion) | Built (`src/ui/molecules/navigation/command_bar.ferro`, `toolbar.ferro`) |
 
@@ -42,22 +42,22 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Wave 1A** (10 new components implemented on `
 | Component | Type | Vendor Aliases / Sources | Status |
 | :--- | :--- | :--- | :--- |
 | **Text Input** | Atom | TextBox, InputGroup, InputText (All vendors) | Built (`src/ui/atoms/inputs/text_field.ferro`) |
-| **Password Input** | Atom | PasswordBox, Input.Password (Telerik, Syncfusion, Prime, Ant) | Built (Wave 1A — `src/ui/atoms/inputs/password_input.ferro`) |
+| **Password Input** | Atom | PasswordBox, Input.Password (Telerik, Syncfusion, Prime, Ant) | Built (Forms, Overlays & Navigation — `src/ui/atoms/inputs/password_input.ferro`) |
 | **Text Area** | Atom | TextArea, MultilineTextBox (All vendors) | Built (`src/ui/atoms/inputs/text_area.ferro`) |
 | **Masked Text Input** | Atom | MaskedTextBox, InputMask (Telerik, Syncfusion, Infragistics, Prime) | Built (`src/ui/atoms/inputs/masked_text_field.ferro`) |
 | **Numeric Input** | Atom | NumericTextBox, NumberBox, SpinEdit (All vendors) | Built (`src/ui/atoms/inputs/numeric_input.ferro`) |
-| **Currency / Unit Input** | Molecule | CurrencyEditor, Quantity/Unit Field (Infragistics, DevExpress, Polaris) | To Build (Wave 1B) |
-| **Phone / Dial-Code Input** | Molecule | International Phone Input (Syncfusion, Prime, Polaris) | To Build (Wave 3) |
+| **Currency / Unit Input** | Molecule | CurrencyEditor, Quantity/Unit Field (Infragistics, DevExpress, Polaris) | Built (Selection, Data & Navigation — `src/ui/molecules/forms/currency_unit_input.ferro`) |
+| **Phone / Dial-Code Input** | Molecule | International Phone Input (Syncfusion, Prime, Polaris) | To Build (Media, Overlays & Utilities) |
 | **OTP / PIN Code Input** | Molecule | InputOTP, OTPInput (Telerik, Syncfusion, Ant, Prime) | Built (`src/ui/molecules/forms/otp_code_input.ferro`) |
 | **Checkbox** | Atom | CheckBox (All vendors) | Built (`src/ui/atoms/inputs/checkbox.ferro`) |
-| **Checkbox Group** | Molecule | Tri-state CheckBoxGroup (All vendors) | Built (Wave 1A — `src/ui/molecules/forms/checkbox_group.ferro`) |
+| **Checkbox Group** | Molecule | Tri-state CheckBoxGroup (All vendors) | Built (Forms, Overlays & Navigation — `src/ui/molecules/forms/checkbox_group.ferro`) |
 | **Radio Button & Radio Group** | Atom / Mol | RadioButton, RadioGroup (All vendors) | Built (`src/ui/atoms/inputs/radio_button.ferro`, `src/ui/molecules/forms/radio_group.ferro`) |
 | **Toggle Switch & Switch Group** | Atom / Mol | Switch, Toggle (All vendors) | Built (`src/ui/atoms/inputs/toggle.ferro`, `src/ui/molecules/forms/switch_toggle_group.ferro`) |
 | **Slider** | Atom | Slider, TrackBar (All vendors) | Built (`src/ui/atoms/inputs/slider.ferro`) |
 | **Range Slider** | Atom | RangeSlider (Infragistics, Telerik, DevExpress, Syncfusion) | Built (`src/ui/atoms/inputs/range_slider.ferro`) |
 | **Rating** | Atom | Rating, Rate (Telerik, Syncfusion, Ant, Prime, MUI) | Built (`src/ui/atoms/inputs/rating.ferro`) |
-| **In-Place Editable Field** | Molecule | InplaceEditor, InlineEdit (Syncfusion, Prime, Ant) | Built (Wave 1A — `src/ui/molecules/forms/in_place_editable.ferro`) |
-| **Mention / Trigger Input** | Molecule | Mention, Mentions (Syncfusion, Ant, Prime, Telerik) | To Build (Wave 1B) |
+| **In-Place Editable Field** | Molecule | InplaceEditor, InlineEdit (Syncfusion, Prime, Ant) | Built (Forms, Overlays & Navigation — `src/ui/molecules/forms/in_place_editable.ferro`) |
+| **Mention / Trigger Input** | Molecule | Mention, Mentions (Syncfusion, Ant, Prime, Telerik) | Built (Selection, Data & Navigation — `src/ui/molecules/forms/mention_input.ferro`) |
 | **Speech-to-Text Input** | Molecule | SpeechToText (Syncfusion, Telerik) | Built (`src/ui/molecules/forms/speech_voice_input_bar.ferro`) |
 
 ## 3. Selection, Pickers & Form Architecture (`ferro-ui`)
@@ -69,52 +69,52 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Wave 1A** (10 new components implemented on `
 | **MultiSelect / TagBox** | Molecule | MultiSelect, TagBox, ChipInput (All vendors) | Built (`src/ui/molecules/forms/chip_input.ferro`, `tag_picker.ferro`) |
 | **Multi-Column ComboBox** | Molecule | MultiColumnComboBox, GridLookUpEdit (Telerik, Syncfusion, DevExpress, Infragistics) | Built (`src/ui/molecules/forms/multi_column_combo_box.ferro`) |
 | **DropDown Tree / TreeSelect** | Molecule | DropDownTree, TreeSelect (Kendo, Syncfusion, Ant, Prime) | Built (`src/ui/molecules/forms/drop_down_tree.ferro`) |
-| **Cascader** | Molecule | Cascader, CascadeSelect (Ant, Prime) | To Build (Wave 1B) |
-| **ListBox / Reorderable OrderList** | Molecule | ListBox, OrderList, CheckedListBox (Syncfusion, Prime, Telerik, DevExpress) | To Build (Wave 1B) |
+| **Cascader** | Molecule | Cascader, CascadeSelect (Ant, Prime) | Built (Selection, Data & Navigation — `src/ui/molecules/forms/cascader.ferro`) |
+| **ListBox / Reorderable OrderList** | Molecule | ListBox, OrderList, CheckedListBox (Syncfusion, Prime, Telerik, DevExpress) | Built (Selection, Data & Navigation — `src/ui/molecules/forms/reorderable_list_box.ferro`) |
 | **Dual-List Transfer / PickList** | Organism | Transfer, PickList, ListBox Transfer (Ant, Prime, Kendo, DevExpress) | Built (`src/ui/organisms/data/dual_list_transfer.ferro`) |
-| **People / Entity Picker** | Molecule | PeoplePicker, Assignee Selector (Fluent 2, Polaris) | To Build (Wave 1B) |
+| **People / Entity Picker** | Molecule | PeoplePicker, Assignee Selector (Fluent 2, Polaris) | Built (Selection, Data & Navigation — `src/ui/molecules/forms/entity_picker.ferro`) |
 | **Segmented Control** | Molecule | Segmented, ContentSwitcher, SelectButton (Ant, Carbon, Prime, SwiftUI) | Built (`src/ui/molecules/forms/segmented_control.ferro`) |
 | **Color Picker & Gradient Picker** | Molecule | ColorPicker, ColorPalette, ColorGradient (Telerik, Syncfusion, DevExpress, Ant) | Built (`src/ui/molecules/forms/color_picker.ferro`, `color_gradient_picker.ferro`) |
-| **Color Wheel & 2D Color Area** | Molecule | ColorWheel, ColorArea, ColorSlider (Adobe Spectrum, DevExpress) | To Build (Wave 3) |
+| **Color Wheel & 2D Color Area** | Molecule | ColorWheel, ColorArea, ColorSlider (Adobe Spectrum, DevExpress) | To Build (Media, Overlays & Utilities) |
 | **File Upload & Drop Zone** | Molecule | FileUploader, Upload, FileSelect (All vendors) | Built (`src/ui/molecules/forms/file_drop_zone.ferro`) |
 | **Signature Pad** | Organism | Signature, SignaturePad (Telerik, Syncfusion, DevExpress) | Built (`src/ui/organisms/editors/signature_pad.ferro`) |
 | **Form Field & Section Wrapper** | Molecule | FormField, FormItem, FormSection (All vendors) | Built (`src/ui/molecules/forms/form_field.ferro`, `src/ui/molecules/layout/form_section.ferro`) |
-| **Schema-Driven DataForm** | Organism | dxForm, DataForm, FormLayout (DevExpress, Telerik, Syncfusion) | To Build (Wave 1B) |
-| **Validation Summary** | Molecule | ValidationSummary, ErrorSummary (DevExtreme, Telerik, Polaris) | Built (Wave 1A — `src/ui/molecules/forms/validation_summary.ferro`) |
-| **Repeatable Field Array** | Molecule | Form.List, Dynamic Field Rows (Ant, Polaris) | To Build (Wave 1B) |
+| **Schema-Driven DataForm** | Organism | dxForm, DataForm, FormLayout (DevExpress, Telerik, Syncfusion) | Built (Selection, Data & Navigation — `src/ui/organisms/data/schema_data_form.ferro`) |
+| **Validation Summary** | Molecule | ValidationSummary, ErrorSummary (DevExtreme, Telerik, Polaris) | Built (Forms, Overlays & Navigation — `src/ui/molecules/forms/validation_summary.ferro`) |
+| **Repeatable Field Array** | Molecule | Form.List, Dynamic Field Rows (Ant, Polaris) | Built (Selection, Data & Navigation — `src/ui/molecules/forms/repeatable_field_array.ferro`) |
 
 ## 4. Date, Time & Scheduling (`ferro-ui`)
 
 | Component | Type | Vendor Aliases / Sources | Status |
 | :--- | :--- | :--- | :--- |
-| **Standalone Calendar** | Molecule | Calendar, MultiViewCalendar (All vendors) | To Build (Wave 1B) |
+| **Standalone Calendar** | Molecule | Calendar, MultiViewCalendar (All vendors) | Built (Selection, Data & Navigation — `src/ui/molecules/forms/standalone_calendar.ferro`) |
 | **Date Picker** | Molecule | DatePicker, DateBox (All vendors) | Built (`src/ui/molecules/forms/date_picker.ferro`) |
 | **Time Picker** | Molecule | TimePicker, ClockPicker (All vendors) | Built (`src/ui/molecules/forms/time_picker.ferro`) |
 | **Date-Time Picker** | Molecule | DateTimePicker (All vendors) | Built (`src/ui/molecules/forms/date_time_picker.ferro`) |
 | **Date Range Picker** | Molecule | DateRangePicker (Telerik, Syncfusion, DevExpress, MUI X, Ant) | Built (`src/ui/molecules/forms/date_range_picker.ferro`) |
 | **Time Duration Picker** | Molecule | TimeDurationPicker, TimeSpanEditor (Telerik, DevExpress) | Built (`src/ui/molecules/forms/time_duration_picker.ferro`) |
 | **Event Scheduler** | Organism | Scheduler, Calendar Suite (Telerik, DevExpress, Syncfusion, Bryntum, MUI X) | Built (`src/ui/organisms/data/calendar_scheduler.ferro`) |
-| **Resource Timeline Scheduler** | Organism | Scheduler Pro, Resource Timeline Grid (Bryntum, Syncfusion, DevExpress) | To Build (Wave 2) |
+| **Resource Timeline Scheduler** | Organism | Scheduler Timeline, Resource Timeline Grid (Bryntum, Syncfusion, DevExpress) | To Build (Authoring, Scheduling & AI) |
 | **Gantt Chart** | Organism | Gantt, RadGanttView, dxGantt (Telerik, DevExpress, Syncfusion, Infragistics, Bryntum) | Built (`src/ui/organisms/data/gantt_chart_panel.ferro`) |
-| **Recurrence / Cron Rule Editor** | Molecule | RecurrenceEditor, CronBuilder (Syncfusion, Telerik, DevExpress) | To Build (Wave 2) |
+| **Recurrence / Cron Rule Editor** | Molecule | RecurrenceEditor, CronBuilder (Syncfusion, Telerik, DevExpress) | To Build (Authoring, Scheduling & AI) |
 
-## 5. Data Grids, Tables & Enterprise Data Management (`ferro-ui`)
+## 5. Data Grids, Tables & Structured Data Management (`ferro-ui`)
 
 | Component | Type | Vendor Aliases / Sources | Status |
 | :--- | :--- | :--- | :--- |
 | **Data Table (Lightweight)** | Organism | Table, Grid Lite, SimpleTable (Infragistics, Ant, Carbon, Polaris) | Built (`src/ui/organisms/data/data_table.ferro`) |
-| **Enterprise Data Grid** | Organism | DataGrid, AG Grid, GridView (All vendors) | Built (`src/ui/organisms/data/data_grid.ferro`) |
-| **Hierarchical / Master-Detail Grid** | Organism | HierarchicalGrid, MasterDetailGrid (Infragistics, Telerik, DevExpress, AG Grid) | To Build (Wave 1B) |
+| **Full Data Grid** | Organism | DataGrid, AG Grid, GridView (All vendors) | Built (`src/ui/organisms/data/data_grid.ferro`) |
+| **Hierarchical / Master-Detail Grid** | Organism | HierarchicalGrid, MasterDetailGrid (Infragistics, Telerik, DevExpress, AG Grid) | Built (Selection, Data & Navigation — `src/ui/organisms/data/hierarchical_grid.ferro`) |
 | **Tree Grid / TreeList** | Organism | TreeGrid, TreeList (Infragistics, Telerik, DevExpress, Syncfusion, AG Grid) | Built (`src/ui/organisms/data/tree_list.ferro`) |
 | **OLAP Pivot Grid** | Organism | PivotGrid, PivotTable, PivotView (Infragistics, Telerik, DevExpress, Syncfusion, AG Grid) | Built (`src/ui/organisms/data/pivot_table.ferro`) |
 | **Spreadsheet** | Organism | Spreadsheet, Workbook Grid (Infragistics, Telerik, DevExpress, Syncfusion, Handsontable) | Built (`src/ui/organisms/data/spreadsheet_grid.ferro`) |
 | **Property Grid** | Organism | PropertyGrid, ObjectInspector (Infragistics, Telerik, DevExpress) | Built (`src/ui/organisms/data/property_grid.ferro`) |
 | **Query / Filter Expression Builder** | Organism | QueryBuilder, DataFilter, FilterControl (Syncfusion, Telerik, DevExpress, Infragistics) | Built (`src/ui/organisms/data/filter_expression_builder.ferro`) |
-| **Faceted Filter Bar** | Organism | IndexFilters, Saved Views + Facet Pills (Polaris, AG Grid, Linear) | Built (Wave 1A — `src/ui/organisms/data/faceted_filter_bar.ferro`) |
-| **Data View / Resource List** | Organism | ListView, DataView, ResourceList (Kendo, Prime, Polaris, Syncfusion) | To Build (Wave 1B) |
+| **Faceted Filter Bar** | Organism | IndexFilters, Saved Views + Facet Pills (Polaris, AG Grid, Linear) | Built (Forms, Overlays & Navigation — `src/ui/organisms/data/faceted_filter_bar.ferro`) |
+| **Data View / Resource List** | Organism | ListView, DataView, ResourceList (Kendo, Prime, Polaris, Syncfusion) | Built (Selection, Data & Navigation — `src/ui/organisms/data/resource_list.ferro`) |
 | **Virtual Scroller / Infinite List** | Organism | VirtualScroller, VirtualList (Vaadin, Prime, Infragistics, Syncfusion) | Built (`src/ui/organisms/data/virtual_scroll_list.ferro`) |
 | **Pager / Paginator** | Molecule | Pager, Paginator, Pagination (All vendors) | Built (`src/ui/molecules/display/pager_control.ferro`) |
-| **CRUD Composite** | Organism | Vaadin CRUD (Auto-wired Grid + Form + Filter + Delete) | To Build (Wave 1B) |
+| **CRUD Composite** | Organism | Vaadin CRUD (Auto-wired Grid + Form + Filter + Delete) | Built (Selection, Data & Navigation — `src/ui/organisms/composites/record_crud_view.ferro`) |
 
 ## 6. Data Display, Identity & Status (`ferro-ui`)
 
@@ -124,21 +124,21 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Wave 1A** (10 new components implemented on `
 | **Icon & Brand Marks** | Atom | Icon, SVGIcon, BrandMark (All vendors) | Built (`src/ui/atoms/identity/`) |
 | **Avatar & Avatar Group** | Atom / Mol | Avatar, AvatarGroup (All vendors) | Built (`src/ui/atoms/identity/avatar.ferro`, `src/ui/molecules/display/avatar_group.ferro`) |
 | **Execution Access Badge** | Molecule | Autonomy/Access Level Indicator + Settings trigger (`v0.5.1`) | Built (`src/ui/molecules/display/execution_access_badge.ferro`) |
-| **Persona / Entity Badge** | Molecule | Persona, UserSummary (Fluent 2, Spectrum) | To Build (Wave 3) |
+| **Persona / Entity Badge** | Molecule | Persona, UserSummary (Fluent 2, Spectrum) | To Build (Media, Overlays & Utilities) |
 | **Badge & Status Light** | Atom | Badge, StatusLight, DotIndicator (All vendors, Spectrum) | Built (`src/ui/atoms/indicators/badge.ferro`, `status_light.ferro`) |
 | **Chip / Tag** | Atom | Chip, Tag, Pill (All vendors) | Built (`src/ui/atoms/indicators/chip.ferro`, `kind_chip.ferro`) |
 | **Card & Metric / KPI Card** | Molecule | Card, Statistic, MetricCard (All vendors) | Built (`src/ui/molecules/display/ui_card.ferro`, `metric_card.ferro`, `metric_trend_card.ferro`) |
-| **Descriptions / Key-Value List** | Molecule | Descriptions, DescriptionList (Ant, Polaris) | Built (Wave 1A — `src/ui/molecules/display/descriptions_list.ferro`) |
+| **Descriptions / Key-Value List** | Molecule | Descriptions, DescriptionList (Ant, Polaris) | Built (Forms, Overlays & Navigation — `src/ui/molecules/display/descriptions_list.ferro`) |
 | **Tree View** | Organism | TreeView, RichTreeView (All vendors, MUI X) | Built (`src/ui/organisms/data/tree_view.ferro`) |
-| **JSON / Object Tree Inspector** | Organism | JsonViewer, ObjectTree (DevTools, Enterprise consoles) | Built (`src/ui/organisms/data/json_tree_inspector.ferro`) |
+| **JSON / Object Tree Inspector** | Organism | JsonViewer, ObjectTree (DevTools, operations consoles) | Built (`src/ui/organisms/data/json_tree_inspector.ferro`) |
 | **Timeline / Activity Feed** | Organism | Timeline, ActivityStream (Telerik, Ant, Prime, Syncfusion) | Built (`src/ui/organisms/data/timeline_feed.ferro`) |
-| **Comparison / Status Matrix** | Organism | FeatureMatrix, MatrixGrid (Enterprise consoles) | Built (`src/ui/organisms/data/comparison_matrix.ferro`, `status_matrix.ferro`) |
-| **Log & Audit Stream Viewer** | Organism | LogViewer, AuditTable (Enterprise observability) | Built (`src/ui/organisms/data/log_viewer.ferro`, `audit_log_table.ferro`) |
+| **Comparison / Status Matrix** | Organism | FeatureMatrix, MatrixGrid (Operations consoles) | Built (`src/ui/organisms/data/comparison_matrix.ferro`, `status_matrix.ferro`) |
+| **Log & Audit Stream Viewer** | Organism | LogViewer, AuditTable (Observability consoles) | Built (`src/ui/organisms/data/log_viewer.ferro`, `audit_log_table.ferro`) |
 | **Empty State** | Molecule | Empty, EmptyState (Ant, Polaris, Spectrum) | Built (`src/ui/molecules/display/empty_state.ferro`) |
-| **Result / Error Status Page** | Organism | Result (403/404/500/Success summary page — Ant, Polaris) | To Build (Wave 3) |
-| **Barcode & QR Code** | Atom | Barcode, QRCode (Telerik, DevExpress, Syncfusion, Infragistics, Ant) | To Build (Wave 3) |
-| **Watermark Layer** | Atom | Watermark (Ant, DevExpress, Telerik) | To Build (Wave 3) |
-| **Marquee / Live Ticker** | Molecule | Ticker, Marquee (Financial / ops dashboards) | To Build (Wave 3) |
+| **Result / Error Status Page** | Organism | Result (403/404/500/Success summary page — Ant, Polaris) | To Build (Media, Overlays & Utilities) |
+| **Barcode & QR Code** | Atom | Barcode, QRCode (Telerik, DevExpress, Syncfusion, Infragistics, Ant) | To Build (Media, Overlays & Utilities) |
+| **Watermark Layer** | Atom | Watermark (Ant, DevExpress, Telerik) | To Build (Media, Overlays & Utilities) |
+| **Marquee / Live Ticker** | Molecule | Ticker, Marquee (Financial / ops dashboards) | To Build (Media, Overlays & Utilities) |
 
 ## 7. Navigation & Command Surfaces (`ferro-ui`)
 
@@ -146,8 +146,8 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Wave 1A** (10 new components implemented on `
 | :--- | :--- | :--- | :--- |
 | **App Bar / Site Header & Footer** | Organism | AppBar, UI Shell Header, Footer (All vendors) | Built (`src/ui/organisms/navigation/app_bar_header.ferro`, `site_header.ferro`, `site_footer.ferro`) |
 | **Sidebar / Navigation Rail** | Organism | Sidebar, NavigationDrawer, SideNav (All vendors) | Built (`src/ui/organisms/navigation/sidebar_nav.ferro`) |
-| **Menu Bar (Horizontal Nested)** | Organism | MenuBar, MainMenu (Telerik, Syncfusion, Prime, DevExpress) | Built (Wave 1A — `src/ui/organisms/navigation/menu_bar.ferro`) |
-| **Mega Menu** | Organism | MegaMenu (Prime, Kendo, Syncfusion) | To Build (Wave 1B) |
+| **Menu Bar (Horizontal Nested)** | Organism | MenuBar, MainMenu (Telerik, Syncfusion, Prime, DevExpress) | Built (Forms, Overlays & Navigation — `src/ui/organisms/navigation/menu_bar.ferro`) |
+| **Mega Menu** | Organism | MegaMenu (Prime, Kendo, Syncfusion) | Built (Selection, Data & Navigation — `src/ui/organisms/navigation/mega_menu.ferro`) |
 | **Conversation Scope Bar** | Molecule | Project vs Global scope + Thread switcher (`v0.5.1`) | Built (`src/ui/molecules/navigation/conversation_scope_bar.ferro`) |
 | **Dropdown Menu** | Molecule | Menu, TieredMenu, DropdownMenu (All vendors) | Built (`src/ui/molecules/navigation/dropdown_menu.ferro`) |
 | **Context Menu** | Molecule | ContextMenu (All vendors) | Built (`src/ui/molecules/overlays/context_menu_surface.ferro`) |
@@ -160,7 +160,7 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Wave 1A** (10 new components implemented on `
 | **Bottom Navigation Bar** | Organism | BottomNavigation, TabBar (Infragistics, Kendo, MUI) | Built (`src/ui/organisms/navigation/bottom_nav_bar.ferro`) |
 | **Command Palette** | Organism | CommandPalette, Spotlight (`Cmd+K`) | Built (`src/ui/organisms/navigation/command_palette.ferro`) |
 | **Scroll Spy / In-Page Anchor** | Organism | Anchor, TableOfContents (Ant, Bootstrap) | Built (`src/ui/organisms/workspace/scroll_spy_layout.ferro`) |
-| **Back-to-Top / ScrollTop** | Atom | ScrollTop, BackTop (Prime, Ant) | To Build (Wave 3) |
+| **Back-to-Top / ScrollTop** | Atom | ScrollTop, BackTop (Prime, Ant) | To Build (Media, Overlays & Utilities) |
 | **Shortcut Cheat Sheet** | Molecule | ShortcutOverlay (Linear, GitHub, VS Code) | Built (`src/ui/molecules/overlays/shortcut_overlay.ferro`) |
 
 ## 8. Layout, Windowing & Workspace Architecture (`ferro-ui`)
@@ -185,13 +185,13 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Wave 1A** (10 new components implemented on `
 | :--- | :--- | :--- | :--- |
 | **Modal Dialog** | Organism | Dialog, Modal, Popup (All vendors) | Built (`src/ui/organisms/overlays/modal_dialog.ferro`) |
 | **Inline Confirm** | Molecule | InlineConfirm (Telerik, Polaris) | Built (`src/ui/molecules/forms/inline_confirm.ferro`) |
-| **Popconfirm** | Molecule | ConfirmDialog, Popconfirm (Prime, Ant, Telerik) | Built (Wave 1A — `src/ui/molecules/overlays/popconfirm.ferro`) |
+| **Popconfirm** | Molecule | ConfirmDialog, Popconfirm (Prime, Ant, Telerik) | Built (Forms, Overlays & Navigation — `src/ui/molecules/overlays/popconfirm.ferro`) |
 | **Drawer / Slide-Over Sheet** | Organism | Drawer, Offcanvas, Sheet (All vendors) | Built (`src/ui/organisms/overlays/drawer.ferro`, `slide_over_drawer.ferro`, `sheet_modal.ferro`) |
-| **Tearsheet** | Organism | Tearsheet (IBM Carbon) | To Build (Wave 3) |
-| **Action Sheet** | Organism | ActionSheet, BottomSheet (DevExtreme, Syncfusion) | To Build (Wave 3) |
+| **Tearsheet** | Organism | Tearsheet (IBM Carbon) | To Build (Media, Overlays & Utilities) |
+| **Action Sheet** | Organism | ActionSheet, BottomSheet (DevExtreme, Syncfusion) | To Build (Media, Overlays & Utilities) |
 | **Popover / Tooltip** | Molecule | Popover, OverlayPanel, Flyout, Tooltip (All vendors) | Built (`src/ui/molecules/overlays/popover_tooltip_host.ferro`) |
-| **Hover / Preview Card** | Molecule | HoverCard (Radix, GitHub, Linear) | To Build (Wave 3) |
-| **Guided Tour / Coachmark** | Organism | Tour, TeachingBubble, Coachmark (Ant, Fluent 2, Ignite UI) | To Build (Wave 3) |
+| **Hover / Preview Card** | Molecule | HoverCard (Radix, GitHub, Linear) | To Build (Media, Overlays & Utilities) |
+| **Guided Tour / Coachmark** | Organism | Tour, TeachingBubble, Coachmark (Ant, Fluent 2, Ignite UI) | To Build (Media, Overlays & Utilities) |
 
 ## 10. Feedback, Progress & Notifications (`ferro-ui`)
 
@@ -200,25 +200,25 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Wave 1A** (10 new components implemented on `
 | **Alert / Inline Callout** | Molecule | Alert, Message, Callout (All vendors) | Built (`src/ui/molecules/display/alert_callout.ferro`) |
 | **Status Banner** | Molecule | Banner, AnnouncementBar (Infragistics, Polaris) | Built (`src/ui/molecules/display/status_banner.ferro`) |
 | **Toast / Snackbar Queue** | Molecule | Toast, Snackbar, Notification (All vendors) | Built (`src/ui/molecules/overlays/notification_stack.ferro`) |
-| **Notification Center / Inbox** | Organism | NotificationCenter, ActivityTray (Enterprise shells) | Built (`src/ui/organisms/overlays/notification_center.ferro`) |
+| **Notification Center / Inbox** | Organism | NotificationCenter, ActivityTray (App shells) | Built (`src/ui/organisms/overlays/notification_center.ferro`) |
 | **Linear & Chunked Progress Bar** | Atom | ProgressBar, ChunkProgressBar (Telerik, All vendors) | Built (`src/ui/atoms/indicators/progress.ferro`, `chunk_progress_bar.ferro`) |
 | **Circular Progress & Spinner** | Atom | ProgressRing, CircularProgress, LoadIndicator (All vendors) | Built (`src/ui/atoms/indicators/progress_ring.ferro`, `spinner.ferro`) |
 | **Skeleton Loader** | Atom | Skeleton, SkeletonPage (Telerik, Syncfusion, Polaris, Ant) | Built (`src/ui/atoms/indicators/skeleton.ferro`) |
-| **Blocking Load Panel / Busy Veil** | Molecule | LoadPanel, BusyIndicator, BlockUI (DevExtreme, Telerik, Prime) | Built (Wave 1A — `src/ui/molecules/overlays/blocking_load_panel.ferro`) |
+| **Blocking Load Panel / Busy Veil** | Molecule | LoadPanel, BusyIndicator, BlockUI (DevExtreme, Telerik, Prime) | Built (Forms, Overlays & Navigation — `src/ui/molecules/overlays/blocking_load_panel.ferro`) |
 
 ## 11. Documents, Rich Editing & Code (`ferro-ui`)
 
 | Component | Type | Vendor Aliases / Sources | Status |
 | :--- | :--- | :--- | :--- |
 | **Rich Text Editor (WYSIWYG)** | Organism | Editor, HtmlEditor, RichTextEditor (Telerik, DevExpress, Syncfusion, Prime) | Built (`src/ui/organisms/editors/rich_text_editor.ferro`) |
-| **Block Document Editor** | Organism | BlockEditor (Syncfusion, TipTap) | To Build (Wave 2) |
-| **Paginated Word Processor** | Organism | DocumentEditor, RichEditControl (Syncfusion, DevExpress, Telerik) | To Build (Wave 2) |
+| **Block Document Editor** | Organism | BlockEditor (Syncfusion, TipTap) | To Build (Authoring, Scheduling & AI) |
+| **Paginated Word Processor** | Organism | DocumentEditor, RichEditControl (Syncfusion, DevExpress, Telerik) | To Build (Authoring, Scheduling & AI) |
 | **Markdown Split Editor** | Organism | MarkdownEditor | Partial (`src/ui/organisms/editors/markdown_view.ferro` viewer only) |
 | **Code / Syntax Editor** | Organism | SyntaxEditor, CodeEditor (Infragistics, Monaco, CodeMirror) | Partial (`src/ui/organisms/editors/code_view.ferro` viewer only) |
 | **Diff Viewer** | Organism | DiffViewer, SplitDiff (GitHub, VS Code, JetBrains) | Built (`src/ui/organisms/editors/diff_viewer.ferro`, `file_tree_diff.ferro`) |
 | **PDF Viewer & Annotator** | Organism | PdfViewer, RadPdfViewer (Telerik, DevExpress, Syncfusion) | Built (`src/ui/organisms/editors/pdf_document_viewer.ferro`) |
 | **File Manager / Explorer** | Organism | FileManager, FileExplorer (Syncfusion, DevExpress, Telerik) | Built (`src/ui/organisms/editors/file_manager_explorer.ferro`) |
-| **Report Viewer** | Organism | DocumentViewer, ReportViewer (Telerik Reporting, DevExpress) | To Build (Wave 2) |
+| **Report Viewer** | Organism | DocumentViewer, ReportViewer (Telerik Reporting, DevExpress) | To Build (Authoring, Scheduling & AI) |
 | **Interactive Terminal Surface** | Organism | Terminal, ConsoleView (Prime Terminal, VS Code) | Partial (`src/ui/organisms/workspace/console_dock.ferro`) |
 
 ## 12. Diagrams, Boards & Visual Workflows (`ferro-ui`)
@@ -227,18 +227,18 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Wave 1A** (10 new components implemented on `
 | :--- | :--- | :--- | :--- |
 | **Diagram / Flowchart Canvas** | Organism | Diagram, RadDiagram, dxDiagram, NodeGraph (Telerik, DevExpress, Syncfusion, Infragistics) | Built (`src/ui/organisms/diagrams/diagram_flow_canvas.ferro`) |
 | **Organization Chart** | Organism | OrgChart, OrganizationChart (Prime, Syncfusion, Telerik) | Built (`src/ui/organisms/diagrams/org_chart_view.ferro`) |
-| **Mind Map Canvas** | Organism | MindMap (Syncfusion, Telerik) | To Build (Wave 2) |
+| **Mind Map Canvas** | Organism | MindMap (Syncfusion, Telerik) | To Build (Authoring, Scheduling & AI) |
 | **Kanban / Task Board** | Organism | Kanban, TaskBoard (Syncfusion, Bryntum, Telerik) | Built (`src/ui/organisms/diagrams/kanban_board.ferro`, `task_board_view.ferro`) |
-| **Infinite Whiteboard Canvas** | Organism | Whiteboard, Freehand Canvas | To Build (Wave 2) |
+| **Infinite Whiteboard Canvas** | Organism | Whiteboard, Freehand Canvas | To Build (Authoring, Scheduling & AI) |
 
 ## 13. Media, Imaging & Creative Tools (`ferro-ui`)
 
 | Component | Type | Vendor Aliases / Sources | Status |
 | :--- | :--- | :--- | :--- |
-| **Image Viewer & Lightbox** | Molecule | Image Preview, Lightbox (Ant, Prime, Telerik) | To Build (Wave 3) |
-| **Media Gallery / Filmstrip** | Organism | Galleria, PhotoGallery (Prime, DevExpress) | To Build (Wave 3) |
+| **Image Viewer & Lightbox** | Molecule | Image Preview, Lightbox (Ant, Prime, Telerik) | To Build (Media, Overlays & Utilities) |
+| **Media Gallery / Filmstrip** | Organism | Galleria, PhotoGallery (Prime, DevExpress) | To Build (Media, Overlays & Utilities) |
 | **Image Editor** | Organism | ImageEditor (Syncfusion, Telerik) | Built (`src/ui/organisms/editors/image_editor_stage.ferro`) |
-| **Before / After Image Compare** | Molecule | ImageCompare, CurtainSlider (Prime) | To Build (Wave 3) |
+| **Before / After Image Compare** | Molecule | ImageCompare, CurtainSlider (Prime) | To Build (Media, Overlays & Utilities) |
 | **Audio & Video Media Player** | Organism | MediaPlayer (Telerik, Syncfusion) | Built (`src/ui/organisms/editors/media_player_control.ferro`) |
 | **Audio Waveform / Timeline Scrubber** | Molecule | WaveformScrubber, TimecodeRuler | Partial (`src/ui/molecules/navigation/checkpoint_scrubber.ferro`) |
 
@@ -250,11 +250,11 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Wave 1A** (10 new components implemented on `
 | **Prompt Composer** | Molecule | ChatInput, PromptBox | Built (`src/ui/molecules/forms/prompt_composer.ferro`) |
 | **AI Assist / Prompt Studio** | Organism | AIPrompt, AIAssistView (Kendo, Syncfusion) | Built (`src/ui/organisms/genui/ai_assist_prompt_view.ferro`) |
 | **Assistant Dock** | Organism | Dockable AI Assistant shell (`v0.5.1`) | Built (`src/ui/organisms/genui/assistant_dock.ferro`) |
-| **Inline AI Assist / Smart Paste** | Molecule | InlineAIAssist, SmartPaste (Syncfusion, Telerik, DevExpress) | To Build (Wave 2) |
+| **Inline AI Assist / Smart Paste** | Molecule | InlineAIAssist, SmartPaste (Syncfusion, Telerik, DevExpress) | To Build (Authoring, Scheduling & AI) |
 | **Agent Trace / Tool Call Card** | Mol / Org | ReasoningTrace, ToolCallCard | Built (`src/ui/molecules/display/tool_call_card.ferro`, `src/ui/organisms/genui/agent_stage.ferro`) |
 | **Human-in-the-Loop Approval Gate** | Molecule | ApprovalCard, ActionReview | Built (`src/ui/molecules/display/approval_gate.ferro`) |
 | **Generative UI Protocol Surface** | Organism | A2UI / OpenUI Surface | Built (`src/ui/genui/`) |
-| **Citation & Source Inspector** | Molecule | InlineCitation, GroundingDrawer | To Build (Wave 2) |
+| **Citation & Source Inspector** | Molecule | InlineCitation, GroundingDrawer | To Build (Authoring, Scheduling & AI) |
 
 ## 15. Data Visualization, Gauges & Geospatial *(Peer Repo: `Helms-AI/ferro-charts` — Layer 1B)*
 
@@ -281,17 +281,17 @@ Baseline: `v0.5.1` (`4ccbbb3`) + **Wave 1A** (10 new components implemented on `
 | :--- | :--- | :--- |
 | **Visual Dashboard Designer** | Organism | DevExpress DashboardDesigner, Telerik |
 | **End-User Report Designer** | Organism | DevExpress ReportDesigner, Telerik Reporting |
-| **Visual Form / Schema Builder** | Organism | Enterprise Low-Code Form Designers |
+| **Visual Form / Schema Builder** | Organism | Low-Code Form Designers |
 | **Cross-App Theme Studio** | Page | Local preview exists in `src/ui/organisms/composites/theme_token_workshop.ferro`; full studio lives in `ferro-designer` |
 
 ---
 
-## Phased Build Sequence
+## Domain Build Groups
 
-- **Wave 1A (Complete on this branch — 10 components):** `DropdownButton`, `PasswordInput`, `CheckboxGroup`, `InPlaceEditable`, `ValidationSummary`, `DescriptionsList`, `Popconfirm`, `BlockingLoadPanel`, `FacetedFilterBar`, `MenuBar`.
-- **Wave 1B (Next — 14 components):** `ButtonGroup`, `CopyButton`, `CurrencyUnitInput`, `MentionInput`, `Cascader`, `ListBoxOrderList`, `PeopleEntityPicker`, `SchemaDataForm`, `RepeatableFieldArray`, `StandaloneCalendar`, `HierarchicalMasterDetailGrid`, `DataViewResourceList`, `CrudComposite`, `MegaMenu`.
-- **Wave 2 (Rich Authoring, Scheduling & AI — 12 items):** `BlockEditor`, `CodeEditor` (editable), `MarkdownEditor` (split editable), `ReportViewer`, `PaginatedWordProcessor`, `InteractiveTerminal`, `ResourceTimelineScheduler`, `RecurrenceCronEditor`, `MindMapCanvas`, `InfiniteWhiteboardCanvas`, `InlineAiAssist`, `CitationSourceInspector`.
-- **Wave 3 (UX Polish, Media & Enterprise Utilities — 13 items):** `GuidedTour`, `Tearsheet`, `ActionSheet`, `HoverPreviewCard`, `ResultStatusPage`, `BarcodeQrCode`, `WatermarkLayer`, `ImageViewerLightbox`, `MediaGallery`, `BeforeAfterImageCompare`, `ColorWheelArea`, `PersonaBadge`, `BackToTop`, `PhoneInput`, `MarqueeTicker`, `AudioWaveformScrubber`.
+- **Forms, Overlays & Navigation (Built — 10 components):** `DropdownButton`, `PasswordInput`, `CheckboxGroup`, `InPlaceEditable`, `ValidationSummary`, `DescriptionsList`, `Popconfirm`, `BlockingLoadPanel`, `FacetedFilterBar`, `MenuBar`.
+- **Selection, Data & Navigation (Built — 14 components):** `ButtonGroup`, `CopyButton`, `CurrencyUnitInput`, `MentionInput`, `Cascader`, `ReorderableListBox`, `EntityPicker`, `SchemaDataForm`, `RepeatableFieldArray`, `StandaloneCalendar`, `HierarchicalGrid`, `ResourceList`, `RecordCrudView`, `MegaMenu`.
+- **Authoring, Scheduling & AI (12 items):** `BlockEditor`, `CodeEditor` (editable), `MarkdownEditor` (split editable), `ReportViewer`, `PaginatedWordProcessor`, `InteractiveTerminal`, `ResourceTimelineScheduler`, `RecurrenceCronEditor`, `MindMapCanvas`, `InfiniteWhiteboardCanvas`, `InlineAiAssist`, `CitationSourceInspector`.
+- **Media, Overlays & Utilities (16 items):** `GuidedTour`, `Tearsheet`, `ActionSheet`, `HoverPreviewCard`, `ResultStatusPage`, `BarcodeQrCode`, `WatermarkLayer`, `ImageViewerLightbox`, `MediaGallery`, `BeforeAfterImageCompare`, `ColorWheelArea`, `PersonaBadge`, `BackToTop`, `PhoneInput`, `MarqueeTicker`, `AudioWaveformScrubber`.
 
 ## Overlap & Consolidation Notes
 

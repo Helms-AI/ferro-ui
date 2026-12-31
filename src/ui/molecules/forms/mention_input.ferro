@@ -1,0 +1,216 @@
+// Ferro UI — MentionInput Molecule (molecules/forms).
+// Accessible text area with trigger-key mention suggestions listbox and active descendant tracking.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct MentionItem {
+    pub id: str,
+    pub handle: str,
+    pub display_name: str,
+    pub role: str,
+}
+
+pub struct MentionInput {
+    pub base: ControlBase,
+    pub label: str,
+    pub placeholder: str,
+    pub value: str,
+    pub trigger: str,
+    pub open: bool,
+    pub active_index: u64,
+    pub suggestions: Vec<MentionItem>,
+}
+
+@noinline
+pub fn MentionInput.new(id: str, label: str, placeholder: str) -> MentionInput {
+    MentionInput {
+        base: ControlBase.default(id),
+        label: label,
+        placeholder: placeholder,
+        value: "",
+        trigger: "@",
+        open: false,
+        active_index: 0u64,
+        suggestions: Vec.new(),
+    }
+}
+
+impl MentionInput {
+    pub fn with_value(mut self, v: str) { self.value = v }
+    pub fn with_trigger(mut self, tr: str) { self.trigger = tr }
+    pub fn with_open(mut self, open: bool) { self.open = open }
+    pub fn with_active_index(mut self, idx: u64) { self.active_index = idx }
+
+    @noinline
+    pub fn add_suggestion(mut self, id: str, handle: str, display_name: str, role: str) {
+        self.suggestions.push(MentionItem {
+            id: id,
+            handle: handle,
+            display_name: display_name,
+            role: role,
+        })
+    }
+}
+
+@noinline
+pub fn push_mention_input_html(mut out: str, mut x: MentionInput, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-mnt-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-mnt-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-mnt-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-mnt-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let n: u64 = x.suggestions.len()
+    let expanded: bool = x.open && n > 0u64
+    let disabled: bool = x.base.style.flags().is_disabled()
+    let cls: str = if expanded { "ui-mention-input is-open" } else { "ui-mention-input" }
+
+    emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\" data-trigger=\""); push_html_esc(mut out, x.trigger)
+    out.push("\"><label class=\"mnt-label\" for=\"mnt_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\">"); push_html_esc(mut out, x.label)
+    out.push("</label><textarea class=\"mnt-input\" id=\"mnt_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\" role=\"combobox\" aria-autocomplete=\"list\" aria-expanded=\"")
+    out.push(if expanded { "true" } else { "false" })
+    out.push("\" aria-controls=\"mnt_list_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\"")
+    if expanded && x.active_index < n {
+        let active_item: MentionItem = x.suggestions[x.active_index]
+        out.push(" aria-activedescendant=\"mnt_opt_")
+        push_html_esc(mut out, x.base.id)
+        out.push("_")
+        push_html_esc(mut out, active_item.id)
+        out.push("\"")
+    }
+    out.push(" placeholder=\""); push_html_esc(mut out, x.placeholder); out.push("\"")
+    if disabled { out.push(" disabled aria-disabled=\"true\"") }
+    if x.base.style.flags().is_readonly() { out.push(" readonly") }
+    out.push(">"); push_html_esc(mut out, x.value)
+    out.push("</textarea><ul class=\"mnt-popover\" id=\"mnt_list_")
+    push_html_esc(mut out, x.base.id)
+    out.push("\" role=\"listbox\" aria-label=\"Suggestions\"")
+    if !expanded { out.push(" hidden") }
+    out.push(">")
+
+    let i: u64 = 0u64
+    while i < n {
+        let it: MentionItem = x.suggestions[i]
+        let is_act: bool = i == x.active_index
+        out.push("<li class=\"mnt-option")
+        if is_act { out.push(" is-active") }
+        out.push("\" id=\"mnt_opt_")
+        push_html_esc(mut out, x.base.id)
+        out.push("_")
+        push_html_esc(mut out, it.id)
+        out.push("\" role=\"option\" aria-selected=\"")
+        out.push(if is_act { "true" } else { "false" })
+        out.push("\" data-handle=\"")
+        push_html_esc(mut out, it.handle)
+        out.push("\"><span class=\"mnt-handle\">")
+        push_html_esc(mut out, x.trigger)
+        push_html_esc(mut out, it.handle)
+        out.push("</span><span class=\"mnt-name\">")
+        push_html_esc(mut out, it.display_name)
+        out.push("</span>")
+        if it.role.len() > 0u64 {
+            out.push("<span class=\"mnt-role\">")
+            push_html_esc(mut out, it.role)
+            out.push("</span>")
+        }
+        out.push("</li>")
+        i = i + 1u64
+    }
+    out.push("</ul></div>")
+}
+
+@noinline
+priv fn mnt_render_html(mut x: MentionInput, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_mention_input_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn mnt_run_audit(mut x: MentionInput, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.label, mut v)
+    if x.placeholder.len() > 40u64 {
+        v.push_violation("A004", x.base.id, "placeholder exceeds 40 characters")
+    }
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl MentionInput {
+    @noinline fn render_html(self, t: ThemeTokens) -> str {
+        let x: MentionInput = self
+        mnt_render_html(mut x, t)
+    }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.label); out.push(": "); out.push(self.value)
+        if self.suggestions.len() > 0u64 {
+            out.push(" ("); out.push(self.trigger); out.push(" ")
+            out.push_u64(self.suggestions.len()); out.push(" suggestions)")
+        }
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: MentionInput = self
+        let out: str = "{\"kind\":\"mention_input\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "label", x.label)
+        ir_kv(mut out, "trigger", x.trigger)
+        out.push(",\"open\":"); out.push(if x.open { "true" } else { "false" })
+        ir_ku(mut out, "suggestion_count", x.suggestions.len())
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: MentionInput = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        mnt_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for MentionInput {
+    fn control_kind(self) -> str { "mention_input" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: MentionInput = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        mnt_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: MentionInput = self
+        UiNode.Custom {
+            kind: "mention_input",
+            id: x.base.id,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: mnt_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

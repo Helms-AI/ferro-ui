@@ -8,8 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- **Enterprise Component Roadmap (`docs/ENTERPRISE_COMPONENT_ROADMAP.md`):** Deduplicated 16-category catalog spanning Infragistics, Telerik/Kendo UI, DevExpress, Syncfusion, Bryntum, AG Grid, Prime, Ant Design, MUI X, Vaadin, and major design systems, mapped to the Ferro 5-layer DAG (`ferro-ui`, peer `ferro-charts`, downstream `ferro-designer`).
-- **Wave 1A Enterprise Components (10 new single-file pure-Ferro components, theme-parameterized via `ThemeTokens` & `ControlBase`):**
+- **Component Catalog (`docs/COMPONENT_CATALOG.md`):** Deduplicated 16-category catalog spanning Infragistics, Telerik/Kendo UI, DevExpress, Syncfusion, Bryntum, AG Grid, Prime, Ant Design, MUI X, Vaadin, and major design systems, mapped to the Ferro 5-layer DAG (`ferro-ui`, peer `ferro-charts`, downstream `ferro-designer`).
+- **Forms, Overlays & Navigation Components (10 single-file pure-Ferro components, theme-parameterized via `ThemeTokens` & `ControlBase`):**
   - `DropdownButton` (`src/ui/atoms/actions/dropdown_button.ferro`)
   - `PasswordInput` (`src/ui/atoms/inputs/password_input.ferro`)
   - `CheckboxGroup` (`src/ui/molecules/forms/checkbox_group.ferro`)
@@ -20,7 +20,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   - `BlockingLoadPanel` (`src/ui/molecules/overlays/blocking_load_panel.ferro`)
   - `FacetedFilterBar` (`src/ui/organisms/data/faceted_filter_bar.ferro`)
   - `MenuBar` (`src/ui/organisms/navigation/menu_bar.ferro`)
-- **`emit_wave1_enterprise_css()` (`src/ui/renderers/controls_css.ferro`)** token-only stylesheet (zero `#hex` literals) and TDD suite `tests/enterprise_wave1_tests.ferro` (`ui_263`–`ui_268`).
+- **`emit_forms_overlays_nav_css()` (`src/ui/renderers/controls_css.ferro`)** token-only stylesheet (zero `#hex` literals) and TDD suite `tests/forms_overlays_nav_tests.ferro` (`ui_263`–`ui_268`).
+- **Selection, Data & Navigation Components (14 single-file pure-Ferro components, theme-parameterized via `ThemeTokens` & `ControlBase`):**
+  - `CurrencyUnitInput` (`src/ui/molecules/forms/currency_unit_input.ferro`)
+  - `MentionInput` (`src/ui/molecules/forms/mention_input.ferro`)
+  - `Cascader` (`src/ui/molecules/forms/cascader.ferro`)
+  - `ReorderableListBox` (`src/ui/molecules/forms/reorderable_list_box.ferro`)
+  - `EntityPicker` (`src/ui/molecules/forms/entity_picker.ferro`)
+  - `RepeatableFieldArray` (`src/ui/molecules/forms/repeatable_field_array.ferro`)
+  - `StandaloneCalendar` (`src/ui/molecules/forms/standalone_calendar.ferro`)
+  - `ButtonGroup` (`src/ui/molecules/navigation/button_group.ferro`)
+  - `CopyButton` (`src/ui/molecules/display/copy_button.ferro`)
+  - `SchemaDataForm` (`src/ui/organisms/data/schema_data_form.ferro`)
+  - `HierarchicalGrid` (`src/ui/organisms/data/hierarchical_grid.ferro`)
+  - `ResourceList` (`src/ui/organisms/data/resource_list.ferro`)
+  - `RecordCrudView` (`src/ui/organisms/composites/record_crud_view.ferro`)
+  - `MegaMenu` (`src/ui/organisms/navigation/mega_menu.ferro`)
+- **`emit_selection_data_nav_css()` (`src/ui/renderers/controls_css.ferro`)** token-only stylesheet (zero `#hex` literals) and TDD suite `tests/selection_data_nav_tests.ferro`.
 
 ## [0.5.1] - 2026-12-31
 

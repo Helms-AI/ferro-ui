@@ -1,0 +1,403 @@
+// Ferro UI — SchemaDataForm Organism (organisms/data).
+// Schema-driven data form with persistent labels, typed inputs, inline validation & single primary CTA.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub enum SchemaFieldKind {
+    Text,
+    Number,
+    Select,
+    Checkbox,
+    Textarea,
+    Date,
+}
+
+pub struct SchemaFormField {
+    pub id: str,
+    pub name: str,
+    pub label: str,
+    pub kind: SchemaFieldKind,
+    pub value: str,
+    pub placeholder: str,
+    pub help_text: str,
+    pub error: str,
+    pub required: bool,
+    pub disabled: bool,
+    pub options: Vec<str>,
+}
+
+pub struct SchemaFormAction {
+    pub id: str,
+    pub label: str,
+    pub action_id: str,
+    pub tone: ButtonTone,
+}
+
+pub struct SchemaDataForm {
+    pub base: ControlBase,
+    pub title: str,
+    pub description: str,
+    pub submit_label: str,
+    pub cancel_label: str,
+    pub submit_action: str,
+    pub cancel_action: str,
+    pub submit_disabled: bool,
+    pub submit_disabled_reason: str,
+    pub fields: Vec<SchemaFormField>,
+    pub extra_actions: Vec<SchemaFormAction>,
+}
+
+@noinline
+pub fn SchemaDataForm.new(id: str, title: str) -> SchemaDataForm {
+    SchemaDataForm {
+        base: ControlBase.default(id),
+        title: title,
+        description: "",
+        submit_label: "Save",
+        cancel_label: "Cancel",
+        submit_action: "submit_form",
+        cancel_action: "cancel_form",
+        submit_disabled: false,
+        submit_disabled_reason: "",
+        fields: Vec.new(),
+        extra_actions: Vec.new(),
+    }
+}
+
+impl SchemaDataForm {
+    pub fn with_description(mut self, description: str) { self.description = description }
+    pub fn with_submit(mut self, label: str, action_id: str) {
+        self.submit_label = label
+        self.submit_action = action_id
+    }
+    pub fn with_cancel(mut self, label: str, action_id: str) {
+        self.cancel_label = label
+        self.cancel_action = action_id
+    }
+    pub fn with_submit_disabled(mut self, disabled: bool, reason: str) {
+        self.submit_disabled = disabled
+        self.submit_disabled_reason = reason
+    }
+
+    @noinline
+    pub fn add_field(mut self, id: str, name: str, label: str, kind: SchemaFieldKind, value: str, placeholder: str, required: bool) {
+        self.fields.push(SchemaFormField {
+            id: id,
+            name: name,
+            label: label,
+            kind: kind,
+            value: value,
+            placeholder: placeholder,
+            help_text: "",
+            error: "",
+            required: required,
+            disabled: false,
+            options: Vec.new(),
+        })
+    }
+
+    @noinline
+    pub fn add_select_option(mut self, field_idx: u64, option_label: str) {
+        if field_idx >= self.fields.len() { return () }
+        self.fields[field_idx].options.push(option_label)
+    }
+
+    @noinline
+    pub fn set_field_help(mut self, field_idx: u64, help_text: str) {
+        if field_idx >= self.fields.len() { return () }
+        self.fields[field_idx].help_text = help_text
+    }
+
+    @noinline
+    pub fn set_field_error(mut self, field_idx: u64, error: str) {
+        if field_idx >= self.fields.len() { return () }
+        self.fields[field_idx].error = error
+    }
+
+    @noinline
+    pub fn set_field_disabled(mut self, field_idx: u64, disabled: bool) {
+        if field_idx >= self.fields.len() { return () }
+        self.fields[field_idx].disabled = disabled
+    }
+
+    @noinline
+    pub fn add_extra_action(mut self, id: str, label: str, action_id: str, tone: ButtonTone) {
+        self.extra_actions.push(SchemaFormAction {
+            id: id,
+            label: label,
+            action_id: action_id,
+            tone: tone,
+        })
+    }
+}
+
+@noinline
+priv fn sdf_input_type(kind: SchemaFieldKind) -> str {
+    match kind {
+        .Number => "number",
+        .Date => "date",
+        .Checkbox => "checkbox",
+        _ => "text",
+    }
+}
+
+@noinline
+priv fn sdf_is_primary(tone: ButtonTone) -> bool {
+    match tone {
+        .Primary => true,
+        _ => false,
+    }
+}
+
+@noinline
+priv fn sdf_tone_cls(tone: ButtonTone) -> str {
+    match tone {
+        .Primary => " ui-btn-primary",
+        .Ghost => " ui-btn-ghost",
+        .Danger => " ui-btn-danger",
+        _ => "",
+    }
+}
+
+@noinline
+pub fn push_schema_data_form_html(mut out: str, mut x: SchemaDataForm, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-sdf-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-sdf-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-sdf-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-sdf-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    emit_control_base_open_styled(mut out, "form", "ui-schema-data-form", mut x.base, st)
+    out.push(" novalidate aria-label=\""); push_html_esc(mut out, x.title)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\">")
+
+    if x.title.len() > 0u64 || x.description.len() > 0u64 {
+        out.push("<div class=\"sdf-header\">")
+        if x.title.len() > 0u64 {
+            out.push("<h3 class=\"sdf-title\">"); push_html_esc(mut out, x.title); out.push("</h3>")
+        }
+        if x.description.len() > 0u64 {
+            out.push("<p class=\"sdf-desc\">"); push_html_esc(mut out, x.description); out.push("</p>")
+        }
+        out.push("</div>")
+    }
+
+    out.push("<div class=\"sdf-fields\">")
+    let i: u64 = 0u64
+    let n: u64 = x.fields.len()
+    while i < n {
+        let f: SchemaFormField = x.fields[i]
+        out.push("<div class=\"sdf-field")
+        if f.error.len() > 0u64 { out.push(" has-error") }
+        out.push("\" data-field-name=\""); push_html_esc(mut out, f.name); out.push("\">")
+
+        let is_cb: bool = match f.kind { .Checkbox => true, _ => false }
+        let is_sel: bool = match f.kind { .Select => true, _ => false }
+        let is_ta: bool = match f.kind { .Textarea => true, _ => false }
+
+        if is_cb {
+            out.push("<label class=\"sdf-checkbox-row\" for=\""); push_html_esc(mut out, f.id)
+            out.push("\"><input type=\"checkbox\" class=\"sdf-checkbox\" id=\""); push_html_esc(mut out, f.id)
+            out.push("\" name=\""); push_html_esc(mut out, f.name); out.push("\"")
+            if f.value == "true" || f.value == "1" { out.push(" checked") }
+            if f.required { out.push(" required aria-required=\"true\"") }
+            if f.disabled { out.push(" disabled aria-disabled=\"true\"") }
+            out.push("><span class=\"sdf-label\">"); push_html_esc(mut out, f.label)
+            if f.required { out.push(" <span class=\"sdf-req\" aria-hidden=\"true\">*</span>") }
+            out.push("</span></label>")
+        } else {
+            out.push("<label class=\"sdf-label\" for=\""); push_html_esc(mut out, f.id)
+            out.push("\">"); push_html_esc(mut out, f.label)
+            if f.required { out.push(" <span class=\"sdf-req\" aria-hidden=\"true\">*</span>") }
+            out.push("</label>")
+
+            if is_ta {
+                out.push("<textarea class=\"sdf-textarea\" id=\""); push_html_esc(mut out, f.id)
+                out.push("\" name=\""); push_html_esc(mut out, f.name); out.push("\"")
+                if f.placeholder.len() > 0u64 { out.push(" placeholder=\""); push_html_esc(mut out, f.placeholder); out.push("\"") }
+                if f.required { out.push(" required aria-required=\"true\"") }
+                if f.disabled { out.push(" disabled aria-disabled=\"true\"") }
+                if f.error.len() > 0u64 { out.push(" aria-invalid=\"true\"") }
+                out.push(">"); push_html_esc(mut out, f.value); out.push("</textarea>")
+            } else if is_sel {
+                out.push("<select class=\"sdf-select\" id=\""); push_html_esc(mut out, f.id)
+                out.push("\" name=\""); push_html_esc(mut out, f.name); out.push("\"")
+                if f.required { out.push(" required aria-required=\"true\"") }
+                if f.disabled { out.push(" disabled aria-disabled=\"true\"") }
+                if f.error.len() > 0u64 { out.push(" aria-invalid=\"true\"") }
+                out.push(">")
+                let oi: u64 = 0u64
+                while oi < f.options.len() {
+                    let opt: str = f.options[oi]
+                    out.push("<option value=\""); push_html_esc(mut out, opt); out.push("\"")
+                    if opt == f.value { out.push(" selected") }
+                    out.push(">"); push_html_esc(mut out, opt); out.push("</option>")
+                    oi = oi + 1u64
+                }
+                out.push("</select>")
+            } else {
+                out.push("<input type=\""); out.push(sdf_input_type(f.kind))
+                out.push("\" class=\"sdf-input\" id=\""); push_html_esc(mut out, f.id)
+                out.push("\" name=\""); push_html_esc(mut out, f.name)
+                out.push("\" value=\""); push_html_esc(mut out, f.value); out.push("\"")
+                if f.placeholder.len() > 0u64 { out.push(" placeholder=\""); push_html_esc(mut out, f.placeholder); out.push("\"") }
+                if f.required { out.push(" required aria-required=\"true\"") }
+                if f.disabled { out.push(" disabled aria-disabled=\"true\"") }
+                if f.error.len() > 0u64 { out.push(" aria-invalid=\"true\"") }
+                out.push(">")
+            }
+        }
+
+        if f.error.len() > 0u64 {
+            out.push("<span class=\"sdf-err\" role=\"alert\">"); push_html_esc(mut out, f.error); out.push("</span>")
+        } else if f.help_text.len() > 0u64 {
+            out.push("<span class=\"sdf-help\">"); push_html_esc(mut out, f.help_text); out.push("</span>")
+        }
+        out.push("</div>")
+        i = i + 1u64
+    }
+    out.push("</div>")
+
+    out.push("<div class=\"sdf-footer\">")
+    if x.submit_disabled && x.submit_disabled_reason.len() > 0u64 {
+        out.push("<span class=\"sdf-disabled-reason\">")
+        push_html_esc(mut out, x.submit_disabled_reason)
+        out.push("</span>")
+    }
+    out.push("<div class=\"sdf-actions\">")
+    let ai: u64 = 0u64
+    while ai < x.extra_actions.len() {
+        let act: SchemaFormAction = x.extra_actions[ai]
+        out.push("<button type=\"button\" class=\"ui-btn sdf-extra-btn")
+        out.push(sdf_tone_cls(act.tone))
+        out.push("\" data-action=\""); push_html_esc(mut out, act.action_id)
+        out.push("\">"); push_html_esc(mut out, act.label); out.push("</button>")
+        ai = ai + 1u64
+    }
+    if x.cancel_label.len() > 0u64 {
+        out.push("<button type=\"button\" class=\"ui-btn ui-btn-ghost sdf-cancel\" data-action=\"")
+        push_html_esc(mut out, x.cancel_action)
+        out.push("\">"); push_html_esc(mut out, x.cancel_label); out.push("</button>")
+    }
+    if x.submit_label.len() > 0u64 {
+        out.push("<button type=\"submit\" class=\"ui-btn ui-btn-primary sdf-submit\" data-action=\"")
+        push_html_esc(mut out, x.submit_action)
+        out.push("\"")
+        if x.submit_disabled { out.push(" disabled aria-disabled=\"true\"") }
+        out.push(">"); push_html_esc(mut out, x.submit_label); out.push("</button>")
+    }
+    out.push("</div></div></form>")
+}
+
+@noinline
+priv fn sdf_render_html(mut x: SchemaDataForm, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_schema_data_form_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn sdf_run_audit(mut x: SchemaDataForm, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64
+    audit_control_base(mut x.base, x.title, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+
+    let primary_count: u64 = if x.submit_label.trim().len() > 0u64 { 1u64 } else { 0u64 }
+    let ai: u64 = 0u64
+    while ai < x.extra_actions.len() {
+        let act: SchemaFormAction = x.extra_actions[ai]
+        if sdf_is_primary(act.tone) {
+            primary_count = primary_count + 1u64
+            if primary_count > 1u64 {
+                v.push_violation("A002", act.id, "SchemaDataForm exceeds single Primary CTA budget")
+            }
+        }
+        ai = ai + 1u64
+    }
+
+    let i: u64 = 0u64
+    while i < x.fields.len() {
+        let f: SchemaFormField = x.fields[i]
+        v.nodes_visited = v.nodes_visited + 1u64
+        if f.label.trim().len() == 0u64 {
+            v.push_violation("A003", f.id, "SchemaDataForm field missing persistent visible label")
+        }
+        if f.placeholder.len() > 40u64 {
+            v.push_violation("A004", f.id, "placeholder exceeds 40 characters")
+        }
+        i = i + 1u64
+    }
+}
+
+impl SchemaDataForm {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: SchemaDataForm = self; sdf_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.title)
+        let i: u64 = 0u64
+        while i < self.fields.len() {
+            let f: SchemaFormField = self.fields[i]
+            out.push("\n  "); out.push(f.label)
+            if f.required { out.push("*") }
+            out.push(": ["); out.push(f.value); out.push("]")
+            i = i + 1u64
+        }
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: SchemaDataForm = self
+        let out: str = "{\"kind\":\"schema_data_form\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "title", x.title)
+        ir_kv(mut out, "submit_label", x.submit_label)
+        out.push(",\"field_count\":"); out.push_u64(x.fields.len())
+        out.push(",\"submit_disabled\":"); out.push(if x.submit_disabled { "true" } else { "false" })
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: SchemaDataForm = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        sdf_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for SchemaDataForm {
+    fn control_kind(self) -> str { "schema_data_form" }
+    fn slot_name(self) -> str { "main.panel" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: SchemaDataForm = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        sdf_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: SchemaDataForm = self
+        UiNode.Custom {
+            kind: "schema_data_form",
+            id: x.base.id,
+            slot: "main.panel",
+            props_json: x.render_ir_json(),
+            fallback_html: sdf_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}

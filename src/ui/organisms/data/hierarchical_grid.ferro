@@ -1,0 +1,280 @@
+// Ferro UI — HierarchicalGrid Organism (organisms/data).
+// Expandable master-detail treegrid with ARIA levels, detail panels & single result count.
+// 100% Pure Ferro, Zero Vtables, ThemeTokens Parameterized.
+namespace ui;
+
+pub struct HierarchicalGridRow {
+    pub id: str,
+    pub parent_id: str,
+    pub depth: u32,
+    pub cells: Vec<str>,
+    pub expanded: bool,
+    pub has_children: bool,
+    pub selected: bool,
+    pub detail_title: str,
+    pub detail_body: str,
+}
+
+pub struct HierarchicalGrid {
+    pub base: ControlBase,
+    pub aria_label: str,
+    pub columns: Vec<str>,
+    pub rows: Vec<HierarchicalGridRow>,
+    pub result_count: u32,
+    pub show_count: bool,
+    pub empty_text: str,
+}
+
+@noinline
+pub fn HierarchicalGrid.new(id: str, aria_label: str) -> HierarchicalGrid {
+    HierarchicalGrid {
+        base: ControlBase.default(id),
+        aria_label: aria_label,
+        columns: Vec.new(),
+        rows: Vec.new(),
+        result_count: 0u32,
+        show_count: true,
+        empty_text: "No records found",
+    }
+}
+
+impl HierarchicalGrid {
+    pub fn with_result_count(mut self, count: u32) { self.result_count = count }
+    pub fn with_show_count(mut self, show: bool) { self.show_count = show }
+    pub fn with_empty_text(mut self, text: str) { self.empty_text = text }
+
+    @noinline
+    pub fn add_column(mut self, label: str) {
+        self.columns.push(label)
+    }
+
+    @noinline
+    pub fn add_row(mut self, id: str, parent_id: str, depth: u32, expanded: bool, has_children: bool, selected: bool) {
+        self.rows.push(HierarchicalGridRow {
+            id: id,
+            parent_id: parent_id,
+            depth: depth,
+            cells: Vec.new(),
+            expanded: expanded,
+            has_children: has_children,
+            selected: selected,
+            detail_title: "",
+            detail_body: "",
+        })
+    }
+
+    @noinline
+    pub fn add_row_cell(mut self, row_idx: u64, value: str) {
+        if row_idx >= self.rows.len() { return () }
+        self.rows[row_idx].cells.push(value)
+    }
+
+    @noinline
+    pub fn set_row_detail(mut self, row_idx: u64, title: str, body: str) {
+        if row_idx >= self.rows.len() { return () }
+        self.rows[row_idx].detail_title = title
+        self.rows[row_idx].detail_body = body
+    }
+}
+
+@noinline
+priv fn hgrd_effective_count(x: HierarchicalGrid) -> u64 {
+    if x.result_count > 0u32 { x.result_count.to_u64() } else { x.rows.len() }
+}
+
+@noinline
+pub fn push_hierarchical_grid_html(mut out: str, mut x: HierarchicalGrid, t: ThemeTokens) {
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
+    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_surface)
+    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
+    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
+    let st: str = "--ui-hgrd-fg:"
+    push_rgb_hex(mut st, fg)
+    st.push(";--ui-hgrd-bg:")
+    push_rgb_hex(mut st, bg)
+    st.push(";--ui-hgrd-border:")
+    push_rgb_hex(mut st, brd)
+    st.push(";--ui-hgrd-accent:")
+    push_rgb_hex(mut st, acc)
+    st.push(";")
+
+    let total: u64 = hgrd_effective_count(x)
+
+    emit_control_base_open_styled(mut out, "section", "ui-hierarchical-grid", mut x.base, st)
+    out.push(" aria-label=\""); push_html_esc(mut out, x.aria_label)
+    out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
+    out.push("\"><div class=\"hgrd-header\"><span class=\"hgrd-title\">")
+    push_html_esc(mut out, x.aria_label)
+    out.push("</span>")
+    if x.show_count {
+        out.push("<span class=\"hgrd-count\">")
+        out.push_u64(total)
+        out.push(if total == 1u64 { " row" } else { " rows" })
+        out.push("</span>")
+    }
+    out.push("</div>")
+
+    if x.rows.len() == 0u64 {
+        out.push("<div class=\"hgrd-empty\">"); push_html_esc(mut out, x.empty_text); out.push("</div></section>")
+        return ()
+    }
+
+    let col_span: u64 = if x.columns.len() > 0u64 { x.columns.len() } else { 1u64 }
+    out.push("<div class=\"hgrd-scroll\"><table class=\"hgrd-table\" role=\"treegrid\" aria-label=\"")
+    push_html_esc(mut out, x.aria_label)
+    out.push("\"><thead><tr class=\"hgrd-head-row\" role=\"row\">")
+    let ci: u64 = 0u64
+    while ci < x.columns.len() {
+        out.push("<th class=\"hgrd-th\" role=\"columnheader\" scope=\"col\">")
+        push_html_esc(mut out, x.columns[ci])
+        out.push("</th>")
+        ci = ci + 1u64
+    }
+    out.push("</tr></thead><tbody>")
+
+    let ri: u64 = 0u64
+    while ri < x.rows.len() {
+        let r: HierarchicalGridRow = x.rows[ri]
+        let has_detail: bool = r.detail_title.len() > 0u64 || r.detail_body.len() > 0u64
+        let expandable: bool = r.has_children || has_detail
+        let level: u64 = r.depth.to_u64() + 1u64
+
+        out.push("<tr class=\"hgrd-row")
+        if r.selected { out.push(" is-selected") }
+        if r.expanded { out.push(" is-expanded") }
+        out.push("\" role=\"row\" aria-level=\""); out.push_u64(level)
+        out.push("\" aria-selected=\""); out.push(if r.selected { "true" } else { "false" })
+        out.push("\"")
+        if expandable {
+            out.push(" aria-expanded=\""); out.push(if r.expanded { "true" } else { "false" }); out.push("\"")
+        }
+        out.push(" data-row-id=\""); push_html_esc(mut out, r.id); out.push("\"")
+        if r.parent_id.len() > 0u64 {
+            out.push(" data-parent-id=\""); push_html_esc(mut out, r.parent_id); out.push("\"")
+        }
+        out.push(" data-depth=\""); out.push_u64(r.depth.to_u64()); out.push("\">")
+
+        let ki: u64 = 0u64
+        let cn: u64 = r.cells.len()
+        while ki < cn {
+            out.push("<td class=\"hgrd-cell\" role=\"gridcell\"")
+            if ki == 0u64 {
+                out.push(" data-indent=\""); out.push_u64(r.depth.to_u64()); out.push("\">")
+                if expandable {
+                    out.push("<button type=\"button\" class=\"hgrd-toggle\" aria-label=\"Toggle row\" aria-expanded=\"")
+                    out.push(if r.expanded { "true" } else { "false" })
+                    out.push("\" data-action=\"toggle_row\" data-row-id=\""); push_html_esc(mut out, r.id)
+                    out.push("\">")
+                    push_inline_icon_svg(mut out, if r.expanded { "chevron-down" } else { "chevron-right" })
+                    out.push("</button>")
+                } else {
+                    out.push("<span class=\"hgrd-leaf-pad\" aria-hidden=\"true\"></span>")
+                }
+            } else {
+                out.push(">")
+            }
+            push_html_esc(mut out, r.cells[ki])
+            out.push("</td>")
+            ki = ki + 1u64
+        }
+        out.push("</tr>")
+
+        if r.expanded && has_detail {
+            out.push("<tr class=\"hgrd-detail-row\" role=\"row\" data-detail-for=\"")
+            push_html_esc(mut out, r.id)
+            out.push("\"><td class=\"hgrd-detail-cell\" colspan=\"")
+            out.push_u64(col_span)
+            out.push("\"><div class=\"hgrd-detail-card\">")
+            if r.detail_title.len() > 0u64 {
+                out.push("<div class=\"hgrd-detail-title\">"); push_html_esc(mut out, r.detail_title); out.push("</div>")
+            }
+            if r.detail_body.len() > 0u64 {
+                out.push("<div class=\"hgrd-detail-body\">"); push_html_esc(mut out, r.detail_body); out.push("</div>")
+            }
+            out.push("</div></td></tr>")
+        }
+        ri = ri + 1u64
+    }
+    out.push("</tbody></table></div></section>")
+}
+
+@noinline
+priv fn hgrd_render_html(mut x: HierarchicalGrid, t: ThemeTokens) -> str {
+    let out: str = ""
+    push_hierarchical_grid_html(mut out, mut x, t)
+    out
+}
+
+@noinline
+priv fn hgrd_run_audit(mut x: HierarchicalGrid, mut v: UiAuditVisitor) {
+    let tok: ThemeTokens = resolve_theme_by_id("ferro")
+    v.nodes_visited = 1u64 + x.rows.len()
+    audit_control_base(mut x.base, x.aria_label, mut v)
+    audit_control_base_theme(mut x.base, tok, mut v)
+}
+
+impl HierarchicalGrid {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: HierarchicalGrid = self; hgrd_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let out: str = ""
+        push_ansi_fg(mut out, fg)
+        out.push(self.aria_label)
+        out.push(" ("); out.push_u64(hgrd_effective_count(self)); out.push(" rows)")
+        let i: u64 = 0u64
+        while i < self.rows.len() {
+            let r: HierarchicalGridRow = self.rows[i]
+            out.push("\n")
+            let d: u32 = 0u32
+            while d < r.depth { out.push("  "); d = d + 1u32 }
+            if r.has_children { out.push(if r.expanded { "v " } else { "> " }) } else { out.push("  ") }
+            if r.cells.len() > 0u64 { out.push(r.cells[0u64]) }
+            i = i + 1u64
+        }
+        out.push("\x1b[0m")
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: HierarchicalGrid = self
+        let out: str = "{\"kind\":\"hierarchical_grid\""
+        ir_kv(mut out, "id", x.base.id)
+        ir_kv(mut out, "aria_label", x.aria_label)
+        out.push(",\"column_count\":"); out.push_u64(x.columns.len())
+        out.push(",\"row_count\":"); out.push_u64(x.rows.len())
+        out.push(",\"result_count\":"); out.push_u64(hgrd_effective_count(x))
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: HierarchicalGrid = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        hgrd_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for HierarchicalGrid {
+    fn control_kind(self) -> str { "hierarchical_grid" }
+    fn slot_name(self) -> str { "main.panel" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> {
+        let x: HierarchicalGrid = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        hgrd_run_audit(mut x, mut v)
+        v.violations
+    }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: HierarchicalGrid = self
+        UiNode.Custom {
+            kind: "hierarchical_grid",
+            id: x.base.id,
+            slot: "main.panel",
+            props_json: x.render_ir_json(),
+            fallback_html: hgrd_render_html(mut x, t),
+            fallback_text: x.render_tui(t),
+        }
+    }
+}
