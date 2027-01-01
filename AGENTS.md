@@ -6,6 +6,12 @@
 - **Single-responsibility repositories:** Every Ferro framework, extension, and application (`ferro-plugger`, `ferro-ui`, `ferro-harness-detection`, `ferro-acp`, `ferro-desktop`, `ferro-capture`, `FerroDisk`, etc.) MUST live in its own segregated repository and interact only through versioned contracts (`@ferro/*@1`), lockfiles (`plugger.lock`), or released binaries.
 - **Read-only reference oracles:** Never mutate frozen upstream oracles such as `blood/` inside `Helms-AI/ferro`.
 
+# Blood Parity First (Read-Only Oracle)
+
+- **Check Blood before designing any Ferro core feature:** Before designing, specifying, or implementing any language syntax, compiler pass, stdlib API, manifest (`package.ferro` / `workspace.ferro`), lockfile (`package.lock`), package/dependency workflow (`ferro pkg`), capability/grant model, CLI verb, diagnostic, or toolchain feature in `Helms-AI/ferro` or core libraries, agents MUST inspect the read-only Blood oracle (`../blood`, `FERRO_BLOOD_REPO`, or `Helms-AI/blood`: `docs/guide/`, `skills/blood/`, `std/`, `compiler/`, `pkg/`).
+- **Follow Blood's proven design verbatim:** Never invent a parallel syntax, manifest schema, lockfile format, CLI verb, or package model when Blood already has one (e.g., `Package { name, deps, test_deps, grants, caps }`, `Workspace { members }`, `.Git { url, tag | branch | rev, path? }`, dotted package names like `sql.sqlite` / `web.connectors.oauth`, `package.lock`, `flock`-guarded bare blobless mirrors, monorepo sibling resolution, and root `Grant` capability checks).
+- **Clean-room pure-Ferro & read-only oracle:** Implement clean-room in pure Ferro (0 `.blood` files in Ferro repos) and never mutate the Blood oracle. Preserve Ferro's Mach-O binary-size and 0-byte 3-stage self-hosting invariants; any intentional divergence from Blood (such as split-binary fetchers for compiler size or zero-vtable SPI contracts) MUST be justified explicitly in the PR/ADR.
+
 # Cross-Repo Collaboration: Session-Per-Repo Handoff Protocol
 
 - **Never edit across repository boundaries:** An AI harness working inside Repo A MUST NOT directly edit, commit, or push files in Repo B (for example, do not patch `Helms-AI/ferro` directly from a `ferro-ui` or `ferro-desktop` session).
@@ -33,6 +39,25 @@
 - **Proven patterns, abstraction-driven naming:** Apply proven structural, creational, behavioral, and messaging patterns (`Abstract Factory`, `Builder`, `Bridge`, `Composite`, `Decorator`, `Flyweight`, `Strategy`, `Command`/`Memento`, `Visitor`, `Template Method`, `Chain of Responsibility`, `Envelope`, `Pipes & Filters`, `Content-Based Router`, `Pub-Sub`, `Dead Letter Channel`, `Idempotent Receiver`, `Wire Tap`) over ad-hoc branching. **NEVER name files, directories, modules, types, functions, tests, flags, UI labels, or comments after pattern catalogs (`gof`, `eip`, `gang-of-four`, `enterprise-integration`)** — let the domain responsibility and concrete abstraction drive every name (e.g. `sys_routing.ferro`, `DocumentRouter`, `Envelope`, `DeadLetterSink`, never `sys_eip.ferro` or `gof_builder`).
 - **AI-native machine interfaces:** Emit deterministic `schema_version: 1` `--json` output with `file:line:col` diagnostics on CLI verbs.
 
+# Ferro Package Naming Taxonomy & Monorepo-First Layout
+
+- **Three repository archetypes:**
+  1. **Core Platform & Tooling:** `ferro` and `ferro-<tool>` (compiler, developer CLIs, and platform tooling).
+  2. **End-User Applications:** `ferro-<product>` (shipped user-facing apps and daemons).
+  3. **Domain / Suite Package Monorepos:** `ferro-<domain>` or `ferro-<domain>-<suite>` (reusable library and adapter suites).
+- **Monorepo-first dotted sub-packages (zero repo sprawl):** Put protocol variants, capability-split I/O layers, and service adapters inside one domain repo under `pkg/<capability>[.<variant>]/package.ferro` using Blood's native dotted package names (`web.connectors`, `web.connectors.oauth`, `web.connectors.mcp`, `web.connectors.mobbin`), referenced via `.Git { url, tag | rev, path }` with automatic sibling resolution.
+- **Canonical 10-domain vocabulary:** Use strictly one of `sys`, `net`, `web`, `data`, `storage`, `ai`, `ui`, `media`, `crypto`, or `dev` for new domain package monorepos and top-level package namespaces.
+- **Deterministic 1:1 surface mapping:**
+  - **GitHub Repo:** `Helms-AI/ferro-<domain>[-<suite>]`
+  - **Sub-package Folder:** `pkg/<capability>[.<variant>]/`
+  - **`Package.name` & `namespace`:** `<domain>.<capability>[.<variant>]`
+  - **SPI Contract ID:** `@ferro/<domain>-<capability>[-<variant>]@<major>`
+  - **SwiftPM Target:** `Ferro<Domain><Capability>[<Variant>]Kit` / `UI`
+  - **External Config / Cache Dir:** `~/.config/ferro/<domain>/<capability>/` & `~/.cache/ferro/<domain>/<capability>/`
+  - **Keychain Service ID:** `ai.ferro.<domain>.<capability>`
+- **Strict separation of planes:** Build-time packages (`package.ferro`, `package.lock`, `ferro pkg`) belong strictly to the compiler/toolchain system plane (0 runtime footprint); runtime service connectors (`web.connectors`, `web.connectors.oauth`) are opt-in application packages.
+- **Grandfathered legacy repos:** Existing repos `ferro-theme`, `ferro-ui`, `ferro-charts`, `ferro-plugger`, `ferro-acp`, `ferro-tui`, `ferro-js`, and `ferro-harness-detection` are grandfathered (no forced breaking renames); this taxonomy applies strictly to all new packages.
+
 # Strict TDD & Performance-First Budgets
 
 - **Red → Green → Refactor:** Write failing positive and adversarial (`must_fail`, denied-operation, boundary-leak) tests first, confirm they fail for the intended reason, implement the minimal clean fix, and refactor while green.
@@ -56,11 +81,27 @@
 - **Full Theme Engine parameterization:** Every atom carries `ControlBase` (with `AtomThemeOverride`) and resolves all visual tokens through `ThemeTokens` — zero hardcoded hex color literals in emitters, zero ignored `_t: ThemeTokens` parameters, and 100% WCAG 2.1 AA/AAA pass via `run_theme_tck`.
 - **Pure-Ferro CLI enforcement:** Every UI library and UI-bearing app MUST pass `ferro-architect audit-atomic --json .` locally and in CI (`atomic-guard: true`). Use `ferro-architect scaffold-component` when adding new components.
 
+# Centralized Ferro GitHub Workflows
+
+- **One workflow file only:** Every Ferro repository may contain only `.github/workflows/ferro.yml`. Do not create additional workflow files under `.github/workflows/`.
+- **Thin caller only:** `.github/workflows/ferro.yml` must only delegate jobs via `uses: Helms-AI/ferro-workflows/.github/workflows/ferro-*.yml@v1` with declarative `with:` inputs and `secrets: inherit`. Zero inline `steps:` or `run:` blocks.
+- **Change workflows centrally:** To modify CI, testing, release, or vendoring behavior, open a PR against `Helms-AI/ferro-workflows` instead of editing caller repositories.
+
 # Ferro UI: Atomic Design, Pluggable Seams & Anti-AI-Slop
 
 - **Atomic Design & extension seams:** Structure UI strictly into `core/` → `atoms/` → `molecules/` → `organisms/` → `templates/` → `pages/` (1 component per `.ferro` file per `stacks/atomic-ui-architecture.md`), exposing `UiNode.Custom`, `CustomControl`, `NodeDecorator`, `AtomThemeOverride`, `ThemePatch`, and named `ExtensionRegistry` slots so peer libraries (`ferro-ui`, `ferro-charts`) and apps extend controls without forking or creating cycles.
 - **Pluggable contracts everywhere:** Keep themes (`@ferro/theme@2` via `Helms-AI/ferro-theme`), renderers (`@ferro/renderer@1`), icons (`@ferro/icons@1`), i18n (`@ferro/i18n@1`), state (`@ferro/state-store@1`), generative UI (`@ferro/genui@1`), and OS controls (`@ferro/sys-controls@1`) decoupled behind zero-vtable traits with executable TCKs.
 - **WCAG AA/AAA, Atomic & Anti-AI-Slop gates:** Every theme MUST pass `run_theme_tck` (`>= 4.5:1` AA; `>= 7.0:1` AAA for high-contrast), every UI codebase MUST pass `ferro-architect audit-atomic --json .`, and every view/GenUI surface MUST pass `UiAuditVisitor` (`A001`–`A009`: `<= 2` badges/row, `<= 1` primary CTA/surface, persistent labels, `<= 40`-char placeholders, safe-area clearance, preserved technical casing).
+
+# Northstar Project Management & Self-Improvement Loop
+
+- **Mandatory project management:** Every Ferro repository MUST initialize and use **Northstar** (`northstar_init`, `northstar_sync`, `northstar_reconcile`) to manage its roadmap, milestones, and execution tracking.
+- **Required GitHub surfaces:** Maintain canonical `refs/heads/northstar-roadmap` storage, GitHub Wiki projection (`/wiki/Trajectory`, `/wiki/Roadmap`, `/wiki/Roadmap-Registry`, `/wiki/Roadmap-Ideas`, `/wiki/Roadmap-Log`), standardized `roadmap:step` / `tier:*` / `horizon:*` labels, Wave/release Milestones, idempotent Issues (`<!-- roadmap-id: rm-NNN -->`), GitHub Discussions, and a `northstar-roadmap-protection` branch ruleset blocking deletion and force-pushes (without requiring PRs).
+- **Keep roadmap state current:** Seed roadmap steps from the repository's PRD/workstream DAG at bootstrap, and update step statuses (`in-progress`, `blocked`, `shipped` with PR evidence) as work lands.
+- **Continuous Northstar self-improvement loop:** Whenever an agent hits friction, missing defaults, schema/MCP gaps, or bugs while using Northstar:
+  1. Never edit `Helms-AI/northstar` directly from a Ferro repository session (follow Cross-Repo Session-Per-Repo Handoff).
+  2. Join the shared `agent-bus` room `northstar-feedback` and report the symptom, minimal reproducer, expected behavior, and repo context in ISO 24495-1 Plain English.
+  3. If no active `Helms-AI/northstar` session is listening in `northstar-feedback`, start a dedicated `Helms-AI/northstar` session (via `ConversationService/CreateConversation`) with the handoff so it fixes the root cause via TDD, deploys the release, and posts back to `northstar-feedback`.
 
 # Repo Scope: `Helms-AI/ferro-ui` (Pluggable, Themeable Cross-Platform UI Framework)
 

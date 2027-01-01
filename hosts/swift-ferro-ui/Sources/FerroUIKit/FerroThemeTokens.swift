@@ -1,6 +1,6 @@
 import Foundation
 
-/// RGB color triplet with 8-bit channels matching `ferro-theme` semantics.
+/// RGB color triplet with 8-bit channels matching `ferro-theme` (`@ferro/theme@2`) semantics.
 public struct FerroRgb: Equatable, Hashable, Codable, Sendable {
     public let r: UInt8
     public let g: UInt8
@@ -39,10 +39,79 @@ public struct FerroRgb: Equatable, Hashable, Codable, Sendable {
     public var hexString: String {
         String(format: "#%02x%02x%02x", r, g, b)
     }
+
+    /// Exact WCAG 2.1 relative luminance matching `ferro-theme/src/theme/core/wcag.ferro`.
+    public var relativeLuminance: Double {
+        0.2126 * Self.srgbChannelLinear(r)
+            + 0.7152 * Self.srgbChannelLinear(g)
+            + 0.0722 * Self.srgbChannelLinear(b)
+    }
+
+    /// Exact WCAG 2.1 contrast ratio against `other` (`1.0` to `21.0`).
+    public func contrastRatio(against other: FerroRgb) -> Double {
+        let la = relativeLuminance
+        let lb = other.relativeLuminance
+        let hi = max(la, lb)
+        let lo = min(la, lb)
+        return (hi + 0.05) / (lo + 0.05)
+    }
+
+    /// Returns `true` when contrast meets WCAG 2.1 AA normal text (`>= 4.5:1`).
+    public func meetsWCAGAA(against other: FerroRgb) -> Bool {
+        contrastRatio(against: other) >= 4.5
+    }
+
+    /// Returns `true` when contrast meets WCAG 2.1 AAA normal text (`>= 7.0:1`).
+    public func meetsWCAGAAA(against other: FerroRgb) -> Bool {
+        contrastRatio(against: other) >= 7.0
+    }
+
+    private static func srgbChannelLinear(_ channel: UInt8) -> Double {
+        let s = Double(channel) / 255.0
+        if s <= 0.04045 {
+            return s / 12.92
+        }
+        return pow((s + 0.055) / 1.055, 2.4)
+    }
+}
+
+/// Official `Helms-AI/ferro-theme@v0.3.1` (`@ferro/theme@2`) theme preset identifiers.
+public enum FerroThemePreset: String, CaseIterable, Equatable, Hashable, Codable, Sendable {
+    case ferro = "ferro"
+    case ferroLight = "ferro-light"
+    case obsidian = "obsidian"
+    case paper = "paper"
+    case cobalt = "cobalt"
+    case cobaltLight = "cobalt-light"
+    case highContrast = "high-contrast"
+
+    /// Canonical token bundle mirrored verbatim from `ferro-theme@v0.3.1`.
+    public var tokens: FerroThemeTokens {
+        switch self {
+        case .ferro:
+            return .ferro
+        case .ferroLight:
+            return .ferroLight
+        case .obsidian:
+            return .obsidian
+        case .paper:
+            return .paper
+        case .cobalt:
+            return .cobalt
+        case .cobaltLight:
+            return .cobaltLight
+        case .highContrast:
+            return .highContrast
+        }
+    }
 }
 
 /// Semantic theme token bundle driving every `FerroUIAssistant` control.
+/// Built-in presets mirror `Helms-AI/ferro-theme@v0.3.1` (`@ferro/theme@2`) verbatim.
 public struct FerroThemeTokens: Equatable, Codable, Sendable {
+    public static let themeContractID = "@ferro/theme@2"
+    public static let themeContractVersion = "0.3.1"
+
     public let bgCanvas: FerroRgb
     public let bgSurface: FerroRgb
     public let bgElevated: FerroRgb
@@ -93,41 +162,155 @@ public struct FerroThemeTokens: Equatable, Codable, Sendable {
         self.isDark = isDark
     }
 
-    /// Neutral dark fallback tokens for tests and previews.
-    public static let dark = FerroThemeTokens(
-        bgCanvas: FerroRgb(r: 18, g: 19, b: 22),
-        bgSurface: FerroRgb(r: 25, g: 27, b: 32),
-        bgElevated: FerroRgb(r: 34, g: 37, b: 44),
-        borderSubtle: FerroRgb(r: 49, g: 53, b: 63),
-        borderStrong: FerroRgb(r: 77, g: 84, b: 99),
-        textPrimary: FerroRgb(r: 238, g: 241, b: 246),
-        textSecondary: FerroRgb(r: 188, g: 196, b: 210),
-        textMuted: FerroRgb(r: 141, g: 150, b: 168),
-        accent: FerroRgb(r: 74, g: 144, b: 226),
-        accentFg: FerroRgb(r: 255, g: 255, b: 255),
-        success: FerroRgb(r: 62, g: 184, b: 120),
-        warning: FerroRgb(r: 228, g: 168, b: 62),
-        danger: FerroRgb(r: 226, g: 88, b: 88),
-        radiusSm: 6.0,
+    /// Flagship Dark (`ferro`, `ferro-theme@v0.3.1`).
+    public static let ferro = FerroThemeTokens(
+        bgCanvas: FerroRgb(r: 0x0B, g: 0x0D, b: 0x12),
+        bgSurface: FerroRgb(r: 0x13, g: 0x17, b: 0x20),
+        bgElevated: FerroRgb(r: 0x1C, g: 0x21, b: 0x2E),
+        borderSubtle: FerroRgb(r: 0x27, g: 0x2E, b: 0x3F),
+        borderStrong: FerroRgb(r: 0x3E, g: 0x48, b: 0x60),
+        textPrimary: FerroRgb(r: 0xF1, g: 0xF5, b: 0xF9),
+        textSecondary: FerroRgb(r: 0xA1, g: 0xAD, b: 0xBF),
+        textMuted: FerroRgb(r: 0x8A, g: 0x95, b: 0xAA),
+        accent: FerroRgb(r: 0xDC, g: 0x26, b: 0x26),
+        accentFg: FerroRgb(r: 0xFF, g: 0xFF, b: 0xFF),
+        success: FerroRgb(r: 0x34, g: 0xD3, b: 0x99),
+        warning: FerroRgb(r: 0xFB, g: 0xBF, b: 0x24),
+        danger: FerroRgb(r: 0xF8, g: 0x71, b: 0x71),
+        radiusSm: 4.0,
         isDark: true
     )
 
-    /// Neutral light fallback tokens for tests and previews.
-    public static let light = FerroThemeTokens(
-        bgCanvas: FerroRgb(r: 246, g: 247, b: 249),
-        bgSurface: FerroRgb(r: 255, g: 255, b: 255),
-        bgElevated: FerroRgb(r: 238, g: 241, b: 246),
-        borderSubtle: FerroRgb(r: 214, g: 219, b: 228),
-        borderStrong: FerroRgb(r: 158, g: 168, b: 184),
-        textPrimary: FerroRgb(r: 22, g: 25, b: 31),
-        textSecondary: FerroRgb(r: 67, g: 75, b: 89),
-        textMuted: FerroRgb(r: 102, g: 112, b: 128),
-        accent: FerroRgb(r: 30, g: 98, b: 196),
-        accentFg: FerroRgb(r: 255, g: 255, b: 255),
-        success: FerroRgb(r: 24, g: 128, b: 74),
-        warning: FerroRgb(r: 164, g: 106, b: 14),
-        danger: FerroRgb(r: 186, g: 48, b: 48),
-        radiusSm: 6.0,
+    /// Flagship Light (`ferro-light`, `ferro-theme@v0.3.1`).
+    public static let ferroLight = FerroThemeTokens(
+        bgCanvas: FerroRgb(r: 0xF8, g: 0xFA, b: 0xFC),
+        bgSurface: FerroRgb(r: 0xFF, g: 0xFF, b: 0xFF),
+        bgElevated: FerroRgb(r: 0xF1, g: 0xF5, b: 0xF9),
+        borderSubtle: FerroRgb(r: 0xE2, g: 0xE8, b: 0xF0),
+        borderStrong: FerroRgb(r: 0x94, g: 0xA3, b: 0xB8),
+        textPrimary: FerroRgb(r: 0x0F, g: 0x17, b: 0x2A),
+        textSecondary: FerroRgb(r: 0x47, g: 0x55, b: 0x69),
+        textMuted: FerroRgb(r: 0x47, g: 0x55, b: 0x69),
+        accent: FerroRgb(r: 0xB9, g: 0x1C, b: 0x1C),
+        accentFg: FerroRgb(r: 0xFF, g: 0xFF, b: 0xFF),
+        success: FerroRgb(r: 0x15, g: 0x80, b: 0x3D),
+        warning: FerroRgb(r: 0x92, g: 0x40, b: 0x0E),
+        danger: FerroRgb(r: 0xB9, g: 0x1C, b: 0x1C),
+        radiusSm: 4.0,
         isDark: false
     )
+
+    /// Deep Slate Dark (`obsidian`, `ferro-theme@v0.3.1`).
+    public static let obsidian = FerroThemeTokens(
+        bgCanvas: FerroRgb(r: 0x0B, g: 0x0F, b: 0x17),
+        bgSurface: FerroRgb(r: 0x12, g: 0x18, b: 0x26),
+        bgElevated: FerroRgb(r: 0x1B, g: 0x24, b: 0x36),
+        borderSubtle: FerroRgb(r: 0x24, g: 0x30, b: 0x47),
+        borderStrong: FerroRgb(r: 0x3B, g: 0x4C, b: 0x6E),
+        textPrimary: FerroRgb(r: 0xE6, g: 0xED, b: 0xF3),
+        textSecondary: FerroRgb(r: 0x9F, g: 0xB0, b: 0xC8),
+        textMuted: FerroRgb(r: 0x7C, g: 0x8E, b: 0xA8),
+        accent: FerroRgb(r: 0x38, g: 0xBD, b: 0xF8),
+        accentFg: FerroRgb(r: 0x08, g: 0x12, b: 0x1F),
+        success: FerroRgb(r: 0x34, g: 0xD3, b: 0x99),
+        warning: FerroRgb(r: 0xFB, g: 0xBF, b: 0x24),
+        danger: FerroRgb(r: 0xF8, g: 0x71, b: 0x71),
+        radiusSm: 4.0,
+        isDark: true
+    )
+
+    /// Crisp Editorial Light (`paper`, `ferro-theme@v0.3.1`).
+    public static let paper = FerroThemeTokens(
+        bgCanvas: FerroRgb(r: 0xF8, g: 0xFA, b: 0xFC),
+        bgSurface: FerroRgb(r: 0xFF, g: 0xFF, b: 0xFF),
+        bgElevated: FerroRgb(r: 0xF1, g: 0xF5, b: 0xF9),
+        borderSubtle: FerroRgb(r: 0xE2, g: 0xE8, b: 0xF0),
+        borderStrong: FerroRgb(r: 0x94, g: 0xA3, b: 0xB8),
+        textPrimary: FerroRgb(r: 0x0F, g: 0x17, b: 0x2A),
+        textSecondary: FerroRgb(r: 0x47, g: 0x55, b: 0x69),
+        textMuted: FerroRgb(r: 0x47, g: 0x55, b: 0x69),
+        accent: FerroRgb(r: 0x1D, g: 0x4E, b: 0xD8),
+        accentFg: FerroRgb(r: 0xFF, g: 0xFF, b: 0xFF),
+        success: FerroRgb(r: 0x15, g: 0x80, b: 0x3D),
+        warning: FerroRgb(r: 0x92, g: 0x40, b: 0x0E),
+        danger: FerroRgb(r: 0xB9, g: 0x1C, b: 0x1C),
+        radiusSm: 4.0,
+        isDark: false
+    )
+
+    /// Cool Blue-Slate Dark (`cobalt`, `ferro-theme@v0.3.1`).
+    public static let cobalt = FerroThemeTokens(
+        bgCanvas: FerroRgb(r: 0x09, g: 0x0D, b: 0x16),
+        bgSurface: FerroRgb(r: 0x11, g: 0x18, b: 0x27),
+        bgElevated: FerroRgb(r: 0x1C, g: 0x25, b: 0x38),
+        borderSubtle: FerroRgb(r: 0x26, g: 0x32, b: 0x48),
+        borderStrong: FerroRgb(r: 0x3F, g: 0x52, b: 0x73),
+        textPrimary: FerroRgb(r: 0xF1, g: 0xF5, b: 0xF9),
+        textSecondary: FerroRgb(r: 0xA5, g: 0xB4, b: 0xCF),
+        textMuted: FerroRgb(r: 0x8A, g: 0x9B, b: 0xB8),
+        accent: FerroRgb(r: 0x60, g: 0xA5, b: 0xFA),
+        accentFg: FerroRgb(r: 0x07, g: 0x10, b: 0x1F),
+        success: FerroRgb(r: 0x22, g: 0xC5, b: 0x5E),
+        warning: FerroRgb(r: 0xF5, g: 0x9E, b: 0x0B),
+        danger: FerroRgb(r: 0xEF, g: 0x44, b: 0x44),
+        radiusSm: 4.0,
+        isDark: true
+    )
+
+    /// Cool Blue-Slate Light (`cobalt-light`, `ferro-theme@v0.3.1`).
+    public static let cobaltLight = FerroThemeTokens(
+        bgCanvas: FerroRgb(r: 0xF3, g: 0xF8, b: 0xFF),
+        bgSurface: FerroRgb(r: 0xFF, g: 0xFF, b: 0xFF),
+        bgElevated: FerroRgb(r: 0xE6, g: 0xEF, b: 0xFC),
+        borderSubtle: FerroRgb(r: 0xC9, g: 0xD8, b: 0xEF),
+        borderStrong: FerroRgb(r: 0x6E, g: 0x80, b: 0xA3),
+        textPrimary: FerroRgb(r: 0x08, g: 0x0F, b: 0x20),
+        textSecondary: FerroRgb(r: 0x33, g: 0x43, b: 0x5F),
+        textMuted: FerroRgb(r: 0x4F, g: 0x61, b: 0x85),
+        accent: FerroRgb(r: 0x16, g: 0x47, b: 0xAC),
+        accentFg: FerroRgb(r: 0xFF, g: 0xFF, b: 0xFF),
+        success: FerroRgb(r: 0x00, g: 0x6E, b: 0x5E),
+        warning: FerroRgb(r: 0x7F, g: 0x5E, b: 0x00),
+        danger: FerroRgb(r: 0xB4, g: 0x23, b: 0x4A),
+        radiusSm: 4.0,
+        isDark: false
+    )
+
+    /// WCAG 2.1 AAA (`>= 7.0:1`) High Contrast (`high-contrast`, `ferro-theme@v0.3.1`).
+    public static let highContrast = FerroThemeTokens(
+        bgCanvas: FerroRgb(r: 0x00, g: 0x00, b: 0x00),
+        bgSurface: FerroRgb(r: 0x0A, g: 0x0A, b: 0x0A),
+        bgElevated: FerroRgb(r: 0x16, g: 0x16, b: 0x16),
+        borderSubtle: FerroRgb(r: 0x76, g: 0x76, b: 0x76),
+        borderStrong: FerroRgb(r: 0xFF, g: 0xFF, b: 0xFF),
+        textPrimary: FerroRgb(r: 0xFF, g: 0xFF, b: 0xFF),
+        textSecondary: FerroRgb(r: 0xE5, g: 0xE5, b: 0xE5),
+        textMuted: FerroRgb(r: 0xCC, g: 0xCC, b: 0xCC),
+        accent: FerroRgb(r: 0xFF, g: 0xD4, b: 0x00),
+        accentFg: FerroRgb(r: 0x00, g: 0x00, b: 0x00),
+        success: FerroRgb(r: 0x4A, g: 0xDE, b: 0x80),
+        warning: FerroRgb(r: 0xFD, g: 0xE0, b: 0x47),
+        danger: FerroRgb(r: 0xFF, g: 0x8A, b: 0x8A),
+        radiusSm: 2.0,
+        isDark: true
+    )
+
+    /// Canonical default dark theme (`ferro`, `ferro-theme@v0.3.1`).
+    public static let dark: FerroThemeTokens = .ferro
+
+    /// Canonical default light theme (`ferro-light`, `ferro-theme@v0.3.1`).
+    public static let light: FerroThemeTokens = .ferroLight
+
+    /// Official preset IDs in `ferro-theme@v0.3.1` `list_official_theme_ids()` order.
+    public static let officialPresetIDs: [String] = FerroThemePreset.allCases.map(\.rawValue)
+
+    /// Returns exact preset tokens for an official `ferro-theme@v0.3.1` ID, or `nil` if unknown.
+    public static func preset(id: String) -> FerroThemeTokens? {
+        FerroThemePreset(rawValue: id)?.tokens
+    }
+
+    /// Resolves an official theme ID, defaulting to `.ferro` (matching `resolve_theme_by_id`).
+    public static func resolve(id: String) -> FerroThemeTokens {
+        preset(id: id) ?? .ferro
+    }
 }

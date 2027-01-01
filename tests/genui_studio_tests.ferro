@@ -131,10 +131,9 @@ test "genui_studio_04_studio_binary_cli_smoke" {
     if !std.sys.Fs.exists("examples/studio/main.ferro") { return () }
     let fbin: str = gs_resolve_ferro_bin()
     let sbin: str = "/tmp/ferro_genui_studio"
-    if !std.sys.Fs.exists(sbin) {
-        let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${sbin}' >/dev/null 2>&1")
-        assert brc == 0i32
-    }
+    let _ = std.sys.Process.exec_sh("rm -f '${sbin}'")
+    let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build examples/studio -o '${sbin}' >/dev/null 2>&1")
+    assert brc == 0i32
 
     // 1. harnesses --json
     let hrc: i32 = std.sys.Process.exec_sh("'${sbin}' harnesses --json > /tmp/fu_t_harnesses.json")
@@ -193,7 +192,7 @@ test "genui_studio_05_single_instance_pid_reload" {
     let fbin: str = gs_resolve_ferro_bin()
     let sbin: str = "/tmp/ferro_genui_studio"
     if !std.sys.Fs.exists(sbin) {
-        let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build --plugger examples/studio/plugger.lock examples/studio/main.ferro -o '${sbin}' >/dev/null 2>&1")
+        let brc: i32 = std.sys.Process.exec_sh("'${fbin}' build examples/studio -o '${sbin}' >/dev/null 2>&1")
         assert brc == 0i32
     }
 

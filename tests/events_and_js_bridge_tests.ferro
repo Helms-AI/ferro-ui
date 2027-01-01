@@ -151,3 +151,26 @@ test "js_bridge_01_tck_all_providers_and_policy_guards" {
     let boot_ws: str = BrowserDomJsRuntime.new().emit_client_bootstrap("/api/realtime/ws", "ws")
     assert boot_ws.contains("WebSocket")
 }
+
+test "host_adapters_01_state_store_tck_and_pure_core_caps" {
+    let mem: MemoryStateStore = MemoryStateStore.new()
+    assert run_state_store_tck(mut mem).ok
+
+    let edge: EdgeKvStateStore = EdgeKvStateStore.new("ui-tck")
+    assert run_state_store_tck(mut edge).ok
+
+    let tmp_store: str = "/tmp/fu_t_state_store_host_adapter.jsonl"
+    let _ = std.sys.Process.exec_sh("rm -f '${tmp_store}'")
+    let fs_store: JsonlFileStateStore = JsonlFileStateStore.open(tmp_store)
+    assert run_state_store_tck(mut fs_store).ok
+    assert fs_store.put_state("theme", "ferro") is .Ok(_)
+    assert fs_store.compact() is .Ok(_)
+    let reopened: JsonlFileStateStore = JsonlFileStateStore.open(tmp_store)
+    assert match reopened.get_state("theme") { .Some(v) => v == "ferro", .None => false }
+    let _ = std.sys.Process.exec_sh("rm -f '${tmp_store}'")
+
+    let core_pkg: str = if std.sys.Fs.exists("src/ui/core/package.ferro") { "src/ui/core/package.ferro" } else { "../src/ui/core/package.ferro" }
+    let host_pkg: str = if std.sys.Fs.exists("src/ui/host_adapters/package.ferro") { "src/ui/host_adapters/package.ferro" } else { "../src/ui/host_adapters/package.ferro" }
+    assert std.sys.Fs.read_str(core_pkg).contains("caps: []")
+    assert std.sys.Fs.read_str(host_pkg).contains("caps: [.Fs, .Process]")
+}
