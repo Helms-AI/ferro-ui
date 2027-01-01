@@ -1,0 +1,20 @@
+/// `ui.studio`: Ferro UI GenUI Studio CLI & HTTP/SSE/WS server example package.
+Package {
+    name: "ui.studio"
+    version: "0.8.0"
+    caps: [.Env, .Fs, .Net, .Process, .Scheduler, .Stdio]
+    deps: [
+        Dep { name: "ui.core", source: .Path { path: "../../src/ui/core" } }
+        Dep { name: "ui.host_adapters", source: .Path { path: "../../src/ui/host_adapters" } }
+        Dep { name: "ui.atoms", source: .Path { path: "../../src/ui/atoms" } }
+        Dep { name: "ui.molecules", source: .Path { path: "../../src/ui/molecules" } }
+        Dep { name: "ui.organisms", source: .Path { path: "../../src/ui/organisms" } }
+        Dep { name: "ui.templates", source: .Path { path: "../../src/ui/templates" } }
+        Dep { name: "ui.pages", source: .Path { path: "../../src/ui/pages" } }
+        Dep { name: "ui.sys_controls", source: .Path { path: "../../src/ui/sys_controls" } }
+        Dep { name: "ui.genui", source: .Path { path: "../../src/ui/genui" } }
+        Dep { name: "ui.renderers", source: .Path { path: "../../src/ui/renderers" } }
+        Dep { name: "ui.real_time", source: .Path { path: "../../src/ui/real-time" } }
+        Dep { name: "ui.docs", source: .Path { path: "../../src/ui/docs" } }
+    ]
+}

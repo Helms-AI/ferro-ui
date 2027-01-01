@@ -208,7 +208,7 @@ struct FerroChatThreadScrollTests {
     }
 
     @Test("Scrolling up while a reply streams stops following")
-    func scrollingUpDuringAStreamStopsFollowing() async {
+    func scrollingUpDuringAStreamStopsFollowing() async throws {
         let (harness, messages) = await openLongConversation()
         defer { harness.close() }
 
@@ -216,9 +216,14 @@ struct FerroChatThreadScrollTests {
         for lines in 1...24 {
             harness.show(thread(messages + [TranscriptFixtures.reply(id: "reply", lines: lines)]))
             if lines == 8 {
-                harness.wheel(deltaY: 160)
+                harness.layOutBeforeDrawing()
+                let beforeWheel = harness.offset
+                let fullHeight = harness.viewportHeight
+                try await harness.wheel(deltaY: 160) { harness.offset < beforeWheel }
+                try #require(harness.offset < beforeWheel, "The wheel moves the transcript up during the reply")
+                try #require(harness.viewportHeight < fullHeight, "The Latest bar takes its space")
             }
-            try? await Task.sleep(for: .milliseconds(25))
+            try await Task.sleep(for: .milliseconds(25))
             if lines == 9 {
                 resting = harness.offset
             }

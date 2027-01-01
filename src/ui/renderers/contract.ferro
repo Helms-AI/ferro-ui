@@ -8,6 +8,11 @@ pub trait UiRenderer {
     fn render_shell(self, shell: AppShellTemplate, tokens: ThemeTokens) -> str
 }
 
+// Optional snapshot entry point keeps the existing renderer contract intact.
+pub trait UiSnapshotRenderer {
+    fn render_snapshot(self, shell: AppShellTemplate, snapshot: ThemeSnapshot) -> str
+}
+
 // ---- Escapers & Shared Formatters (Direct out.push avoids %Buf literal structs!) ----
 
 @noinline
@@ -167,7 +172,9 @@ priv fn emit_picker(mode: u8, mut out: str, mut pk: UiPicker, mut t: ThemeTokens
         out.push("<div class=\"ui-field\"><label class=\"ui-label\" for=\""); push_html_esc(mut out, pk.id)
         out.push("\">"); push_html_esc(mut out, pk.label)
         if pk.segmented { out.push("</label><div class=\"ui-segmented\" role=\"radiogroup\" id=\"") }
-        else { out.push("</label><select class=\"ui-select\" id=\"") }
+        else if pk.action_id == "switch_theme" {
+            out.push("</label><select class=\"ui-theme-sel\" data-ferro-on-change=\"switch_theme\" onchange=\"document.documentElement.setAttribute('data-ferro-theme',this.value)\" id=\"")
+        } else { out.push("</label><select class=\"ui-select\" id=\"") }
         push_html_esc(mut out, pk.id)
         out.push("\" data-action=\""); push_html_esc(mut out, pk.action_id)
         if pk.disabled && !pk.segmented { out.push("\" disabled>") } else { out.push("\">") }
@@ -545,7 +552,12 @@ priv fn emit_node_at(mode: u8, mut out: str, mut nodes: Vec<UiNode>, idx: u64, m
         .Button(b) => { emit_button(mode, mut out, mut b, mut t, mut v) },
         .Badge(bg) => { if mode != 3u8 { emit_badge(mode, mut out, mut bg, mut t) } },
         .Input(inp) => { emit_input(mode, mut out, mut inp, "", mut t, mut v) },
-        .Picker(pk) => { emit_picker(mode, mut out, mut pk, mut t, mut v) },
+        .Picker(pk) => {
+            // HTML already puts the settings theme control in the shell header.
+            if mode != 0u8 || pk.id != "switch_theme" || pk.action_id != "switch_theme" {
+                emit_picker(mode, mut out, mut pk, mut t, mut v)
+            }
+        },
         .Progress(pr) => { if mode != 3u8 { emit_progress(mode, mut out, mut pr, mut t) } },
         .FormField(ff) => { emit_input(mode, mut out, mut ff.input, ff.help_text, mut t, mut v) },
         .MetricCard(mc) => { if mode != 3u8 { emit_metric(mode, mut out, mut mc, mut t) } },
@@ -566,12 +578,46 @@ priv fn emit_node_at(mode: u8, mut out: str, mut nodes: Vec<UiNode>, idx: u64, m
 // ---- Unified Shell Renderer (mode: 0=html, 1=tui, 2=ir) ----
 
 @noinline
-priv fn push_builtin_theme_sheets_and_css(mut out: str) {
-    out.push("[data-ferro-theme=\"ferro\"]{color-scheme:dark;--ui-bg-canvas:#0b0d12;--ui-bg-surface:#131720;--ui-bg-elevated:#1c212e;--ui-border-subtle:#272e3f;--ui-border-strong:#3e4860;--ui-text-primary:#f1f5f9;--ui-text-secondary:#a1adbf;--ui-text-muted:#7c879b;--ui-accent:#dc2626;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"ferro-light\"]{color-scheme:light;--ui-bg-canvas:#f8fafc;--ui-bg-surface:#ffffff;--ui-bg-elevated:#f1f5f9;--ui-border-subtle:#e2e8f0;--ui-border-strong:#94a3b8;--ui-text-primary:#0f172a;--ui-text-secondary:#475569;--ui-text-muted:#64748b;--ui-accent:#b91c1c;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"obsidian\"]{color-scheme:dark;--ui-bg-canvas:#0b0f17;--ui-bg-surface:#121826;--ui-bg-elevated:#1b2436;--ui-border-subtle:#243047;--ui-border-strong:#3b4c6e;--ui-text-primary:#e6edf3;--ui-text-secondary:#9fb0c8;--ui-text-muted:#7c8ea8;--ui-accent:#38bdf8;--ui-accent-fg:#08121f}\n[data-ferro-theme=\"paper\"]{color-scheme:light;--ui-bg-canvas:#f8fafc;--ui-bg-surface:#ffffff;--ui-bg-elevated:#f1f5f9;--ui-border-subtle:#e2e8f0;--ui-border-strong:#94a3b8;--ui-text-primary:#0f172a;--ui-text-secondary:#475569;--ui-text-muted:#64748b;--ui-accent:#1d4ed8;--ui-accent-fg:#ffffff}\n[data-ferro-theme=\"cobalt\"]{color-scheme:dark;--ui-bg-canvas:#090d16;--ui-bg-surface:#111827;--ui-bg-elevated:#1c2538;--ui-border-subtle:#263248;--ui-border-strong:#3f5273;--ui-text-primary:#f1f5f9;--ui-text-secondary:#a5b4cf;--ui-text-muted:#7b8ba6;--ui-accent:#60a5fa;--ui-accent-fg:#07101f}\n[data-ferro-theme=\"cobalt-light\"]{color-scheme:light;--ui-bg-canvas:#f3f8ff;--ui-bg-surface:#ffffff;--ui-bg-elevated:#e6effc;--ui-border-subtle:#c9d8ef;--ui-border-strong:#6e80a3;--ui-text-primary:#080f20;--ui-text-secondary:#33435f;--ui-text-muted:#4f6185;--ui-accent:#1647ac;--ui-accent-fg:#ffffff;--ui-info:#1f5fcc;--ui-signal:#b03e08;--ui-signal-node:#ff6b16;--ui-focus-ring:#b03e08}\n[data-ferro-theme=\"high-contrast\"]{color-scheme:dark;--ui-bg-canvas:#000000;--ui-bg-surface:#0a0a0a;--ui-bg-elevated:#161616;--ui-border-subtle:#767676;--ui-border-strong:#ffffff;--ui-text-primary:#ffffff;--ui-text-secondary:#e5e5e5;--ui-text-muted:#cccccc;--ui-accent:#ffd400;--ui-accent-fg:#000000}\n*{box-sizing:border-box}body{margin:0;background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:14px/1.5 var(--ui-font-sans)}.ui-shell{min-height:100vh;display:flex;flex-direction:column}.ui-hdr,.ui-toolbar{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle)}.ui-hdr{justify-content:space-between}.ui-title{font-weight:600;font-size:15px}.ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-radius-sm);padding:6px 12px;font:500 13px var(--ui-font-sans);cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-select,.ui-theme-sel{padding:6px 10px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-segmented{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface)}.ui-seg{border:0;border-radius:var(--ui-radius-sm);padding:4px 10px;background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer}.ui-seg.active{background:var(--ui-accent);color:var(--ui-accent-fg)}.ui-progress{display:flex;flex-direction:column;gap:4px}.ui-progress-hdr{display:flex;justify-content:space-between;align-items:center}.ui-progress-bar{width:100%;height:6px;accent-color:var(--ui-accent)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-radius-sm);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
+pub fn push_shell_theme_css(mut out: str, mut tokens: ThemeTokens) {
+    // The supplied snapshot owns :root. Only other registry IDs may override
+    // it, so switching back also restores same-ID patches and custom themes.
+    push_theme_css_vars(mut out, ":root", mut tokens)
+    let ids: Vec<str> = list_official_theme_ids()
+    let other: ThemeTokens = default_theme_tokens()
+    let i: u64 = 0u64
+    while i < ids.len() {
+        let id: str = ids[i]
+        if id != tokens.id {
+            resolve_theme_into(id, mut other)
+            let selector: str = "html[data-ferro-theme=\""
+            selector.push(id); selector.push("\"]")
+            push_theme_css_vars(mut out, selector, mut other)
+        }
+        i = i + 1u64
+    }
+}
+
+@noinline
+pub fn push_shell_theme_picker(mut out: str, mut tokens: ThemeTokens) {
+    let picker: UiPicker = UiPicker.theme(tokens)
+    let visitor: UiAuditVisitor = UiAuditVisitor.new()
+    emit_picker(0u8, mut out, mut picker, mut tokens, mut visitor)
+}
+
+@noinline
+priv fn push_shell_css(mut out: str) {
+    out.push("*{box-sizing:border-box}body{margin:0;background:var(--ui-bg-canvas);color:var(--ui-text-primary);font:14px/1.5 var(--ui-font-sans)}.ui-shell{min-height:100vh;display:flex;flex-direction:column}.ui-hdr,.ui-toolbar{display:flex;align-items:center;gap:8px;padding:9px 16px;background:var(--ui-bg-surface);border-bottom:1px solid var(--ui-border-subtle)}.ui-hdr{justify-content:space-between;flex-wrap:wrap}.ui-hdr .ui-field{flex-direction:row;align-items:center;gap:var(--ui-space-sm)}.ui-title{font-weight:600;font-size:15px}.ui-split{display:grid;flex:1}.ui-sidebar{padding:14px;background:var(--ui-bg-surface);border-right:1px solid var(--ui-border-subtle)}.ui-center{padding:18px;display:flex;flex-direction:column;gap:14px}.ui-nav-title{font-size:11px;font-weight:600;color:var(--ui-text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}.ui-nav-item{padding:7px 10px;border-radius:var(--ui-radius-sm);color:var(--ui-text-secondary)}.ui-nav-item.active{background:var(--ui-bg-elevated);color:var(--ui-text-primary);font-weight:600}.ui-btn{border-radius:var(--ui-btn-radius);padding:6px 12px;font:500 13px var(--ui-font-sans);cursor:pointer;border:1px solid var(--ui-border-subtle);background:var(--ui-bg-elevated);color:var(--ui-text-primary)}.ui-btn-primary{background:var(--ui-accent);color:var(--ui-accent-fg);border-color:transparent}.ui-btn-ghost{background:transparent;border-color:transparent;color:var(--ui-text-secondary)}.ui-metric{padding:14px 16px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md)}.ui-metric-lbl,.ui-metric-det,.ui-help,.ui-row-sub{font-size:12px;color:var(--ui-text-secondary)}.ui-metric-val{font-size:22px;font-weight:700;margin:2px 0}.ui-field{display:flex;flex-direction:column;gap:4px}.ui-label{font-size:12px;font-weight:500;color:var(--ui-text-secondary)}.ui-input,.ui-select,.ui-theme-sel{padding:6px 10px;border-radius:var(--ui-input-radius);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface);color:var(--ui-text-primary)}.ui-segmented{display:inline-flex;gap:3px;padding:3px;border-radius:var(--ui-radius-sm);border:1px solid var(--ui-border-subtle);background:var(--ui-bg-surface)}.ui-seg{border:0;border-radius:var(--ui-radius-sm);padding:4px 10px;background:transparent;color:var(--ui-text-secondary);font:500 12px var(--ui-font-sans);cursor:pointer}.ui-seg.active{background:var(--ui-accent);color:var(--ui-accent-fg)}.ui-progress{display:flex;flex-direction:column;gap:4px}.ui-progress-hdr{display:flex;justify-content:space-between;align-items:center}.ui-progress-bar{width:100%;height:6px;accent-color:var(--ui-accent)}.ui-table{background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);overflow:hidden}.ui-table-hdr,.ui-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ui-border-subtle)}.ui-row:last-child{border-bottom:0}.ui-row-title{font-weight:600;font-family:var(--ui-font-mono);font-size:13px}.ui-row-meta{display:flex;align-items:center;gap:8px}.ui-badge{font-size:11px;padding:2px 7px;border-radius:var(--ui-badge-radius);font-family:var(--ui-font-mono)}.ui-badge-status{background:var(--ui-bg-elevated);color:var(--ui-success)}.ui-badge-cat{color:var(--ui-text-secondary)}.ui-inspector{padding:14px 16px;background:var(--ui-bg-surface);border-top:1px solid var(--ui-border-subtle)}.ui-insp-title{font-size:12px;font-weight:600;color:var(--ui-text-secondary);margin-bottom:6px}\n")
 }
 
 @noinline
 priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: ThemeTokens, dir: TextDir) -> str {
+    render_resolved_shell(mode, mut shell, mut tokens, dir, "")
+}
+
+@noinline
+priv fn render_resolved_shell(
+    mode: u8, mut shell: AppShellTemplate, mut tokens: ThemeTokens, dir: TextDir, native_snapshot: str,
+) -> str {
     let slots: Vec<str> = Vec.new()
     let v: UiAuditVisitor = UiAuditVisitor.new()
     let dir_s: str = text_dir_attr(dir)
@@ -582,10 +628,12 @@ priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: The
         out.push("\" data-ferro-theme=\"")
         push_html_esc(mut out, tokens.id)
         out.push("\">\n<head><meta charset=\"utf-8\" /><title>"); push_html_esc(mut out, shell.title); out.push("</title><style>\n")
-        push_theme_css_vars(mut out, ":root", mut tokens)
-        push_builtin_theme_sheets_and_css(mut out)
+        push_shell_theme_css(mut out, mut tokens)
+        push_shell_css(mut out)
         out.push("</style></head>\n<body><div class=\"ui-shell\"><header class=\"ui-hdr\"><span class=\"ui-title\">"); push_html_esc(mut out, shell.title)
-        out.push("</span><select class=\"ui-theme-sel\" aria-label=\"Theme\" onchange=\"document.documentElement.setAttribute('data-ferro-theme',this.value)\"><option value=\"ferro\">Ferro</option><option value=\"ferro-light\">Ferro Light</option><option value=\"obsidian\">Obsidian</option><option value=\"paper\">Paper</option><option value=\"cobalt\">Cobalt</option><option value=\"cobalt-light\">Cobalt Light</option><option value=\"high-contrast\">High Contrast</option></select></header>")
+        out.push("</span>")
+        push_shell_theme_picker(mut out, mut tokens)
+        out.push("</header>")
     } else if mode == 1u8 {
         push_ansi_bg(mut out, tokens.bg_surface)
         push_ansi_fg(mut out, tokens.accent); out.push("+--- ")
@@ -595,6 +643,10 @@ priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: The
         out.push("{\"schema_version\":1,\"renderer\":\"swiftui-ir\",\"contract_id\":\""); push_ui_json_esc(mut out, ui_renderer_contract_id())
         out.push("\",\"dir\":\""); push_ui_json_esc(mut out, dir_s)
         out.push("\",\"title\":\""); ir_q(mut out, shell.title)
+        if native_snapshot.len() > 0u64 {
+            out.push(",\"theme_snapshot\":")
+            out.push(native_snapshot)
+        }
         out.push(",\"theme\":{\"id\":\""); ir_q(mut out, tokens.id)
         out.push(",\"name\":\""); ir_q(mut out, tokens.name)
         out.push(",\"is_dark\":"); ir_bool(mut out, tokens.is_dark)
@@ -621,6 +673,38 @@ priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: The
         ir_rgb(mut out, "warning_soft", tokens.warning_soft)
         ir_rgb(mut out, "danger_soft", tokens.danger_soft)
         ir_rgb(mut out, "info_soft", tokens.info_soft)
+        ir_rgb(mut out, "bg_rail", tokens.bg_rail)
+        ir_rgb(mut out, "border_row", tokens.border_row)
+        ir_rgb(mut out, "reason", tokens.reason)
+        ir_rgb(mut out, "reason_soft", tokens.reason_soft)
+        ir_rgb(mut out, "chart_series_1", tokens.charts.series_1)
+        ir_rgb(mut out, "chart_series_2", tokens.charts.series_2)
+        ir_rgb(mut out, "chart_series_3", tokens.charts.series_3)
+        ir_rgb(mut out, "chart_series_4", tokens.charts.series_4)
+        ir_rgb(mut out, "chart_series_5", tokens.charts.series_5)
+        ir_rgb(mut out, "chart_series_6", tokens.charts.series_6)
+        ir_rgb(mut out, "chart_series_7", tokens.charts.series_7)
+        ir_rgb(mut out, "chart_series_8", tokens.charts.series_8)
+        ir_rgb(mut out, "chart_grid", tokens.charts.grid)
+        ir_rgb(mut out, "chart_axis", tokens.charts.axis)
+        ir_rgb(mut out, "chart_tick", tokens.charts.tick)
+        ir_rgb(mut out, "chart_tooltip_bg", tokens.charts.tooltip_bg)
+        ir_rgb(mut out, "chart_tooltip_fg", tokens.charts.tooltip_fg)
+        ir_rgb(mut out, "chart_tooltip_border", tokens.charts.tooltip_border)
+        ir_rgb(mut out, "terminal_bg", tokens.terminal.bg)
+        ir_rgb(mut out, "terminal_fg", tokens.terminal.fg)
+        ir_rgb(mut out, "terminal_cursor", tokens.terminal.cursor)
+        ir_rgb(mut out, "terminal_selection_bg", tokens.terminal.selection_bg)
+        ir_rgb(mut out, "terminal_ansi_red", tokens.terminal.ansi_red)
+        ir_rgb(mut out, "terminal_ansi_green", tokens.terminal.ansi_green)
+        ir_rgb(mut out, "terminal_ansi_yellow", tokens.terminal.ansi_yellow)
+        ir_rgb(mut out, "terminal_ansi_blue", tokens.terminal.ansi_blue)
+        ir_rgb(mut out, "terminal_ansi_magenta", tokens.terminal.ansi_magenta)
+        ir_rgb(mut out, "terminal_ansi_cyan", tokens.terminal.ansi_cyan)
+        ir_rgb(mut out, "terminal_ansi_muted", tokens.terminal.ansi_muted)
+        ir_ku(mut out, "atom_button_radius_px", tokens.atoms.button.radius_px.to_u64())
+        ir_ku(mut out, "atom_input_radius_px", tokens.atoms.input.radius_px.to_u64())
+        ir_ku(mut out, "atom_badge_radius_px", tokens.atoms.badge.radius_px.to_u64())
         ir_ku(mut out, "radius_sm", tokens.radius_sm.to_u64())
         ir_ku(mut out, "radius_md", tokens.radius_md.to_u64())
         ir_ku(mut out, "radius_lg", tokens.radius_lg.to_u64())
@@ -733,7 +817,7 @@ priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: The
             emit_nodes(0u8, mut out, mut shell.status_bar, mut tokens, mut slots, mut v)
             out.push("</footer>")
         }
-        out.push("</div><script>document.querySelector('.ui-theme-sel').value=document.documentElement.getAttribute('data-ferro-theme')||'ferro';</script></body></html>\n")
+        out.push("</div></body></html>\n")
     } else if mode == 2u8 {
         out.push("],\"slots\":[")
         let si: u64 = 0u64

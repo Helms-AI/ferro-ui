@@ -1,10 +1,11 @@
-/// `ui.core`: core Atomic Design contracts, ControlBase, events, state store, JS runtime, Markdown.
+/// `ui.core`: pure Atomic Design contracts, ControlBase, events, Markdown, the state-store and JS-bridge
+/// contracts with their in-memory providers, and seam TCKs (zero host caps).
 /// `src` is omitted because `parse_package_manifest` forbids `src: "."` via `pkg_git_path_confined`.
 Package {
     name: "ui.core"
-    version: "0.7.3"
-    caps: [.Fs, .Process]
+    version: "0.8.0"
+    caps: []
     deps: [
-        Dep { name: "theme", source: .Git { url: "github:Helms-AI/ferro-theme", tag: "v0.3.1" } }
+        Dep { name: "theme", source: .Git { url: "github:Helms-AI/ferro-theme", tag: "v0.4.0" } }
     ]
 }

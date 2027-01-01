@@ -1,0 +1,174 @@
+// Ferro UI — JsonlFileStateStore: a `@ferro/state-store@1` provider that keeps its entries in a JSONL file.
+// It reads and writes that file, so it needs `Fs`.
+// The `StateStore` trait and the in-memory providers are in `ui.core` (`src/ui/core/state_store.ferro`).
+namespace ui;
+
+@noinline
+priv fn jsonl_encode_put(key: str, value: str) -> str {
+    let out: str = "{\"op\":\"put\",\"k\":\""
+    push_ui_json_esc(mut out, key)
+    out.push("\",\"v\":\"")
+    push_ui_json_esc(mut out, value)
+    out.push("\"}\n")
+    out
+}
+
+@noinline
+priv fn jsonl_encode_del(key: str) -> str {
+    let out: str = "{\"op\":\"del\",\"k\":\""
+    push_ui_json_esc(mut out, key)
+    out.push("\"}\n")
+    out
+}
+
+@noinline
+priv fn jsonl_unescape_at(line: str, q_start: u64, end: u64) -> str {
+    let out: str = ""
+    let i: u64 = q_start + 1u64
+    while i < end {
+        let b: u8 = line.byte(i)
+        if b == 34u8 { break }
+        if b == 92u8 && i + 1u64 < end {
+            let nx: u8 = line.byte(i + 1u64)
+            if nx == 34u8 { out.push_byte(34u8) }
+            else if nx == 92u8 { out.push_byte(92u8) }
+            else if nx == 110u8 { out.push_byte(10u8) }
+            else if nx == 114u8 { out.push_byte(13u8) }
+            else if nx == 116u8 { out.push_byte(9u8) }
+            else { out.push_byte(nx) }
+            i = i + 2u64
+        } else {
+            out.push_byte(b)
+            i = i + 1u64
+        }
+    }
+    out
+}
+
+@noinline
+priv fn jsonl_find_str_field(line: str, field_pat: str) -> Option<str> {
+    let n: u64 = line.len()
+    let pn: u64 = field_pat.len()
+    if pn == 0u64 || n < pn + 2u64 { return Option<str>.None }
+    let i: u64 = 0u64
+    while i + pn < n {
+        let matched: bool = true
+        let j: u64 = 0u64
+        while j < pn {
+            if line.byte(i + j) != field_pat.byte(j) {
+                matched = false
+                break
+            }
+            j = j + 1u64
+        }
+        if matched && line.byte(i + pn) == 34u8 {
+            return Option<str>.Some(jsonl_unescape_at(line, i + pn, n))
+        }
+        i = i + 1u64
+    }
+    Option<str>.None
+}
+
+@noinline
+priv fn jsonl_replay_line(mut table: MemoryStateStore, line: str) {
+    let trimmed: str = line.trim()
+    if trimmed.len() == 0u64 { return () }
+    let op: str = match jsonl_find_str_field(trimmed, "\"op\":") {
+        .Some(s) => s,
+        .None => "",
+    }
+    let k: str = match jsonl_find_str_field(trimmed, "\"k\":") {
+        .Some(s) => s,
+        .None => "",
+    }
+    if k.len() == 0u64 { return () }
+    if op == "put" {
+        let v: str = match jsonl_find_str_field(trimmed, "\"v\":") {
+            .Some(s) => s,
+            .None => "",
+        }
+        let _ = table.put_state(k, v)
+    } else if op == "del" {
+        let _ = table.delete_state(k)
+    }
+}
+
+/// The entries are in `table`. Each change is also appended to the file at `path`.
+pub struct JsonlFileStateStore {
+    pub path: str,
+    pub table: MemoryStateStore,
+}
+
+@noinline
+pub fn JsonlFileStateStore.open(path: str) -> JsonlFileStateStore {
+    let table: MemoryStateStore = MemoryStateStore.new()
+    if path.len() > 0u64 && std.sys.Fs.exists(path) {
+        let raw: str = std.sys.Fs.read_str(path)
+        let n: u64 = raw.len()
+        let start: u64 = 0u64
+        let i: u64 = 0u64
+        while i <= n {
+            if i == n || raw.byte(i) == 10u8 {
+                if i > start {
+                    let line: str = genui_slice(raw, start, i)
+                    jsonl_replay_line(mut table, line)
+                }
+                start = i + 1u64
+            }
+            i = i + 1u64
+        }
+    }
+    JsonlFileStateStore { path: path, table: table }
+}
+
+impl JsonlFileStateStore {
+    @noinline
+    priv fn append_line(self, line: str) -> bool {
+        if self.path.len() == 0u64 { return false }
+        let buf: str = if std.sys.Fs.exists(self.path) { std.sys.Fs.read_str(self.path) } else { "" }
+        buf.push(line)
+        std.sys.Fs.write_str(self.path, buf)
+    }
+
+    @noinline
+    pub fn compact(mut self) -> Result<bool, str> {
+        if self.path.len() == 0u64 { return Result<bool, str>.Err("empty store path") }
+        let out: str = ""
+        let i: u64 = 0u64
+        while i < self.table.keys.len() {
+            out.push(jsonl_encode_put(self.table.keys[i], self.table.values[i]))
+            i = i + 1u64
+        }
+        if !std.sys.Fs.write_str(self.path, out) {
+            return Result<bool, str>.Err("failed to compact state store")
+        }
+        Result<bool, str>.Ok(true)
+    }
+}
+
+impl StateStore for JsonlFileStateStore {
+    fn store_id(self) -> str { "jsonl-file" }
+
+    fn put_state(mut self, key: str, value: str) -> Result<bool, str> {
+        if key.len() == 0u64 { return Result<bool, str>.Err("empty state key") }
+        if self.path.len() == 0u64 { return Result<bool, str>.Err("empty store path") }
+        if !self.append_line(jsonl_encode_put(key, value)) {
+            return Result<bool, str>.Err("failed to persist state record")
+        }
+        self.table.put_state(key, value)
+    }
+
+    fn get_state(self, key: str) -> Option<str> {
+        self.table.get_state(key)
+    }
+
+    fn delete_state(mut self, key: str) -> bool {
+        if !self.table.delete_state(key) { return false }
+        let _ = self.append_line(jsonl_encode_del(key))
+        true
+    }
+
+    fn list_keys(self) -> Vec<str> {
+        self.table.list_keys()
+    }
+}

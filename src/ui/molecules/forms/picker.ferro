@@ -21,3 +21,18 @@ pub struct UiPicker {
 pub fn UiPicker.new(id: str, label: str, selected: str, options: Vec<PickerOption>, action_id: str, segmented: bool) -> UiPicker {
     UiPicker { flags: ControlFlags.empty(), id: id, label: label, selected: selected, options: options, action_id: action_id, disabled: false, segmented: segmented }
 }
+
+@noinline
+pub fn UiPicker.theme(tokens: ThemeTokens) -> UiPicker {
+    let options: Vec<PickerOption> = Vec.new()
+    let ids: Vec<str> = list_official_theme_ids()
+    if !is_official_theme_id(tokens.id) { ids.push(tokens.id) }
+    let i: u64 = 0u64
+    while i < ids.len() {
+        let id: str = ids[i]
+        let label: str = if id == tokens.id { tokens.name } else { resolve_theme_by_id(id).name }
+        options.push(PickerOption { value: id, label: label })
+        i = i + 1u64
+    }
+    UiPicker.new("switch_theme", "Theme", tokens.id, options, "switch_theme", false)
+}

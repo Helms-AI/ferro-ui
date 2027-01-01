@@ -1,0 +1,11 @@
+/// `ui.host_adapters`: host-backed `@ferro/state-store@1` and `@ferro/js-bridge@1` adapters (`Fs`, `Process`).
+/// `src` is omitted because `parse_package_manifest` forbids `src: "."` via `pkg_git_path_confined`.
+Package {
+    name: "ui.host_adapters"
+    version: "0.8.0"
+    caps: [.Fs, .Process]
+    deps: [
+        Dep { name: "ui.core" }
+        Dep { name: "theme", source: .Git { url: "github:Helms-AI/ferro-theme", tag: "v0.4.0" } }
+    ]
+}
