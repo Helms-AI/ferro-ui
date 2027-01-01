@@ -86,18 +86,34 @@ final class TranscriptHarness {
     /// resting past it with empty space under the latest message.
     var distanceFromLatest: CGFloat { abs(latestOffset - offset) }
 
+    /// AppKit can defer a wheel tick. Give it a turn between ticks, then let any pending
+    /// movement finish before measuring. A stuck view still fails the caller's assertions.
+    func wheel(deltaY: Int32, until reached: () -> Bool) async throws {
+        for _ in 0..<16 {
+            wheel(deltaY: deltaY)
+            try await Task.sleep(for: .milliseconds(25))
+            if reached() { break }
+        }
+        await settle()
+    }
+
     /// Sends one wheel event to the transcript. Positive `deltaY` scrolls up, towards older messages.
     func wheel(deltaY: Int32) {
-        guard let scrollView,
-              let event = CGEvent(
-                  scrollWheelEvent2Source: nil,
-                  units: .pixel,
-                  wheelCount: 1,
-                  wheel1: deltaY,
-                  wheel2: 0,
-                  wheel3: 0
-              ).flatMap(NSEvent.init(cgEvent:))
-        else { return }
+        guard let scrollView, scrollView.window === window, scrollView.documentView != nil else {
+            Issue.record("The transcript needs an attached scroll view before a wheel event")
+            return
+        }
+        guard let event = CGEvent(
+            scrollWheelEvent2Source: nil,
+            units: .pixel,
+            wheelCount: 1,
+            wheel1: deltaY,
+            wheel2: 0,
+            wheel3: 0
+        ).flatMap(NSEvent.init(cgEvent:)) else {
+            Issue.record("Could not create the transcript wheel event")
+            return
+        }
         scrollView.scrollWheel(with: event)
     }
 

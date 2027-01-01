@@ -170,8 +170,7 @@ struct FerroAssistantPanelFitTests {
         #expect(harness.contentHeight > harness.viewportHeight, "The prompts and feed are taller than the dock")
         #expect(harness.offset == 0, "A new conversation opens at its top")
         #expect(!harness.rowsInView.contains(lastFeedRow))
-        harness.wheel(deltaY: -4_000)
-        await harness.settle()
+        try await harness.wheel(deltaY: -160) { harness.distanceFromLatest < 1 }
         #expect(harness.offset > 0, "The wheel moves the conversation")
         #expect(harness.distanceFromLatest < 1, "Scrolling reaches the end of the conversation")
 
