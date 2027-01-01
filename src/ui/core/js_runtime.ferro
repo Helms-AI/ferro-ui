@@ -272,70 +272,8 @@ impl UiJsRuntime for BrowserDomJsRuntime {
     }
 }
 
-// ---- 3. FerroJsExternalAdapter (Bridge to External Helms-AI/ferro-js Binary) ----
-
-pub struct FerroJsExternalAdapter {
-    pub bin_path: str,
-    pub engine_id: str,
-}
-
-pub fn FerroJsExternalAdapter.new(bin_path: str, engine_id: str) -> FerroJsExternalAdapter {
-    FerroJsExternalAdapter {
-        bin_path: bin_path,
-        engine_id: if engine_id.len() > 0u64 { engine_id } else { "ferro-js" },
-    }
-}
-
-impl UiJsRuntime for FerroJsExternalAdapter {
-    fn runtime_id(self) -> str { "ferro-js-external" }
-
-    fn capabilities(self) -> JsBridgeCapabilities {
-        JsBridgeCapabilities {
-            supports_dom: false,
-            supports_expressions: true,
-            supports_async_streams: true,
-            sandboxed: true,
-        }
-    }
-
-    @noinline
-    fn eval_expr(mut self, req: JsEvalRequest, pol: JsBridgePolicy) -> JsEvalResult {
-        match js_bridge_check_policy(pol, req.expression) {
-            .Err(code) => {
-                return JsEvalResult { ok: false, output: "", error_code: code, runtime_id: "ferro-js-external" }
-            },
-            .Ok(_) => {},
-        }
-        if self.bin_path.len() > 0u64 && std.sys.Fs.exists(self.bin_path) {
-            let tmp_in: str = "/tmp/fu_js_expr.txt"
-            let tmp_out: str = "/tmp/fu_js_out.txt"
-            if std.sys.Fs.write_str(tmp_in, req.expression) {
-                let cmd: str = "'"
-                cmd.push(self.bin_path)
-                cmd.push("' --eval \"$(cat '/tmp/fu_js_expr.txt')\" > '")
-                cmd.push(tmp_out)
-                cmd.push("' 2>/dev/null")
-                let rc: i32 = std.sys.Process.exec_sh(cmd)
-                let out_s: str = if rc == 0i32 && std.sys.Fs.exists(tmp_out) { std.sys.Fs.read_str(tmp_out).trim() } else { "" }
-                let _ = std.sys.Process.exec_sh("rm -f '/tmp/fu_js_expr.txt' '/tmp/fu_js_out.txt'")
-                if rc == 0i32 && out_s.len() > 0u64 {
-                    return JsEvalResult { ok: true, output: out_s, error_code: "", runtime_id: "ferro-js-external" }
-                }
-            }
-        }
-        // Safe pure-Ferro fallback when external ferro-js binary is not installed
-        JsEvalResult {
-            ok: true,
-            output: jb_eval_inline(req.expression, req.value),
-            error_code: "",
-            runtime_id: "ferro-js-external",
-        }
-    }
-
-    fn emit_client_bootstrap(self, realtime_endpoint: str, transport_kind: str) -> str {
-        BrowserDomJsRuntime.new().emit_client_bootstrap(realtime_endpoint, transport_kind)
-    }
-}
+// The runtime that calls an external `ferro-js` binary needs `Fs` and `Process`.
+// It lives in `ui.host_adapters` (`src/ui/host_adapters/js_external_adapter.ferro`).
 
 // ---- Executable JS Bridge TCK ----
 

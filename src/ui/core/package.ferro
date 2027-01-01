@@ -1,4 +1,5 @@
-/// `ui.core`: pure Atomic Design contracts, ControlBase, events, Markdown, and seam TCKs (zero host caps).
+/// `ui.core`: pure Atomic Design contracts, ControlBase, events, Markdown, the state-store and JS-bridge
+/// contracts with their in-memory providers, and seam TCKs (zero host caps).
 /// `src` is omitted because `parse_package_manifest` forbids `src: "."` via `pkg_git_path_confined`.
 Package {
     name: "ui.core"
