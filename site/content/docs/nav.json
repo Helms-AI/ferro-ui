@@ -1,0 +1,6 @@
+[
+  { "title": "Start", "pages": ["install", "first-screen", "outputs"] },
+  { "title": "Build a screen", "pages": ["layout", "forms", "controls", "own-control", "ready-pages", "themes", "right-to-left"] },
+  { "title": "Use it", "pages": ["clicks", "checks", "swift"] },
+  { "title": "Look up", "pages": ["catalogue", "limits"] }
+]
