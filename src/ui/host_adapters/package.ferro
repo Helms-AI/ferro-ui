@@ -2,7 +2,7 @@
 /// `src` is omitted because `parse_package_manifest` forbids `src: "."` via `pkg_git_path_confined`.
 Package {
     name: "ui.host_adapters"
-    version: "0.7.2"
+    version: "0.7.3"
     caps: [.Fs, .Process]
     deps: [
         Dep { name: "ui.core" }
