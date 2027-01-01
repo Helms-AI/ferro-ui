@@ -6,6 +6,37 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-31
+
+### Fixed
+
+- **`FerroChatThread` transcript scrolling (`hosts/swift-ferro-ui/Sources/FerroUIAssistant/Organisms/FerroChatThread.swift`):** The transcript now follows its latest message only while the end is in view.
+  - It opens at the latest message, without a scroll into place: on first appearance, for the first messages of an empty transcript and when the conversation changes.
+  - While the end is in view, new messages, streamed text, thinking text, tool rows, the trailing feed and a shorter viewport keep it in view. The view moves at once, without animation.
+  - After the person scrolls up, nothing moves the view. A wheel, trackpad or scroller move is told apart from content that grew and from a scroll the view made itself, so a move made while a reply streams is not undone.
+  - Scrolling back to the end, pressing `Latest` or sending a prompt follows again.
+  - A reasoning trace, tool call or host disclosure the person opens stays where it is instead of being pushed out of view.
+  - A transcript a host keeps alive behind another tab keeps its place.
+- **Blank transcript at the end of a conversation:** The transcript loaded its rows as they scrolled into view, so it only guessed how long the conversation was. With messages of very different lengths the guess could be far too long, and the end of the transcript then showed no message. It now lays out every row of what it shows, so the length is measured.
+  - A long conversation shows its latest page of messages, about six screens of a side dock. Sending a prompt and opening another conversation or search start over at the latest page.
+  - Search and `Export .md` still cover every message.
+- **The message being read keeps its place:** While the person is scrolled up, the message at the top of the view stays where it is when earlier messages are shown, when messages above it change height and when the dock gets another width. It is put back in the layout pass, so no frame shows it somewhere else.
+- **Transcript search:** While a query is set the transcript lists matching messages only, without the trailing feed. Changing the query shows the latest match, clearing it shows the latest message, and a query with no match says so.
+- **`FerroToolCallCard`:** Opening and closing the payload is not animated under Reduce Motion.
+
+### Added
+
+- **`Latest` bar in `FerroChatThread` (`hosts/swift-ferro-ui/Sources/FerroUIAssistant/Molecules/FerroTranscriptLatestBar.swift`, internal):** A bar docked under the transcript, shown only while its end is out of view. Its `Latest` button returns to the end. It says when new content arrived below. It takes its own layout space and fits a 280 pt dock.
+- **`Show earlier` row in `FerroChatThread` (`hosts/swift-ferro-ui/Sources/FerroUIAssistant/Molecules/FerroTranscriptEarlierBar.swift`, internal):** The first row of a transcript that has earlier messages it does not show. It says how many there are, and its button shows the page before. It fits a 280 pt dock.
+- **`FerroTranscriptWindow` (`hosts/swift-ferro-ui/Sources/FerroUIKit/FerroTranscriptWindow.swift`, `package` access):** Decides which messages a transcript lays out: pages of about 120 lines of text, counted from the latest message.
+- **`FerroTranscriptDisclosure` and `EnvironmentValues.ferroTranscriptDisclosure` (public):** A view a host puts inside `FerroChatThread` calls `personOpened(settlingAfter:)` just before a disclosure opens, so the transcript keeps it in place.
+- **`FerroTranscriptFollow`, `FerroTranscriptTail` (`hosts/swift-ferro-ui/Sources/FerroUIKit/FerroTranscriptFollow.swift`):** The follow rules as a pure state type with named events and one scroll command. They have `package` access and are used by `FerroChatThread`.
+- Added Swift Testing coverage: the follow rules and the message-list comparison (`FerroUIKitTests/FerroTranscriptFollowTests.swift`), the pages (`FerroUIKitTests/FerroTranscriptWindowTests.swift`), the scroll view measurement and the row that keeps its place (`FerroUIAssistantTests/FerroScrollViewportReaderTests.swift`) and the transcript in a window driven by wheel events and clicks (`FerroUIAssistantTests/FerroChatThreadScrollTests.swift`).
+
+### Changed
+
+- Bumped SemVer lockstep (`VERSION`, `src/ui/core/version.ferro`, `README.md`, `CHANGELOG.md`, and all 11 `package.ferro` manifests) to `0.7.2`.
+
 ## [0.7.1] - 2026-12-31
 
 ### Added
