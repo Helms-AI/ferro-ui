@@ -138,6 +138,37 @@ final class TranscriptHarness {
         return found.filter { $0 !== transcript }
     }
 
+    /// Every scroll view in the hosted view, the transcript's included.
+    var allScrollViews: [NSScrollView] {
+        var found: [NSScrollView] = []
+        Self.collectScrollViews(in: host, into: &found)
+        return found
+    }
+
+    /// The prompt box: the scroll view around the text a person types.
+    var promptBox: NSScrollView? {
+        allScrollViews.first { $0.documentView is NSTextView }
+    }
+
+    /// Where a view is in the hosted view, measured from the hosted view's top-left corner.
+    func frameFromTop(of view: NSView) -> CGRect {
+        let frame = view.convert(view.bounds, to: host)
+        guard !host.isFlipped else { return frame }
+        return CGRect(x: frame.minX, y: host.bounds.height - frame.maxY, width: frame.width, height: frame.height)
+    }
+
+    /// Where a marked view is in the hosted view, measured from the hosted view's top-left
+    /// corner. A view marks itself with `TranscriptRowMarker`.
+    func frameFromTop(ofMarker id: String) -> CGRect? {
+        var frame: CGRect?
+        Self.collectMarkers(in: host) { markerID, marker in
+            if markerID == id {
+                frame = frameFromTop(of: marker)
+            }
+        }
+        return frame
+    }
+
     /// How far below the top of the transcript's viewport each marked row is, for the rows
     /// that exist. A row marks itself with `TranscriptRowMarker`.
     var markedRows: [String: CGFloat] {

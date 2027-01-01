@@ -415,7 +415,18 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
         }
     }
 
+    /// What a conversation without messages shows. It scrolls, so starter prompts and a feed
+    /// that are taller than the dock never push the composer out of the dock.
     private var emptyState: some View {
+        ScrollView {
+            emptyStateContent
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .padding(16)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private var emptyStateContent: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(emptyTitle)
                 .font(.system(size: 14, weight: .semibold))
@@ -456,8 +467,6 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
             }
             trailingFeed()
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(16)
     }
 
     private func messageRow(_ message: FerroChatMessage, disclosure: FerroTranscriptDisclosure) -> some View {
