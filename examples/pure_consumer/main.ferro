@@ -28,12 +28,13 @@ pub fn main() -> u8 {
     let edge: EdgeKvStateStore = EdgeKvStateStore.new("pure-consumer")
     pc_check(mut failed, run_state_store_tck(mut edge).ok, "edge store passes the state store TCK")
 
-    let tokens: ThemeTokens = FerroTheme.new().tokens()
+    let snapshot: ThemeSnapshot = resolve_theme_snapshot(ThemePreferences.default(), ThemeEnvironment.default())
+    let tokens: ThemeTokens = snapshot.tokens
     let b: AppShellBuilder = AppShellBuilder.new("Pure consumer")
     b.with_theme(tokens.id)
     b.add_center_node(UiNode.Button(UiButton.primary("p1", "Primary", "go")))
     let shell: AppShellTemplate = b.build()
-    let with_boot: str = HtmlCssRenderer.new().render_shell(shell.clone(), tokens.clone())
+    let with_boot: str = HtmlCssRenderer.new().render_snapshot(shell.clone(), snapshot)
     pc_check(mut failed, with_boot.contains("data-ferro-runtime=\"browser-dom\""), "html shell carries the browser runtime")
     let without_boot: str = render_shell_with_runtime(shell, tokens, TextDir.Ltr, InlineExprJsRuntime.new(), "", "")
     pc_check(mut failed, !without_boot.contains("data-ferro-runtime=\"browser-dom\""), "inline runtime adds no browser script")

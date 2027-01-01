@@ -2,10 +2,10 @@
 /// `src` is omitted because `parse_package_manifest` forbids `src: "."` via `pkg_git_path_confined`.
 Package {
     name: "ui.host_adapters"
-    version: "0.7.3"
+    version: "0.8.0"
     caps: [.Fs, .Process]
     deps: [
         Dep { name: "ui.core" }
-        Dep { name: "theme", source: .Git { url: "github:Helms-AI/ferro-theme", tag: "v0.3.1" } }
+        Dep { name: "theme", source: .Git { url: "github:Helms-AI/ferro-theme", tag: "v0.4.0" } }
     ]
 }

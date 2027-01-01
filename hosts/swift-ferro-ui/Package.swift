@@ -18,7 +18,8 @@ let package = Package(
         ),
         .testTarget(name: "FerroUIThemeKitTests", dependencies: ["FerroUIThemeKit"]),
         .target(
-            name: "FerroUIKit"
+            name: "FerroUIKit",
+            dependencies: ["FerroUIThemeKit"]
         ),
         .target(
             name: "FerroUIAssistant",
@@ -26,7 +27,7 @@ let package = Package(
         ),
         .testTarget(
             name: "FerroUIKitTests",
-            dependencies: ["FerroUIKit"]
+            dependencies: ["FerroUIKit", "FerroUIThemeKit"]
         ),
         .testTarget(
             name: "FerroUIAssistantTests",
