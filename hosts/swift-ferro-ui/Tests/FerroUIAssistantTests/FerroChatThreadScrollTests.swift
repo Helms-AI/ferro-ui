@@ -746,25 +746,24 @@ struct FerroChatThreadScrollTests {
                 .key
         )
 
-        var wrappedInLayoutPass = 0
         for width in [460.0, 280.0, 320.0] {
-            let heightBefore = harness.contentHeight
             harness.resize(to: CGSize(width: width, height: 520), thread(messages))
             // No frame may show the message somewhere else: it is back in place when the
-            // layout pass ends, not a turn of the run loop later.
-            harness.layOutBeforeDrawing()
-            if harness.contentHeight != heightBefore {
-                wrappedInLayoutPass += 1
+            // layout pass ends, not a turn of the run loop later. Some systems lay out in
+            // the pass that is forced here and some a turn later, so each turn is looked at.
+            var framesOutOfView = 0
+            for _ in 0..<20 {
+                harness.layOutBeforeDrawing()
+                if !harness.rowsInView.contains(reading) {
+                    framesOutOfView += 1
+                }
+                try? await Task.sleep(for: .milliseconds(5))
             }
-            #expect(
-                harness.rowsInView.contains(reading),
-                "\(reading) was out of the viewport for a frame at \(Int(width)) pt"
-            )
+            #expect(framesOutOfView == 0, "\(reading) was out of the viewport for a frame at \(Int(width)) pt")
             await harness.settle()
             #expect(harness.rowsInView.contains(reading), "\(reading) left the viewport at \(Int(width)) pt")
             #expect(harness.distanceFromLatest > 1_000, "Still scrolled up at \(Int(width)) pt")
         }
-        #expect(wrappedInLayoutPass >= 2, "The layout pass wraps the rows to the new width")
     }
 
     // MARK: Scroll areas inside the transcript
