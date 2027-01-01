@@ -325,6 +325,199 @@ struct FerroChatThreadScrollTests {
         #expect(harness.distanceFromLatest <= Self.atLatest)
     }
 
+    @Test("Pressing Latest from far above the end shows the latest messages")
+    func pressingLatestFromFarAboveShowsLatest() async throws {
+        // A dock as large as a real one, and rows of very different heights.
+        let messages = TranscriptFixtures.unevenConversation(count: 90)
+        let last = try #require(messages.last)
+        let harness = TranscriptHarness(size: CGSize(width: 460, height: 700), thread(messages, feedRows: 8))
+        defer { harness.close() }
+        await harness.settle()
+        let fullHeight = harness.scrollView?.frame.height ?? 0
+        #expect(harness.contentHeight > harness.viewportHeight * 3)
+
+        // By the page, as assistive scrolling does, to the top of what is laid out.
+        for _ in 0..<8 {
+            harness.page(up: true)
+            await harness.settle()
+        }
+        let barHeight = fullHeight - (harness.scrollView?.frame.height ?? 0)
+        #expect(barHeight >= 20)
+        #expect(harness.offset <= 1, "The view is at the top of the page")
+        #expect(!harness.rowsInView.contains(last.id))
+
+        harness.click(x: harness.size.width - 40, yFromBottom: barHeight / 2)
+        await harness.settle()
+        #expect(harness.distanceFromLatest <= Self.atLatest)
+        #expect(harness.rowsInView.contains(last.id), "The latest message is drawn, not only scrolled to")
+        #expect(harness.drawsContent(inBottom: 300), "The end of the transcript is not blank")
+    }
+
+    @Test("A dock the host builds on another screen draws the latest messages, also after Latest")
+    func dockBuiltOnAnotherScreenDrawsLatest() async throws {
+        let messages = TranscriptFixtures.unevenConversation(count: 90)
+        let last = try #require(messages.last)
+        let size = CGSize(width: 900, height: 760)
+        let harness = TranscriptHarness(size: size, ScreenSwitchingHost(messages: messages, showsOwnDock: false))
+        defer { harness.close() }
+        await harness.settle()
+
+        harness.show(ScreenSwitchingHost(messages: messages, showsOwnDock: true))
+        await harness.settle()
+        #expect(harness.distanceFromLatest <= Self.atLatest)
+        #expect(harness.rowsInView.contains(last.id), "The new dock opens with its latest message drawn")
+        #expect(harness.drawsContent(inBottom: 300), "The new dock does not open blank")
+
+        let fullHeight = harness.scrollView?.frame.height ?? 0
+        _ = await scrollUp(harness, by: 60)
+        let barHeight = fullHeight - (harness.scrollView?.frame.height ?? 0)
+        #expect(barHeight >= 20)
+        #expect(harness.drawsContent(inBottom: 300), "Scrolled up, the transcript is not blank")
+
+        harness.clickTrailingEndUnderTranscript(barHeight: barHeight)
+        await harness.settle()
+        #expect(harness.scrollView?.frame.height == fullHeight, "The Latest bar is gone")
+        #expect(harness.distanceFromLatest <= Self.atLatest)
+        #expect(harness.rowsInView.contains(last.id), "The latest message is drawn after Latest")
+        #expect(harness.drawsContent(inBottom: 300), "The transcript is not blank after Latest")
+    }
+
+    @Test("Conversations with rows of any height open with their latest row drawn")
+    func unevenConversationsOpenDrawn() async throws {
+        // The same shapes on every run. A transcript that guesses its length rests below
+        // every row for about half of them, at an end that is only guessed.
+        var generator = SeededGenerator(seed: 2026)
+        var failures: [String] = []
+        for round in 0..<10 {
+            let messages = TranscriptFixtures.randomConversation(prefix: "r\(round)-", using: &generator)
+            let feedRows = Int.random(in: 0...8, using: &generator)
+            let height = CGFloat(Int.random(in: 500...900, using: &generator))
+            let lastID = feedRows > 0 ? HostFeed.rowID(feedRows - 1) : try #require(messages.last).id
+
+            let size = CGSize(width: 900, height: height)
+            let harness = TranscriptHarness(size: size, ScreenSwitchingHost(messages: messages, showsOwnDock: false))
+            await harness.settle()
+            harness.show(ScreenSwitchingHost(messages: messages, showsOwnDock: true, feedRows: feedRows))
+            await harness.settle()
+
+            let atLatest = harness.distanceFromLatest <= Self.atLatest
+            let lastIsInView = harness.rowsInView.contains(lastID)
+            let drawn = harness.drawsContent(inBottom: 200)
+            if !atLatest || !lastIsInView || !drawn {
+                failures.append(
+                    "round \(round): \(messages.count) messages, \(feedRows) feed rows, at latest \(atLatest), "
+                        + "last row in view \(lastIsInView), drawn \(drawn)"
+                )
+            }
+            harness.close()
+        }
+        #expect(failures.isEmpty, "\(failures.joined(separator: "\n"))")
+    }
+
+    // MARK: Long conversations
+
+    /// Opens a conversation of several pages in a dock as large as a real one.
+    private func openSeveralPages() async -> (TranscriptHarness, [FerroChatMessage]) {
+        let messages = TranscriptFixtures.unevenConversation(count: 90)
+        let harness = TranscriptHarness(size: CGSize(width: 460, height: 700), thread(messages))
+        await harness.settle()
+        return (harness, messages)
+    }
+
+    /// Scrolls to the top of what is laid out, where the button that shows earlier messages is.
+    private func scrollToEarlierBar(_ harness: TranscriptHarness) async {
+        harness.wheel(deltaY: 200_000)
+        await harness.settle()
+    }
+
+    /// Scrolls to the top of what is laid out and presses the button that shows earlier messages.
+    private func showEarlier(_ harness: TranscriptHarness) async {
+        await scrollToEarlierBar(harness)
+        harness.clickTrailingEndOfFirstRow()
+        await harness.settle()
+    }
+
+    @Test("A long conversation lays out its latest page, and new messages do not move where it starts")
+    func longConversationLaysOutLatestPage() async throws {
+        let (harness, messages) = await openSeveralPages()
+        defer { harness.close() }
+        let laidOut = harness.markedRows
+        #expect(laidOut.count >= 8 && laidOut.count < 40, "A page, not all 90 messages: \(laidOut.count)")
+        #expect(laidOut["u89"] != nil, "The latest message is laid out")
+        #expect(laidOut["u0"] == nil, "The first message is not")
+        #expect(harness.contentHeight > harness.viewportHeight * 3, "A page is several screens long")
+        #expect(harness.distanceFromLatest <= Self.atLatest)
+
+        let first = try #require(messages.first { laidOut[$0.id] != nil })
+        harness.show(thread(messages + [TranscriptFixtures.reply(id: "reply", lines: 4, streaming: false)]))
+        await harness.settle()
+        let grown = harness.markedRows
+        #expect(grown.count == laidOut.count + 1)
+        #expect(grown[first.id] != nil, "The page still starts at the same message")
+        #expect(harness.distanceFromLatest <= Self.atLatest)
+    }
+
+    @Test("Showing earlier messages lays out one more page and leaves the message being read where it is")
+    func showingEarlierKeepsPlace() async throws {
+        let (harness, messages) = await openSeveralPages()
+        defer { harness.close() }
+        let fullHeight = harness.scrollView?.frame.height ?? 0
+        let firstIndex = try #require(messages.firstIndex { harness.markedRows[$0.id] != nil })
+        try #require(firstIndex > 0, "Earlier messages are not laid out")
+
+        await scrollToEarlierBar(harness)
+        let before = harness.markedRows
+        let placeBefore = try #require(before[messages[firstIndex].id])
+        harness.clickTrailingEndOfFirstRow()
+        await harness.settle()
+
+        let after = harness.markedRows
+        #expect(after.count > before.count, "More messages are laid out")
+        #expect(after.count < messages.count, "One page more, not the whole conversation")
+
+        // The message that was first has not moved, and the earlier ones are above it.
+        let place = try #require(after[messages[firstIndex].id])
+        #expect(abs(place - placeBefore) <= 1, "It moved from \(placeBefore) pt to \(place) pt below the top of the view")
+        let earlier = try #require(after[messages[firstIndex - 1].id], "The message before the page is laid out now")
+        #expect(earlier < place)
+        let newFirst = try #require(messages.first { after[$0.id] != nil })
+        #expect((after[newFirst.id] ?? 0) < 0, "The start of the earlier page is a scroll away, above")
+        #expect((harness.scrollView?.frame.height ?? 0) < fullHeight, "The transcript still does not follow")
+        #expect(harness.drawsContent(inBottom: 300))
+    }
+
+    @Test("Sending a prompt starts over at the latest page")
+    func promptStartsOverAtLatestPage() async throws {
+        let (harness, messages) = await openSeveralPages()
+        defer { harness.close() }
+        let page = harness.markedRows.count
+        await showEarlier(harness)
+        let extended = harness.markedRows
+        #expect(extended.count > page)
+        let firstExtended = try #require(messages.first { extended[$0.id] != nil })
+
+        harness.show(thread(messages + [TranscriptFixtures.prompt(id: "prompt")]))
+        await harness.settle()
+        let afterPrompt = harness.markedRows
+        #expect(afterPrompt.count < extended.count)
+        #expect(afterPrompt[firstExtended.id] == nil, "The earlier page is no longer laid out")
+        #expect(harness.rowsInView.contains("prompt"))
+        #expect(harness.distanceFromLatest <= Self.atLatest)
+    }
+
+    @Test("A search finds a message that is not laid out")
+    func searchFindsMessagesOutsideThePage() async {
+        let (harness, _) = await openSeveralPages()
+        defer { harness.close() }
+        #expect(harness.markedRows["u3"] == nil, "Message 3 is on an earlier page")
+
+        // Only message 3 says "answer 3,".
+        let fieldY = harness.size.height - 18
+        #expect(harness.type("answer 3,", intoFieldAtX: 110, yFromBottom: fieldY), "The search field takes the typing")
+        await harness.settle()
+        #expect(harness.rowsInView == ["u3"])
+    }
+
     @Test("Sending a prompt while scrolled up goes to the end and follows again")
     func promptGoesToLatest() async {
         let (harness, messages) = await openLongConversation()
@@ -553,12 +746,25 @@ struct FerroChatThreadScrollTests {
                 .key
         )
 
+        var wrappedInLayoutPass = 0
         for width in [460.0, 280.0, 320.0] {
+            let heightBefore = harness.contentHeight
             harness.resize(to: CGSize(width: width, height: 520), thread(messages))
+            // No frame may show the message somewhere else: it is back in place when the
+            // layout pass ends, not a turn of the run loop later.
+            harness.layOutBeforeDrawing()
+            if harness.contentHeight != heightBefore {
+                wrappedInLayoutPass += 1
+            }
+            #expect(
+                harness.rowsInView.contains(reading),
+                "\(reading) was out of the viewport for a frame at \(Int(width)) pt"
+            )
             await harness.settle()
             #expect(harness.rowsInView.contains(reading), "\(reading) left the viewport at \(Int(width)) pt")
             #expect(harness.distanceFromLatest > 1_000, "Still scrolled up at \(Int(width)) pt")
         }
+        #expect(wrappedInLayoutPass >= 2, "The layout pass wraps the rows to the new width")
     }
 
     // MARK: Scroll areas inside the transcript

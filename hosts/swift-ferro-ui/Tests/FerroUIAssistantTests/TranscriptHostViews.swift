@@ -11,8 +11,16 @@ struct HostFeed: View {
 
     var body: some View {
         ForEach(0..<rows, id: \.self) { row in
-            Text("Feed row \(row)").frame(height: 40)
+            Text("Feed row \(row)")
+                .foregroundStyle(.white)
+                .frame(height: 40)
+                .background(TranscriptRowMarker(id: Self.rowID(row)))
         }
+    }
+
+    /// The identifier a feed row marks itself with, so a test can find it on screen.
+    static func rowID(_ row: Int) -> String {
+        "feed-\(row)"
     }
 }
 
@@ -51,6 +59,46 @@ struct TabbedHost: View {
             Text("Inspector")
                 .tabItem { Text("Inspector") }
                 .tag(1)
+        }
+    }
+}
+
+/// A host that shows the assistant dock on most screens and, on one screen, a dock it builds
+/// itself around a new transcript: a tab bar, the transcript and a composer.
+struct ScreenSwitchingHost: View {
+    let messages: [FerroChatMessage]
+    let showsOwnDock: Bool
+    var feedRows = 0
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Spacer(minLength: 0)
+            if showsOwnDock {
+                VStack(spacing: 0) {
+                    Text("Assistant   Inspector").frame(height: 34)
+                    FerroChatThread(
+                        messages: messages,
+                        tokens: .dark,
+                        onExportMarkdown: { _ in },
+                        onClear: {},
+                        messageAttachment: { TranscriptRowMarker(id: $0.id).frame(height: 1) },
+                        trailingFeed: { HostFeed(rows: feedRows) }
+                    )
+                    FerroPromptComposer(
+                        draft: .constant(""),
+                        isBusy: false,
+                        isExpanded: false,
+                        hasDrawerContent: false,
+                        isCompact: true,
+                        tokens: .dark,
+                        onSend: {},
+                        onStop: {}
+                    )
+                }
+                .frame(width: 460)
+            } else {
+                DockHost(messages: messages, width: 460)
+            }
         }
     }
 }

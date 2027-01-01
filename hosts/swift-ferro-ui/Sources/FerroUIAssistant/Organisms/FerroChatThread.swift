@@ -115,6 +115,15 @@ private struct FerroTranscriptInitialAnchor: ViewModifier {
 /// the person scrolls up nothing moves the view, and a docked Latest bar returns to the end.
 /// Sending a prompt also returns to the end.
 ///
+/// A long conversation lays out its latest page of messages, about six screens of a side
+/// dock. A Show earlier row at the top lays out the page before it. Sending a prompt and
+/// opening another list start over at the latest page. Search and export cover every
+/// message, laid out or not.
+///
+/// While the person is scrolled up, the message at the top of the view stays where it is:
+/// when earlier messages are laid out, when messages above it change height and when the
+/// transcript gets another width.
+///
 /// Another conversation and another search are another list of messages, and every list
 /// opens at its end. A transcript shows another conversation when its first message changes;
 /// hosts whose message identifiers repeat across conversations give the view the
@@ -154,6 +163,7 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
     @State private var expandedReasoning: Set<String> = []
     @State private var collapsedReasoning: Set<String> = []
     @State private var session = FerroTranscriptFollowSession()
+    @State private var window = FerroTranscriptWindow()
     @State private var showsLatestControl = false
     @State private var hasNewContentBelow = false
 
@@ -226,30 +236,38 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
             }
             VStack(spacing: 0) {
                 ScrollView {
-                    VStack(spacing: 0) {
-                        LazyVStack(alignment: .leading, spacing: 12) {
-                            ForEach(visible) { message in
-                                messageRow(message, disclosure: disclosure)
-                            }
-                            if !isSearching {
-                                trailingFeed()
-                            } else if visible.isEmpty {
-                                Text("No messages match your search.")
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(tokens.textMutedColor)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // Every row is laid out, so the length of the content is measured. A
+                    // stack that loads rows as they scroll into view only guesses its length,
+                    // and when it guesses too long the end of the content shows no row.
+                    VStack(alignment: .leading, spacing: 12) {
+                        let hiddenCount = window.hiddenCount(in: visible)
+                        if hiddenCount > 0 {
+                            FerroTranscriptEarlierBar(hiddenCount: hiddenCount, tokens: tokens) {
+                                window.showEarlier(in: visible)
                             }
                         }
-                        .padding(12)
-
-                        // Outside the lazy stack, so that it always exists and scrolling it
-                        // to the bottom edge shows the true end of the content.
+                        ForEach(window.shown(of: visible)) { message in
+                            messageRow(message, disclosure: disclosure)
+                        }
+                        if !isSearching {
+                            trailingFeed()
+                        } else if visible.isEmpty {
+                            Text("No messages match your search.")
+                                .font(.system(size: 12))
+                                .foregroundStyle(tokens.textMutedColor)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                         Color.clear
                             .frame(height: 1)
                             .id(Self.bottomAnchorID)
                     }
+                    .padding(.horizontal, 12)
+                    .padding(.top, 12)
                     .background(
                         FerroScrollViewportReader(
+                            // Once the person scrolls up, the message they read stays where
+                            // it is when earlier messages are laid out or the width changes.
+                            holdsPlace: { !session.follow.isFollowing },
                             onCreate: { session.awaitsOpening = true },
                             onChange: { viewport, cause in
                                 openIfAwaited(using: proxy)
@@ -293,6 +311,14 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
     /// Applies one event to the follow state, publishes what the Latest bar shows and makes
     /// the scroll the state asks for. Scrolling is never animated.
     private func send(_ event: FerroTranscriptFollowEvent, using proxy: ScrollViewProxy) {
+        // A list that opens, and a prompt the person sends, start over at the latest page.
+        if event == .opened || event == .promptSent {
+            var latestPage = window
+            latestPage.open(visibleMessages)
+            if latestPage != window {
+                window = latestPage
+            }
+        }
         let command = session.follow.handle(event)
         let follow = session.follow
         if showsLatestControl != follow.showsLatestControl {
@@ -559,6 +585,7 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                 .stroke(tokens.borderSubtleColor, lineWidth: 1)
         )
         .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+        .background(FerroTranscriptRowAnchor().accessibilityHidden(true))
     }
 
     private func reasoningDisclosure(
