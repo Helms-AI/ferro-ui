@@ -158,18 +158,31 @@ struct FerroAssistantPanelFitTests {
     @Test("A new conversation scrolls when its prompts and feed are taller than the dock")
     func newConversationScrolls() async throws {
         let lastFeedRow = HostFeed.rowID(11)
+        // The dock is tall enough to show a whole row of the feed whatever the composer's
+        // height on this system, and much shorter than the prompts and the feed.
         let harness = TranscriptHarness(
-            size: CGSize(width: 720, height: 520),
-            bottomDock(height: 220, starterPrompts: Self.starterPrompts, feedRows: 12)
+            size: CGSize(width: 720, height: 620),
+            bottomDock(height: 320, starterPrompts: Self.starterPrompts, feedRows: 12)
         )
         defer { harness.close() }
         await harness.settle()
 
         #expect(harness.contentHeight > harness.viewportHeight, "The prompts and feed are taller than the dock")
+        #expect(harness.offset == 0, "A new conversation opens at its top")
         #expect(!harness.rowsInView.contains(lastFeedRow))
         harness.wheel(deltaY: -4_000)
         await harness.settle()
-        #expect(harness.rowsInView.contains(lastFeedRow), "Scrolling reaches the last row of the feed")
+        #expect(harness.offset > 0, "The wheel moves the conversation")
+        #expect(harness.distanceFromLatest < 1, "Scrolling reaches the end of the conversation")
+
+        // The room a dock leaves the conversation depends on the system's control sizes, and
+        // can be less than one row of the feed. So look for the row's lower edge, not its top.
+        let lastRowTop = try #require(harness.markedRows[lastFeedRow], "The last row of the feed is laid out")
+        let lastRowEnd = lastRowTop + HostFeed.rowHeight
+        #expect(
+            lastRowEnd > 0 && lastRowEnd <= harness.viewportHeight,
+            "The last row of the feed ends at \(lastRowEnd) in a viewport \(harness.viewportHeight) high"
+        )
     }
 
     // MARK: Tables
