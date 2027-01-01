@@ -1,4 +1,5 @@
 import Foundation
+import FerroUIThemeKit
 import Testing
 @testable import FerroUIKit
 
@@ -299,9 +300,9 @@ struct FerroThemeContractParityTests {
 
 @Suite("Resolved appearance")
 struct FerroThemeSnapshotTests {
-    private func midnight() throws -> Data {
+    private func midnight(_ file: String = "midnight.snapshot.json") throws -> Data {
         let tests = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-        return try Data(contentsOf: tests.appendingPathComponent("../../../../examples/themes/midnight.snapshot.json"))
+        return try Data(contentsOf: tests.appendingPathComponent("../../../../examples/themes/").appendingPathComponent(file))
     }
 
     @Test("The host keeps the resolved Midnight palette and both revisions")
@@ -310,13 +311,37 @@ struct FerroThemeSnapshotTests {
         #expect(appearance.id == "ada.midnight")
         #expect(appearance.name == "Midnight")
         #expect(appearance.mode == .dark)
-        #expect(appearance.tokens.isDark)
-        #expect(appearance.tokens.accent.hexString == "#1d4ed8")
-        #expect(appearance.tokens.radiusSm == 6)
+        let tokens = try FerroThemeTokens(snapshot: appearance)
+        #expect(tokens.isDark)
+        #expect(tokens.accent.hexString == "#1d4ed8")
+        #expect(tokens.radiusSm == 6)
         #expect(appearance.density == .touch)
         #expect(appearance.reducedMotion)
         #expect(appearance.revision == 11)
         #expect(appearance.contentRevision == 17)
+    }
+
+    @Test("The shared resolver and SwiftUI IR supply the same Midnight snapshot")
+    func sharedResolverParity() throws {
+        let source = try midnight("midnight.ferro-theme.json")
+        let resolved = try FerroThemeResolver.shared.resolve(
+            preferences: .init(theme: "ada.midnight", density: .touch, motion: .reduced, revision: 11),
+            source: source, system: .init(isDark: true), contentRevision: 17
+        )
+        let emitted = try JSONDecoder().decode(FerroThemeSnapshot.self, from: midnight())
+        #expect(resolved == emitted)
+    }
+
+    @Test("Every resolved built-in maps to the corresponding native control tokens")
+    func controlTokenParity() throws {
+        for id in FerroThemeResolver.builtInIDs {
+            let expected = try #require(FerroThemeTokens.preset(id: id))
+            let snapshot = try FerroThemeResolver.shared.resolve(
+                preferences: .init(theme: id), system: .init(isDark: expected.isDark)
+            )
+            #expect(snapshot.id == id)
+            #expect(try FerroThemeTokens(snapshot: snapshot) == expected)
+        }
     }
 
     @Test("The native bridge rejects incompatible contracts and malformed tokens")
@@ -329,8 +354,9 @@ struct FerroThemeSnapshotTests {
             fixture.replacingOccurrences(of: "#1d4ed8", with: "#abc"),
             fixture.replacingOccurrences(of: "\"mode\":\"dark\"", with: "\"mode\":\"system\""),
         ] {
-            #expect(throws: DecodingError.self) {
-                try JSONDecoder().decode(FerroThemeSnapshot.self, from: Data(invalid.utf8))
+            let snapshot = try JSONDecoder().decode(FerroThemeSnapshot.self, from: Data(invalid.utf8))
+            #expect(throws: FerroThemeError.invalidSnapshot) {
+                try FerroThemeTokens(snapshot: snapshot)
             }
         }
     }
