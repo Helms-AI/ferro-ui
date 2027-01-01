@@ -2,6 +2,7 @@
 Workspace {
     members: [
         "src/ui/core",
+        "src/ui/host_adapters",
         "src/ui/atoms",
         "src/ui/molecules",
         "src/ui/organisms",

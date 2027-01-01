@@ -12,6 +12,7 @@
     ".claude/skills/rule-hub--ferro-hub--workflows--ferro-branding/SKILL.md",
     ".claude/skills/rule-hub--ferro-hub--workflows--gitflow-release/SKILL.md",
     ".claude/skills/rule-hub--ferro-hub--workflows--new-ferro-repo/SKILL.md",
+    ".codex/rules/rulebook-centralized-workflows-only.rules",
     ".codex/rules/rulebook-ferro-git-safety.rules",
     "AGENTS.md",
     "CLAUDE.md"
