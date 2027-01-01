@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.3] - 2027-01-01
+
 ### Fixed
 
 - **`FerroPromptComposer` prompt box height (`hosts/swift-ferro-ui/Sources/FerroUIAssistant/Molecules/FerroPromptComposer.swift`):** The prompt box took all the height it was offered, up to 140 points, even when it was empty. In a short dock that pushed the model menu and `Send` below the dock's edge. The box is now as tall as its text: one line when empty, a line more for each line typed, and at most 140 points, after which the text scrolls inside it.
