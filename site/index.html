@@ -20,33 +20,33 @@
     <main id="main">
       <section class="hero">
         <div class="words">
-          <h1><span>Build one screen. </span><span>Draw it three ways.</span></h1>
-          <div><p>Ferro UI turns one description into a web page, terminal text, or JSON for SwiftUI.</p>
-          <p class="actions"><a class="button" href="#install">Install Ferro UI</a><a href="#controls">Browse the controls</a></p></div>
+          <h1>Build one screen. Draw it three ways.</h1>
+          <p>Ferro UI turns one description into a web page, terminal text, or JSON for SwiftUI.</p>
+          <p class="actions"><a class="button" href="#install">Install Ferro UI</a><a href="#controls">Browse the controls</a></p>
         </div>
-        <div class="casting" data-wide="all">
-          <picture class="mill"><source media="(max-width: 600px)" srcset="/images/mill-tall.avif" /><img src="/images/mill.avif" width="1672" height="941" alt="One app window modelled in steel, in three strips. The first is milled in sharp relief, the second is punched with a grid of holes, and the third is polished and rounded. The same button glows red in each." /></picture>
-          <picture class="punch"><source media="(max-width: 600px)" srcset="/images/punch-tall.avif" /><img src="/images/punch.avif" width="1672" height="941" alt="" /></picture>
-          <picture class="polish"><source media="(max-width: 600px)" srcset="/images/polish-tall.avif" /><img src="/images/polish.avif" width="1672" height="941" alt="" /></picture>
-        </div>
-        <fieldset class="pick"><legend>Show the window as</legend>
-          <label><input type="radio" name="wide" value="all" checked /><span>All three</span></label><label><input type="radio" name="wide" value="mill" /><span>Web page</span></label><label><input type="radio" name="wide" value="punch" /><span>Terminal</span></label><label><input type="radio" name="wide" value="polish" /><span>SwiftUI</span></label>
+        <fieldset class="plates" id="plates"><legend>Put in another description</legend>
+          <label><input type="radio" name="plate" value="agents" checked /><span>Night shift</span></label><label><input type="radio" name="plate" value="orders" /><span>Bakery</span></label><label><input type="radio" name="plate" value="trains" /><span>Trains</span></label>
         </fieldset>
+        <figure class="projector" id="projector">
+          <picture><source media="(max-aspect-ratio: 1/1)" srcset="/images/projector-tall.avif" type="image/avif" width="900" height="1600" /><img src="/images/projector.avif" width="1920" height="1080" fetchpriority="high" alt="A small worker pushes a steel plate with a glowing edge into a projector. Its head is the Ferro UI mark. Three beams light up three screens on the wall." /></picture>
+          <div class="wall" aria-hidden="true"><div class="shot" data-as="web"><b>Web page</b><iframe title="The screen as a web page" tabindex="-1" sandbox="allow-same-origin" scrolling="no"></iframe></div><div class="shot" data-as="terminal"><b>Terminal</b><pre></pre></div><div class="shot" data-as="swiftui"><b>SwiftUI</b><pre></pre></div></div>
+        </figure>
       </section>
 
       <section id="outputs" class="outputs">
-        <div class="head"><h2>The same bakery, three times</h2><p>One short function describes this order screen. Choose an output to see what the library returns.</p></div>
+        <div class="head"><h2>Look at each one up close</h2><p>One short function describes the screen that you chose. This is what the library returns for it.</p></div>
         <div class="bench">
-          <div class="code source"><p class="label" id="source-name">orders.ferro</p><pre tabindex="0" aria-labelledby="source-name"><code id="source"></code></pre></div>
+          <div class="code source"><p class="label" id="source-name">agents.ferro</p><pre tabindex="0" aria-labelledby="source-name"><code id="source"></code></pre></div>
           <div class="result">
             <fieldset class="two"><legend>Output</legend><label><input type="radio" name="output" value="web" checked /><span>Web page</span></label><label><input type="radio" name="output" value="terminal" /><span>Terminal</span></label><label><input type="radio" name="output" value="swiftui" /><span>SwiftUI</span></label></fieldset>
-            <div class="screen" id="screen" role="img" aria-label="The order screen as a web page, with two figures and a list of three orders"></div>
+            <div class="screen" id="screen" role="img" aria-label="The Night shift screen as a web page"></div>
             <p class="note" id="output-note"></p>
           </div>
         </div>
       </section>
 
       <section id="controls" class="controls">
+        <figure class="store"><img src="/images/store.avif" width="1920" height="1080" loading="lazy" alt="The worker takes a steel switch from one of many drawers in a long store room." /></figure>
         <div class="head"><h2>312 controls, each drawn by the library</h2><p>Find one, see it as a web page and in a terminal, and copy the code that made it.</p></div>
         <div class="finder">
           <div class="list">
@@ -68,14 +68,15 @@
       </section>
 
       <section class="rules">
-        <div class="head"><h2>It tells you when a screen is getting messy</h2><p>Run the check in your tests. It reads the same description that draws the screen.</p></div>
+        <img src="/images/check.avif" width="1200" height="800" loading="lazy" alt="The worker looks through a magnifying glass at a panel with two big red buttons, and raises a finger." />
+        <div class="side"><div class="head"><h2>It tells you when a screen is getting messy</h2><p>Run the check in your tests. It reads the same description that draws the screen.</p></div>
         <ul>
           <li><strong>One main button</strong><span>A second primary button on a screen is an error.</span></li>
           <li><strong>Labels that stay</strong><span>A field needs a label, and not only a placeholder.</span></li>
           <li><strong>Few badges</strong><span>A row with too many badges fails.</span></li>
           <li><strong>Readable colours</strong><span>A control with its own colours has to reach the contrast for level AA.</span></li>
         </ul>
-        <p><a href="docs/checks/">See every rule</a></p>
+        <p><a href="docs/checks/">See every rule</a></p></div>
       </section>
 
       <section id="install" class="install">

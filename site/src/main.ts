@@ -10,10 +10,6 @@ import { startOutputs } from './outputs';
 startMotion();
 startCopy();
 
-const casting = document.querySelector<HTMLElement>('.casting');
-for (const radio of document.querySelectorAll<HTMLInputElement>('[name=wide]')) {
-  radio.addEventListener('change', () => { if (casting && radio.checked) casting.dataset['wide'] = radio.value; });
-}
 void startOutputs();
 
 // The catalogue is large, so it loads when the visitor gets near it.

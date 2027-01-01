@@ -1,0 +1,60 @@
+namespace app;
+
+@noinline
+pub fn agents(theme_id: str) -> AppShellTemplate {
+    let app: AppShellBuilder = AppShellBuilder.new("Night shift")
+    app.with_theme(theme_id)
+
+    let nav: Vec<SidebarNavItem> = Vec.new()
+    nav.push(SidebarNavItem { id: "run", label: "Running", active: true })
+    nav.push(SidebarNavItem { id: "wait", label: "Waiting for you", active: false })
+    nav.push(SidebarNavItem { id: "done", label: "Done", active: false })
+    app.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Agents", items: nav, footer: Vec.new() }))
+
+    let bar: Vec<UiNode> = Vec.new()
+    let add: UiButton = UiButton.primary("new", "Give a task", "new_task")
+    ui_push_button(mut bar, mut add)
+    app.add_toolbar(Toolbar { id: "bar", items: bar })
+
+    app.add_center_node(UiNode.MetricCard(MetricCard.new("Running", "3", "One has asked a question")))
+    app.add_center_node(UiNode.MetricCard(MetricCard.new("Done tonight", "12", "All tests passed")))
+
+    let rows: Vec<ListRow> = Vec.new()
+    let r1: ListRow = ListRow.new("a1", "Fix the login test", "4 minutes so far")
+    r1.badges.push(UiBadge.new("Running", BadgeKind.Status))
+    rows.push(r1)
+    let r2: ListRow = ListRow.new("a2", "Update the docs", "Which version do you mean?")
+    r2.badges.push(UiBadge.new("Waiting", BadgeKind.Status))
+    rows.push(r2)
+    let r3: ListRow = ListRow.new("a3", "Remove old flags", "18 files changed")
+    r3.badges.push(UiBadge.new("Done", BadgeKind.Status))
+    rows.push(r3)
+    let cols: Vec<str> = Vec.new()
+    cols.push("Task")
+    cols.push("Status")
+    app.add_center_node(UiNode.DataTable(DataTable.new("agents", cols, rows)))
+    app.build()
+}
+
+pub fn main() -> u8 {
+    let which: str = std.sys.Env.raw_arg(1u64)
+    let id: str = std.sys.Env.raw_arg(2u64)
+    let t: ThemeTokens = resolve_theme_by_id(id)
+    let shell: AppShellTemplate = agents(id)
+    if which == "audit" {
+        let rep: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "agents", "Night shift", shell))
+        let i: u64 = 0u64
+        while i < rep.violations.len() {
+            std.sys.Stdio.write_out(rep.violations[i].rule)
+            std.sys.Stdio.write_out(" ")
+            std.sys.Stdio.write_out(rep.violations[i].message)
+            std.sys.Stdio.write_out("\n")
+            i = i + 1u64
+        }
+        std.sys.Stdio.write_out(if rep.ok { "ok\n" } else { "failed\n" })
+        return 0u8
+    }
+    let out: str = if which == "tui" { TuiAnsiRenderer.new().render_shell(shell, t) } else if which == "swift" { SwiftUiIrRenderer.new().render_shell(shell, t) } else { HtmlCssRenderer.new().render_shell(shell, t) }
+    std.sys.Stdio.write_out(out)
+    0u8
+}
