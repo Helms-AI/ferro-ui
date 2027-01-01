@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ferro UI: build one screen, draw it three ways</title>
+    <meta name="application-name" content="Ferro UI" />
+    <meta name="description" content="Ferro UI is an interface library for the Ferro language. Describe a screen once, and get HTML, terminal text or a JSON description for SwiftUI. Browse 312 controls, drawn by the library itself." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="bar">
+      <a class="name" href="#main"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M6 6H21V43H43V34H58V58H6Z" /><path fill="#dc2626" d="M43 6H58V28H37Z" /></svg>Ferro UI</a>
+      <nav aria-label="Page"><a href="#outputs">Outputs</a><a href="#controls">Controls</a><a href="docs/install/">Docs</a></nav>
+    </header>
+    <main id="main">
+      <section class="hero">
+        <div class="words">
+          <h1>Build one screen. Draw it three ways.</h1>
+          <p>Ferro UI turns one description into a web page, terminal text, or JSON for SwiftUI.</p>
+          <p class="actions"><a class="button" href="#install">Install Ferro UI</a><a href="#controls">Browse the controls</a></p>
+        </div>
+        <fieldset class="plates" id="plates"><legend>Put in another description</legend>
+          <label><input type="radio" name="plate" value="agents" checked /><span>Night shift</span></label><label><input type="radio" name="plate" value="orders" /><span>Bakery</span></label><label><input type="radio" name="plate" value="trains" /><span>Trains</span></label>
+        </fieldset>
+        <figure class="projector" id="projector">
+          <picture><source media="(max-aspect-ratio: 1/1)" srcset="/images/projector-tall.avif" type="image/avif" width="900" height="1600" /><img src="/images/projector.avif" width="1920" height="1080" fetchpriority="high" alt="A small worker pushes a steel plate with a glowing edge into a projector. Its head is the Ferro UI mark. Three beams light up three screens on the wall." /></picture>
+          <div class="wall" aria-hidden="true"><div class="shot" data-as="web"><b>Web page</b><iframe title="The screen as a web page" tabindex="-1" sandbox="allow-same-origin" scrolling="no"></iframe></div><div class="shot" data-as="terminal"><b>Terminal</b><pre></pre></div><div class="shot" data-as="swiftui"><b>SwiftUI</b><pre></pre></div></div>
+        </figure>
+      </section>
+
+      <section id="outputs" class="outputs">
+        <div class="head"><h2>Look at each one up close</h2><p>One short function describes the screen that you chose. This is what the library returns for it.</p></div>
+        <div class="bench">
+          <div class="code source"><p class="label" id="source-name">agents.ferro</p><pre tabindex="0" aria-labelledby="source-name"><code id="source"></code></pre></div>
+          <div class="result">
+            <fieldset class="two"><legend>Output</legend><label><input type="radio" name="output" value="web" checked /><span>Web page</span></label><label><input type="radio" name="output" value="terminal" /><span>Terminal</span></label><label><input type="radio" name="output" value="swiftui" /><span>SwiftUI</span></label></fieldset>
+            <div class="screen" id="screen" role="img" aria-label="The Night shift screen as a web page"></div>
+            <p class="note" id="output-note"></p>
+          </div>
+        </div>
+      </section>
+
+      <section id="controls" class="controls">
+        <figure class="store"><img src="/images/store.avif" width="1920" height="1080" loading="lazy" alt="The worker takes a steel switch from one of many drawers in a long store room." /></figure>
+        <div class="head"><h2>312 controls, each drawn by the library</h2><p>Find one, see it as a web page and in a terminal, and copy the code that made it.</p></div>
+        <div class="finder">
+          <div class="list">
+            <label for="find">Find a control</label><input id="find" type="search" placeholder="Calendar, button, table" autocomplete="off" />
+            <label for="group">Group</label><select id="group"><option value="">All groups</option></select>
+            <p id="found" role="status"></p>
+            <div id="names" class="names" role="listbox" aria-label="Controls" tabindex="0"></div>
+          </div>
+          <article class="detail" aria-live="off">
+            <div class="title"><h3 id="control-title"></h3><p id="control-file"></p></div>
+            <div class="stage" id="control-stage" role="img"></div>
+            <p class="needs" id="control-needs"></p>
+            <div class="pair">
+              <div><h4>In a terminal</h4><pre id="control-text" tabindex="0" aria-label="The control in a terminal"></pre></div>
+              <div class="code"><h4>The code</h4><pre tabindex="0" aria-label="The code for this control"><code id="control-code"></code></pre><button type="button" data-copy>Copy</button></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="rules">
+        <img src="/images/check.avif" width="1200" height="800" loading="lazy" alt="The worker looks through a magnifying glass at a panel with two big red buttons, and raises a finger." />
+        <div class="side"><div class="head"><h2>It tells you when a screen is getting messy</h2><p>Run the check in your tests. It reads the same description that draws the screen.</p></div>
+        <ul>
+          <li><strong>One main button</strong><span>A second primary button on a screen is an error.</span></li>
+          <li><strong>Labels that stay</strong><span>A field needs a label, and not only a placeholder.</span></li>
+          <li><strong>Few badges</strong><span>A row with too many badges fails.</span></li>
+          <li><strong>Readable colours</strong><span>A control with its own colours has to reach the contrast for level AA.</span></li>
+        </ul>
+        <p><a href="docs/checks/">See every rule</a></p></div>
+      </section>
+
+      <section id="install" class="install">
+        <h2>Install it</h2>
+        <p>You need Ferro 0.5.2. Ferro UI comes in several packages that need each other, so start from this tested set.</p>
+        <div class="code"><pre tabindex="0" aria-label="Install command"><code id="install-code"></code></pre><button type="button" data-copy>Copy</button></div>
+        <nav class="next" aria-label="Documentation">
+          <a href="docs/first-screen/"><strong>Your first screen</strong>Build the bakery page.</a>
+          <a href="docs/outputs/"><strong>Choose an output</strong>What each one can do, and what it can’t.</a>
+          <a href="docs/controls/"><strong>Use a control</strong>And the styles that it needs.</a>
+          <a href="docs/limits/"><strong>Known limits</strong>Read this before you depend on it.</a>
+        </nav>
+      </section>
+    </main>
+    <footer><p>Ferro UI is made by Helms AI.</p><p><a href="https://github.com/Helms-AI/ferro-ui">Source</a><a href="docs/install/">Documentation</a></p></footer>
+  </body>
+</html>

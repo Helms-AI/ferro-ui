@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "renderer": "swiftui-ir",
+  "contract_id": "@ferro/renderer@1",
+  "dir": "ltr",
+  "title": "Morning orders",
+  "theme": {
+    "id": "ferro",
+    "name": "Ferro",
+    "is_dark": true,
+    "bg_canvas": "#0b0d12",
+    "bg_surface": "#131720",
+    "bg_elevated": "#1c212e",
+    "border_subtle": "#272e3f",
+    "border_strong": "#3e4860",
+    "text_primary": "#f1f5f9",
+    "text_secondary": "#a1adbf",
+    "text_muted": "#8a95aa",
+    "accent": "#dc2626",
+    "accent_fg": "#ffffff",
+    "success": "#34d399",
+    "warning": "#fbbf24",
+    "danger": "#f87171",
+    "info": "#38bdf8",
+    "signal": "#f97316",
+    "signal_node": "#f97316",
+    "focus_ring": "#dc2626",
+    "accent_soft": "#2c1114",
+    "signal_soft": "#2e1709",
+    "success_soft": "#0b2920",
+    "warning_soft": "#2b2109",
+    "danger_soft": "#2e1114",
+    "info_soft": "#0e2536",
+    "radius_sm": 4,
+    "radius_md": 8,
+    "radius_lg": 12,
+    "space_xs": 4,
+    "space_sm": 8,
+    "space_md": 12,
+    "space_lg": 16,
+    "space_xl": 24,
+    "font_display": "\"Syne\", -apple-system, BlinkMacSystemFont, sans-serif",
+    "font_sans": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Inter, sans-serif",
+    "font_mono": "\"IBM Plex Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+    "dur_fast_ms": 120,
+    "dur_med_ms": 200,
+    "dur_slow_ms": 400,
+    "ease_curve": "cubic-bezier(0.2,0,0,1)"
+  },
+  "nodes": [
+    {
+      "kind": "toolbar",
+      "id": "bar",
+      "items": [
+        {
+          "kind": "button",
+          "id": "add",
+          "label": "Add order",
+          "tone": "neutral",
+          "action_id": "add_order",
+          "disabled": false,
+          "size": "md"
+        }
+      ]
+    },
+    {
+      "kind": "split_pane",
+      "sidebar_width": 248,
+      "min_center_width": 520,
+      "sidebar": [
+        {
+          "kind": "sidebar_nav",
+          "title": "Bakery",
+          "item_count": 3,
+          "items": [
+            {
+              "id": "today",
+              "label": "Today",
+              "active": true
+            },
+            {
+              "id": "week",
+              "label": "This week",
+              "active": false
+            },
+            {
+              "id": "recipes",
+              "label": "Recipes",
+              "active": false
+            }
+          ]
+        }
+      ],
+      "center": [
+        {
+          "kind": "metric_card",
+          "label": "Loaves",
+          "value": "48",
+          "detail": "12 are in the oven"
+        },
+        {
+          "kind": "metric_card",
+          "label": "Next pickup",
+          "value": "07:30",
+          "detail": "Order 3, two rye"
+        },
+        {
+          "kind": "data_table",
+          "id": "orders",
+          "row_count": 3,
+          "columns": [
+            "Customer",
+            "Status"
+          ],
+          "rows": [
+            {
+              "kind": "list_row",
+              "id": "o1",
+              "title": "Corner cafe",
+              "subtitle": "20 rolls, 6 baguettes",
+              "badge_count": 1,
+              "badges": [
+                {
+                  "kind": "badge",
+                  "label": "Ready",
+                  "badge_kind": "status"
+                }
+              ],
+              "actions": []
+            },
+            {
+              "kind": "list_row",
+              "id": "o2",
+              "title": "School kitchen",
+              "subtitle": "18 wholemeal loaves",
+              "badge_count": 1,
+              "badges": [
+                {
+                  "kind": "badge",
+                  "label": "Baking",
+                  "badge_kind": "status"
+                }
+              ],
+              "actions": []
+            },
+            {
+              "kind": "list_row",
+              "id": "o3",
+              "title": "Market stall",
+              "subtitle": "2 rye, 2 seeded",
+              "badge_count": 1,
+              "badges": [
+                {
+                  "kind": "badge",
+                  "label": "Waiting",
+                  "badge_kind": "status"
+                }
+              ],
+              "actions": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "slots": []
+}

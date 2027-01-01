@@ -1,0 +1,17 @@
+Package {
+    name: "app"
+    entry: "app.main"
+    caps: [.Stdio, .Env, .Fs, .Process]
+    deps: [
+        Dep { name: "theme", source: .Git { url: "https://github.com/Helms-AI/ferro-theme.git", tag: "v0.3.1" } }
+        Dep { name: "ui.pages", source: .Git { url: "https://github.com/Helms-AI/ferro-ui.git", tag: "v0.7.2", path: "src/ui/pages" } }
+        Dep { name: "ui.sys_controls", source: .Git { url: "https://github.com/Helms-AI/ferro-ui.git", tag: "v0.7.2", path: "src/ui/sys_controls" } }
+        Dep { name: "ui.renderers", source: .Git { url: "https://github.com/Helms-AI/ferro-ui.git", tag: "v0.7.2", path: "src/ui/renderers" } }
+        Dep { name: "ui.real_time", source: .Git { url: "https://github.com/Helms-AI/ferro-ui.git", tag: "v0.7.2", path: "src/ui/real-time" } }
+        Dep { name: "ui.docs", source: .Git { url: "https://github.com/Helms-AI/ferro-ui.git", tag: "v0.7.2", path: "src/ui/docs" }, caps: [.Fs, .Process] }
+    ]
+    grants: [
+        Grant { via: ["ui.pages", "ui.core"], source: .Git { url: "https://github.com/Helms-AI/ferro-ui.git", path: "src/ui/core" }, caps: [.Fs, .Process] }
+        Grant { via: ["ui.real_time", "ui.genui"], source: .Git { url: "https://github.com/Helms-AI/ferro-ui.git", path: "src/ui/genui" }, caps: [.Env, .Fs, .Process] }
+    ]
+}
