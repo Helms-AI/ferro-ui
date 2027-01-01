@@ -75,7 +75,7 @@ public struct FerroRgb: Equatable, Hashable, Codable, Sendable {
     }
 }
 
-/// Official `Helms-AI/ferro-theme@v0.3.1` (`@ferro/theme@2`) theme preset identifiers.
+/// Official `Helms-AI/ferro-theme@v0.4.0` (`@ferro/theme@2`) theme preset identifiers.
 public enum FerroThemePreset: String, CaseIterable, Equatable, Hashable, Codable, Sendable {
     case ferro = "ferro"
     case ferroLight = "ferro-light"
@@ -85,7 +85,7 @@ public enum FerroThemePreset: String, CaseIterable, Equatable, Hashable, Codable
     case cobaltLight = "cobalt-light"
     case highContrast = "high-contrast"
 
-    /// Canonical token bundle mirrored verbatim from `ferro-theme@v0.3.1`.
+    /// Canonical token bundle mirrored verbatim from `ferro-theme@v0.4.0`.
     public var tokens: FerroThemeTokens {
         switch self {
         case .ferro:
@@ -107,10 +107,10 @@ public enum FerroThemePreset: String, CaseIterable, Equatable, Hashable, Codable
 }
 
 /// Semantic theme token bundle driving every `FerroUIAssistant` control.
-/// Built-in presets mirror `Helms-AI/ferro-theme@v0.3.1` (`@ferro/theme@2`) verbatim.
+/// Built-in presets mirror `Helms-AI/ferro-theme@v0.4.0` (`@ferro/theme@2`) verbatim.
 public struct FerroThemeTokens: Equatable, Codable, Sendable {
     public static let themeContractID = "@ferro/theme@2"
-    public static let themeContractVersion = "0.3.1"
+    public static let themeContractVersion = "0.4.0"
 
     public let bgCanvas: FerroRgb
     public let bgSurface: FerroRgb
@@ -162,7 +162,7 @@ public struct FerroThemeTokens: Equatable, Codable, Sendable {
         self.isDark = isDark
     }
 
-    /// Flagship Dark (`ferro`, `ferro-theme@v0.3.1`).
+    /// Flagship Dark (`ferro`, `ferro-theme@v0.4.0`).
     public static let ferro = FerroThemeTokens(
         bgCanvas: FerroRgb(r: 0x0B, g: 0x0D, b: 0x12),
         bgSurface: FerroRgb(r: 0x13, g: 0x17, b: 0x20),
@@ -181,7 +181,7 @@ public struct FerroThemeTokens: Equatable, Codable, Sendable {
         isDark: true
     )
 
-    /// Flagship Light (`ferro-light`, `ferro-theme@v0.3.1`).
+    /// Flagship Light (`ferro-light`, `ferro-theme@v0.4.0`).
     public static let ferroLight = FerroThemeTokens(
         bgCanvas: FerroRgb(r: 0xF8, g: 0xFA, b: 0xFC),
         bgSurface: FerroRgb(r: 0xFF, g: 0xFF, b: 0xFF),
@@ -200,7 +200,7 @@ public struct FerroThemeTokens: Equatable, Codable, Sendable {
         isDark: false
     )
 
-    /// Deep Slate Dark (`obsidian`, `ferro-theme@v0.3.1`).
+    /// Deep Slate Dark (`obsidian`, `ferro-theme@v0.4.0`).
     public static let obsidian = FerroThemeTokens(
         bgCanvas: FerroRgb(r: 0x0B, g: 0x0F, b: 0x17),
         bgSurface: FerroRgb(r: 0x12, g: 0x18, b: 0x26),
@@ -219,7 +219,7 @@ public struct FerroThemeTokens: Equatable, Codable, Sendable {
         isDark: true
     )
 
-    /// Crisp Editorial Light (`paper`, `ferro-theme@v0.3.1`).
+    /// Crisp Editorial Light (`paper`, `ferro-theme@v0.4.0`).
     public static let paper = FerroThemeTokens(
         bgCanvas: FerroRgb(r: 0xF8, g: 0xFA, b: 0xFC),
         bgSurface: FerroRgb(r: 0xFF, g: 0xFF, b: 0xFF),
@@ -238,7 +238,7 @@ public struct FerroThemeTokens: Equatable, Codable, Sendable {
         isDark: false
     )
 
-    /// Cool Blue-Slate Dark (`cobalt`, `ferro-theme@v0.3.1`).
+    /// Cool Blue-Slate Dark (`cobalt`, `ferro-theme@v0.4.0`).
     public static let cobalt = FerroThemeTokens(
         bgCanvas: FerroRgb(r: 0x09, g: 0x0D, b: 0x16),
         bgSurface: FerroRgb(r: 0x11, g: 0x18, b: 0x27),
@@ -257,7 +257,7 @@ public struct FerroThemeTokens: Equatable, Codable, Sendable {
         isDark: true
     )
 
-    /// Cool Blue-Slate Light (`cobalt-light`, `ferro-theme@v0.3.1`).
+    /// Cool Blue-Slate Light (`cobalt-light`, `ferro-theme@v0.4.0`).
     public static let cobaltLight = FerroThemeTokens(
         bgCanvas: FerroRgb(r: 0xF3, g: 0xF8, b: 0xFF),
         bgSurface: FerroRgb(r: 0xFF, g: 0xFF, b: 0xFF),
@@ -276,7 +276,7 @@ public struct FerroThemeTokens: Equatable, Codable, Sendable {
         isDark: false
     )
 
-    /// WCAG 2.1 AAA (`>= 7.0:1`) High Contrast (`high-contrast`, `ferro-theme@v0.3.1`).
+    /// WCAG 2.1 AAA (`>= 7.0:1`) High Contrast (`high-contrast`, `ferro-theme@v0.4.0`).
     public static let highContrast = FerroThemeTokens(
         bgCanvas: FerroRgb(r: 0x00, g: 0x00, b: 0x00),
         bgSurface: FerroRgb(r: 0x0A, g: 0x0A, b: 0x0A),
@@ -295,16 +295,16 @@ public struct FerroThemeTokens: Equatable, Codable, Sendable {
         isDark: true
     )
 
-    /// Canonical default dark theme (`ferro`, `ferro-theme@v0.3.1`).
+    /// Canonical default dark theme (`ferro`, `ferro-theme@v0.4.0`).
     public static let dark: FerroThemeTokens = .ferro
 
-    /// Canonical default light theme (`ferro-light`, `ferro-theme@v0.3.1`).
+    /// Canonical default light theme (`ferro-light`, `ferro-theme@v0.4.0`).
     public static let light: FerroThemeTokens = .ferroLight
 
-    /// Official preset IDs in `ferro-theme@v0.3.1` `list_official_theme_ids()` order.
+    /// Official preset IDs in `ferro-theme@v0.4.0` `list_official_theme_ids()` order.
     public static let officialPresetIDs: [String] = FerroThemePreset.allCases.map(\.rawValue)
 
-    /// Returns exact preset tokens for an official `ferro-theme@v0.3.1` ID, or `nil` if unknown.
+    /// Returns exact preset tokens for an official `ferro-theme@v0.4.0` ID, or `nil` if unknown.
     public static func preset(id: String) -> FerroThemeTokens? {
         FerroThemePreset(rawValue: id)?.tokens
     }

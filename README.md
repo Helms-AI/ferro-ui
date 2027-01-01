@@ -1,6 +1,6 @@
 # Helms-AI / ferro-ui (`v0.8.0`)
 
-Pluggable, themeable, performance-first cross-platform UI framework written in pure **Ferro**, built on [Helms-AI/ferro](https://github.com/Helms-AI/ferro) (`v0.4.2`), [Helms-AI/ferro-theme](https://github.com/Helms-AI/ferro-theme) (`v0.3.1`, `@ferro/theme@2`), and [Helms-AI/ferro-plugger](https://github.com/Helms-AI/ferro-plugger) (`v0.5.0`).
+Pluggable, themeable, performance-first cross-platform UI framework written in pure **Ferro**, built on [Helms-AI/ferro](https://github.com/Helms-AI/ferro) (`v0.5.2`), [Helms-AI/ferro-theme](https://github.com/Helms-AI/ferro-theme) (`v0.4.0`, `@ferro/theme@2`), and [Helms-AI/ferro-plugger](https://github.com/Helms-AI/ferro-plugger) (`v0.5.0`).
 
 ## Architecture
 
@@ -12,15 +12,20 @@ Pluggable, themeable, performance-first cross-platform UI framework written in p
 
 ## Switching themes
 
-Pass a resolved `ThemeTokens` snapshot to a renderer. HTML uses it for the initial view and restores it when the user returns to that choice. The selector offers the official theme registry plus the supplied theme if it has a custom ID. It works locally even without a bridge endpoint. Its live preview requires JavaScript.
+Use `UiThemeSelection.for_preferences(prefs, env)` for built-ins or `UiThemeSelection.from_snapshot(snapshot)` for an already resolved appearance. For an installed theme, parse the preferences with `parse_theme_preferences_json`, validate the file with `validate_theme_package_json`, and pass the trusted author separately. The host owns storage and OS notifications.
 
-For a host that re-renders on actions, keep a `UiThemeSelection` as the theme provider. Forward `UiAction.SwitchTheme` or the Settings picker's `SelectOption` to `apply`. With the browser bridge, route the `switch_theme` change event to the selection's `UiEventHandler`. Unknown IDs leave the selection unchanged.
+The following example uses the [Midnight package](examples/themes/midnight.ferro-theme.json) from [ferro-theme v0.4.0](https://github.com/Helms-AI/ferro-theme/releases/tag/v0.4.0). Here `prefs.theme` is `ada.midnight` and `package` is the validated file.
 
 ```ferro
-let selection: UiThemeSelection = UiThemeSelection.new(CobaltTheme.new().tokens())
-let _ = selection.follow_system(CobaltLightTheme.new().tokens())
-let _ = selection.apply(UiAction.OsThemeChanged { is_dark: false })
-let html: str = HtmlCssRenderer.new().render_shell(shell, selection.tokens())
+let selection: UiThemeSelection = UiThemeSelection.for_package(prefs, env, "ada", package, content_revision)
+let snapshot: ThemeSnapshot = selection.snapshot()
+let shell: AppShellTemplate = match SettingsTemplate.new("Appearance").build_snapshot_shell(snapshot.clone()) {
+    .Ok(s) => s,
+    .Err(reason) => return Result<str, str>.Err(reason),
+}
+let html: str = HtmlCssRenderer.new().render_snapshot(shell, snapshot)
 ```
 
-The host supplies both validated variants for system mode. The two can have the same ID. An explicit picker choice stops system switching until the host enables it again. Rebuild the shell with the selected tokens when its nodes embed rendered content. Package validation, installation, appearance storage and OS notifications belong to the host.
+Forward `UiAction.OsThemeChanged`, `UiAction.SwitchTheme` and the Settings picker's `SelectOption` to `selection.apply`. The browser bridge delivers a `switch_theme` change event to the selection's `UiEventHandler`. System mode tracks light and dark variants until an explicit selection. Unknown picker IDs leave the selection unchanged. Refresh the selection when the package, preferences or accessibility settings change. Increment `content_revision` when replacing a package under the same ID.
+
+Use `snapshot.tokens.id` for the effective theme. A missing variant can fall back to a built-in while `snapshot.preferences.theme` retains the request. All three renderers accept `render_snapshot`. HTML keeps the supplied colors and geometry when the picker returns to the active theme. Live preview requires JavaScript. SwiftUI IR retains its flat `theme` and includes the engine's [resolved snapshot](examples/themes/midnight.snapshot.json) in `theme_snapshot`. Decode that member with `FerroThemeSnapshot` and pass its `tokens` to Swift controls. The original `render_shell(shell, tokens)` entry point remains available.

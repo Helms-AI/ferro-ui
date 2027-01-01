@@ -6,53 +6,130 @@ pub fn audit_dummy_tokens() -> ThemeTokens {
     default_theme_tokens()
 }
 
-// The host supplies resolved snapshots. An explicit choice pins the appearance
-// until the host opts back into system changes with the opposite variant.
+// Cache both resolved variants. Switching the OS appearance needs no package
+// reads, and switching away and back keeps the last resolved custom variant.
 pub struct UiThemeSelection {
-    snapshot: ThemeTokens,
-    alternate: ThemeTokens,
-    selected: str,
+    current: ThemeSnapshot,
+    alternate: Option<ThemeSnapshot>,
+    pinned: Option<ThemeSnapshot>,
     follows_system: bool,
-    use_alternate: bool,
+    forced_contrast: bool,
 }
 
 @noinline
-pub fn UiThemeSelection.new(snapshot: ThemeTokens) -> UiThemeSelection {
+pub fn UiThemeSelection.from_snapshot(snapshot: ThemeSnapshot) -> UiThemeSelection {
     UiThemeSelection {
-        snapshot: snapshot,
-        alternate: default_theme_tokens(),
-        selected: snapshot.id,
+        current: snapshot,
+        alternate: Option<ThemeSnapshot>.None,
+        pinned: Option<ThemeSnapshot>.None,
         follows_system: false,
-        use_alternate: false,
+        forced_contrast: snapshot.mode == ThemeMode.HighContrast && snapshot.preferences.mode != ThemeMode.HighContrast && snapshot.preferences.theme != "high-contrast",
     }
+}
+
+@noinline
+pub fn UiThemeSelection.new(tokens: ThemeTokens) -> UiThemeSelection {
+    let prefs: ThemePreferences = ThemePreferences.default()
+    prefs.theme = tokens.id
+    let env: ThemeEnvironment = ThemeEnvironment.default()
+    env.is_dark = tokens.is_dark
+    UiThemeSelection.from_snapshot(prepare_theme_snapshot(prefs, env, tokens, 0u64))
+}
+
+@noinline
+pub fn UiThemeSelection.for_preferences(prefs: ThemePreferences, env: ThemeEnvironment) -> UiThemeSelection {
+    let selection: UiThemeSelection = UiThemeSelection.from_snapshot(resolve_theme_snapshot(prefs, env))
+    selection.forced_contrast = env.high_contrast
+    if prefs.mode == ThemeMode.System && selection.current.mode != ThemeMode.HighContrast {
+        let other: ThemeEnvironment = env
+        other.is_dark = !env.is_dark
+        let _ = selection.follow_snapshot(resolve_theme_snapshot(prefs, other))
+    }
+    selection
+}
+
+@noinline
+pub fn UiThemeSelection.for_package(
+    prefs: ThemePreferences, env: ThemeEnvironment, author: str, package: ThemePackage, content_revision: u64,
+) -> UiThemeSelection {
+    let active: ThemeSnapshot = resolve_theme_package_snapshot(prefs, env, author, package, content_revision)
+    let selection: UiThemeSelection = UiThemeSelection.from_snapshot(active)
+    selection.forced_contrast = env.high_contrast
+    if prefs.mode == ThemeMode.System && active.mode != ThemeMode.HighContrast {
+        let other: ThemeEnvironment = env
+        other.is_dark = !env.is_dark
+        let _ = selection.follow_snapshot(resolve_theme_package_snapshot(prefs, other, author, package, content_revision))
+    }
+    selection
 }
 
 impl ThemeProvider for UiThemeSelection {
-    fn theme_id(self) -> str { self.selected }
-
-    @noinline
-    fn tokens(self) -> ThemeTokens {
-        if self.use_alternate { return self.alternate.clone() }
-        if self.selected == self.snapshot.id { return self.snapshot.clone() }
-        resolve_theme_by_id(self.selected)
+    fn theme_id(self) -> str {
+        match self.pinned {
+            .Some(p) => p.tokens.id,
+            .None => self.current.tokens.id,
+        }
     }
+
+    fn tokens(self) -> ThemeTokens { self.snapshot().tokens }
 }
 
 impl UiThemeSelection {
-    fn follow_system(mut self, alternate: ThemeTokens) -> bool {
-        if alternate.id.len() == 0u64 || alternate.is_dark == self.snapshot.is_dark { return false }
-        self.alternate = alternate
+    @noinline
+    fn snapshot(self) -> ThemeSnapshot {
+        match self.pinned {
+            .Some(p) => p.clone(),
+            .None => self.current.clone(),
+        }
+    }
+
+    fn follow_snapshot(mut self, other: ThemeSnapshot) -> bool {
+        if self.forced_contrast || other.tokens.is_dark == self.current.tokens.is_dark { return false }
+        self.alternate = Option<ThemeSnapshot>.Some(other)
         self.follows_system = true
-        self.use_alternate = false
-        self.selected = self.snapshot.id
+        self.pinned = Option<ThemeSnapshot>.None
         true
     }
 
+    fn follow_system(mut self, alternate: ThemeTokens) -> bool {
+        if alternate.id.len() == 0u64 || alternate.is_dark == self.current.tokens.is_dark { return false }
+        let env: ThemeEnvironment = ThemeEnvironment.default()
+        env.is_dark = alternate.is_dark
+        env.safe_area = self.current.safe_area
+        env.reduced_motion = self.current.reduced_motion
+        let prefs: ThemePreferences = self.current.preferences.clone()
+        prefs.theme = alternate.id
+        prefs.mode = ThemeMode.System
+        self.follow_snapshot(prepare_theme_snapshot(prefs, env, alternate, self.current.content_revision))
+    }
+
+    @noinline
     fn select_theme(mut self, id: str) -> bool {
-        if id != self.snapshot.id && !is_official_theme_id(id) { return false }
+        if id == self.current.tokens.id {
+            self.pinned = Option<ThemeSnapshot>.None
+        } else {
+            // A cached variant may be a patch with the same ID as a preset.
+            match self.alternate {
+                .Some(other) => {
+                    if other.tokens.id == id {
+                        self.pinned = Option<ThemeSnapshot>.Some(other.clone())
+                        self.follows_system = false
+                        return true
+                    }
+                },
+                .None => (),
+            }
+            if !is_official_theme_id(id) { return false }
+            let prefs: ThemePreferences = self.current.preferences.clone()
+            prefs.theme = id
+            prefs.mode = if resolve_theme_by_id(id).is_dark { ThemeMode.Dark } else { ThemeMode.Light }
+            let env: ThemeEnvironment = ThemeEnvironment.default()
+            env.high_contrast = self.forced_contrast
+            env.safe_area = self.current.safe_area
+            env.reduced_motion = self.current.reduced_motion
+            self.pinned = Option<ThemeSnapshot>.Some(resolve_theme_snapshot(prefs, env))
+        }
         self.follows_system = false
-        self.use_alternate = false
-        self.selected = id
         true
     }
 
@@ -61,11 +138,16 @@ impl UiThemeSelection {
             .SwitchTheme { theme_id } => self.select_theme(theme_id),
             .SelectOption { id, value } => id == "switch_theme" && self.select_theme(value),
             .OsThemeChanged { is_dark } => {
-                let use_alt: bool = is_dark != self.snapshot.is_dark
-                if !self.follows_system || use_alt == self.use_alternate { return false }
-                self.use_alternate = use_alt
-                self.selected = if use_alt { self.alternate.id } else { self.snapshot.id }
-                true
+                if !self.follows_system || is_dark == self.current.tokens.is_dark { return false }
+                match self.alternate {
+                    .Some(other) => {
+                        let previous: ThemeSnapshot = self.current
+                        self.current = other
+                        self.alternate = Option<ThemeSnapshot>.Some(previous)
+                        true
+                    },
+                    .None => false,
+                }
             },
             _ => false,
         }
@@ -82,6 +164,6 @@ impl UiEventHandler for UiThemeSelection {
         if !self.apply(UiAction.SwitchTheme { theme_id: evt.value.clone() }) {
             return UiEventResult.error("E_UNKNOWN_THEME")
         }
-        UiEventResult.handled("switch_theme", self.selected.clone())
+        UiEventResult.handled("switch_theme", self.theme_id().clone())
     }
 }

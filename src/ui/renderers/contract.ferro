@@ -8,6 +8,11 @@ pub trait UiRenderer {
     fn render_shell(self, shell: AppShellTemplate, tokens: ThemeTokens) -> str
 }
 
+// Optional snapshot entry point keeps the existing renderer contract intact.
+pub trait UiSnapshotRenderer {
+    fn render_snapshot(self, shell: AppShellTemplate, snapshot: ThemeSnapshot) -> str
+}
+
 // ---- Escapers & Shared Formatters (Direct out.push avoids %Buf literal structs!) ----
 
 @noinline
@@ -606,6 +611,13 @@ priv fn push_shell_css(mut out: str) {
 
 @noinline
 priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: ThemeTokens, dir: TextDir) -> str {
+    render_resolved_shell(mode, mut shell, mut tokens, dir, "")
+}
+
+@noinline
+priv fn render_resolved_shell(
+    mode: u8, mut shell: AppShellTemplate, mut tokens: ThemeTokens, dir: TextDir, native_snapshot: str,
+) -> str {
     let slots: Vec<str> = Vec.new()
     let v: UiAuditVisitor = UiAuditVisitor.new()
     let dir_s: str = text_dir_attr(dir)
@@ -631,6 +643,10 @@ priv fn render_shell_mode(mode: u8, mut shell: AppShellTemplate, mut tokens: The
         out.push("{\"schema_version\":1,\"renderer\":\"swiftui-ir\",\"contract_id\":\""); push_ui_json_esc(mut out, ui_renderer_contract_id())
         out.push("\",\"dir\":\""); push_ui_json_esc(mut out, dir_s)
         out.push("\",\"title\":\""); ir_q(mut out, shell.title)
+        if native_snapshot.len() > 0u64 {
+            out.push(",\"theme_snapshot\":")
+            out.push(native_snapshot)
+        }
         out.push(",\"theme\":{\"id\":\""); ir_q(mut out, tokens.id)
         out.push(",\"name\":\""); ir_q(mut out, tokens.name)
         out.push(",\"is_dark\":"); ir_bool(mut out, tokens.is_dark)
