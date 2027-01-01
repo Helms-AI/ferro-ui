@@ -195,45 +195,8 @@ public struct FerroMarkdownView: View {
 
         case .table(let table):
             VStack(alignment: .leading, spacing: 6) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
-                        GridRow {
-                            ForEach(Array(table.headers.enumerated()), id: \.offset) { col, header in
-                                Text(attributed(from: header, size: 12, weight: .semibold, color: tokens.textPrimaryColor))
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .background(tokens.bgElevatedColor)
-                                    .overlay(alignment: .trailing) {
-                                        if col < table.headers.count - 1 {
-                                            Rectangle().fill(tokens.borderSubtleColor).frame(width: 1)
-                                        }
-                                    }
-                            }
-                        }
-                        ForEach(Array(table.rows.enumerated()), id: \.offset) { _, row in
-                            Divider().overlay(tokens.borderSubtleColor)
-                            GridRow {
-                                ForEach(Array(row.enumerated()), id: \.offset) { col, cell in
-                                    Text(attributed(from: cell, size: 12, weight: .regular, color: tokens.textPrimaryColor))
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 6)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .background(tokens.bgSurfaceColor)
-                                        .overlay(alignment: .trailing) {
-                                            if col < row.count - 1 {
-                                                Rectangle().fill(tokens.borderSubtleColor).frame(width: 1)
-                                            }
-                                        }
-                                }
-                            }
-                        }
-                    }
-                    .overlay(
-                        RoundedRectangle(cornerRadius: tokens.cornerRadius)
-                            .stroke(tokens.borderSubtleColor, lineWidth: 1)
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+                FerroMarkdownTableView(table: table, tokens: tokens) { inlines, weight in
+                    attributed(from: inlines, size: 12, weight: weight, color: tokens.textPrimaryColor)
                 }
                 if showCursor {
                     FerroStreamingCursor(height: 13, tokens: tokens)

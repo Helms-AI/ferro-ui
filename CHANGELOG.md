@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.3] - 2027-01-01
+
+### Fixed
+
+- **`FerroPromptComposer` prompt box height (`hosts/swift-ferro-ui/Sources/FerroUIAssistant/Molecules/FerroPromptComposer.swift`):** The prompt box took all the height it was offered, up to 140 points, even when it was empty. In a short dock that pushed the model menu and `Send` below the dock's edge. The box is now as tall as its text: one line when empty, a line more for each line typed, and at most 140 points, after which the text scrolls inside it.
+  - The placeholder sits where typed text appears. It was 6 points lower.
+- **List of slash commands:** The list opened on top of the prompt box and hid what the person typed. It now opens above the composer. It shows at most six commands and ends after a whole row.
+- **`FerroChatThread` without messages (`hosts/swift-ferro-ui/Sources/FerroUIAssistant/Organisms/FerroChatThread.swift`):** The title, the starter prompts and the trailing feed did not scroll. When they were taller than the dock they pushed the composer out of it. They now scroll.
+- **Tables in `FerroMarkdownView`:** A table was as wide as its text and ran off the side of the panel, with no sign that it scrolled. A table now fits the panel: narrow columns keep their width, wide columns share the rest and wrap their text. Only a table with more columns than the panel has room for scrolls sideways, at a column width of at least 88 points, and shows a scroll bar.
+- **Model menu in `FerroPromptComposer`:** The menu ignored an option's `group`. Options of more than one group are now listed under a heading for each group, in the order the groups first appear.
+
 ## [0.7.2] - 2026-12-31
 
 ### Fixed

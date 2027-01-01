@@ -7,13 +7,16 @@ import SwiftUI
 
 /// A host-supplied block after the conversation whose height the test controls.
 struct HostFeed: View {
+    /// How tall each row of the feed is.
+    static let rowHeight: CGFloat = 40
+
     let rows: Int
 
     var body: some View {
         ForEach(0..<rows, id: \.self) { row in
             Text("Feed row \(row)")
                 .foregroundStyle(.white)
-                .frame(height: 40)
+                .frame(height: Self.rowHeight)
                 .background(TranscriptRowMarker(id: Self.rowID(row)))
         }
     }

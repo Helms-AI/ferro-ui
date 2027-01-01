@@ -139,30 +139,7 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
                 }
             }
 
-            ZStack(alignment: .topLeading) {
-                if draft.isEmpty {
-                    Text(placeholder)
-                        .font(.system(size: 13))
-                        .foregroundStyle(tokens.textMutedColor)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 6)
-                        .allowsHitTesting(false)
-                }
-                TextEditor(text: $draft)
-                    .font(.system(size: 13))
-                    .foregroundStyle(tokens.textPrimaryColor)
-                    .scrollContentBackground(.hidden)
-                    .disabled(isInputDisabled)
-                    .frame(minHeight: editorMinHeight, maxHeight: 140)
-                    .accessibilityLabel("Prompt input")
-            }
-            .padding(4)
-            .background(tokens.bgCanvasColor)
-            .overlay(
-                RoundedRectangle(cornerRadius: tokens.cornerRadius)
-                    .stroke(tokens.borderStrongColor, lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+            promptBox
 
             if isCompact {
                 HStack(spacing: 6) {
@@ -199,13 +176,19 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
                 .fill(tokens.borderSubtleColor)
                 .frame(height: 1)
         }
-        .overlay(alignment: .topLeading) {
+        .overlay(alignment: .top) {
             if !matchedSlashCommands.isEmpty {
-                slashSuggestions
-                    .frame(maxWidth: 480, alignment: .leading)
-                    .padding(.horizontal, 10)
-                    .alignmentGuide(.top) { dimensions in
-                        dimensions[.bottom] + 6
+                // A strip of no height along the composer's top edge. The list hangs from the
+                // strip's bottom edge, so it grows upward over the conversation and leaves
+                // the prompt box in view.
+                Color.clear
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 0)
+                    .overlay(alignment: .bottomLeading) {
+                        slashSuggestions
+                            .frame(maxWidth: 480, alignment: .leading)
+                            .padding(.horizontal, 10)
+                            .padding(.bottom, 6)
                     }
                     .zIndex(20)
             }
@@ -216,12 +199,69 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
         }
     }
 
-    private var slashSuggestions: some View {
-        let maxPopoverHeight: CGFloat = 160
-        let estimatedHeight = min(CGFloat(matchedSlashCommands.count) * 28 + 10, maxPopoverHeight)
-        let resolvedHeight = min(slashListHeight > 0 ? slashListHeight : estimatedHeight, maxPopoverHeight)
+    /// The prompt box is as tall as its text: one line when it is empty and a line more for
+    /// each line typed, up to `FerroPromptBoxMetrics.maxHeight`. After that the text scrolls
+    /// inside the box. A text editor takes all the height it is offered, so a hidden copy of
+    /// the draft sets the height and the editor fills it.
+    private var promptBox: some View {
+        // The space keeps the last line's height when the draft ends with a line break.
+        promptText(draft + " ")
+            .hidden()
+            .accessibilityHidden(true)
+            .frame(minHeight: editorMinHeight, maxHeight: FerroPromptBoxMetrics.maxHeight, alignment: .topLeading)
+            .fixedSize(horizontal: false, vertical: true)
+            .overlay(alignment: .topLeading) {
+                ZStack(alignment: .topLeading) {
+                    if draft.isEmpty {
+                        promptText(placeholder)
+                            .lineLimit(1)
+                            .foregroundStyle(tokens.textMutedColor)
+                            .allowsHitTesting(false)
+                    }
+                    TextEditor(text: $draft)
+                        .font(.system(size: 13))
+                        .foregroundStyle(tokens.textPrimaryColor)
+                        .scrollContentBackground(.hidden)
+                        .disabled(isInputDisabled)
+                        .padding(.vertical, FerroPromptBoxMetrics.textInset)
+                        .accessibilityLabel("Prompt input")
+                }
+            }
+            .padding(4)
+            .background(tokens.bgCanvasColor)
+            .overlay(
+                RoundedRectangle(cornerRadius: tokens.cornerRadius)
+                    .stroke(tokens.borderStrongColor, lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+    }
 
-        return ScrollView {
+    /// Text set the way the editor sets it, so the placeholder sits where typed text appears
+    /// and the hidden copy of the draft is as tall as the editor's text.
+    private func promptText(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 13))
+            .padding(.horizontal, FerroPromptBoxMetrics.lineInset)
+            .padding(.vertical, FerroPromptBoxMetrics.textInset)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    /// The height of the list of slash commands: every command when there are few, and
+    /// `FerroSlashListMetrics.maximumRows` whole rows when there are more, so no row is cut.
+    /// Until the list has been measured, a row counts as its estimated height.
+    private var slashListVisibleHeight: CGFloat {
+        let count = CGFloat(matchedSlashCommands.count)
+        let padding = 2 * FerroSlashListMetrics.padding
+        let spacing = FerroSlashListMetrics.rowSpacing
+        let rowHeight = slashListHeight > 0
+            ? (slashListHeight - padding - (count - 1) * spacing) / max(count, 1)
+            : FerroSlashListMetrics.estimatedRowHeight
+        let rowsShown = min(count, FerroSlashListMetrics.maximumRows)
+        return padding + rowsShown * rowHeight + (rowsShown - 1) * spacing
+    }
+
+    private var slashSuggestions: some View {
+        ScrollView {
             slashCommandList
                 .background(
                     GeometryReader { proxy in
@@ -232,7 +272,7 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
                     }
                 )
         }
-        .frame(height: resolvedHeight)
+        .frame(height: slashListVisibleHeight)
         .onPreferenceChange(FerroSlashListHeightKey.self) { height in
             if height > 0, abs(slashListHeight - height) > 0.5 {
                 slashListHeight = height
@@ -250,7 +290,7 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
     }
 
     private var slashCommandList: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: FerroSlashListMetrics.rowSpacing) {
             ForEach(matchedSlashCommands) { cmd in
                 Button {
                     if let onSelectSlashCommand {
@@ -278,7 +318,7 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
                 .accessibilityLabel("\(cmd.command): \(cmd.description)")
             }
         }
-        .padding(4)
+        .padding(FerroSlashListMetrics.padding)
         .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -294,14 +334,13 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
                 isCompact: true,
                 isDisabled: isInputDisabled
             ) {
-                ForEach(modelOptions) { option in
-                    Button {
-                        onSelectModel?(option)
-                    } label: {
-                        if option.isActive {
-                            Label(optionLabel(option), systemImage: "checkmark")
-                        } else {
-                            Text(optionLabel(option))
+                // Models of several providers are listed under a heading for each provider.
+                ForEach(FerroComposerOptionSection.sections(of: modelOptions)) { section in
+                    if section.title.isEmpty {
+                        modelButtons(section.options)
+                    } else {
+                        Section(section.title) {
+                            modelButtons(section.options)
                         }
                     }
                 }
@@ -352,6 +391,20 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
                             Text(optionLabel(option))
                         }
                     }
+                }
+            }
+        }
+    }
+
+    private func modelButtons(_ options: [FerroComposerOption]) -> some View {
+        ForEach(options) { option in
+            Button {
+                onSelectModel?(option)
+            } label: {
+                if option.isActive {
+                    Label(optionLabel(option), systemImage: "checkmark")
+                } else {
+                    Text(optionLabel(option))
                 }
             }
         }
@@ -456,6 +509,28 @@ where LeadingControls == EmptyView, TrailingControls == EmptyView {
             trailingSlot: { EmptyView() }
         )
     }
+}
+
+/// The measures of the prompt box that its text, its placeholder and its editor share.
+private enum FerroPromptBoxMetrics {
+    /// The tallest the prompt box gets before its text scrolls inside it.
+    static let maxHeight: CGFloat = 140
+    /// The space above and below the text. It centres one line in the shortest prompt box.
+    static let textInset: CGFloat = 9
+    /// The space a text editor leaves before and after each line.
+    static let lineInset: CGFloat = 5
+}
+
+/// The measures of the list of slash commands.
+private enum FerroSlashListMetrics {
+    /// The most commands the list shows before it scrolls.
+    static let maximumRows: CGFloat = 6
+    /// The space around the rows.
+    static let padding: CGFloat = 4
+    /// The space between two rows.
+    static let rowSpacing: CGFloat = 2
+    /// The height of a row before the list has been measured.
+    static let estimatedRowHeight: CGFloat = 25
 }
 
 private struct FerroSlashListHeightKey: PreferenceKey {
