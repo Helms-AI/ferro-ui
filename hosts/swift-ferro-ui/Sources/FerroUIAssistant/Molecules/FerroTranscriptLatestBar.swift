@@ -1,0 +1,76 @@
+import FerroUIKit
+import SwiftUI
+
+/// Docked bar under a transcript that returns to its latest message. It takes its own row,
+/// so it never covers the transcript or the composer, and says when new content arrived below.
+struct FerroTranscriptLatestBar: View {
+    let hasNewContent: Bool
+    let tokens: FerroThemeTokens
+    let onLatest: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if hasNewContent {
+                // Narrow docks drop words instead of clipping them.
+                ViewThatFits(in: .horizontal) {
+                    notice("New messages below")
+                    notice("New")
+                    newContentDot
+                }
+                .layoutPriority(1)
+            }
+            Spacer(minLength: 0)
+            Button(action: onLatest) {
+                HStack(spacing: 4) {
+                    Image(systemName: "arrow.down")
+                        .font(.system(size: 10, weight: .medium))
+                    Text("Latest")
+                        .font(.system(size: 11, weight: .medium))
+                }
+                .foregroundStyle(tokens.textPrimaryColor)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(tokens.bgSurfaceColor)
+                .overlay(
+                    RoundedRectangle(cornerRadius: tokens.cornerRadius)
+                        .stroke(tokens.borderSubtleColor, lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .fixedSize()
+            .help("Go to the latest message")
+            .accessibilityLabel("Go to the latest message")
+            .accessibilityValue(hasNewContent ? "New messages below" : "")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 5)
+        .frame(maxWidth: .infinity)
+        .background(tokens.bgSurfaceColor)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(tokens.borderSubtleColor)
+                .frame(height: 1)
+        }
+    }
+
+    private var newContentDot: some View {
+        Circle()
+            .fill(tokens.accentColor)
+            .frame(width: 6, height: 6)
+            .accessibilityHidden(true)
+    }
+
+    private func notice(_ text: String) -> some View {
+        HStack(spacing: 5) {
+            newContentDot
+            Text(text)
+                .font(.system(size: 11))
+                .foregroundStyle(tokens.textSecondaryColor)
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .accessibilityHidden(true)
+    }
+}

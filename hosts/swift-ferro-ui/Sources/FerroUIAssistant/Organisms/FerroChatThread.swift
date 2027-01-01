@@ -78,21 +78,68 @@ public struct FerroThinkingIndicator: View {
     }
 }
 
+/// Holds a transcript's follow state outside SwiftUI's view state, so that scrolling does not
+/// redraw the transcript. Only what the Latest control shows is published as view state.
+private final class FerroTranscriptFollowSession {
+    var follow = FerroTranscriptFollow()
+    /// Whether a scroll view exists that the follow state has not opened yet. A transcript
+    /// opens once for each scroll view it creates, not each time it comes back on screen, so
+    /// a host that keeps it alive behind another tab finds it where the person left it.
+    var awaitsOpening = true
+}
+
+/// What makes a transcript's list of rows a different list: its conversation, known by its
+/// first message, and the search query that filters it.
+private struct FerroTranscriptListIdentity: Hashable {
+    let firstMessageID: String?
+    let searchQuery: String
+}
+
+/// Starts a transcript at its end before the first frame where the system supports it.
+/// Earlier systems reach the end on the first measurement instead.
+private struct FerroTranscriptInitialAnchor: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content.defaultScrollAnchor(.bottom, for: .initialOffset)
+        } else {
+            content
+        }
+    }
+}
+
 /// Streaming conversation transcript with state-gated toolbar, reasoning disclosures,
 /// tool traces, Markdown bodies, custom per-message attachment slot, trailing feed slot,
 /// citations, and action controls.
+///
+/// The transcript opens at its latest message and follows it while the end is in view. Once
+/// the person scrolls up nothing moves the view, and a docked Latest bar returns to the end.
+/// Sending a prompt also returns to the end.
+///
+/// A long conversation lays out its latest page of messages, about six screens of a side
+/// dock. A Show earlier row at the top lays out the page before it. Sending a prompt and
+/// opening another list start over at the latest page. Search and export cover every
+/// message, laid out or not.
+///
+/// While the person is scrolled up, the message at the top of the view stays where it is:
+/// when earlier messages are laid out, when messages above it change height and when the
+/// transcript gets another width.
+///
+/// Another conversation and another search are another list of messages, and every list
+/// opens at its end. A transcript shows another conversation when its first message changes;
+/// hosts whose message identifiers repeat across conversations give the view the
+/// conversation's identity. While a search query is set the transcript lists matching
+/// messages only, without the trailing feed, so changing the query shows the latest match and
+/// clearing it shows the latest message.
+///
+/// A disclosure the person opens stays where it is, even while the transcript follows. Views
+/// a host puts inside the transcript report that through
+/// `EnvironmentValues.ferroTranscriptDisclosure`. A host that removes the transcript from its
+/// view tree gets a new one at the latest message; a host that keeps it alive, for example
+/// behind a tab, finds it where the person left it.
 public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View {
     public static var bottomAnchorID: String { "ferro-chat-bottom-anchor" }
 
-    private struct ScrollTrigger: Equatable {
-        let messageCount: Int
-        let lastMessageId: String?
-        let lastBodyCount: Int
-        let lastThinkingCount: Int
-        let lastToolCallCount: Int
-        let lastStreamState: FerroStreamState?
-        let lastIsStreaming: Bool
-    }
+    private static var reasoningDisclosureDuration: TimeInterval { 0.2 }
 
     public let messages: [FerroChatMessage]
     public let emptyTitle: String
@@ -115,6 +162,10 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
     @State private var searchQuery = ""
     @State private var expandedReasoning: Set<String> = []
     @State private var collapsedReasoning: Set<String> = []
+    @State private var session = FerroTranscriptFollowSession()
+    @State private var window = FerroTranscriptWindow()
+    @State private var showsLatestControl = false
+    @State private var hasNewContentBelow = false
 
     public init(
         messages: [FerroChatMessage],
@@ -156,28 +207,8 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
         FerroChatThreadReducer.filterMessages(messages, query: searchQuery)
     }
 
-    private var scrollTrigger: ScrollTrigger {
-        let last = messages.last
-        let trackLast = last?.streaming == true
-        return ScrollTrigger(
-            messageCount: messages.count,
-            lastMessageId: last?.id,
-            lastBodyCount: trackLast ? (last?.bodyMarkdown.count ?? 0) : 0,
-            lastThinkingCount: trackLast ? (last?.thinkingMarkdown.count ?? 0) : 0,
-            lastToolCallCount: trackLast ? (last?.toolCalls.count ?? 0) : 0,
-            lastStreamState: trackLast ? last?.streamState : nil,
-            lastIsStreaming: trackLast
-        )
-    }
-
-    private func scrollToBottom(using proxy: ScrollViewProxy) {
-        if reduceMotion {
-            proxy.scrollTo(Self.bottomAnchorID, anchor: .bottom)
-        } else {
-            withAnimation(.easeOut(duration: 0.2)) {
-                proxy.scrollTo(Self.bottomAnchorID, anchor: .bottom)
-            }
-        }
+    private var normalizedSearchQuery: String {
+        searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
 
     public var body: some View {
@@ -189,27 +220,133 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
             if messages.isEmpty {
                 emptyState
             } else {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 12) {
-                            ForEach(visibleMessages) { message in
-                                messageRow(message)
-                            }
-                            trailingFeed()
-                            Color.clear
-                                .frame(height: 1)
-                                .id(Self.bottomAnchorID)
-                        }
-                        .padding(12)
-                    }
-                    .onChange(of: scrollTrigger) { oldValue, newValue in
-                        guard oldValue != newValue else { return }
-                        scrollToBottom(using: proxy)
-                    }
-                }
+                transcript
             }
         }
         .background(tokens.bgCanvasColor)
+    }
+
+    private var transcript: some View {
+        let visible = visibleMessages
+        let tail = FerroTranscriptTail(messages: visible)
+        let isSearching = !normalizedSearchQuery.isEmpty
+        return ScrollViewReader { proxy in
+            let disclosure = FerroTranscriptDisclosure { duration in
+                personOpenedDisclosure(settlingAfter: duration, using: proxy)
+            }
+            VStack(spacing: 0) {
+                ScrollView {
+                    // Every row is laid out, so the length of the content is measured. A
+                    // stack that loads rows as they scroll into view only guesses its length,
+                    // and when it guesses too long the end of the content shows no row.
+                    VStack(alignment: .leading, spacing: 12) {
+                        let hiddenCount = window.hiddenCount(in: visible)
+                        if hiddenCount > 0 {
+                            FerroTranscriptEarlierBar(hiddenCount: hiddenCount, tokens: tokens) {
+                                window.showEarlier(in: visible)
+                            }
+                        }
+                        ForEach(window.shown(of: visible)) { message in
+                            messageRow(message, disclosure: disclosure)
+                        }
+                        if !isSearching {
+                            trailingFeed()
+                        } else if visible.isEmpty {
+                            Text("No messages match your search.")
+                                .font(.system(size: 12))
+                                .foregroundStyle(tokens.textMutedColor)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        Color.clear
+                            .frame(height: 1)
+                            .id(Self.bottomAnchorID)
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.top, 12)
+                    .background(
+                        FerroScrollViewportReader(
+                            // Once the person scrolls up, the message they read stays where
+                            // it is when earlier messages are laid out or the width changes.
+                            holdsPlace: { !session.follow.isFollowing },
+                            onCreate: { session.awaitsOpening = true },
+                            onChange: { viewport, cause in
+                                openIfAwaited(using: proxy)
+                                send(.viewportChanged(viewport, by: cause), using: proxy)
+                            }
+                        )
+                    )
+                }
+                .modifier(FerroTranscriptInitialAnchor())
+                // Another conversation or another search is another list: a new scroll view
+                // starts at its end and does not inherit sizes estimated for the previous list.
+                .id(FerroTranscriptListIdentity(firstMessageID: visible.first?.id, searchQuery: normalizedSearchQuery))
+                .environment(\.ferroTranscriptDisclosure, disclosure)
+
+                if showsLatestControl {
+                    FerroTranscriptLatestBar(hasNewContent: hasNewContentBelow, tokens: tokens) {
+                        send(.latestRequested, using: proxy)
+                    }
+                }
+            }
+            .onAppear {
+                openIfAwaited(using: proxy)
+            }
+            .onChange(of: tail) { previous, current in
+                if let event = current.followEvent(after: previous) {
+                    send(event, using: proxy)
+                }
+            }
+        }
+    }
+
+    /// Opens the follow state for a scroll view that was created since it last opened. Asked
+    /// when the transcript appears, which is before its first frame, and again before each
+    /// measurement, so it happens once for each scroll view whichever comes first.
+    private func openIfAwaited(using proxy: ScrollViewProxy) {
+        guard session.awaitsOpening else { return }
+        session.awaitsOpening = false
+        send(.opened, using: proxy)
+    }
+
+    /// Applies one event to the follow state, publishes what the Latest bar shows and makes
+    /// the scroll the state asks for. Scrolling is never animated.
+    private func send(_ event: FerroTranscriptFollowEvent, using proxy: ScrollViewProxy) {
+        // A list that opens, and a prompt the person sends, start over at the latest page.
+        if event == .opened || event == .promptSent {
+            var latestPage = window
+            latestPage.open(visibleMessages)
+            if latestPage != window {
+                window = latestPage
+            }
+        }
+        let command = session.follow.handle(event)
+        let follow = session.follow
+        if showsLatestControl != follow.showsLatestControl {
+            showsLatestControl = follow.showsLatestControl
+        }
+        if hasNewContentBelow != follow.hasNewContentBelow {
+            hasNewContentBelow = follow.hasNewContentBelow
+        }
+        switch command {
+        case .scrollToLatest:
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                proxy.scrollTo(Self.bottomAnchorID, anchor: .bottom)
+            }
+        case nil:
+            break
+        }
+    }
+
+    /// Keeps a disclosure the person opened in place while it grows, then lets the follow
+    /// state decide from where the transcript came to rest.
+    private func personOpenedDisclosure(settlingAfter duration: TimeInterval, using proxy: ScrollViewProxy) {
+        send(.disclosureOpened, using: proxy)
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(duration + FerroTranscriptDisclosure.settleMargin))
+            send(.disclosureSettled, using: proxy)
+        }
     }
 
     private var transcriptToolbar: some View {
@@ -323,7 +460,7 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
         .padding(16)
     }
 
-    private func messageRow(_ message: FerroChatMessage) -> some View {
+    private func messageRow(_ message: FerroChatMessage, disclosure: FerroTranscriptDisclosure) -> some View {
         let isEmptyStreamingContent = message.bodyMarkdown.isEmpty && message.thinkingMarkdown.isEmpty
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
@@ -349,7 +486,7 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
             }
 
             if !message.thinkingMarkdown.isEmpty {
-                reasoningDisclosure(message)
+                reasoningDisclosure(message, disclosure: disclosure)
             }
 
             if !message.toolCalls.isEmpty {
@@ -448,9 +585,13 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                 .stroke(tokens.borderSubtleColor, lineWidth: 1)
         )
         .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+        .background(FerroTranscriptRowAnchor().accessibilityHidden(true))
     }
 
-    private func reasoningDisclosure(_ message: FerroChatMessage) -> some View {
+    private func reasoningDisclosure(
+        _ message: FerroChatMessage,
+        disclosure: FerroTranscriptDisclosure
+    ) -> some View {
         let isThinking = message.streamState == .thinking
         let isOpen = isThinking ? !collapsedReasoning.contains(message.id) : expandedReasoning.contains(message.id)
         let title: String
@@ -465,6 +606,11 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
 
         return VStack(alignment: .leading, spacing: 6) {
             Button {
+                if !isOpen {
+                    disclosure.personOpened(
+                        settlingAfter: reduceMotion ? 0 : Self.reasoningDisclosureDuration
+                    )
+                }
                 let toggle = {
                     if isOpen {
                         expandedReasoning.remove(message.id)
@@ -479,7 +625,7 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                 if reduceMotion {
                     toggle()
                 } else {
-                    withAnimation(.easeInOut(duration: 0.2), toggle)
+                    withAnimation(.easeInOut(duration: Self.reasoningDisclosureDuration), toggle)
                 }
             } label: {
                 HStack(spacing: 6) {
@@ -512,7 +658,7 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                 .transition(.opacity)
             }
         }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isOpen)
+        .animation(reduceMotion ? nil : .easeInOut(duration: Self.reasoningDisclosureDuration), value: isOpen)
         .onChange(of: message.streamState) { oldState, newState in
             if oldState == .thinking && newState != .thinking {
                 collapsedReasoning.remove(message.id)
