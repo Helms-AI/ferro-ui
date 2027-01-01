@@ -4,7 +4,7 @@ All notable changes to **Ferro UI** (`Helms-AI/ferro-ui`) are documented in this
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.8.0] - Unreleased
+## [0.8.0] - 2027-01-01
 
 ### Changed
 
@@ -19,7 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `UiThemeSelection` handles explicit theme choices and optional system light and dark variants. Settings and the browser bridge use the same `switch_theme` action.
 - `render_snapshot` accepts resolved appearances in HTML, ANSI and SwiftUI IR. FerroUIKit controls accept tokens converted from the shared `FerroUIThemeKit` snapshot with `try FerroThemeTokens(snapshot: snapshot)`.
-- **`FerroUIWindow` (`hosts/swift-ferro-ui/Sources/FerroUIWindow/`, new Swift library):** `FerroTitlebarChrome` centers the window's close, minimize and zoom buttons in a top bar that the app draws itself. `FerroTitlebarMetrics` holds the bar's height (50 points) and the inset that clears the buttons (80 points). It replaces the `TitlebarChromeConfigurator` copies in FerroCapture, FerroMemories and Ferro Designer. It depends on no other target, so an app can use it without the assistant.
+- **`FerroUIWindow` (`hosts/swift-ferro-ui/Sources/FerroUIWindow/`, new Swift library):** `FerroTitlebarChrome` centers the window's close, minimize and zoom buttons in a top bar that the app draws itself. `FerroTitlebarMetrics` holds the bar's height (50 points) and the inset that clears the buttons (80 points). It is meant to replace the `TitlebarChromeConfigurator` copies in FerroCapture, FerroMemories and Ferro Designer. It depends on no other target, so an app can use it without the assistant.
 - **`examples/pure_consumer`:** A consumer that loads every package except `ui.host_adapters`, as a project that uses Ferro UI by Git path does. The test `host_adapters_02_consumer_without_host_adapters_builds_and_runs` (`tests/events_and_js_bridge_tests.ferro`) builds and runs it, so a name that the pure packages use cannot move out of their reach unnoticed.
 
 ## [0.7.3] - 2027-01-01
