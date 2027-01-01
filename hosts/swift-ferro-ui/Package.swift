@@ -10,6 +10,7 @@ let package = Package(
         .library(name: "FerroUIThemeKit", targets: ["FerroUIThemeKit"]),
         .library(name: "FerroUIKit", targets: ["FerroUIKit"]),
         .library(name: "FerroUIAssistant", targets: ["FerroUIAssistant"]),
+        .library(name: "FerroUIWindow", targets: ["FerroUIWindow"]),
     ],
     targets: [
         .target(
@@ -25,6 +26,9 @@ let package = Package(
             name: "FerroUIAssistant",
             dependencies: ["FerroUIKit"]
         ),
+        .target(
+            name: "FerroUIWindow"
+        ),
         .testTarget(
             name: "FerroUIKitTests",
             dependencies: ["FerroUIKit", "FerroUIThemeKit"]
@@ -32,6 +36,10 @@ let package = Package(
         .testTarget(
             name: "FerroUIAssistantTests",
             dependencies: ["FerroUIAssistant", "FerroUIKit"]
+        ),
+        .testTarget(
+            name: "FerroUIWindowTests",
+            dependencies: ["FerroUIWindow"]
         ),
     ]
 )
