@@ -314,6 +314,38 @@ public struct FerroComposerOption: Identifiable, Equatable, Codable, Sendable {
     }
 }
 
+/// The options of one group in a picker's menu, listed under the group's name.
+package struct FerroComposerOptionSection: Identifiable, Equatable, Sendable {
+    /// The heading of the section. Empty when the section needs no heading.
+    package let title: String
+    package let options: [FerroComposerOption]
+
+    package var id: String { title }
+
+    package init(title: String, options: [FerroComposerOption]) {
+        self.title = title
+        self.options = options
+    }
+
+    /// Sorts options into sections by their `group`. The sections come in the order their
+    /// groups first appear, and each keeps its options in the order given. Options that all
+    /// have the same group form one section without a heading: there is nothing to tell apart.
+    package static func sections(of options: [FerroComposerOption]) -> [FerroComposerOptionSection] {
+        var order: [String] = []
+        var grouped: [String: [FerroComposerOption]] = [:]
+        for option in options {
+            if grouped[option.group] == nil {
+                order.append(option.group)
+            }
+            grouped[option.group, default: []].append(option)
+        }
+        guard order.count > 1 else {
+            return options.isEmpty ? [] : [FerroComposerOptionSection(title: "", options: options)]
+        }
+        return order.map { FerroComposerOptionSection(title: $0, options: grouped[$0] ?? []) }
+    }
+}
+
 /// Slash command hint displayed when composer input begins with `/`.
 public struct FerroSlashCommand: Identifiable, Equatable, Codable, Sendable {
     public let id: String
