@@ -13,6 +13,16 @@ impl UiTemplate for SettingsTemplate {
     fn template_id(self) -> str { "settings" }
 
     fn build_shell(self, tokens: ThemeTokens) -> Result<AppShellTemplate, str> {
+        self.build_with_density(tokens, "comfortable")
+    }
+}
+
+impl SettingsTemplate {
+    fn build_snapshot_shell(self, snapshot: ThemeSnapshot) -> Result<AppShellTemplate, str> {
+        self.build_with_density(snapshot.tokens, density_mode_name(snapshot.density.mode))
+    }
+
+    fn build_with_density(self, tokens: ThemeTokens, density: str) -> Result<AppShellTemplate, str> {
         if self.title.trim().len() == 0u64 { return Result<AppShellTemplate, str>.Err("SettingsTemplate requires non-empty title") }
         let b: AppShellBuilder = AppShellBuilder.new(self.title)
         b.with_theme(tokens.id)
@@ -32,11 +42,12 @@ impl UiTemplate for SettingsTemplate {
             help_text: "Displayed in the native window titlebar.",
         }))
 
+        b.add_center_node(UiNode.Picker(UiPicker.theme(tokens)))
         let dens_opts: Vec<PickerOption> = Vec.new()
         dens_opts.push(PickerOption { value: "compact", label: "Compact" })
         dens_opts.push(PickerOption { value: "comfortable", label: "Comfortable" })
         dens_opts.push(PickerOption { value: "touch", label: "Touch" })
-        b.add_center_node(UiNode.Picker(UiPicker.new("st_density", "Control density", "comfortable", dens_opts, "set_density", true)))
+        b.add_center_node(UiNode.Picker(UiPicker.new("st_density", "Control density", density, dens_opts, "set_density", true)))
 
         let mod_opts: Vec<PickerOption> = Vec.new()
         mod_opts.push(PickerOption { value: "auto", label: "Auto (Ollama -> Apple FM -> ACP)" })

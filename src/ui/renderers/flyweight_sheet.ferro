@@ -30,6 +30,16 @@ pub fn TokenSheetFlyweight.new() -> TokenSheetFlyweight {
     TokenSheetFlyweight { emitted: false, theme_id: "", density_id: "" }
 }
 
+// Shells already own the theme sheets. Add only the document-specific
+// geometry and control rules when decorating a rendered shell.
+pub fn emit_document_css(dt: DensityTokens, sa: SafeAreaTokens) -> str {
+    let out: str = ""
+    push_density_css_vars(mut out, dt)
+    push_safe_area_css_vars(mut out, sa)
+    out.push(emit_deterministic_atom_css())
+    out
+}
+
 impl TokenSheetFlyweight {
     @noinline
     fn emit_tokens_once(mut self, tokens: ThemeTokens, density_id: str, dt: DensityTokens, sa: SafeAreaTokens) -> str {
@@ -40,9 +50,7 @@ impl TokenSheetFlyweight {
         let t: ThemeTokens = tokens
         let out: str = ""
         push_theme_css_vars(mut out, ":root", mut t)
-        push_density_css_vars(mut out, dt)
-        push_safe_area_css_vars(mut out, sa)
-        out.push(emit_deterministic_atom_css())
+        out.push(emit_document_css(dt, sa))
         out
     }
 }
@@ -133,13 +141,12 @@ pub fn render_document_html<D: DensityStrategy>(
     density: D,
     dir: TextDir,
 ) -> str {
-    let tf: TokenSheetFlyweight = TokenSheetFlyweight.new()
     let eff_sa: SafeAreaTokens = match doc.chrome.titlebar {
         .Standard => SafeAreaTokens.web(),
         .Unified => doc.safe_area,
         .Frameless => doc.safe_area,
     }
-    let sheet: str = token_sheet_emit_once(mut tf, tokens, density, eff_sa)
+    let sheet: str = emit_document_css(density.density_tokens(), eff_sa)
     let r: HtmlCssRenderer = HtmlCssRenderer.with_dir(dir)
     let html: str = r.render_shell(doc.shell, tokens)
     inject_style_before_head_close(html, sheet)

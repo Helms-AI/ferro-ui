@@ -54,8 +54,15 @@ pub fn inject_js_runtime_bootstrap<R: UiJsRuntime>(
     out
 }
 
-// =========================================================================
-// 2. TuiAnsiRenderer ("tui-ansi")
-// =========================================================================
-
-@derive(Copy)
+impl UiSnapshotRenderer for HtmlCssRenderer {
+    fn render_snapshot(self, shell: AppShellTemplate, snapshot: ThemeSnapshot) -> str {
+        let html: str = self.render_shell(shell, snapshot.tokens)
+        let css: str = emit_document_css(snapshot.density, snapshot.safe_area)
+        if snapshot.reduced_motion {
+            // Remain reduced when another registry sheet wins the cascade.
+            css.push("html[data-ferro-theme]{--ui-dur-fast:0ms;--ui-dur-med:0ms;--ui-dur-slow:0ms}")
+            css.push(ReducedMotion.new().emit_motion_css())
+        }
+        inject_style_before_head_close(html, css)
+    }
+}

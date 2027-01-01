@@ -1,0 +1,120 @@
+namespace ui.tests;
+
+test "snapshot_engine_matches_the_released_dependency" {
+    assert theme_contract_id() == "@ferro/theme@2"
+    assert theme_version() == "0.4.0"
+}
+
+// The unmodified Midnight example shipped with the theme release.
+priv fn midnight_package() -> ThemePackage {
+    let file: str = "examples/themes/midnight.ferro-theme.json"
+    let source: str = if std.sys.Fs.exists(file) { std.sys.Fs.read_str(file) } else { std.sys.Fs.read_str("../examples/themes/midnight.ferro-theme.json") }
+    match validate_theme_package_json(source) {
+        .Ok(p) => p,
+        .Err(_) => { assert false; ThemePackage { id: "", name: "", version: "", variants: Vec.new() } },
+    }
+}
+
+priv fn midnight_preferences() -> ThemePreferences {
+    let source: str = "{\"schema_version\":1,\"theme\":\"ada.midnight\",\"mode\":\"system\",\"density\":\"touch\",\"motion\":\"reduced\",\"revision\":11}"
+    match parse_theme_preferences_json(source) {
+        .Ok(p) => p,
+        .Err(_) => { assert false; ThemePreferences.default() },
+    }
+}
+
+test "snapshot_package_reaches_settings_and_all_three_renderers" {
+    let env: ThemeEnvironment = ThemeEnvironment.default()
+    env.safe_area = SafeAreaTokens.mobile()
+    let snapshot: ThemeSnapshot = resolve_theme_package_snapshot(midnight_preferences(), env, "ada", midnight_package(), 17u64)
+    assert snapshot.fallback == ThemeFallback.None
+    let shell: AppShellTemplate = match SettingsTemplate.new("Appearance").build_snapshot_shell(snapshot.clone()) {
+        .Ok(s) => s,
+        .Err(_) => { assert false; AppShellBuilder.new("Error").build() },
+    }
+    let html: str = HtmlCssRenderer.new().render_snapshot(shell.clone(), snapshot.clone())
+    assert html.contains("<option value=\"ada.midnight\" selected>Midnight</option>")
+    assert html.contains(emit_theme_css_vars(snapshot.tokens.clone()))
+    assert html.contains(emit_density_css_vars(TouchDensity.new()))
+    assert html.contains("--os-inset-top:44px")
+    assert html.contains("transition-duration:0ms!important")
+    assert html.contains("class=\"ui-seg active\" data-value=\"touch\"")
+    let ir: str = SwiftUiIrRenderer.new().render_snapshot(shell.clone(), snapshot.clone())
+    assert ir.contains(emit_theme_snapshot_json(snapshot.clone()))
+    let fixture: str = "examples/themes/midnight.snapshot.json"
+    let expected: str = if std.sys.Fs.exists(fixture) { std.sys.Fs.read_str(fixture) } else { std.sys.Fs.read_str("../examples/themes/midnight.snapshot.json") }
+    assert expected.trim() == emit_theme_snapshot_json(snapshot.clone())
+    assert ir.contains("\"theme_snapshot\":{")
+    assert ir.contains("\"focus_ring\":\"#1d4ed8\"")
+    assert ir.contains("\"content_revision\":17")
+    assert !ir.contains("safe_area")
+    let ansi: str = TuiAnsiRenderer.new().render_snapshot(shell, snapshot.clone())
+    assert ansi.contains(ansi_fg(snapshot.tokens.accent))
+    assert ansi.contains("[ada.midnight]")
+}
+
+test "snapshot_system_changes_preserve_id_and_reduced_motion_across_selections" {
+    let selection: UiThemeSelection = UiThemeSelection.for_package(midnight_preferences(), ThemeEnvironment.default(), "ada", midnight_package(), 5u64)
+    let dark: ThemeSnapshot = selection.snapshot()
+    assert dark.mode == ThemeMode.Dark
+    assert selection.apply(UiAction.OsThemeChanged { is_dark: false })
+    let light: ThemeSnapshot = selection.snapshot()
+    assert theme_snapshot_changed(dark, light)
+    assert light.tokens.id == "ada.midnight" && light.mode == ThemeMode.Light
+    assert light.content_revision == 5u64
+    assert light.preferences.revision == 11u64
+    assert selection.apply(UiAction.SwitchTheme { theme_id: "cobalt" })
+    assert !selection.apply(UiAction.OsThemeChanged { is_dark: true })
+    assert selection.tokens().dur_fast_ms == 0u32
+    assert selection.apply(UiAction.SwitchTheme { theme_id: "ada.midnight" })
+    assert !selection.tokens().is_dark
+    assert selection.snapshot().content_revision == 5u64
+}
+
+test "snapshot_builtins_follow_system_but_fixed_and_high_contrast_modes_stay_pinned" {
+    let prefs: ThemePreferences = ThemePreferences.default()
+    prefs.theme = "cobalt"
+    let env: ThemeEnvironment = ThemeEnvironment.default()
+    let system: UiThemeSelection = UiThemeSelection.for_preferences(prefs.clone(), env)
+    assert system.apply(UiAction.OsThemeChanged { is_dark: false })
+    assert system.theme_id() == "cobalt-light"
+    prefs.mode = ThemeMode.Light
+    let fixed: UiThemeSelection = UiThemeSelection.for_preferences(prefs, env)
+    assert !fixed.apply(UiAction.OsThemeChanged { is_dark: true })
+    assert fixed.theme_id() == "cobalt-light"
+    env.high_contrast = true
+    let accessible: UiThemeSelection = UiThemeSelection.for_package(midnight_preferences(), env, "ada", midnight_package(), 7u64)
+    assert accessible.snapshot().mode == ThemeMode.HighContrast
+    assert !accessible.apply(UiAction.OsThemeChanged { is_dark: false })
+}
+
+test "snapshot_fallback_uses_effective_id_without_leaking_unavailable_preference" {
+    let selection: UiThemeSelection = UiThemeSelection.for_package(midnight_preferences(), ThemeEnvironment.default(), "other", midnight_package(), 5u64)
+    let s: ThemeSnapshot = selection.snapshot()
+    assert s.fallback == ThemeFallback.UnknownTheme
+    assert s.preferences.theme == "ada.midnight"
+    let shell: AppShellTemplate = AppShellBuilder.new("Fallback").build()
+    let html: str = HtmlCssRenderer.new().render_snapshot(shell.clone(), s.clone())
+    assert html.contains("<option value=\"ferro\" selected>")
+    assert !html.contains("ada.midnight")
+    let ir: str = SwiftUiIrRenderer.new().render_snapshot(shell, s)
+    assert !ir.contains("ada.midnight")
+}
+
+test "snapshot_manual_return_preserves_the_other_variants_same_id_patch" {
+    let patch: ThemeTokens = RadiusThemePatch.new(9u32).patch_tokens(FerroTheme.new().tokens())
+    let selection: UiThemeSelection = UiThemeSelection.new(patch)
+    assert selection.follow_system(FerroLightTheme.new().tokens())
+    assert selection.apply(UiAction.OsThemeChanged { is_dark: false })
+    assert selection.apply(UiAction.SwitchTheme { theme_id: "ferro" })
+    assert selection.tokens().radius_sm == 9u32
+}
+
+test "snapshot_forced_contrast_survives_an_explicit_theme_switch" {
+    let env: ThemeEnvironment = ThemeEnvironment.default()
+    env.high_contrast = true
+    let selection: UiThemeSelection = UiThemeSelection.for_preferences(ThemePreferences.default(), env)
+    assert selection.apply(UiAction.SwitchTheme { theme_id: "paper" })
+    assert selection.snapshot().mode == ThemeMode.HighContrast
+    assert selection.snapshot().preferences.theme == "paper"
+}

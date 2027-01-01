@@ -1,0 +1,125 @@
+// Compare the complete declarations, including atoms, charts and terminal colors.
+namespace ui.tests;
+
+priv fn switch_fixture() -> ThemeTokens {
+    let patch: AccentThemePatch = AccentThemePatch.new(Rgb.new(29u8, 78u8, 216u8), Rgb.new(255u8, 255u8, 255u8))
+    let t: ThemeTokens = patch.patch_tokens(FerroTheme.new().tokens())
+    RadiusThemePatch.new(6u32).patch_tokens(t)
+}
+
+test "theme_switch_preserves_same_id_patch_and_all_alternate_sheets" {
+    let t: ThemeTokens = switch_fixture()
+    assert run_theme_tck(PatchedThemeProvider { inner: t.clone() }).ok
+    let shell: AppShellTemplate = AppShellBuilder.new("Theme").build()
+    let html: str = HtmlCssRenderer.new().render_shell(shell, t.clone())
+    assert html.contains(emit_theme_css_vars(t.clone()))
+    assert !html.contains("[data-ferro-theme=\"ferro\"]")
+    assert html.contains("<option value=\"ferro\" selected>Ferro</option>")
+    let ids: Vec<str> = list_official_theme_ids()
+    let i: u64 = 0u64
+    while i < ids.len() {
+        let id: str = ids[i]
+        if id != t.id {
+            let other: ThemeTokens = resolve_theme_by_id(id)
+            let selector: str = "html[data-ferro-theme=\""
+            selector.push(id); selector.push("\"]")
+            let expected: str = ""
+            push_theme_css_vars(mut expected, selector, mut other)
+            assert html.contains(expected)
+            let opt: str = "<option value=\""
+            opt.push(id); opt.push("\">"); opt.push(other.name); opt.push("</option>")
+            assert html.contains(opt)
+        }
+        i = i + 1u64
+    }
+}
+
+test "theme_switch_custom_active_snapshot_has_one_escaped_return_option" {
+    let t: ThemeTokens = switch_fixture()
+    t.id = "ada.midnight"
+    t.name = "Night & <Day>"
+    let shell: AppShellTemplate = AppShellBuilder.new("Theme").build()
+    let html: str = render_shell_by_name("html", mut shell, mut t)
+    assert html.contains("data-ferro-theme=\"ada.midnight\"")
+    assert html.contains("<option value=\"ada.midnight\" selected>Night &amp; &lt;Day&gt;</option>")
+    assert html.contains("html[data-ferro-theme=\"ferro\"]")
+    assert html.contains("data-ferro-on-change=\"switch_theme\"")
+    assert !html.contains("Night & <Day>")
+}
+
+test "theme_switch_native_and_ansi_use_the_supplied_snapshot" {
+    let t: ThemeTokens = switch_fixture()
+    let shell: AppShellTemplate = AppShellBuilder.new("Theme").build()
+    let ansi: str = TuiAnsiRenderer.new().render_shell(shell.clone(), t.clone())
+    assert ansi.contains(ansi_fg(t.accent))
+    assert ansi.contains(ansi_bg(t.bg_surface))
+    let ir: str = SwiftUiIrRenderer.new().render_shell(shell, t)
+    assert ir.contains("\"accent\":\"#1d4ed8\"")
+    assert ir.contains("\"radius_sm\":6")
+    assert ir.contains("\"chart_series_1\":\"#1d4ed8\"")
+    assert ir.contains("\"terminal_cursor\":\"#1d4ed8\"")
+    assert ir.contains("\"atom_button_radius_px\":6")
+}
+
+test "theme_switch_page_emits_one_active_snapshot_and_keeps_density" {
+    let r: Result<PagePipelineResult, str> = render_page_pipeline(SettingsPage.new("Settings"), PatchedThemeProvider { inner: switch_fixture() }, CompactDensity.new(), HtmlCssRenderer.new())
+    match r {
+        .Ok(p) => {
+            assert p.rendered.split(emit_theme_css_vars(switch_fixture())).len() == 2u64
+            assert p.rendered.contains(emit_density_css_vars(CompactDensity.new()))
+            assert !emit_layouts_css().contains(":root{--ui-space-xs:")
+        },
+        .Err(_) => { assert false },
+    }
+}
+
+test "theme_switch_settings_and_bridge_deliver_one_theme_control" {
+    let t: ThemeTokens = switch_fixture()
+    let shell: AppShellTemplate = match SettingsTemplate.new("Settings").build_shell(t.clone()) {
+        .Ok(s) => s,
+        .Err(_) => { assert false; AppShellBuilder.new("Error").build() },
+    }
+    assert audit_app_shell(shell.clone()).ok
+    let ir: str = SwiftUiIrRenderer.new().render_shell(shell.clone(), t.clone())
+    assert ir.contains("\"action_id\":\"switch_theme\"")
+    assert ir.contains("\"value\":\"cobalt-light\"")
+    let html: str = HtmlCssRenderer.new().render_shell(shell, t)
+    assert html.split("data-ferro-on-change=\"switch_theme\"").len() == 2u64
+    let wire: str = "{\"schema_version\":1,\"corr_id\":\"e1\",\"kind\":\"change\",\"target_id\":\"switch_theme\",\"value\":\"paper\"}"
+    match parse_ui_bridge_event(wire) {
+        .Ok(e) => { assert ui_bridge_to_event(e).kind == UiEventKind.Change },
+        .Err(_) => { assert false },
+    }
+}
+
+test "theme_switch_actions_respect_explicit_choices_and_return_to_snapshot" {
+    let selection: UiThemeSelection = UiThemeSelection.new(switch_fixture())
+    assert !selection.apply(UiAction.OsThemeChanged { is_dark: false })
+    assert selection.follow_system(PaperTheme.new().tokens())
+    assert selection.apply(UiAction.OsThemeChanged { is_dark: false })
+    assert selection.theme_id() == "paper"
+    assert selection.apply(UiAction.OsThemeChanged { is_dark: true })
+    assert rgb_to_hex(selection.tokens().accent) == "#1d4ed8"
+    assert !selection.apply(UiAction.SwitchTheme { theme_id: "missing" })
+    assert !selection.apply(UiAction.SelectOption { id: "st_density", value: "paper" })
+    let event: UiEvent = UiEvent.new("change", UiEventKind.Change, "switch_theme", "cobalt")
+    assert selection.on_event(mut event).handled
+    assert selection.theme_id() == "cobalt"
+    assert !selection.apply(UiAction.OsThemeChanged { is_dark: false })
+    assert selection.apply(UiAction.SelectOption { id: "switch_theme", value: "ferro" })
+    assert rgb_to_hex(selection.tokens().accent) == "#1d4ed8"
+}
+
+test "theme_switch_system_variants_can_share_a_custom_id" {
+    let dark: ThemeTokens = switch_fixture()
+    dark.id = "ada.midnight"
+    let light: ThemeTokens = PaperTheme.new().tokens()
+    light.id = dark.id
+    let selection: UiThemeSelection = UiThemeSelection.new(dark.clone())
+    assert !selection.follow_system(dark)
+    assert selection.follow_system(light)
+    assert selection.apply(UiAction.OsThemeChanged { is_dark: false })
+    assert !selection.tokens().is_dark
+    assert selection.theme_id() == "ada.midnight"
+    assert !selection.apply(UiAction.OsThemeChanged { is_dark: false })
+}

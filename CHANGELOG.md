@@ -4,16 +4,21 @@ All notable changes to **Ferro UI** (`Helms-AI/ferro-ui`) are documented in this
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.8.0] - Unreleased
 
 ### Changed
 
+- Both UI packages that depend on `@ferro/theme@2` now use the released `v0.4.0` engine.
+- Shells and Showcase render the full token set for every selectable theme. Returning to a patched or custom theme restores the supplied snapshot. Density and safe-area styles no longer reapply the initial palette.
+- SwiftUI IR includes the rail, row border, reasoning colors, chart palette, terminal colors and atom radii from the supplied snapshot.
 - **`ui.host_adapters` (`src/ui/host_adapters/`, new package, `caps: [.Fs, .Process]`):** The two providers that need file or process access moved here from `ui.core`: `JsonlFileStateStore` (`jsonl_file_state_store.ferro`) and `FerroJsExternalAdapter` (`js_external_adapter.ferro`). A project that uses either one adds a dependency on `ui.host_adapters`. `ui.core` now declares `caps: []`.
   - The rest of `@ferro/state-store@1` and `@ferro/js-bridge@1` stays in `ui.core`: the `StateStore` and `UiJsRuntime` traits, `MemoryStateStore`, `EdgeKvStateStore`, `InlineExprJsRuntime`, `BrowserDomJsRuntime`, the policy check and both TCKs. A project that uses only these needs no change.
   - `JsonlFileStateStore` keeps its entries in a `MemoryStateStore` (field `table`) instead of its own `keys` and `values`. Read entries with `get_state` and `list_keys`.
 
 ### Added
 
+- `UiThemeSelection` handles explicit theme choices and optional system light and dark variants. Settings and the browser bridge use the same `switch_theme` action.
+- `render_snapshot` accepts resolved appearances in HTML, ANSI and SwiftUI IR. FerroUIKit controls accept tokens converted from the shared `FerroUIThemeKit` snapshot with `try FerroThemeTokens(snapshot: snapshot)`.
 - **`FerroUIWindow` (`hosts/swift-ferro-ui/Sources/FerroUIWindow/`, new Swift library):** `FerroTitlebarChrome` centers the window's close, minimize and zoom buttons in a top bar that the app draws itself. `FerroTitlebarMetrics` holds the bar's height (50 points) and the inset that clears the buttons (80 points). It replaces the `TitlebarChromeConfigurator` copies in FerroCapture, FerroMemories and Ferro Designer. It depends on no other target, so an app can use it without the assistant.
 - **`examples/pure_consumer`:** A consumer that loads every package except `ui.host_adapters`, as a project that uses Ferro UI by Git path does. The test `host_adapters_02_consumer_without_host_adapters_builds_and_runs` (`tests/events_and_js_bridge_tests.ferro`) builds and runs it, so a name that the pure packages use cannot move out of their reach unnoticed.
 

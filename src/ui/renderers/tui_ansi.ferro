@@ -13,8 +13,8 @@ impl UiRenderer for TuiAnsiRenderer {
     }
 }
 
-// =========================================================================
-// 3. SwiftUiIrRenderer ("swiftui-ir")
-// =========================================================================
-
-@derive(Copy)
+impl UiSnapshotRenderer for TuiAnsiRenderer {
+    fn render_snapshot(self, shell: AppShellTemplate, snapshot: ThemeSnapshot) -> str {
+        self.render_shell(shell, snapshot.tokens)
+    }
+}

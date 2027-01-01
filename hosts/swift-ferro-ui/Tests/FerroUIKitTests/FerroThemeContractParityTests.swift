@@ -1,9 +1,10 @@
 import Foundation
+import FerroUIThemeKit
 import Testing
 @testable import FerroUIKit
 
 /// Verifies that every built-in theme preset in `FerroThemeTokens` matches
-/// `Helms-AI/ferro-theme@v0.3.1` (`@ferro/theme@2`) verbatim across all
+/// `Helms-AI/ferro-theme@v0.4.0` (`@ferro/theme@2`) verbatim across all
 /// surfaces, borders, text hierarchy, accents, semantic intents, radii,
 /// polarity, registry resolution, and WCAG 2.1 contrast invariants.
 @Suite("FerroThemeContractParity")
@@ -29,8 +30,8 @@ struct FerroThemeContractParityTests {
     }
 
     /// Exact hex palettes and radii extracted verbatim from
-    /// `Helms-AI/ferro-theme@v0.3.1` (`src/theme/providers/*.ferro`).
-    private static let officialV031Vectors: [ExpectedThemeVector] = [
+    /// `Helms-AI/ferro-theme@v0.4.0` (`src/theme/providers/*.ferro`).
+    private static let officialV040Vectors: [ExpectedThemeVector] = [
         ExpectedThemeVector(
             id: "ferro",
             isDark: true,
@@ -166,10 +167,10 @@ struct FerroThemeContractParityTests {
         ),
     ]
 
-    @Test("Contract metadata and official preset registry match ferro-theme@v0.3.1")
+    @Test("Contract metadata and official preset registry match ferro-theme@v0.4.0")
     func contractMetadataAndRegistryParity() {
         #expect(FerroThemeTokens.themeContractID == "@ferro/theme@2")
-        #expect(FerroThemeTokens.themeContractVersion == "0.3.1")
+        #expect(FerroThemeTokens.themeContractVersion == "0.4.0")
         #expect(FerroThemeTokens.officialPresetIDs == [
             "ferro",
             "ferro-light",
@@ -186,8 +187,8 @@ struct FerroThemeContractParityTests {
         #expect(FerroThemeTokens.resolve(id: "unknown-theme") == FerroThemeTokens.ferro)
     }
 
-    @Test("All 7 built-in presets match ferro-theme@v0.3.1 colors, surfaces, borders, text, intents, and radii verbatim")
-    func allSevenPresetsMatchFerroThemeV031Verbatim() {
+    @Test("All 7 built-in presets match ferro-theme@v0.4.0 colors, surfaces, borders, text, intents, and radii verbatim")
+    func allSevenPresetsMatchFerroThemeV040Verbatim() {
         let staticPresets: [String: FerroThemeTokens] = [
             "ferro": .ferro,
             "ferro-light": .ferroLight,
@@ -197,9 +198,9 @@ struct FerroThemeContractParityTests {
             "cobalt-light": .cobaltLight,
             "high-contrast": .highContrast,
         ]
-        #expect(staticPresets.count == Self.officialV031Vectors.count)
+        #expect(staticPresets.count == Self.officialV040Vectors.count)
 
-        for expected in Self.officialV031Vectors {
+        for expected in Self.officialV040Vectors {
             guard let resolved = FerroThemeTokens.preset(id: expected.id),
                   let direct = staticPresets[expected.id] else {
                 Issue.record("Missing preset for \(expected.id)")
@@ -228,7 +229,7 @@ struct FerroThemeContractParityTests {
 
     @Test("All 7 presets pass WCAG 2.1 AA (>= 4.5:1) and high-contrast passes AAA (>= 7.0:1)")
     func allSevenPresetsPassWCAGContrastGates() {
-        for expected in Self.officialV031Vectors {
+        for expected in Self.officialV040Vectors {
             guard let tokens = FerroThemeTokens.preset(id: expected.id) else {
                 Issue.record("Missing preset for \(expected.id)")
                 continue
@@ -293,6 +294,70 @@ struct FerroThemeContractParityTests {
             let data = try encoder.encode(preset.tokens)
             let decoded = try decoder.decode(FerroThemeTokens.self, from: data)
             #expect(decoded == preset.tokens, "\(preset.rawValue): JSON round-trip")
+        }
+    }
+}
+
+@Suite("Resolved appearance")
+struct FerroThemeSnapshotTests {
+    private func midnight(_ file: String = "midnight.snapshot.json") throws -> Data {
+        let tests = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        return try Data(contentsOf: tests.appendingPathComponent("../../../../examples/themes/").appendingPathComponent(file))
+    }
+
+    @Test("The host keeps the resolved Midnight palette and both revisions")
+    func resolvedPalette() throws {
+        let appearance = try JSONDecoder().decode(FerroThemeSnapshot.self, from: midnight())
+        #expect(appearance.id == "ada.midnight")
+        #expect(appearance.name == "Midnight")
+        #expect(appearance.mode == .dark)
+        let tokens = try FerroThemeTokens(snapshot: appearance)
+        #expect(tokens.isDark)
+        #expect(tokens.accent.hexString == "#1d4ed8")
+        #expect(tokens.radiusSm == 6)
+        #expect(appearance.density == .touch)
+        #expect(appearance.reducedMotion)
+        #expect(appearance.revision == 11)
+        #expect(appearance.contentRevision == 17)
+    }
+
+    @Test("The shared resolver and SwiftUI IR supply the same Midnight snapshot")
+    func sharedResolverParity() throws {
+        let source = try midnight("midnight.ferro-theme.json")
+        let resolved = try FerroThemeResolver.shared.resolve(
+            preferences: .init(theme: "ada.midnight", density: .touch, motion: .reduced, revision: 11),
+            source: source, system: .init(isDark: true), contentRevision: 17
+        )
+        let emitted = try JSONDecoder().decode(FerroThemeSnapshot.self, from: midnight())
+        #expect(resolved == emitted)
+    }
+
+    @Test("Every resolved built-in maps to the corresponding native control tokens")
+    func controlTokenParity() throws {
+        for id in FerroThemeResolver.builtInIDs {
+            let expected = try #require(FerroThemeTokens.preset(id: id))
+            let snapshot = try FerroThemeResolver.shared.resolve(
+                preferences: .init(theme: id), system: .init(isDark: expected.isDark)
+            )
+            #expect(snapshot.id == id)
+            #expect(try FerroThemeTokens(snapshot: snapshot) == expected)
+        }
+    }
+
+    @Test("The native bridge rejects incompatible contracts and malformed tokens")
+    func invalidPayloads() throws {
+        let fixture = String(decoding: try midnight(), as: UTF8.self)
+        for invalid in [
+            fixture.replacingOccurrences(of: "@ferro/theme@2", with: "@ferro/theme@3"),
+            fixture.replacingOccurrences(of: "\"schema_version\":1", with: "\"schema_version\":2"),
+            fixture.replacingOccurrences(of: "\"radius_sm\":6", with: "\"radius_sm\":25"),
+            fixture.replacingOccurrences(of: "#1d4ed8", with: "#abc"),
+            fixture.replacingOccurrences(of: "\"mode\":\"dark\"", with: "\"mode\":\"system\""),
+        ] {
+            let snapshot = try JSONDecoder().decode(FerroThemeSnapshot.self, from: Data(invalid.utf8))
+            #expect(throws: FerroThemeError.invalidSnapshot) {
+                try FerroThemeTokens(snapshot: snapshot)
+            }
         }
     }
 }

@@ -20,16 +20,13 @@ priv fn page_finalize_html(
     page_id: str,
     shell: AppShellTemplate,
     tokens: ThemeTokens,
-    density_id: str,
     dt: DensityTokens,
     renderer_id: str,
     raw: str,
 ) -> PagePipelineResult {
     let audit: UiAuditReport = audit_app_shell(shell)
-    let tf: TokenSheetFlyweight = TokenSheetFlyweight.new()
-    let sheet: str = tf.emit_tokens_once(tokens, density_id, dt, SafeAreaTokens.web())
     let rendered: str = if renderer_id == "html-css" {
-        inject_style_before_head_close(raw, sheet)
+        inject_style_before_head_close(raw, emit_document_css(dt, SafeAreaTokens.web()))
     } else {
         raw
     }
@@ -57,7 +54,6 @@ pub fn render_page_pipeline<P: UiPage, T: ThemeProvider, D: DensityStrategy, R: 
         page.page_id(),
         shell,
         tokens,
-        density.density_id(),
         density.density_tokens(),
         renderer.renderer_id(),
         raw,

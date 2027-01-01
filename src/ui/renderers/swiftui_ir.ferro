@@ -25,3 +25,11 @@ pub fn render_shell_by_name(name: str, mut shell: AppShellTemplate, mut tokens: 
     render_shell_by_name_dir(name, mut shell, mut tokens, TextDir.Ltr)
 }
 
+
+impl UiSnapshotRenderer for SwiftUiIrRenderer {
+    fn render_snapshot(self, shell: AppShellTemplate, snapshot: ThemeSnapshot) -> str {
+        let s: AppShellTemplate = shell
+        let t: ThemeTokens = snapshot.tokens
+        render_resolved_shell(2u8, mut s, mut t, self.dir, emit_theme_snapshot_json(snapshot))
+    }
+}
