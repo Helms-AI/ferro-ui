@@ -1,0 +1,46 @@
+// Ferro UI — a consumer without `ui.host_adapters`.
+// It uses the parts of `@ferro/js-bridge@1` and `@ferro/state-store@1` that need no host capability:
+// the contract IDs, the two built-in JS runtimes and the two in-memory stores.
+// The file-backed store and the external JS adapter live in `ui.host_adapters` and are not used here.
+namespace ui.pure_consumer;
+
+@noinline
+priv fn pc_check(mut failed: u64, ok: bool, name: str) {
+    if !ok {
+        failed = failed + 1u64
+        let line: str = "FAIL "
+        line.push(name)
+        line.push("\n")
+        std.sys.Stdio.write_out(line)
+    }
+}
+
+@noinline
+pub fn main() -> u8 {
+    let failed: u64 = 0u64
+
+    pc_check(mut failed, ui_js_bridge_v1_contract_id() == "@ferro/js-bridge@1", "js bridge contract id")
+    pc_check(mut failed, run_js_bridge_tck(InlineExprJsRuntime.new()) is .Ok(_), "inline runtime passes the js bridge TCK")
+    pc_check(mut failed, run_js_bridge_tck(BrowserDomJsRuntime.new()) is .Ok(_), "browser runtime passes the js bridge TCK")
+
+    let mem: MemoryStateStore = MemoryStateStore.new()
+    pc_check(mut failed, run_state_store_tck(mut mem).ok, "memory store passes the state store TCK")
+    let edge: EdgeKvStateStore = EdgeKvStateStore.new("pure-consumer")
+    pc_check(mut failed, run_state_store_tck(mut edge).ok, "edge store passes the state store TCK")
+
+    let tokens: ThemeTokens = FerroTheme.new().tokens()
+    let b: AppShellBuilder = AppShellBuilder.new("Pure consumer")
+    b.with_theme(tokens.id)
+    b.add_center_node(UiNode.Button(UiButton.primary("p1", "Primary", "go")))
+    let shell: AppShellTemplate = b.build()
+    let with_boot: str = HtmlCssRenderer.new().render_shell(shell.clone(), tokens.clone())
+    pc_check(mut failed, with_boot.contains("data-ferro-runtime=\"browser-dom\""), "html shell carries the browser runtime")
+    let without_boot: str = render_shell_with_runtime(shell, tokens, TextDir.Ltr, InlineExprJsRuntime.new(), "", "")
+    pc_check(mut failed, !without_boot.contains("data-ferro-runtime=\"browser-dom\""), "inline runtime adds no browser script")
+
+    if failed == 0u64 {
+        std.sys.Stdio.write_out("ok\n")
+        return 0u8
+    }
+    1u8
+}

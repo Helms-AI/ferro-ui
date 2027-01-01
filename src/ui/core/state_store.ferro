@@ -1,0 +1,144 @@
+// Ferro UI — Pluggable @ferro/state-store@1 contract and its in-memory providers (Zero Vtables).
+// Providers here need no host capability: MemoryStateStore and EdgeKvStateStore
+// (in-memory wasm32 / Cloudflare KV adapter).
+// JsonlFileStateStore (disk JSONL log + compaction) needs `Fs`. It lives in `ui.host_adapters`
+// (`src/ui/host_adapters/jsonl_file_state_store.ferro`).
+namespace ui;
+
+pub trait StateStore {
+    fn store_id(self) -> str
+    fn put_state(mut self, key: str, value: str) -> Result<bool, str>
+    fn get_state(self, key: str) -> Option<str>
+    fn delete_state(mut self, key: str) -> bool
+    fn list_keys(self) -> Vec<str>
+}
+
+// ---- Shared Key/Value Table Helpers ----
+
+@noinline
+priv fn kv_find_idx(keys: Vec<str>, key: str) -> i64 {
+    let i: u64 = 0u64
+    while i < keys.len() {
+        if keys[i] == key { return i.to_i64() }
+        i = i + 1u64
+    }
+    -1i64
+}
+
+@noinline
+priv fn kv_put(mut keys: Vec<str>, mut values: Vec<str>, key: str, value: str) {
+    let idx: i64 = kv_find_idx(keys, key)
+    if idx >= 0i64 {
+        values[idx.to_u64()] = value
+    } else {
+        keys.push(key)
+        values.push(value)
+    }
+}
+
+@noinline
+priv fn kv_get(keys: Vec<str>, values: Vec<str>, key: str) -> Option<str> {
+    let idx: i64 = kv_find_idx(keys, key)
+    if idx >= 0i64 {
+        return Option<str>.Some(values[idx.to_u64()])
+    }
+    Option<str>.None
+}
+
+@noinline
+priv fn kv_delete(mut keys: Vec<str>, mut values: Vec<str>, key: str) -> bool {
+    let idx: i64 = kv_find_idx(keys, key)
+    if idx < 0i64 { return false }
+    let skip: u64 = idx.to_u64()
+    let nk: Vec<str> = Vec.new()
+    let nv: Vec<str> = Vec.new()
+    let i: u64 = 0u64
+    while i < keys.len() {
+        if i != skip {
+            nk.push(keys[i])
+            nv.push(values[i])
+        }
+        i = i + 1u64
+    }
+    keys = nk
+    values = nv
+    true
+}
+
+@noinline
+priv fn kv_clone_keys(keys: Vec<str>) -> Vec<str> {
+    let out: Vec<str> = Vec.new()
+    let i: u64 = 0u64
+    while i < keys.len() {
+        out.push(keys[i])
+        i = i + 1u64
+    }
+    out
+}
+
+// ---- 1. MemoryStateStore ----
+
+pub struct MemoryStateStore {
+    pub keys: Vec<str>,
+    pub values: Vec<str>,
+}
+
+pub fn MemoryStateStore.new() -> MemoryStateStore {
+    MemoryStateStore { keys: Vec.new(), values: Vec.new() }
+}
+
+impl StateStore for MemoryStateStore {
+    fn store_id(self) -> str { "memory" }
+
+    fn put_state(mut self, key: str, value: str) -> Result<bool, str> {
+        if key.len() == 0u64 { return Result<bool, str>.Err("empty state key") }
+        kv_put(mut self.keys, mut self.values, key, value)
+        Result<bool, str>.Ok(true)
+    }
+
+    fn get_state(self, key: str) -> Option<str> {
+        kv_get(self.keys, self.values, key)
+    }
+
+    fn delete_state(mut self, key: str) -> bool {
+        kv_delete(mut self.keys, mut self.values, key)
+    }
+
+    fn list_keys(self) -> Vec<str> {
+        kv_clone_keys(self.keys)
+    }
+}
+
+// ---- 2. EdgeKvStateStore (In-Memory KV Adapter for wasm32 / Cloudflare) ----
+
+pub struct EdgeKvStateStore {
+    pub ns: str,
+    pub keys: Vec<str>,
+    pub values: Vec<str>,
+}
+
+pub fn EdgeKvStateStore.new(ns: str) -> EdgeKvStateStore {
+    EdgeKvStateStore { ns: ns, keys: Vec.new(), values: Vec.new() }
+}
+
+impl StateStore for EdgeKvStateStore {
+    fn store_id(self) -> str { "edge-kv" }
+
+    fn put_state(mut self, key: str, value: str) -> Result<bool, str> {
+        if key.len() == 0u64 { return Result<bool, str>.Err("empty state key") }
+        kv_put(mut self.keys, mut self.values, key, value)
+        Result<bool, str>.Ok(true)
+    }
+
+    fn get_state(self, key: str) -> Option<str> {
+        kv_get(self.keys, self.values, key)
+    }
+
+    fn delete_state(mut self, key: str) -> bool {
+        kv_delete(mut self.keys, mut self.values, key)
+    }
+
+    fn list_keys(self) -> Vec<str> {
+        kv_clone_keys(self.keys)
+    }
+}
