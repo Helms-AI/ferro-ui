@@ -5,3 +5,83 @@ namespace ui;
 pub fn audit_dummy_tokens() -> ThemeTokens {
     default_theme_tokens()
 }
+
+// The host supplies resolved snapshots. An explicit choice pins the appearance
+// until the host opts back into system changes with the opposite variant.
+pub struct UiThemeSelection {
+    snapshot: ThemeTokens,
+    alternate: ThemeTokens,
+    selected: str,
+    follows_system: bool,
+    use_alternate: bool,
+}
+
+@noinline
+pub fn UiThemeSelection.new(snapshot: ThemeTokens) -> UiThemeSelection {
+    UiThemeSelection {
+        snapshot: snapshot,
+        alternate: default_theme_tokens(),
+        selected: snapshot.id,
+        follows_system: false,
+        use_alternate: false,
+    }
+}
+
+impl ThemeProvider for UiThemeSelection {
+    fn theme_id(self) -> str { self.selected }
+
+    @noinline
+    fn tokens(self) -> ThemeTokens {
+        if self.use_alternate { return self.alternate.clone() }
+        if self.selected == self.snapshot.id { return self.snapshot.clone() }
+        resolve_theme_by_id(self.selected)
+    }
+}
+
+impl UiThemeSelection {
+    fn follow_system(mut self, alternate: ThemeTokens) -> bool {
+        if alternate.id.len() == 0u64 || alternate.is_dark == self.snapshot.is_dark { return false }
+        self.alternate = alternate
+        self.follows_system = true
+        self.use_alternate = false
+        self.selected = self.snapshot.id
+        true
+    }
+
+    fn select_theme(mut self, id: str) -> bool {
+        if id != self.snapshot.id && !is_official_theme_id(id) { return false }
+        self.follows_system = false
+        self.use_alternate = false
+        self.selected = id
+        true
+    }
+
+    fn apply(mut self, action: UiAction) -> bool {
+        match action {
+            .SwitchTheme { theme_id } => self.select_theme(theme_id),
+            .SelectOption { id, value } => id == "switch_theme" && self.select_theme(value),
+            .OsThemeChanged { is_dark } => {
+                let use_alt: bool = is_dark != self.snapshot.is_dark
+                if !self.follows_system || use_alt == self.use_alternate { return false }
+                self.use_alternate = use_alt
+                self.selected = if use_alt { self.alternate.id } else { self.snapshot.id }
+                true
+            },
+            _ => false,
+        }
+    }
+}
+
+impl UiEventHandler for UiThemeSelection {
+    fn handler_id(self) -> str { "switch_theme" }
+
+    fn on_event(mut self, mut evt: UiEvent) -> UiEventResult {
+        if evt.phase != UiEventPhase.Target || evt.target_id != "switch_theme" || evt.kind != UiEventKind.Change {
+            return UiEventResult.unhandled()
+        }
+        if !self.apply(UiAction.SwitchTheme { theme_id: evt.value.clone() }) {
+            return UiEventResult.error("E_UNKNOWN_THEME")
+        }
+        UiEventResult.handled("switch_theme", self.selected.clone())
+    }
+}

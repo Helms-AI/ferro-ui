@@ -12,6 +12,7 @@ pub enum BridgeEventKind {
     Resize,
     Shortcut,
     Input,
+    Change,
     Tab,
 }
 
@@ -23,6 +24,7 @@ pub fn bridge_event_kind_str(k: BridgeEventKind) -> str {
         .Resize => "resize",
         .Shortcut => "shortcut",
         .Input => "input",
+        .Change => "change",
         .Tab => "tab",
     }
 }
@@ -138,6 +140,7 @@ pub fn parse_ui_bridge_event(json: str) -> Result<UiBridgeEvent, str> {
     else if kind_s == "resize" { kind = BridgeEventKind.Resize }
     else if kind_s == "shortcut" { kind = BridgeEventKind.Shortcut }
     else if kind_s == "input" { kind = BridgeEventKind.Input }
+    else if kind_s == "change" { kind = BridgeEventKind.Change }
     else if kind_s == "tab" { kind = BridgeEventKind.Tab }
     else { return Result<UiBridgeEvent, str>.Err("E_BRIDGE_UNKNOWN_KIND") }
 
@@ -168,6 +171,7 @@ pub fn ui_bridge_to_event(b: UiBridgeEvent) -> UiEvent {
         .Resize => UiEventKind.Resize,
         .Shortcut => UiEventKind.KeyDown,
         .Input => UiEventKind.Input,
+        .Change => UiEventKind.Change,
         .Tab => UiEventKind.Select,
     }
     UiEvent.new(b.corr_id, ek, b.target_id, b.value)

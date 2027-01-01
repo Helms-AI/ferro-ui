@@ -708,7 +708,6 @@ pub fn emit_layout_shells_css() -> str {
 @noinline
 pub fn emit_layouts_css() -> str {
     let s: str = ""
-    s.push(":root{--ui-space-xs:4px;--ui-space-sm:8px;--ui-space-md:12px;--ui-space-lg:16px;--ui-space-xl:24px}")
     s.push(".ui-flex{display:flex;min-width:0}.fl-row{flex-direction:row}.fl-col{flex-direction:column}.ui-flex-spacer{flex:1 1 auto;min-width:8px}")
     s.push(".ui-rgrid{display:grid;min-width:0}.rg-item{min-width:0}@media (max-width:760px){.ui-rgrid,.ui-bento{grid-template-columns:1fr!important}.rg-item,.bn-tile{grid-column:span 1!important;grid-row:span 1!important}}")
     s.push(".ui-bento{display:grid;min-width:0}.bn-tile{display:flex;flex-direction:column;gap:8px;padding:14px;background:var(--ui-bg-surface);border:1px solid var(--ui-border-subtle);border-radius:var(--ui-radius-md);box-shadow:var(--ui-shadow-xs);min-width:0}.bn-tile.is-accent{border-color:color-mix(in srgb,var(--ui-accent) 45%,var(--ui-border-subtle));background:color-mix(in srgb,var(--ui-accent) 4%,var(--ui-bg-surface))}.bn-hdr{display:flex;flex-direction:column;gap:2px}.bn-t{font-weight:600;font-size:13px}.bn-s{font-size:11.5px;color:var(--ui-text-secondary)}.bn-body{flex:1;min-width:0}")

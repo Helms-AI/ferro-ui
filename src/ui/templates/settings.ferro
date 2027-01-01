@@ -32,6 +32,7 @@ impl UiTemplate for SettingsTemplate {
             help_text: "Displayed in the native window titlebar.",
         }))
 
+        b.add_center_node(UiNode.Picker(UiPicker.theme(tokens)))
         let dens_opts: Vec<PickerOption> = Vec.new()
         dens_opts.push(PickerOption { value: "compact", label: "Compact" })
         dens_opts.push(PickerOption { value: "comfortable", label: "Comfortable" })

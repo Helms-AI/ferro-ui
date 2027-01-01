@@ -1,7 +1,7 @@
 /// `ui.real_time`: real-time streaming transports (SSE, WebSocket, NDJSON, in-memory) and TCK (`@ferro/real-time@1`).
 Package {
     name: "ui.real_time"
-    version: "0.7.3"
+    version: "0.8.0"
     caps: []
     deps: [
         Dep { name: "ui.genui" }
