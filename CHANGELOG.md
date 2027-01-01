@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **`FerroUIWindow` (`hosts/swift-ferro-ui/Sources/FerroUIWindow/`, new Swift library):** `FerroTitlebarChrome` centers the window's close, minimize and zoom buttons in a top bar that the app draws itself. `FerroTitlebarMetrics` holds the bar's height (50 points) and the inset that clears the buttons (80 points). It replaces the `TitlebarChromeConfigurator` copies in FerroCapture, FerroMemories and Ferro Designer. It depends on no other target, so an app can use it without the assistant.
 - **`examples/pure_consumer`:** A consumer that loads every package except `ui.host_adapters`, as a project that uses Ferro UI by Git path does. The test `host_adapters_02_consumer_without_host_adapters_builds_and_runs` (`tests/events_and_js_bridge_tests.ferro`) builds and runs it, so a name that the pure packages use cannot move out of their reach unnoticed.
 
 ## [0.7.3] - 2027-01-01
