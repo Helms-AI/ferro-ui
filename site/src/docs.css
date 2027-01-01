@@ -63,13 +63,13 @@ figcaption { margin-top: 8px; color: var(--color-ink-muted, var(--color-text-sec
   .docs-nav { position: static; max-height: none; padding-block: 16px 0; }
   .docs-nav > summary { display: list-item; padding-block: 10px; font-weight: 600; cursor: pointer; }
   .docs-nav nav { padding-bottom: 16px; }
-  .docs-search label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .docs main { padding-top: 16px; }
   .docs-bar { gap: 20px; padding-inline: 24px; }
 }
 @media (max-width: 600px) {
   .docs-bar { flex-wrap: wrap; position: static; }
-  .docs-search { flex: 1 0 100%; }
+  .docs-search { flex: 1 0 100%; flex-wrap: wrap; gap: 6px; }
+  .docs-search label { flex: 1 0 100%; }
   html { scroll-padding-top: 16px; }
   .code pre { padding: 18px 18px 72px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .code pre code { overflow-wrap: anywhere; }
