@@ -2,7 +2,7 @@
 /// A project that pulls Ferro UI by Git path loads the same set, so this package must type-check.
 Package {
     name: "ui.pure_consumer"
-    version: "0.10.1"
+    version: "0.11.0"
     caps: [.Env, .Fs, .Process, .Stdio]
     deps: [
         Dep { name: "ui.core", source: .Path { path: "../../src/ui/core" } }
