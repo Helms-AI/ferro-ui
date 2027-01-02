@@ -225,3 +225,16 @@ struct FerroThemeDetailsTests {
         #expect(FerroThemeFontList.firstInstalled(in: "", installed: installed) == nil)
     }
 }
+
+@Suite("Field focus outline")
+struct FerroFieldFocusTests {
+    /// The outline is one point wide and must show on the field and on the bar behind it.
+    @Test("The outline is visible and never looks like an error", arguments: FerroThemePreset.allCases)
+    func outlineIsVisibleAndNeutral(preset: FerroThemePreset) {
+        let tokens = preset.tokens
+        #expect(tokens.fieldFocus.contrastRatio(against: tokens.bgCanvas) >= 3)
+        #expect(tokens.fieldFocus.contrastRatio(against: tokens.bgSurface) >= 3)
+        #expect(tokens.fieldFocus != tokens.accent)
+        #expect(tokens.fieldFocus != tokens.danger)
+    }
+}

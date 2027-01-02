@@ -41,6 +41,7 @@ public extension FerroThemeTokens {
     var dangerSoftColor: Color { Color(ferro: details.dangerSoft) }
     var reasonColor: Color { Color(ferro: details.reason) }
     var focusRingColor: Color { Color(ferro: details.focusRing) }
+    var fieldFocusColor: Color { Color(ferro: fieldFocus) }
     var terminalBgColor: Color { Color(ferro: details.terminalBg) }
     var terminalFgColor: Color { Color(ferro: details.terminalFg) }
     var terminalCursorColor: Color { Color(ferro: details.terminalCursor) }
