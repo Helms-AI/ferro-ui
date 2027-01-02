@@ -41,10 +41,10 @@ struct FerroMarkdownTableView: View {
             }
         }
         .overlay(
-            RoundedRectangle(cornerRadius: tokens.cornerRadius)
-                .stroke(tokens.borderSubtleColor, lineWidth: 1)
+            RoundedRectangle(cornerRadius: tokens.cardCornerRadius)
+                .stroke(tokens.borderSubtleColor, lineWidth: tokens.outlineWidth)
         )
-        .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+        .clipShape(RoundedRectangle(cornerRadius: tokens.cardCornerRadius))
     }
 
     /// A row may have fewer cells than the table has columns. The missing cells are empty.

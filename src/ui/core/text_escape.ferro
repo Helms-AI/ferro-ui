@@ -1,0 +1,73 @@
+// Ferro UI — HTML and JSON escapers and the JSON field writers that every emitter shares.
+namespace ui;
+
+// ---- Escapers & Shared Formatters (Direct out.push avoids %Buf literal structs!) ----
+
+@noinline
+priv fn push_esc(mut out: str, s: str, is_json: bool) {
+    let n: u64 = s.len()
+    let j: u64 = 0u64
+    while j < n {
+        let b: u8 = s.byte(j)
+        if is_json {
+            if b == 34u8 { out.push("\\\"") }
+            else if b == 92u8 { out.push("\\\\") }
+            else if b == 10u8 { out.push("\\n") }
+            else if b == 13u8 { out.push("\\r") }
+            else if b == 9u8 { out.push("\\t") }
+            else if b < 32u8 { out.push(" ") }
+            else { out.push_byte(b) }
+        } else {
+            if b == 60u8 { out.push("&lt;") }
+            else if b == 62u8 { out.push("&gt;") }
+            else if b == 38u8 { out.push("&amp;") }
+            else if b == 34u8 { out.push("&quot;") }
+            else if b == 39u8 { out.push("&#39;") }
+            else { out.push_byte(b) }
+        }
+        j = j + 1u64
+    }
+}
+
+@noinline
+pub fn push_html_esc(mut out: str, s: str) { push_esc(mut out, s, false) }
+
+@noinline
+pub fn push_ui_json_esc(mut out: str, s: str) { push_esc(mut out, s, true) }
+
+@noinline
+priv fn ir_q(mut out: str, s: str) { push_esc(mut out, s, true); out.push("\"") }
+
+@noinline
+priv fn ir_bool(mut out: str, v: bool) { if v { out.push("true") } else { out.push("false") } }
+
+@noinline
+pub fn ir_kv(mut out: str, k: str, v: str) {
+    out.push(",\""); out.push(k); out.push("\":\""); push_esc(mut out, v, true); out.push("\"")
+}
+
+@noinline
+pub fn ir_ku(mut out: str, k: str, v: u64) {
+    out.push(",\""); out.push(k); out.push("\":"); out.push_u64(v)
+}
+
+@noinline
+pub fn ir_kb(mut out: str, k: str, v: bool) {
+    out.push(",\""); out.push(k); out.push("\":"); if v { out.push("true") } else { out.push("false") }
+}
+
+@noinline
+priv fn ir_rgb(mut out: str, k: str, c: Rgb) {
+    out.push(",\""); out.push(k); out.push("\":\""); push_rgb_hex(mut out, c); out.push("\"")
+}
+
+@noinline
+priv fn ir_push_slot(mut slots: Vec<str>, slot: str) {
+    if slot.len() == 0u64 { return () }
+    let i: u64 = 0u64
+    while i < slots.len() {
+        if slots[i] == slot { return () }
+        i = i + 1u64
+    }
+    slots.push(slot)
+}

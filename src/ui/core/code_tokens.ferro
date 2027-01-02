@@ -1,0 +1,83 @@
+// Ferro UI — Marks the parts of a line of code so that a theme style can color them.
+// Without code colors in a style, every part keeps the color of the text around it.
+namespace ui;
+
+priv fn ctk_is_word(b: u8) -> bool {
+    (b >= 48u8 && b <= 57u8) || (b >= 65u8 && b <= 90u8) || (b >= 97u8 && b <= 122u8) || b == 95u8
+}
+
+priv fn ctk_is_digit(b: u8) -> bool { b >= 48u8 && b <= 57u8 }
+
+// The list has a space on both sides of each word.
+priv fn ctk_listed(list: str, word: str) -> bool { list.contains(" ${word} ") }
+
+priv fn ctk_is_keyword(word: str) -> bool {
+    ctk_listed(" abstract actor and as async await break case catch class const continue def default defer del do elif else end enum export extends extension false final finally fn for from func function global guard if impl implements import in init interface internal is lambda let loop match mod module mut namespace new nil None not null or package pass private protocol priv pub public raise return self static struct super switch then this throw throws trait true True False try type typeof undefined union unless until use using val var void where while with yield SELECT FROM WHERE INSERT INTO UPDATE DELETE JOIN ON GROUP BY ORDER CREATE TABLE ", word)
+}
+
+// A language without a name here keeps plain text, for example a log or a diff.
+priv fn ctk_comment(language: str) -> str {
+    if ctk_listed(" sh bash zsh shell console python py ruby rb yaml yml toml make makefile dockerfile perl r ", language) { return "#" }
+    if ctk_listed(" sql lua haskell hs ", language) { return "--" }
+    if ctk_listed(" ferro swift rust rs go c h cpp java kotlin kt js jsx ts tsx javascript typescript json jsonc css scss php cs csharp dart scala zig ", language) { return "//" }
+    ""
+}
+
+priv fn ctk_at(s: str, i: u64, mark: str) -> bool { i + mark.len() <= s.len() && s[i..i + mark.len()] == mark }
+
+priv fn ctk_lower(s: str) -> str {
+    let out: str = ""
+    let i: u64 = 0u64
+    while i < s.len() {
+        let b: u8 = s.byte(i)
+        out.push_byte(if b >= 65u8 && b <= 90u8 { b + 32u8 } else { b })
+        i = i + 1u64
+    }
+    out
+}
+
+@noinline
+priv fn ctk_span(mut out: str, kind: str, text: str) {
+    if kind.len() == 0u64 { push_html_esc(mut out, text); return () }
+    out.push("<span class=\"ui-code-"); out.push(kind); out.push("\">")
+    push_html_esc(mut out, text)
+    out.push("</span>")
+}
+
+/// Write one line of code as escaped HTML with its parts marked.
+@noinline
+pub fn push_code_line_html(mut out: str, line: str, language: str) {
+    let comment: str = ctk_comment(ctk_lower(language))
+    if comment.len() == 0u64 { push_html_esc(mut out, line); return () }
+    let n: u64 = line.len()
+    let i: u64 = 0u64
+    let plain: u64 = 0u64
+    while i < n {
+        let b: u8 = line.byte(i)
+        let end: u64 = i
+        let kind: str = ""
+        if ctk_at(line, i, comment) && (i == 0u64 || line.byte(i - 1u64) == 32u8 || line.byte(i - 1u64) == 9u8) {
+            end = n
+            kind = "comment"
+        } else if b == 34u8 || b == 39u8 || b == 96u8 {
+            let j: u64 = i + 1u64
+            while j < n && line.byte(j) != b { j = if line.byte(j) == 92u8 { j + 2u64 } else { j + 1u64 } }
+            // A lone quote is an apostrophe or a lifetime, not a string.
+            if j < n { end = j + 1u64; kind = "string" } else { i = i + 1u64; continue }
+        } else if ctk_is_word(b) {
+            end = i + 1u64
+            while end < n && (ctk_is_word(line.byte(end)) || (ctk_is_digit(b) && line.byte(end) == 46u8 && end + 1u64 < n && ctk_is_digit(line.byte(end + 1u64)))) { end = end + 1u64 }
+            let word: str = line[i..end]
+            if ctk_is_digit(b) { kind = "number" }
+            else if ctk_is_keyword(word) { kind = "keyword" }
+            else if end < n && line.byte(end) == 40u8 { kind = "function" }
+            else if b >= 65u8 && b <= 90u8 { kind = "type" }
+            if kind.len() == 0u64 { i = end; continue }
+        } else { i = i + 1u64; continue }
+        if i > plain { push_html_esc(mut out, line[plain..i]) }
+        ctk_span(mut out, kind, line[i..end])
+        i = end
+        plain = end
+    }
+    if n > plain { push_html_esc(mut out, line[plain..n]) }
+}

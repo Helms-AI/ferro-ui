@@ -103,7 +103,7 @@ pub fn push_interactive_terminal_html(mut out: str, mut x: InteractiveTerminal, 
         while i < x.lines.len() {
             let ln: TerminalLine = x.lines[i]
             out.push("<div class=\"itrm-line "); out.push(itrm_kind_cls(ln.kind))
-            out.push("\">"); push_html_esc(mut out, ln.text); out.push("</div>")
+            out.push("\">"); push_terminal_text_html(mut out, ln.text); out.push("</div>")
             i = i + 1u64
         }
     }

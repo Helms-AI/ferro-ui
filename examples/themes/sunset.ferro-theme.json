@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "contract_id": "@ferro/theme-schema@1",
+  "id": "sunset",
+  "name": "Sunset",
+  "version": "1.0.0",
+  "variants": [
+    {
+      "mode": "dark",
+      "base": "ferro",
+      "tokens": {}
+    },
+    {
+      "mode": "light",
+      "base": "ferro-light",
+      "tokens": {}
+    },
+    {
+      "mode": "high-contrast",
+      "base": "high-contrast",
+      "tokens": {}
+    }
+  ]
+}

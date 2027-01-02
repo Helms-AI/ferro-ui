@@ -1,9 +1,11 @@
-/// `ui.genui`: generative UI protocols (`A2UI`, `OpenUI`), assistant streaming, LLM transport, harness discovery.
+/// `ui.genui`: live LLM transports, assistant streaming, atomic composer and harness discovery. The protocols are in `ui.genui_protocol`.
 Package {
     name: "ui.genui"
-    version: "0.9.0"
+    version: "0.10.0"
     caps: [.Env, .Fs, .Process]
     deps: [
         Dep { name: "ui.core" }
+        Dep { name: "ui.genui_protocol" }
+        Dep { name: "ui.renderers" }
     ]
 }

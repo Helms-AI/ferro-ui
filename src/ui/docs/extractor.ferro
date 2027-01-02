@@ -1,5 +1,5 @@
 // Ferro UI — Zero-Fork Pure-Ferro Atomic Source Extractor.
-// Walks src/ui/{atoms,molecules,organisms,templates,pages}/**/*.ferro via std.sys.Fs.list_dir
+// Walks src/ui/{atoms,molecules,organisms,templates,pages}/**/*.ferro and the same tiers under src/ui/core/nodes/ via std.sys.Fs.list_dir
 // and emits canonical `@ferro/doc-ir@1` DocBundle with props, enums, examples, edges & SHA-256.
 namespace ui;
 
@@ -322,38 +322,46 @@ priv fn dx_is_component_file(name: str) -> bool {
         && name != "workspace.ferro"
 }
 
+// Adds `file.ferro` and `domain/file.ferro` paths of one tier folder, relative to that folder.
 @noinline
-priv fn dx_walk_tier(ui_root: str, tier: AtomicTier, mut out: Vec<DocComponent>) {
-    let dir: str = ui_root.clone()
-    dir.push("/")
-    dir.push(atomic_tier_plural(tier))
-    if !std.sys.Fs.is_dir(dir) { return () }
-
-    let entries: Vec<str> = dx_list_dir_entries(dir)
-    dx_sort_strs(mut entries)
+priv fn dx_collect_tier_files(tier_dir: str, mut out: Vec<str>) {
+    if !std.sys.Fs.is_dir(tier_dir) { return () }
+    let entries: Vec<str> = dx_list_dir_entries(tier_dir)
     let i: u64 = 0u64
     while i < entries.len() {
         let entry: str = entries[i]
-        let full: str = dir.clone()
-        full.push("/")
-        full.push(entry)
+        let full: str = "${tier_dir}/${entry}"
         if std.sys.Fs.is_dir(full) {
             let sub: Vec<str> = dx_list_dir_entries(full)
-            dx_sort_strs(mut sub)
             let j: u64 = 0u64
             while j < sub.len() {
-                let sf: str = sub[j]
-                if dx_is_component_file(sf) {
-                    let sfull: str = full.clone()
-                    sfull.push("/")
-                    sfull.push(sf)
-                    out.push(dx_parse_component(sfull, tier, entry.clone()))
-                }
+                if dx_is_component_file(sub[j]) { out.push("${entry}/${sub[j]}") }
                 j = j + 1u64
             }
         } else if dx_is_component_file(entry) {
-            out.push(dx_parse_component(full, tier, ""))
+            out.push(entry)
         }
+        i = i + 1u64
+    }
+}
+
+// A tier has two folders: its own package, and `core/nodes/` for the components that `UiNode` holds.
+@noinline
+priv fn dx_walk_tier(ui_root: str, tier: AtomicTier, mut out: Vec<DocComponent>) {
+    let own_dir: str = "${ui_root}/${atomic_tier_plural(tier)}"
+    let node_dir: str = "${ui_root}/core/nodes/${atomic_tier_plural(tier)}"
+    let files: Vec<str> = Vec.new()
+    dx_collect_tier_files(own_dir, mut files)
+    dx_collect_tier_files(node_dir, mut files)
+    dx_sort_strs(mut files)
+    let i: u64 = 0u64
+    while i < files.len() {
+        let rel: str = files[i]
+        let slash: u64 = rel.find("/")
+        let domain: str = if slash < rel.len() { genui_slice(rel, 0u64, slash) } else { "" }
+        let path: str = "${own_dir}/${rel}"
+        if !std.sys.Fs.exists(path) { path = "${node_dir}/${rel}" }
+        out.push(dx_parse_component(path, tier, domain))
         i = i + 1u64
     }
 }

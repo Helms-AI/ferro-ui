@@ -1,7 +1,7 @@
 /// `ui.organisms`: single-component-per-file Atomic Design organisms.
 Package {
     name: "ui.organisms"
-    version: "0.9.0"
+    version: "0.10.0"
     caps: []
     deps: [
         Dep { name: "ui.core" }

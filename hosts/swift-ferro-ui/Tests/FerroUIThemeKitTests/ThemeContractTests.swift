@@ -38,11 +38,11 @@ func sampleSnapshot(id: String, contentRevision: UInt64) throws -> FerroThemeSna
 
 struct ThemeContractTests {
     @Test func releasedEngineIsBundledUnchanged() throws {
-        // ferro-theme v0.6.1, SHA256SUMS.txt
+        // ferro-theme v0.7.1, SHA256SUMS.txt
         let url = try #require(Bundle.module.url(forResource: "theme", withExtension: "wasm"))
         let digest = SHA256.hash(data: try Data(contentsOf: url))
         #expect(digest.map { String(format: "%02x", $0) }.joined() ==
-                "30287b0d807c6bd7c44117f75595b400eeab9f3e68c62ff7d1566a8d01a5381a")
+                "b54393c1a3b97a952d127f036c6391ca131ec222fc05237ac7932c67970a8060")
     }
 
     @Test func typedSnapshot() throws {

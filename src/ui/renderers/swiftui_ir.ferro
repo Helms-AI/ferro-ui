@@ -30,6 +30,18 @@ impl UiSnapshotRenderer for SwiftUiIrRenderer {
     fn render_snapshot(self, shell: AppShellTemplate, snapshot: ThemeSnapshot) -> str {
         let s: AppShellTemplate = shell
         let t: ThemeTokens = snapshot.tokens
-        render_resolved_shell(2u8, mut s, mut t, self.dir, emit_theme_snapshot_json(snapshot))
+        render_resolved_shell(2u8, mut s, mut t, self.dir, emit_theme_snapshot_json(snapshot), UiThemeStyle.for_tokens(t))
+    }
+}
+
+/// `theme_style` holds the resolved style, next to `theme_snapshot`.
+impl UiStyledRenderer for SwiftUiIrRenderer {
+    @noinline
+    fn render_styled(self, shell: AppShellTemplate, snapshot: ThemeSnapshot, style: UiThemeStyle) -> str {
+        let s: AppShellTemplate = shell
+        let t: ThemeTokens = snapshot.tokens
+        let native: str = emit_theme_snapshot_json(snapshot)
+        native.push(",\"theme_style\":"); native.push(style.to_json(snapshot))
+        render_resolved_shell(2u8, mut s, mut t, self.dir, native, style)
     }
 }

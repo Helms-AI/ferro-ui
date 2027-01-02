@@ -110,6 +110,8 @@ pub fn push_mega_menu_html(mut out: str, mut x: MegaMenu, t: ThemeTokens) {
     st.push(";")
     push_accent_text_css(mut st, "--ui-mgm-accent-text", t, x.base.theme)
 
+    push_own_overlay_bg_css(mut st, x.base.theme)
+    push_own_overlay_border_css(mut st, x.base.theme)
     emit_control_base_open_styled(mut out, "nav", "ui-mega-menu", mut x.base, st)
     out.push(" role=\"navigation\" aria-label=\""); push_html_esc(mut out, x.aria_label)
     out.push("\" data-theme=\""); push_html_esc(mut out, t.id)

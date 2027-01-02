@@ -1,0 +1,183 @@
+// Ferro UI — LiveScene Molecule (molecules/display).
+// A sized place for a scene that the app's own script draws, such as WebGPU or a canvas.
+// The still picture covers the area until the script sets `data-scene-state="ready"` on the container.
+// If the script never loads or fails, the picture stays. To show it again, set any other state.
+//   const scene = document.getElementById('desk-view')
+//   scene.querySelector('[data-scene-mount]').append(canvas)
+//   scene.dataset.sceneState = 'ready'
+// Needs `emit_media_overlays_utilities_css`.
+namespace ui;
+
+/// The container's HTML id, which the scene's script uses to find it.
+pub struct LiveSceneId { pub value: str }
+pub fn LiveSceneId.new(value: str) -> LiveSceneId { LiveSceneId { value: value } }
+
+/// `Fixed` is a height in pixels. `Fill` takes the height that the parent has left.
+@derive(Copy)
+pub enum LiveSceneHeight { Fixed(u32), Fill }
+
+pub struct LiveScene {
+    pub base: ControlBase,
+    pub id: LiveSceneId,
+    /// Required. Names the scene for screen readers, and replaces it in the terminal and SwiftUI outputs.
+    pub label: str,
+    /// Module script, as a relative or root-relative address. Addresses that name a host or scheme are refused.
+    pub script_src: str,
+    /// Required. Relative, root-relative, `https://` or `data:image/` address.
+    pub still_src: str,
+    pub height: LiveSceneHeight,
+}
+
+@noinline
+pub fn LiveScene.new(id: LiveSceneId, label: str, script_src: str, still_src: str, height: LiveSceneHeight) -> LiveScene {
+    LiveScene { base: ControlBase.default(id.value), id: id, label: label, script_src: script_src, still_src: still_src, height: height }
+}
+
+// Browsers drop tabs and line breaks from an address and read `\` as `/`, so both can hide a host.
+@noinline
+priv fn lsc_is_clean_url(url: str) -> bool {
+    let i: u64 = 0u64
+    while i < url.len() {
+        let b: u8 = url.byte(i)
+        if b <= 32u8 || b == 127u8 || b == 92u8 { return false }
+        i = i + 1u64
+    }
+    url.len() > 0u64
+}
+
+// True when the address can only resolve to the page's own origin: no scheme and no `//host`.
+@noinline
+priv fn lsc_is_local_url(url: str) -> bool {
+    if !lsc_is_clean_url(url) || url.starts_with("//") { return false }
+    let i: u64 = 0u64
+    while i < url.len() {
+        let b: u8 = url.byte(i)
+        if b == 58u8 { return false }
+        if b == 47u8 || b == 63u8 || b == 35u8 { return true }
+        i = i + 1u64
+    }
+    true
+}
+
+@noinline
+priv fn lsc_is_still_url(url: str) -> bool {
+    lsc_is_local_url(url) || (lsc_is_clean_url(url) && (url.starts_with("https://") || url.starts_with("data:image/")))
+}
+
+// Letters, digits, `-` and `_`, so the id works in a CSS selector and in `getElementById`.
+@noinline
+priv fn lsc_is_usable_id(id: str) -> bool {
+    let i: u64 = 0u64
+    while i < id.len() {
+        let b: u8 = id.byte(i)
+        let ok: bool = (b >= 48u8 && b <= 57u8) || (b >= 65u8 && b <= 90u8) || (b >= 97u8 && b <= 122u8) || b == 45u8 || b == 95u8
+        if !ok { return false }
+        i = i + 1u64
+    }
+    id.len() > 0u64
+}
+
+priv fn lsc_label(x: LiveScene) -> str {
+    if x.label.trim().len() > 0u64 { x.label } else { "Live scene" }
+}
+
+@noinline
+priv fn lsc_render_html(mut x: LiveScene, t: ThemeTokens) -> str {
+    let label: str = lsc_label(x)
+    let st: str = "--ui-lsc-fg:"
+    push_rgb_hex(mut st, resolve_atom_fg(t, x.base.theme, t.text_secondary))
+    st.push(";--ui-lsc-bg:")
+    push_rgb_hex(mut st, resolve_atom_bg(t, x.base.theme, t.bg_surface))
+    st.push(";--ui-lsc-border:")
+    push_rgb_hex(mut st, resolve_atom_border(t, x.base.theme, t.border_subtle))
+    st.push(";")
+    let cls: str = "ui-live-scene is-fill"
+    match x.height {
+        .Fixed(px) => { cls = "ui-live-scene is-fixed"; st.push("height:"); st.push_u64(px.to_u64()); st.push("px;") },
+        .Fill => {},
+    }
+
+    let out: str = ""
+    x.base.id = x.id.value
+    emit_control_base_open_styled(mut out, "figure", cls, mut x.base, st)
+    out.push(" data-theme=\""); push_html_esc(mut out, t.id); out.push("\"")
+    if x.base.aria_label().len() == 0u64 { out.push(" aria-label=\""); push_html_esc(mut out, label); out.push("\"") }
+    out.push(" data-scene-state=\"loading\"><div class=\"lsc-mount\" data-scene-mount></div>")
+    // The container already carries the name, so screen readers skip the picture. Its alt text shows if it cannot load.
+    if lsc_is_still_url(x.still_src) {
+        out.push("<img class=\"lsc-still\" aria-hidden=\"true\" src=\""); push_html_esc(mut out, x.still_src)
+        out.push("\" alt=\""); push_html_esc(mut out, label); out.push("\">")
+    } else {
+        out.push("<div class=\"lsc-still lsc-text\">"); push_html_esc(mut out, label); out.push("</div>")
+    }
+    if lsc_is_local_url(x.script_src) {
+        out.push("<script type=\"module\" src=\""); push_html_esc(mut out, x.script_src); out.push("\"></script>")
+    }
+    out.push("</figure>")
+    out
+}
+
+@noinline
+priv fn lsc_run_audit(mut x: LiveScene, mut v: UiAuditVisitor) {
+    v.nodes_visited = 1u64
+    let id: str = x.id.value
+    if x.label.trim().len() == 0u64 { v.push_violation("A009", id, "LiveScene missing accessible label") }
+    if !lsc_is_still_url(x.still_src) { v.push_violation("A012", id, "LiveScene missing a usable still picture address") }
+    if !lsc_is_local_url(x.script_src) { v.push_violation("A012", id, "LiveScene script address must be relative or root-relative") }
+    if !lsc_is_usable_id(id) { v.push_violation("A012", id, "LiveScene id must use only letters, digits, '-' and '_'") }
+    match x.height {
+        .Fixed(px) => { if px == 0u32 { v.push_violation("A012", id, "LiveScene fixed height must be above 0") } },
+        .Fill => {},
+    }
+    audit_control_base_theme(mut x.base, resolve_theme_by_id("ferro"), mut v)
+}
+
+impl LiveScene {
+    @noinline fn render_html(self, t: ThemeTokens) -> str { let x: LiveScene = self; lsc_render_html(mut x, t) }
+
+    @noinline fn render_tui(self, t: ThemeTokens) -> str {
+        let out: str = ""
+        push_ansi_fg(mut out, resolve_atom_fg(t, self.base.theme, t.text_primary))
+        out.push(lsc_label(self)); push_ansi_reset(mut out)
+        out
+    }
+
+    @noinline fn render_ir_json(self) -> str {
+        let x: LiveScene = self
+        let out: str = "{\"kind\":\"live_scene\""
+        ir_kv(mut out, "id", x.id.value)
+        ir_kv(mut out, "label", lsc_label(x))
+        ir_kv(mut out, "still_src", x.still_src)
+        match x.height {
+            .Fixed(px) => { ir_kv(mut out, "height", "fixed"); ir_ku(mut out, "height_px", px.to_u64()) },
+            .Fill => { ir_kv(mut out, "height", "fill") },
+        }
+        push_control_base_ir(mut out, mut x.base)
+        out.push("}")
+        out
+    }
+
+    @noinline fn audit(self) -> UiAuditReport {
+        let x: LiveScene = self
+        let v: UiAuditVisitor = UiAuditVisitor.new()
+        lsc_run_audit(mut x, mut v)
+        v.finish()
+    }
+}
+
+impl CustomControl for LiveScene {
+    fn control_kind(self) -> str { "live_scene" }
+    fn slot_name(self) -> str { "center.main" }
+    @noinline fn audit_control(self) -> Vec<UiAuditViolation> { self.audit().violations }
+    @noinline fn to_custom_node(self, t: ThemeTokens) -> UiNode {
+        let x: LiveScene = self
+        UiNode.Custom {
+            kind: "live_scene",
+            id: x.id.value,
+            slot: "center.main",
+            props_json: x.render_ir_json(),
+            fallback_html: lsc_render_html(mut x, t),
+            fallback_text: lsc_label(x),
+        }
+    }
+}

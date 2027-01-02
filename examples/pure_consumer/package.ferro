@@ -2,7 +2,7 @@
 /// A project that pulls Ferro UI by Git path loads the same set, so this package must type-check.
 Package {
     name: "ui.pure_consumer"
-    version: "0.9.0"
+    version: "0.10.0"
     caps: [.Env, .Fs, .Process, .Stdio]
     deps: [
         Dep { name: "ui.core", source: .Path { path: "../../src/ui/core" } }
@@ -12,6 +12,7 @@ Package {
         Dep { name: "ui.templates", source: .Path { path: "../../src/ui/templates" } }
         Dep { name: "ui.pages", source: .Path { path: "../../src/ui/pages" } }
         Dep { name: "ui.sys_controls", source: .Path { path: "../../src/ui/sys_controls" } }
+        Dep { name: "ui.genui_protocol", source: .Path { path: "../../src/ui/genui_protocol" } }
         Dep { name: "ui.genui", source: .Path { path: "../../src/ui/genui" } }
         Dep { name: "ui.renderers", source: .Path { path: "../../src/ui/renderers" } }
         Dep { name: "ui.real_time", source: .Path { path: "../../src/ui/real-time" } }

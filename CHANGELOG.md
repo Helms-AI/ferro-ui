@@ -4,6 +4,29 @@ All notable changes to **Ferro UI** (`Helms-AI/ferro-ui`) are documented in this
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] - 2027-01-02
+
+### Added
+- **Optional theme style file:** web and Swift components follow `<author>.<id>.ferro-style.json` when it is installed beside a theme. It can set overlay, link, hover and selected colors, corners, line widths, text sizes and weights, icon weight, code and diff colors, and the rest of the terminal colors. Without one, themes look as they did, apart from the fixes below.
+- **Style files in Swift:** `FerroThemeReader` reads and watches the style file. `FerroThemeSnapshot.style` gives typed values, a status and a reason. `FerroThemeResolver.resolve(preferences:source:style:system:contentRevision:)` previews one. Existing initializers, calls and saved JSON still work.
+- **Style files on the web:** `UiThemeSelection.for_styled_package` loads a theme with its style, and `render_styled` draws it in the HTML and SwiftUI interface renderers.
+- **Code colors:** code blocks mark keywords, text, comments, types, functions and numbers, so a style can color them. Without a style they keep one color.
+- **`LiveScene` (`molecules/display`):** a sized place for a scene that the app's own script draws. It shows a still picture until the script sets `data-scene-state="ready"`, and keeps the picture if the script fails. It needs an id, a label, a module script, a still picture and a height (`Fixed` or `Fill`). It refuses scripts from other hosts. The terminal and SwiftUI outputs show the label. Include `emit_media_overlays_utilities_css`.
+- **Audit rule `A012`:** a live scene has no usable still picture, script address, id or height.
+- **`ui.genui_protocol` (new package, no host permissions):** the generative UI contract, the A2UI and OpenUI protocols, their test kit, the `LlmTransport` contract and the offline `ReplayLlmTransport`. They moved here from `ui.genui`, which depends on it, so a project that uses `ui.genui` needs no change.
+
+### Changed
+- **Theme engine:** both UI packages and the bundled `theme.wasm` use ferro-theme `v0.7.1`. Built-in themes keep their colors.
+- **Web pages connect only when you ask (may need a change):** `HtmlCssRenderer` and `BrowserDomJsRuntime` no longer open a connection to `/api/realtime/sse` by themselves. An app that relied on it gives the address: `HtmlCssRenderer.new().with_realtime("/api/realtime/sse", "sse")`. `render_shell_with_runtime` with an address works as before. Without an address, a page still sends actions and switches themes, and `FerroUI.rtState.state` is `disconnected`.
+
+### Fixed
+- **Heading font (web):** a theme that chooses its own heading font, such as Georgia or Menlo, now shows it in page, section, card, dialog and Markdown headings. Before, only Swift did. Themes that keep the default heading font look the same.
+- **Badges in toolbars and stacks (web):** a badge keeps its own height instead of stretching to the height of the row.
+- **Message actions in a narrow dock (Swift):** "Not helpful" stays on one line at the widest spacing. The token count moves to the next line.
+- **Each package works on its own:** a project that depends on one package, such as `ui.renderers`, now type-checks. Before, it failed with hundreds of errors until the project listed almost every package. Every package declares what it uses, without cycles, and a test checks each one alone.
+  - `UiNode`, the components it holds and the code that draws them moved into `ui.core`. Component files are in `src/ui/core/nodes/<tier>/`. Names and behavior are the same.
+  - Run `ferro pkg lock` after you update. A project that loads the packages by local path must add `ui.genui_protocol` to its list.
+
 ## [0.9.0] - 2027-01-02
 
 ### Added

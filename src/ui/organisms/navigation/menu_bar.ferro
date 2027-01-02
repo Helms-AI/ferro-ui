@@ -85,6 +85,7 @@ pub fn push_menu_bar_html(mut out: str, mut x: MenuBar, t: ThemeTokens) {
     push_rgb_hex(mut st, brd)
     st.push(";")
 
+    push_own_overlay_border_css(mut st, x.base.theme)
     emit_control_base_open_styled(mut out, "nav", "ui-menu-bar", mut x.base, st)
     out.push(" role=\"menubar\" aria-label=\""); push_html_esc(mut out, x.aria_label)
     out.push("\" data-theme=\""); push_html_esc(mut out, t.id)

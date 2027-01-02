@@ -66,6 +66,7 @@ pub fn push_guided_tour_html(mut out: str, mut x: GuidedTour, t: ThemeTokens) {
     let cls: str = "ui-guided-tour"
     if x.open { cls.push(" is-open") }
 
+    push_own_overlay_bg_css(mut st, x.base.theme)
     emit_control_base_open_styled(mut out, "aside", cls, mut x.base, st)
     out.push(" role=\"dialog\" aria-label=\""); push_html_esc(mut out, x.aria_label)
     out.push("\" data-theme=\""); push_html_esc(mut out, t.id)

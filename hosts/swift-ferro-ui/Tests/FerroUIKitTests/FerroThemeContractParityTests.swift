@@ -4,7 +4,7 @@ import Testing
 @testable import FerroUIKit
 
 /// Verifies that every built-in theme preset in `FerroThemeTokens` matches
-/// `Helms-AI/ferro-theme@v0.6.1` (`@ferro/theme@2`) verbatim across all
+/// `Helms-AI/ferro-theme@v0.7.1` (`@ferro/theme@2`) verbatim across all
 /// surfaces, borders, text hierarchy, accents, semantic intents, radii,
 /// polarity, registry resolution, and WCAG 2.1 contrast invariants.
 @Suite("FerroThemeContractParity")
@@ -30,7 +30,7 @@ struct FerroThemeContractParityTests {
     }
 
     /// Exact hex palettes and radii extracted verbatim from
-    /// `Helms-AI/ferro-theme@v0.6.1` (`src/theme/providers/*.ferro`).
+    /// `Helms-AI/ferro-theme@v0.7.1` (`src/theme/providers/*.ferro`).
     private static let officialV040Vectors: [ExpectedThemeVector] = [
         ExpectedThemeVector(
             id: "ferro",
@@ -167,10 +167,10 @@ struct FerroThemeContractParityTests {
         ),
     ]
 
-    @Test("Contract metadata and official preset registry match ferro-theme@v0.6.1")
+    @Test("Contract metadata and official preset registry match ferro-theme@v0.7.1")
     func contractMetadataAndRegistryParity() {
         #expect(FerroThemeTokens.themeContractID == "@ferro/theme@2")
-        #expect(FerroThemeTokens.themeContractVersion == "0.6.1")
+        #expect(FerroThemeTokens.themeContractVersion == "0.7.1")
         #expect(FerroThemeTokens.officialPresetIDs == [
             "ferro",
             "ferro-light",
@@ -187,7 +187,7 @@ struct FerroThemeContractParityTests {
         #expect(FerroThemeTokens.resolve(id: "unknown-theme") == FerroThemeTokens.ferro)
     }
 
-    @Test("All 7 built-in presets match ferro-theme@v0.6.1 colors, surfaces, borders, text, intents, and radii verbatim")
+    @Test("All 7 built-in presets match ferro-theme@v0.7.1 colors, surfaces, borders, text, intents, and radii verbatim")
     func allSevenPresetsMatchFerroThemeV040Verbatim() {
         let staticPresets: [String: FerroThemeTokens] = [
             "ferro": .ferro,

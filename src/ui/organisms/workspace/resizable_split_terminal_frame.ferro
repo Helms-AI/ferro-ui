@@ -35,7 +35,7 @@ priv fn m84_render_trmspl_html(mut tms: ResizableSplitTerminalFrame) -> str {
     out.push("</div><div class=\"tms-dock\"><div class=\"tms-dhdr\">Terminal Output</div><div class=\"tms-lines\">")
     let i: u64 = 0u64
     while i < tms.term_lines.len() {
-        out.push("<div class=\"tms-line\">"); push_html_esc(mut out, tms.term_lines[i]); out.push("</div>")
+        out.push("<div class=\"tms-line\">"); push_terminal_text_html(mut out, tms.term_lines[i]); out.push("</div>")
         i = i + 1u64
     }
     out.push("</div></div></section>")
