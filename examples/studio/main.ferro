@@ -738,7 +738,7 @@ priv fn st_run_serve(
         }
     }
     let _ = try std.sys.Poll.register_fd(mut poller, fd, std.sys.Token { raw: 1u64 }, std.sys.Interest.of(.Readable))
-    let events: Vec<std.sys.Event> = Vec.new()
+    let events: Vec<std.sys.PollEvent> = Vec.new()
     let msg: str = "Ferro UI GenUI Studio listening at http://127.0.0.1:"
     msg.push_u64(port.to_u64())
     msg.push(" (pid=")
