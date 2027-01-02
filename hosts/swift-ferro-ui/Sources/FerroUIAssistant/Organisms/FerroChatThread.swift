@@ -356,7 +356,7 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
         HStack(spacing: tokens.space(.sm)) {
             HStack(spacing: 6) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 11))
+                    .font(tokens.iconFont(size: 11))
                     .foregroundStyle(tokens.textMutedColor)
                 TextField("Search transcript…", text: $searchQuery)
                     .textFieldStyle(.plain)
@@ -386,30 +386,30 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                     onExportMarkdown(markdown)
                 } label: {
                     Text("Export .md")
-                        .font(tokens.textFont(size: 11, weight: .medium))
+                        .font(tokens.labelFont(size: 11, weight: .medium))
                         .foregroundStyle(tokens.textSecondaryColor)
                         .padding(.horizontal, tokens.space(.sm))
                         .padding(.vertical, tokens.space(.xs))
-                        .background(tokens.bgSurfaceColor)
+                        .ferroQuietFill(tokens, rest: tokens.bgSurfaceColor)
                         .overlay(
                             RoundedRectangle(cornerRadius: tokens.buttonCornerRadius)
-                                .stroke(tokens.borderSubtleColor, lineWidth: 1)
+                                .stroke(tokens.borderSubtleColor, lineWidth: tokens.outlineWidth)
                         )
                         .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
                 }
-                .buttonStyle(.plain)
+                .ferroButtonStyle(tokens)
                 .fixedSize()
             }
 
             if let onClear {
                 Button(action: onClear) {
                     Text("Clear")
-                        .font(tokens.textFont(size: 11, weight: .medium))
+                        .font(tokens.labelFont(size: 11, weight: .medium))
                         .foregroundStyle(tokens.textSecondaryColor)
                         .padding(.horizontal, tokens.space(.sm))
                         .padding(.vertical, tokens.space(.xs))
                 }
-                .buttonStyle(.plain)
+                .ferroButtonStyle(tokens)
                 .fixedSize()
             }
         }
@@ -437,7 +437,8 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
     private var emptyStateContent: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(emptyTitle)
-                .font(tokens.displayFont(size: 14))
+                .font(tokens.titleFont(size: 14))
+                .headingTracking(tokens, size: 14)
                 .foregroundStyle(tokens.textPrimaryColor)
             if !emptySubtitle.isEmpty {
                 Text(emptySubtitle)
@@ -452,7 +453,7 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                         } label: {
                             HStack(spacing: 6) {
                                 Image(systemName: "arrow.up.right")
-                                    .font(.system(size: 10))
+                                    .font(tokens.iconFont(size: 10))
                                     .foregroundStyle(tokens.accentColor)
                                 Text(prompt)
                                     .font(tokens.textFont(size: 12))
@@ -461,14 +462,14 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 7)
-                            .background(tokens.bgSurfaceColor)
+                            .ferroQuietFill(tokens, rest: tokens.bgSurfaceColor)
                             .overlay(
                                 RoundedRectangle(cornerRadius: tokens.buttonCornerRadius)
-                                    .stroke(tokens.borderSubtleColor, lineWidth: 1)
+                                    .stroke(tokens.borderSubtleColor, lineWidth: tokens.outlineWidth)
                             )
                             .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
                         }
-                        .buttonStyle(.plain)
+                        .ferroButtonStyle(tokens)
                     }
                 }
                 .padding(.top, tokens.space(.xs))
@@ -482,14 +483,14 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
         return VStack(alignment: .leading, spacing: tokens.space(.sm)) {
             HStack(spacing: tokens.space(.sm)) {
                 Image(systemName: roleSymbol(message.role))
-                    .font(.system(size: 11))
+                    .font(tokens.iconFont(size: 11))
                     .foregroundStyle(message.role == .assistant ? tokens.accentColor : tokens.textSecondaryColor)
                 Text(message.author)
-                    .font(tokens.textFont(size: 12, weight: .semibold))
+                    .font(tokens.labelFont(size: 12, weight: .semibold))
                     .foregroundStyle(tokens.textPrimaryColor)
                 if !message.timestamp.isEmpty {
                     Text(message.timestamp)
-                        .font(tokens.textFont(size: 11))
+                        .font(tokens.captionFont(size: 11))
                         .foregroundStyle(tokens.textMutedColor)
                 }
                 Spacer()
@@ -535,7 +536,7 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
             if message.streamState == .error && !message.errorMessage.isEmpty {
                 HStack(spacing: tokens.space(.sm)) {
                     Image(systemName: "exclamationmark.triangle")
-                        .font(.system(size: 11))
+                        .font(tokens.iconFont(size: 11))
                         .foregroundStyle(tokens.dangerColor)
                     Text(message.errorMessage)
                         .font(tokens.textFont(size: 12))
@@ -545,15 +546,15 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                         Button("Retry") {
                             onRetry(message)
                         }
-                        .font(tokens.textFont(size: 11, weight: .medium))
+                        .font(tokens.labelFont(size: 11, weight: .medium))
                         .foregroundStyle(tokens.textPrimaryColor)
-                        .buttonStyle(.plain)
+                        .ferroButtonStyle(tokens)
                         .padding(.horizontal, tokens.space(.sm))
                         .padding(.vertical, tokens.space(.xs))
-                        .background(tokens.bgSurfaceColor)
+                        .ferroQuietFill(tokens, rest: tokens.bgSurfaceColor)
                         .overlay(
                             RoundedRectangle(cornerRadius: tokens.buttonCornerRadius)
-                                .stroke(tokens.borderSubtleColor, lineWidth: 1)
+                                .stroke(tokens.borderSubtleColor, lineWidth: tokens.outlineWidth)
                         )
                         .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
                     }
@@ -563,7 +564,7 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                 .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
             } else if message.streamState == .cancelled {
                 Text("Response stopped.")
-                    .font(tokens.textFont(size: 11))
+                    .font(tokens.captionFont(size: 11))
                     .foregroundStyle(tokens.textMutedColor)
             }
 
@@ -575,18 +576,18 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                                 onOpenCitation?(citation)
                             } label: {
                                 Text("[\(citation.index)] \(citation.label)")
-                                    .font(tokens.textFont(size: 11))
+                                    .font(tokens.captionFont(size: 11))
                                     .foregroundStyle(tokens.textSecondaryColor)
                                     .padding(.horizontal, 7)
                                     .padding(.vertical, 3)
-                                    .background(tokens.bgElevatedColor)
+                                    .ferroQuietFill(tokens, rest: tokens.bgElevatedColor)
                                     .overlay(
                                         RoundedRectangle(cornerRadius: tokens.badgeCornerRadius)
-                                            .stroke(tokens.borderSubtleColor, lineWidth: 1)
+                                            .stroke(tokens.borderSubtleColor, lineWidth: tokens.outlineWidth)
                                     )
                                     .clipShape(RoundedRectangle(cornerRadius: tokens.badgeCornerRadius))
                             }
-                            .buttonStyle(.plain)
+                            .ferroButtonStyle(tokens)
                             .fixedSize()
                         }
                     }
@@ -598,10 +599,10 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
         .padding(10)
         .background(message.role == .user ? tokens.bgElevatedColor.opacity(0.45) : tokens.bgSurfaceColor)
         .overlay(
-            RoundedRectangle(cornerRadius: tokens.cornerRadius)
-                .stroke(tokens.borderSubtleColor, lineWidth: 1)
+            RoundedRectangle(cornerRadius: tokens.cardCornerRadius)
+                .stroke(tokens.borderSubtleColor, lineWidth: tokens.outlineWidth)
         )
-        .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+        .clipShape(RoundedRectangle(cornerRadius: tokens.cardCornerRadius))
         .background(FerroTranscriptRowAnchor().accessibilityHidden(true))
     }
 
@@ -640,25 +641,25 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                 if reasoningDisclosureDuration == 0 {
                     toggle()
                 } else {
-                    withAnimation(.easeInOut(duration: reasoningDisclosureDuration), toggle)
+                    withAnimation(tokens.animation(duration: reasoningDisclosureDuration), toggle)
                 }
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "sparkles")
-                        .font(.system(size: 10))
+                        .font(tokens.iconFont(size: 10))
                         .foregroundStyle(tokens.reasonColor)
                     Text(title)
-                        .font(tokens.textFont(size: 11, weight: .medium))
+                        .font(tokens.labelFont(size: 11, weight: .medium))
                         .foregroundStyle(tokens.textSecondaryColor)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(tokens.iconFont(size: 9, weight: .semibold))
                         .foregroundStyle(tokens.textMutedColor)
                         .rotationEffect(.degrees(isOpen ? 0 : -90))
                     Spacer()
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .ferroButtonStyle(tokens)
             .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
 
             if isOpen {
@@ -673,7 +674,10 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                 .transition(.opacity)
             }
         }
-        .animation(reasoningDisclosureDuration == 0 ? nil : .easeInOut(duration: reasoningDisclosureDuration), value: isOpen)
+        .animation(
+            reasoningDisclosureDuration == 0 ? nil : tokens.animation(duration: reasoningDisclosureDuration),
+            value: isOpen
+        )
         .onChange(of: message.streamState) { oldState, newState in
             if oldState == .thinking && newState != .thinking {
                 collapsedReasoning.remove(message.id)
@@ -681,8 +685,34 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
         }
     }
 
+    /// The actions and the usage share a row. In a narrow dock the usage moves below, so no word wraps.
     private func messageActionStrip(_ message: FerroChatMessage) -> some View {
-        HStack(spacing: 10) {
+        let usage = usageSummary(for: message)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                messageActions(message)
+                Spacer()
+                usageLabel(usage)
+            }
+            VStack(alignment: .leading, spacing: tokens.space(.xs)) {
+                HStack(spacing: 10) { messageActions(message) }
+                usageLabel(usage)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func usageLabel(_ usage: String) -> some View {
+        if !usage.isEmpty {
+            Text(usage)
+                .font(tokens.monoFont(size: 11))
+                .foregroundStyle(tokens.textMutedColor)
+                .fixedSize()
+        }
+    }
+
+    private func messageActions(_ message: FerroChatMessage) -> some View {
+        Group {
             Button("Copy") {
                 if let onCopyMessage {
                     onCopyMessage(message)
@@ -690,7 +720,7 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                     FerroPasteboard.copy(message.bodyMarkdown)
                 }
             }
-            .buttonStyle(.plain)
+            .ferroButtonStyle(tokens)
             .font(tokens.textFont(size: 11))
             .foregroundStyle(tokens.textMutedColor)
 
@@ -699,7 +729,7 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                     Button("Regenerate") {
                         onRegenerate(message)
                     }
-                    .buttonStyle(.plain)
+                    .ferroButtonStyle(tokens)
                     .font(tokens.textFont(size: 11))
                     .foregroundStyle(tokens.textMutedColor)
                 }
@@ -708,29 +738,20 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                     Button("Helpful") {
                         onFeedback(message, .up)
                     }
-                    .buttonStyle(.plain)
+                    .ferroButtonStyle(tokens)
                     .font(tokens.textFont(size: 11, weight: message.feedback == .up ? .semibold : .regular))
                     .foregroundStyle(message.feedback == .up ? tokens.accentTextColor : tokens.textMutedColor)
 
                     Button("Not helpful") {
                         onFeedback(message, .down)
                     }
-                    .buttonStyle(.plain)
+                    .ferroButtonStyle(tokens)
                     .font(tokens.textFont(size: 11, weight: message.feedback == .down ? .semibold : .regular))
                     .foregroundStyle(message.feedback == .down ? tokens.warningColor : tokens.textMutedColor)
                 }
             }
-
-            Spacer()
-
-            let usage = usageSummary(for: message)
-            if !usage.isEmpty {
-                Text(usage)
-                    .font(tokens.monoFont(size: 11))
-                    .foregroundStyle(tokens.textMutedColor)
-                    .fixedSize()
-            }
         }
+        .fixedSize()
     }
 
     private func usageSummary(for message: FerroChatMessage) -> String {

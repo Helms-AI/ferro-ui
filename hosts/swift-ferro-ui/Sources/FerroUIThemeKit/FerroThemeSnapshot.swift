@@ -13,9 +13,19 @@ public struct FerroThemeSnapshot: Decodable, Equatable, Sendable {
     public let tokens: FerroResolvedTokens
     /// `accent_text` as the engine sent it. Engines before ferro-theme v0.6 send none.
     package let engineAccentText: String?
+    /// The optional style of an installed theme, and why it was ignored if it was. `FerroThemeReader`
+    /// always supplies it. It is `nil` in decoded JSON and from a `resolve` call without `style:`.
+    public private(set) var style: FerroThemeStyle? = nil
 
     /// Hex color for words and links in the accent color; the primary text color if the engine sent none.
     public var accentText: String { engineAccentText ?? tokens.textPrimary }
+
+    /// This snapshot with another style, such as the one from `theme_style` in the SwiftUI interface JSON.
+    public func withStyle(_ style: FerroThemeStyle?) -> FerroThemeSnapshot {
+        var copy = self
+        copy.style = style
+        return copy
+    }
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion = "schema_version"

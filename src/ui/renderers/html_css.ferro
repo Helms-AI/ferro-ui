@@ -71,7 +71,17 @@ pub fn inject_js_runtime_bootstrap<R: UiJsRuntime>(
 
 impl UiSnapshotRenderer for HtmlCssRenderer {
     fn render_snapshot(self, shell: AppShellTemplate, snapshot: ThemeSnapshot) -> str {
-        let html: str = self.render_shell(shell, snapshot.tokens)
+        self.render_styled(shell, snapshot, UiThemeStyle.resolve(snapshot, Option<ThemePackage>.None, ""))
+    }
+}
+
+impl UiStyledRenderer for HtmlCssRenderer {
+    @noinline
+    fn render_styled(self, shell: AppShellTemplate, snapshot: ThemeSnapshot, style: UiThemeStyle) -> str {
+        let s: AppShellTemplate = shell
+        let t: ThemeTokens = snapshot.tokens
+        let raw: str = render_resolved_shell(0u8, mut s, mut t, self.dir, "", style)
+        let html: str = inject_js_runtime_bootstrap(raw, BrowserDomJsRuntime.new(), self.realtime_endpoint, self.transport_kind)
         let css: str = emit_document_css(snapshot.density, snapshot.safe_area)
         if snapshot.reduced_motion {
             // Remain reduced when another registry sheet wins the cascade.

@@ -1,0 +1,86 @@
+// Ferro UI — Shows the color codes in terminal output with the theme's own palette.
+namespace ui;
+
+priv fn ttx_color(code: u32) -> str {
+    let bright: bool = code >= 90u32 && code <= 97u32
+    let index: u32 = if bright { code - 90u32 } else { code - 30u32 }
+    let name: str = match index {
+        0u32 => "black", 1u32 => "red", 2u32 => "green", 3u32 => "yellow",
+        4u32 => "blue", 5u32 => "magenta", 6u32 => "cyan", _ => "white",
+    }
+    if bright { "bright-${name}" } else { name }
+}
+
+// The state that a run of text starts with.
+struct TerminalTextStyle { color: str, bold: bool }
+
+@noinline
+priv fn ttx_apply(mut st: TerminalTextStyle, codes: str) {
+    let value: u32 = 0u32
+    let skip: u32 = 0u32
+    let extended: bool = false
+    let i: u64 = 0u64
+    while i <= codes.len() {
+        if i < codes.len() && codes.byte(i) != 59u8 {
+            if value < 1000u32 { value = value * 10u32 + (codes.byte(i) - 48u8).to_u32() }
+            i = i + 1u64
+            continue
+        }
+        // 38 and 48 take a color from a larger palette. Those values name no theme color.
+        if extended { skip = if value == 5u32 { 1u32 } else if value == 2u32 { 3u32 } else { 0u32 }; extended = false }
+        else if skip > 0u32 { skip = skip - 1u32 }
+        else if value == 0u32 { st.color = ""; st.bold = false }
+        else if value == 1u32 { st.bold = true }
+        else if value == 22u32 { st.bold = false }
+        else if value == 39u32 { st.color = "" }
+        else if (value >= 30u32 && value <= 37u32) || (value >= 90u32 && value <= 97u32) { st.color = ttx_color(value) }
+        else if value == 38u32 { st.color = ""; extended = true }
+        else if value == 48u32 { extended = true }
+        value = 0u32
+        i = i + 1u64
+    }
+}
+
+@noinline
+priv fn ttx_run(mut out: str, st: TerminalTextStyle, text: str) {
+    if text.len() == 0u64 { return () }
+    if st.color.len() == 0u64 && !st.bold { push_html_esc(mut out, text); return () }
+    out.push("<span class=\"")
+    if st.bold { out.push("ui-term-bold") }
+    if st.color.len() > 0u64 {
+        if st.bold { out.push(" ") }
+        out.push("ui-term-fg-"); out.push(st.color)
+    }
+    out.push("\">"); push_html_esc(mut out, text); out.push("</span>")
+}
+
+/// Write terminal text as escaped HTML. Text without an escape code stays as it is.
+/// Color codes become classes, and every other control sequence is left out.
+@noinline
+pub fn push_terminal_text_html(mut out: str, text: str) {
+    let n: u64 = text.len()
+    let st: TerminalTextStyle = TerminalTextStyle { color: "", bold: false }
+    let start: u64 = 0u64
+    let i: u64 = 0u64
+    while i < n {
+        if text.byte(i) != 27u8 { i = i + 1u64; continue }
+        ttx_run(mut out, st, text[start..i])
+        let j: u64 = i + 1u64
+        if j < n && text.byte(j) == 91u8 {
+            j = j + 1u64
+            let codes: u64 = j
+            let plain: bool = true
+            while j < n && (text.byte(j) < 64u8 || text.byte(j) > 126u8) {
+                let b: u8 = text.byte(j)
+                if b != 59u8 && (b < 48u8 || b > 57u8) { plain = false }
+                j = j + 1u64
+            }
+            if j < n && text.byte(j) == 109u8 && plain { ttx_apply(mut st, text[codes..j]) }
+            if j < n { j = j + 1u64 }
+        }
+        i = j
+        start = j
+    }
+    if start == 0u64 { push_html_esc(mut out, text); return () }
+    ttx_run(mut out, st, text[start..n])
+}

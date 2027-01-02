@@ -72,6 +72,8 @@ pub fn push_dropdown_button_html(mut out: str, mut x: DropdownButton, t: ThemeTo
         .Ghost => "ui-btn ui-btn-ghost ddb-trigger",
         _ => "ui-btn ddb-trigger",
     }
+    push_own_overlay_bg_css(mut st, x.base.theme)
+    push_own_overlay_border_css(mut st, x.base.theme)
     emit_control_base_open_styled(mut out, "div", "ui-dropdown-btn", mut x.base, st)
     out.push(" data-theme=\""); push_html_esc(mut out, t.id)
     out.push("\"><button type=\"button\" class=\""); out.push(bcls)

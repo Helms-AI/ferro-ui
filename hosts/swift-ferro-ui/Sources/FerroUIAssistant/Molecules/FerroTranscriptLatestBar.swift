@@ -23,22 +23,22 @@ struct FerroTranscriptLatestBar: View {
             Button(action: onLatest) {
                 HStack(spacing: tokens.space(.xs)) {
                     Image(systemName: "arrow.down")
-                        .font(.system(size: 10, weight: .medium))
+                        .font(tokens.iconFont(size: 10, weight: .medium))
                     Text("Latest")
-                        .font(tokens.textFont(size: 11, weight: .medium))
+                        .font(tokens.labelFont(size: 11, weight: .medium))
                 }
                 .foregroundStyle(tokens.textPrimaryColor)
                 .padding(.horizontal, tokens.space(.sm))
                 .padding(.vertical, tokens.space(.xs))
-                .background(tokens.bgSurfaceColor)
+                .ferroQuietFill(tokens, rest: tokens.bgSurfaceColor)
                 .overlay(
                     RoundedRectangle(cornerRadius: tokens.buttonCornerRadius)
-                        .stroke(tokens.borderSubtleColor, lineWidth: 1)
+                        .stroke(tokens.borderSubtleColor, lineWidth: tokens.outlineWidth)
                 )
                 .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .ferroButtonStyle(tokens)
             .fixedSize()
             .help("Go to the latest message")
             .accessibilityLabel("Go to the latest message")
@@ -66,7 +66,7 @@ struct FerroTranscriptLatestBar: View {
         HStack(spacing: 5) {
             newContentDot
             Text(text)
-                .font(tokens.textFont(size: 11))
+                .font(tokens.captionFont(size: 11))
                 .foregroundStyle(tokens.textSecondaryColor)
                 .lineLimit(1)
                 .fixedSize()

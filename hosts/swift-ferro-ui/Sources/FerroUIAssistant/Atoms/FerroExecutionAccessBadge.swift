@@ -42,7 +42,7 @@ public struct FerroExecutionAccessBadge: View {
                     .fill(indicatorColor)
                     .frame(width: 6, height: 6)
                 Text(level.label)
-                    .font(tokens.textFont(size: 11, weight: .medium))
+                    .font(tokens.labelFont(size: 11, weight: .medium))
                     .foregroundStyle(tokens.textPrimaryColor)
                     .lineLimit(1)
             }
@@ -51,7 +51,7 @@ public struct FerroExecutionAccessBadge: View {
             .background(fillColor)
             .overlay(
                 RoundedRectangle(cornerRadius: tokens.badgeCornerRadius)
-                    .stroke(indicatorColor.opacity(0.45), lineWidth: 1)
+                    .stroke(indicatorColor.opacity(0.45), lineWidth: tokens.outlineWidth)
             )
             .clipShape(RoundedRectangle(cornerRadius: tokens.badgeCornerRadius))
             .fixedSize()
@@ -62,13 +62,13 @@ public struct FerroExecutionAccessBadge: View {
             if let action {
                 Button(action: action) {
                     Image(systemName: "gearshape")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(tokens.iconFont(size: 11, weight: .medium))
                         .foregroundStyle(isHoveringAction ? tokens.textPrimaryColor : tokens.textSecondaryColor)
                         .padding(tokens.space(.xs))
-                        .background(isHoveringAction ? tokens.bgElevatedColor : Color.clear)
+                        .ferroQuietFill(tokens, rest: .clear, isHovering: isHoveringAction)
                         .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
                 }
-                .buttonStyle(.plain)
+                .ferroButtonStyle(tokens)
                 .fixedSize()
                 .onHover { isHoveringAction = $0 }
                 .help("Configure execution access")

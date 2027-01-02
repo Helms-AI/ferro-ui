@@ -1,0 +1,312 @@
+// The optional style file of a theme: where it lands, what it may change and what it must leave alone.
+namespace ui.tests;
+
+priv fn sty_read(name: str) -> str {
+    let file: str = "examples/themes/${name}"
+    if std.sys.Fs.exists(file) { std.sys.Fs.read_str(file) } else { std.sys.Fs.read_str("../${file}") }
+}
+
+priv fn sty_package() -> ThemePackage {
+    match validate_theme_package_json(sty_read("sunset.ferro-theme.json")) {
+        .Ok(p) => p,
+        .Err(_) => { assert false; ThemePackage { id: "", name: "", version: "", variants: Vec.new() } },
+    }
+}
+
+priv fn sty_selection(source: str, motion: str) -> UiThemeSelection {
+    let prefs: ThemePreferences = match parse_theme_preferences_json("{\"schema_version\":1,\"theme\":\"ada.sunset\",\"mode\":\"system\",\"density\":\"comfortable\",\"motion\":\"${motion}\",\"revision\":3}") {
+        .Ok(p) => p,
+        .Err(_) => { assert false; ThemePreferences.default() },
+    }
+    UiThemeSelection.for_styled_package(prefs, ThemeEnvironment.default(), "ada", sty_package(), source, 9u64)
+}
+
+priv fn sty_file(tokens: str) -> str {
+    "{\"schema_version\":1,\"contract_id\":\"@ferro/theme-style@1\",\"id\":\"sunset\",\"version\":\"1.0.0\",\"variants\":[{\"mode\":\"dark\",\"tokens\":{${tokens}}}]}"
+}
+
+priv fn sty_html(selection: UiThemeSelection) -> str {
+    HtmlCssRenderer.new().render_styled(AppShellBuilder.new("Style").build(), selection.snapshot(), selection.style())
+}
+
+// The declarations between a selector and the end of its first block after `from`.
+priv fn sty_block(css: str, selector: str, from: u64) -> str {
+    let rest: str = css[from..css.len()]
+    let open: str = "${selector} {"
+    let at: u64 = rest.find(open)
+    if at >= rest.len() { return "" }
+    let body: str = rest[at + open.len()..rest.len()]
+    body[0u64..body.find("}")]
+}
+
+// ferro-theme 0.7.0 crashed here in every native program that contains Ferro UI.
+test "style_applies_in_a_native_program" {
+    let style: UiThemeStyle = sty_selection(sty_read("sunset.ferro-style.json"), "full").style()
+    assert style.snapshot.status == ThemeStyleStatus.Applied
+    assert style.snapshot.reason == ""
+    assert style.authored.len() == 62u64
+    assert style.sets("overlay_bg") && style.snapshot.tokens.radius_lg == 20u32
+}
+
+test "style_block_follows_the_theme_block_everywhere" {
+    let selection: UiThemeSelection = sty_selection(sty_read("sunset.ferro-style.json"), "full")
+    let html: str = sty_html(selection)
+    let theme: str = emit_theme_css_vars(selection.tokens())
+    let style: str = ""
+    push_ui_theme_style_css(mut style, ":root", selection.tokens(), selection.style())
+    assert html.contains(theme) && html.contains(style)
+    assert html.find(theme) < html.find(style)
+    assert style.contains("--ui-overlay-bg: #2b1a12") && style.contains("--ui-style-overlay-bg:var(--ui-overlay-bg)")
+    let ids: Vec<str> = list_official_theme_ids()
+    let i: u64 = 0u64
+    while i < ids.len() {
+        let t: ThemeTokens = resolve_theme_by_id(ids[i])
+        let selector: str = "html[data-ferro-theme=\"${t.id}\"]"
+        let plain: str = ""
+        push_theme_css_vars(mut plain, selector, mut t)
+        let reset: str = ""
+        push_ui_theme_style_reset_css(mut reset, selector, t, selection.tokens(), selection.style())
+        assert html.contains(reset)
+        assert html.find(plain) < html.find(reset)
+        // A switch to a built-in theme takes back what the installed style set.
+        assert reset.contains("--ui-style-overlay-bg:initial;") && reset.contains("--ui-style-heading-size:initial;")
+        assert !reset.contains("--ui-style-overlay-bg:var(")
+        i = i + 1u64
+    }
+}
+
+test "style_block_without_a_file_repeats_the_theme" {
+    let ids: Vec<str> = list_official_theme_ids()
+    assert ids.len() == 7u64
+    let i: u64 = 0u64
+    while i < ids.len() {
+        let t: ThemeTokens = resolve_theme_by_id(ids[i])
+        let html: str = HtmlCssRenderer.new().render_shell(AppShellBuilder.new("Style").build(), t.clone())
+        let style: str = ""
+        push_ui_theme_style_css(mut style, ":root", t, UiThemeStyle.for_tokens(t))
+        assert html.contains(style)
+        // No component value may change, so no component variable may be set.
+        assert !html.contains("--ui-style-overlay-bg:") && !html.contains("--ui-style-heading-size:")
+        // Every variable that both blocks write has the same value in both.
+        let theme: str = sty_block(emit_theme_css_vars(t), ":root", 0u64)
+        let rules: Vec<str> = sty_block(style, ":root", 0u64).split(";")
+        let shared: u64 = 0u64
+        let j: u64 = 0u64
+        while j < rules.len() {
+            let rule: str = rules[j].trim()
+            let colon: u64 = rule.find(":")
+            if colon < rule.len() && theme.contains("${rule[0u64..colon]}:") {
+                assert theme.contains(rule)
+                shared = shared + 1u64
+            }
+            j = j + 1u64
+        }
+        assert shared > 5u64
+        i = i + 1u64
+    }
+}
+
+test "style_sets_only_the_values_in_the_file" {
+    let style: UiThemeStyle = sty_selection(sty_file("\"radius_lg\":18,\"selected_bg\":\"#6b2d0c\""), "full").style()
+    assert style.authored.len() == 3u64
+    // The engine fits the text of a background that the file set alone.
+    assert style.sets("selected_bg") && style.sets("selected_fg") && !style.sets("hover_bg")
+    let css: str = ""
+    push_ui_theme_style_css(mut css, ":root", sty_selection("", "full").tokens(), style)
+    assert css.contains("--ui-style-selected-fg:var(--ui-selected-fg)")
+    assert !css.contains("--ui-style-hover-bg:")
+}
+
+test "style_that_is_bad_leaves_the_theme_alone" {
+    let plain: str = sty_html(sty_selection("", "full"))
+    let bad: Vec<str> = ["{", sty_file("\"radius_lg\":900"), sty_file("\"selected_bg\":\"#6b2d0c\",\"selected_fg\":\"#6b2d0c\""), sty_read("midnight.ferro-style.json")]
+    let expected: Vec<str> = ["invalid", "invalid", "contrast-failed", "mismatch"]
+    let i: u64 = 0u64
+    while i < bad.len() {
+        let selection: UiThemeSelection = sty_selection(bad[i], "full")
+        let style: UiThemeStyle = selection.style()
+        assert theme_style_status_name(style.snapshot.status) == expected[i]
+        assert style.snapshot.reason.len() > 0u64 && style.authored.len() == 0u64
+        assert sty_html(selection) == plain
+        i = i + 1u64
+    }
+}
+
+test "style_cannot_bring_motion_back" {
+    let source: str = sty_read("sunset.ferro-style.json")
+    let still: UiThemeSelection = sty_selection(source, "reduced")
+    assert still.style().snapshot.tokens.press_scale_percent == 100u32
+    assert still.tokens().dur_fast_ms == 0u32
+    // The person may also ask for less motion after the page was made.
+    let html: str = sty_html(sty_selection(source, "full"))
+    assert html.contains("@media (prefers-reduced-motion:reduce){:root{--ui-style-press:none}}")
+}
+
+test "style_belongs_to_its_own_theme" {
+    let selection: UiThemeSelection = sty_selection(sty_read("sunset.ferro-style.json"), "full")
+    assert selection.style().snapshot.status == ThemeStyleStatus.Applied
+    assert selection.apply(UiAction.OsThemeChanged { is_dark: false })
+    assert selection.style().snapshot.mode == ThemeMode.Light
+    assert selection.style().snapshot.tokens.overlay_bg.r == 255u8
+    assert selection.apply(UiAction.SwitchTheme { theme_id: "cobalt" })
+    assert selection.style().authored.len() == 0u64
+    assert selection.apply(UiAction.SwitchTheme { theme_id: "ada.sunset" })
+    assert selection.style().snapshot.status == ThemeStyleStatus.Applied
+}
+
+test "style_reaches_the_swiftui_interface" {
+    let selection: UiThemeSelection = sty_selection(sty_file("\"hover_bg\":\"#33231a\""), "full")
+    let shell: AppShellTemplate = AppShellBuilder.new("Style").build()
+    let ir: str = SwiftUiIrRenderer.new().render_styled(shell.clone(), selection.snapshot(), selection.style())
+    assert ir.contains("\"theme_style\":{") && ir.contains("\"status\":\"applied\"")
+    assert ir.contains("\"authored\":[\"hover_bg\"]")
+    assert !SwiftUiIrRenderer.new().render_snapshot(shell, selection.snapshot()).contains("\"theme_style\"")
+}
+
+test "style_values_all_reach_a_component" {
+    let css: str = sty_html(sty_selection("", "full"))
+    css.push(emit_document_css(resolve_density_by_id("comfortable"), SafeAreaTokens.web()))
+    css.push(emit_inputs_editors_css())
+    css.push(emit_streaming_assistant_css())
+    css.push(emit_genui_studio_css())
+    let names: Vec<str> = [
+        "overlay-bg", "overlay-border", "scrim", "hover-bg", "pressed-bg", "selected-bg", "selected-fg", "link", "link-visited",
+        "focus-ring-offset", "press", "body-size", "caption-size", "code-size", "heading-size", "heading-size-2", "heading-size-3",
+        "heading-weight", "label-weight", "body-line-height", "heading-line-height", "heading-tracking", "icon-stroke", "icon-caps",
+        "icon-joins", "border-w", "code-keyword", "code-string", "code-comment", "code-type", "code-function", "code-number",
+        "diff-added", "diff-added-bg", "diff-removed", "diff-removed-bg",
+    ]
+    let i: u64 = 0u64
+    while i < names.len() {
+        assert css.contains("var(--ui-style-${names[i]}")
+        i = i + 1u64
+    }
+    let colors: Vec<str> = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"]
+    i = 0u64
+    while i < colors.len() {
+        assert css.contains(".ui-term-fg-${colors[i]}{") && css.contains(".ui-term-fg-bright-${colors[i]}{")
+        i = i + 1u64
+    }
+}
+
+test "badge_keeps_its_height_in_a_toolbar" {
+    assert sty_html(sty_selection("", "full")).contains(".ui-stack>.ui-badge,.ui-toolbar>.ui-badge{align-self:center}")
+}
+
+test "code_parts_are_marked_and_escaped" {
+    let out: str = ""
+    push_code_line_html(mut out, "fn total(a: Vec) { let n = 4.2; log(\"a<b\") } // done", "ferro")
+    assert out == "<span class=\"ui-code-keyword\">fn</span> <span class=\"ui-code-function\">total</span>(a: <span class=\"ui-code-type\">Vec</span>) { <span class=\"ui-code-keyword\">let</span> n = <span class=\"ui-code-number\">4.2</span>; <span class=\"ui-code-function\">log</span>(<span class=\"ui-code-string\">&quot;a&lt;b&quot;</span>) } <span class=\"ui-code-comment\">// done</span>"
+    let plain: str = ""
+    push_code_line_html(mut plain, "let x = <1>", "log")
+    assert plain == "let x = &lt;1&gt;"
+    let quote: str = ""
+    push_code_line_html(mut quote, "it's 3", "swift")
+    assert quote.contains("s <span class=\"ui-code-number\">3</span>") && !quote.contains("ui-code-string")
+}
+
+test "terminal_text_uses_the_palette" {
+    let out: str = ""
+    push_terminal_text_html(mut out, "\x1b[31mfail\x1b[0m <ok> \x1b[1;92mpass\x1b[0m")
+    assert out.contains("ui-term-fg-red") && out.contains("ui-term-fg-bright-green") && out.contains("ui-term-bold")
+    assert out.contains(" &lt;ok&gt; ") && !out.contains("\x1b")
+    let plain: str = ""
+    push_terminal_text_html(mut plain, "73 passed [31m")
+    assert plain == "73 passed [31m"
+}
+
+priv fn sty_shell_css(t: ThemeTokens) -> str {
+    let css: str = ""
+    push_shell_theme_css(mut css, mut t)
+    css
+}
+
+test "headings_use_the_heading_font_a_theme_chose" {
+    let t: ThemeTokens = sty_selection("", "full").tokens()
+    t.font_display = "Menlo"
+    let css: str = sty_shell_css(t)
+    assert sty_count(css, "--ui-heading-font:var(--ui-font-display)") == 1u64
+    // Every built-in theme on the same page takes it back.
+    assert sty_count(css, "--ui-heading-font:initial") == list_official_theme_ids().len()
+    let sheet: str = sty_html(sty_selection("", "full"))
+    sheet.push(emit_document_css(resolve_density_by_id("comfortable"), SafeAreaTokens.web()))
+    sheet.push(emit_inputs_editors_css()); sheet.push(emit_nav_overlays_css()); sheet.push(emit_page_framing_css())
+    let headings: Vec<str> = [".ui-title{", ".ui-h2{", ".ui-modal-title{", ".ui-card-title{", ".ph-title{", ".ui-md-body h1{", ".ui-md-body h2{", ".ui-md-body h3{"]
+    let i: u64 = 0u64
+    while i < headings.len() {
+        let rest: str = sheet[sheet.find(headings[i])..sheet.len()]
+        assert rest[0u64..rest.find("}")].contains("font-family:var(--ui-heading-font,inherit)")
+        i = i + 1u64
+    }
+}
+
+// Syne is the default heading font of every theme. A page that loads it must not change.
+test "headings_keep_the_text_font_in_built_in_themes" {
+    let ids: Vec<str> = list_official_theme_ids()
+    let i: u64 = 0u64
+    while i < ids.len() {
+        assert !sty_shell_css(resolve_theme_by_id(ids[i])).contains("--ui-heading-font:")
+        i = i + 1u64
+    }
+}
+
+priv fn sty_count(text: str, part: str) -> u64 {
+    let rest: str = text
+    let n: u64 = 0u64
+    let at: u64 = rest.find(part)
+    while at < rest.len() {
+        n = n + 1u64
+        rest = rest[at + part.len()..rest.len()]
+        at = rest.find(part)
+    }
+    n
+}
+
+test "style_overlay_colors_reach_controls_that_set_their_own" {
+    let css: str = ""
+    css.push(emit_forms_overlays_nav_css()); css.push(emit_selection_data_nav_css())
+    css.push(emit_authoring_scheduling_ai_css()); css.push(emit_media_overlays_utilities_css())
+    let colors: Vec<str> = ["ddb-bg", "pc-bg", "blp-bg", "mnt-bg", "csc-bg", "epk-bg", "mgm-bg", "hpc-bg", "gtr-bg", "tsh-bg", "ash-bg"]
+    let i: u64 = 0u64
+    while i < colors.len() {
+        assert css.contains("var(--ui-style-overlay-bg,var(--ui-${colors[i]},")
+        i = i + 1u64
+    }
+    let borders: Vec<str> = ["ddb", "mb", "mnt", "csc", "epk", "mgm", "hpc", "tsh", "ash"]
+    i = 0u64
+    while i < borders.len() {
+        assert css.contains("var(--ui-style-overlay-border,var(--ui-${borders[i]}-border,")
+        i = i + 1u64
+    }
+    // A color that the app gave to one control still wins.
+    let t: ThemeTokens = FerroTheme.new().tokens()
+    let menu: DropdownButton = DropdownButton.new("m", "Export", ButtonTone.Secondary)
+    assert !menu.render_html(t.clone()).contains("--ui-style-")
+    menu.base.with_bg(Rgb.new(1u8, 2u8, 3u8))
+    assert menu.render_html(t.clone()).contains("--ui-style-overlay-bg:#010203;")
+}
+
+test "tooltips_use_the_overlay_color" {
+    let css: str = sty_html(sty_selection("", "full"))
+    css.push(emit_document_css(resolve_density_by_id("comfortable"), SafeAreaTokens.web()))
+    let rule: str = css[css.find("[data-tooltip]:hover::after")..css.len()]
+    assert rule[0u64..rule.find("}")].contains("background:var(--ui-style-overlay-bg,var(--ui-bg-elevated))")
+}
+
+test "icons_and_notes_stay_readable_on_a_selected_row" {
+    let css: str = emit_data_mgmt_css()
+    css.push(emit_nav_overlays_css()); css.push(emit_inputs_editors_css()); css.push(emit_dev_productivity_css())
+    assert css.contains(".tv-item.is-selected .tv-chev,.tv-item.is-selected .tv-ic{color:var(--ui-style-selected-fg,var(--ui-text-muted))}")
+    assert css.contains(".ui-cp-item.is-selected .ui-cp-desc{color:var(--ui-style-selected-fg,var(--ui-text-secondary))}")
+}
+
+test "a_page_with_a_live_scene_has_the_style_too" {
+    let selection: UiThemeSelection = sty_selection(sty_read("sunset.ferro-style.json"), "full")
+    let scene: LiveScene = LiveScene.new(LiveSceneId.new("globe"), "A turning globe", "/scene.js", "/scene.webp", LiveSceneHeight.Fixed(240u32))
+    let shell: AppShellBuilder = AppShellBuilder.new("Scene")
+    shell.add_center_node(scene.to_custom_node(selection.tokens()))
+    let html: str = HtmlCssRenderer.new().render_styled(shell.build(), selection.snapshot(), selection.style())
+    assert html.contains("ui-live-scene")
+    assert html.contains("--ui-style-overlay-bg:var(--ui-overlay-bg)")
+    assert emit_media_overlays_utilities_css().contains("border:var(--ui-style-border-w,1px) solid var(--ui-lsc-border,")
+}

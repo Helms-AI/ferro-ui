@@ -14,6 +14,8 @@ pub struct UiThemeSelection {
     pinned: Option<ThemeSnapshot>,
     follows_system: bool,
     forced_contrast: bool,
+    style_package: Option<ThemePackage>,
+    style_source: str,
 }
 
 @noinline
@@ -24,6 +26,8 @@ pub fn UiThemeSelection.from_snapshot(snapshot: ThemeSnapshot) -> UiThemeSelecti
         pinned: Option<ThemeSnapshot>.None,
         follows_system: false,
         forced_contrast: snapshot.mode == ThemeMode.HighContrast && snapshot.preferences.mode != ThemeMode.HighContrast && snapshot.preferences.theme != "high-contrast",
+        style_package: Option<ThemePackage>.None,
+        style_source: "",
     }
 }
 
@@ -63,6 +67,18 @@ pub fn UiThemeSelection.for_package(
     selection
 }
 
+/// An installed theme with the style file that lies beside it. Pass an empty style
+/// source when there is no file.
+@noinline
+pub fn UiThemeSelection.for_styled_package(
+    prefs: ThemePreferences, env: ThemeEnvironment, author: str, package: ThemePackage, style_source: str, content_revision: u64,
+) -> UiThemeSelection {
+    let selection: UiThemeSelection = UiThemeSelection.for_package(prefs, env, author, package, content_revision)
+    selection.style_package = Option<ThemePackage>.Some(package)
+    selection.style_source = style_source
+    selection
+}
+
 impl ThemeProvider for UiThemeSelection {
     fn theme_id(self) -> str {
         match self.pinned {
@@ -81,6 +97,19 @@ impl UiThemeSelection {
             .Some(p) => p.clone(),
             .None => self.current.clone(),
         }
+    }
+
+    /// The style of the theme that is in use now. Another theme on the page takes no style.
+    @noinline
+    fn style(self) -> UiThemeStyle {
+        let now: ThemeSnapshot = self.snapshot()
+        match self.pinned {
+            .Some(p) => {
+                if p.tokens.id != self.current.tokens.id { return UiThemeStyle.resolve(now, Option<ThemePackage>.None, "") }
+            },
+            .None => (),
+        }
+        UiThemeStyle.resolve(now, self.style_package, self.style_source)
     }
 
     fn follow_snapshot(mut self, other: ThemeSnapshot) -> bool {

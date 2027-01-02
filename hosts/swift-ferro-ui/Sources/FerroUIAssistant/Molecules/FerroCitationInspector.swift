@@ -24,11 +24,12 @@ public struct FerroCitationInspector: View {
         VStack(alignment: .leading, spacing: tokens.space(.sm)) {
             HStack {
                 Text(title)
-                    .font(tokens.displayFont(size: 12))
+                    .font(tokens.titleFont(size: 12))
+                    .headingTracking(tokens, size: 12)
                     .foregroundStyle(tokens.textPrimaryColor)
                 Spacer()
                 Text(citations.count == 1 ? "1 source" : "\(citations.count) sources")
-                    .font(tokens.textFont(size: 11))
+                    .font(tokens.captionFont(size: 11))
                     .foregroundStyle(tokens.textMutedColor)
             }
 
@@ -45,11 +46,11 @@ public struct FerroCitationInspector: View {
                             HStack(alignment: .top, spacing: tokens.space(.sm)) {
                                 Text("[\(citation.index)]")
                                     .font(tokens.monoFont(size: 11, weight: .semibold))
-                                    .foregroundStyle(tokens.accentTextColor)
+                                    .foregroundStyle(tokens.linkColor)
                                     .fixedSize()
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(citation.label)
-                                        .font(tokens.textFont(size: 12, weight: .medium))
+                                        .font(tokens.labelFont(size: 12, weight: .medium))
                                         .foregroundStyle(tokens.textPrimaryColor)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                     if !citation.sourcePath.isEmpty {
@@ -61,7 +62,7 @@ public struct FerroCitationInspector: View {
                                     }
                                     if !citation.excerpt.isEmpty {
                                         Text(citation.excerpt)
-                                            .font(tokens.textFont(size: 11))
+                                            .font(tokens.captionFont(size: 11))
                                             .foregroundStyle(tokens.textSecondaryColor)
                                             .lineLimit(2)
                                             .padding(.leading, tokens.space(.sm))
@@ -75,15 +76,15 @@ public struct FerroCitationInspector: View {
                                 }
                             }
                             .padding(tokens.space(.sm))
-                            .background(tokens.bgElevatedColor.opacity(0.45))
+                            .ferroQuietFill(tokens, rest: tokens.bgElevatedColor.opacity(0.45))
                             .overlay(
-                                RoundedRectangle(cornerRadius: tokens.cornerRadius)
-                                    .stroke(tokens.borderSubtleColor, lineWidth: 1)
+                                RoundedRectangle(cornerRadius: tokens.cardCornerRadius)
+                                    .stroke(tokens.borderSubtleColor, lineWidth: tokens.outlineWidth)
                             )
-                            .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+                            .clipShape(RoundedRectangle(cornerRadius: tokens.cardCornerRadius))
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .ferroButtonStyle(tokens)
                         .accessibilityLabel("Open citation \(citation.index): \(citation.label)")
                     }
                 }
@@ -92,9 +93,9 @@ public struct FerroCitationInspector: View {
         .padding(10)
         .background(tokens.bgSurfaceColor)
         .overlay(
-            RoundedRectangle(cornerRadius: tokens.cornerRadius)
-                .stroke(tokens.borderSubtleColor, lineWidth: 1)
+            RoundedRectangle(cornerRadius: tokens.cardCornerRadius)
+                .stroke(tokens.borderSubtleColor, lineWidth: tokens.outlineWidth)
         )
-        .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+        .clipShape(RoundedRectangle(cornerRadius: tokens.cardCornerRadius))
     }
 }

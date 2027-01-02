@@ -54,6 +54,7 @@ pub fn push_blocking_load_panel_html(mut out: str, mut x: BlockingLoadPanel, t: 
     st.push(";")
 
     let cls: str = if x.active { "ui-load-panel is-busy" } else { "ui-load-panel" }
+    push_own_overlay_bg_css(mut st, x.base.theme)
     emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
     out.push(" aria-busy=\""); out.push(if x.active { "true" } else { "false" })
     out.push("\" data-theme=\""); push_html_esc(mut out, t.id)

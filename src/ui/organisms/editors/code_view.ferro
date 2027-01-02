@@ -40,7 +40,7 @@ priv fn ie_render_code_html(mut cv: CodeView) -> str {
         let seg: str = ""
         let k: u64 = pos
         while k < eol { seg.push_byte(cv.code.byte(k)); k = k + 1u64 }
-        push_html_esc(mut out, seg)
+        push_code_line_html(mut out, seg, cv.language)
         out.push("</span></span>")
         if eol >= n { break }
         pos = eol + 1u64

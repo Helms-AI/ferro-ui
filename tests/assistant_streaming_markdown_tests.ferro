@@ -30,7 +30,8 @@ test "assistant_md_01_blocks_inline_tables_tasks_and_streaming" {
     assert html.contains("class=\"md-codeblock\"")
     assert html.contains("data-lang=\"ferro\"")
     assert html.contains("data-action=\"copy_code\"")
-    assert html.contains("let x: u32 = 42u32")
+    // The spans carry the code colors of a theme style. Without one they change nothing.
+    assert html.contains("<span class=\"ui-code-keyword\">let</span> x: u32 = <span class=\"ui-code-number\">42u32</span>")
     assert html.contains("<ul><li>Item A</li><li>Item B</li></ul>")
     assert html.contains("<ol><li>First</li><li>Second</li></ol>")
     assert html.contains("class=\"md-task-list\"")
@@ -51,7 +52,7 @@ test "assistant_md_01_blocks_inline_tables_tasks_and_streaming" {
     let s_html: str = render_markdown_html(partial, true)
     assert s_html.contains("data-streaming-fence=\"true\"")
     assert s_html.contains("</code></pre></div>")
-    assert s_html.contains("fn partial()")
+    assert s_html.contains("<span class=\"ui-code-keyword\">fn</span> <span class=\"ui-code-function\">partial</span>()")
 }
 
 test "assistant_md_02_adversarial_xss_sanitization" {

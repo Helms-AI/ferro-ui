@@ -68,6 +68,7 @@ pub fn push_popconfirm_html(mut out: str, mut x: Popconfirm, t: ThemeTokens) {
 
     let cls: str = "ui-popconfirm tone-"
     cls.push(popconfirm_tone_str(x.tone))
+    push_own_overlay_bg_css(mut st, x.base.theme)
     emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
     out.push(" role=\"alertdialog\" aria-modal=\"false\" data-theme=\""); push_html_esc(mut out, t.id)
     out.push("\" data-open=\""); out.push(if x.open { "true" } else { "false" })

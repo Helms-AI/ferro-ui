@@ -86,6 +86,8 @@ pub fn push_entity_picker_html(mut out: str, mut x: EntityPicker, t: ThemeTokens
     if x.open { cls.push(" is-open") }
     if x.multiple { cls.push(" is-multiple") }
 
+    push_own_overlay_bg_css(mut st, x.base.theme)
+    push_own_overlay_border_css(mut st, x.base.theme)
     emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
     out.push(" data-theme=\""); push_html_esc(mut out, t.id)
     out.push("\"><label class=\"epk-label\" for=\"epk_")

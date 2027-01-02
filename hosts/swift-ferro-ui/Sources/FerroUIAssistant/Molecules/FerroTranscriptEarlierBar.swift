@@ -17,7 +17,7 @@ struct FerroTranscriptEarlierBar: View {
             // Narrow docks drop the count instead of clipping it.
             ViewThatFits(in: .horizontal) {
                 Text(Self.summary(hiddenCount: hiddenCount))
-                    .font(tokens.textFont(size: 11))
+                    .font(tokens.captionFont(size: 11))
                     .foregroundStyle(tokens.textMutedColor)
                     .lineLimit(1)
                     .fixedSize()
@@ -28,22 +28,22 @@ struct FerroTranscriptEarlierBar: View {
             Button(action: onShowEarlier) {
                 HStack(spacing: tokens.space(.xs)) {
                     Image(systemName: "arrow.up")
-                        .font(.system(size: 10, weight: .medium))
+                        .font(tokens.iconFont(size: 10, weight: .medium))
                     Text("Show earlier")
-                        .font(tokens.textFont(size: 11, weight: .medium))
+                        .font(tokens.labelFont(size: 11, weight: .medium))
                 }
                 .foregroundStyle(tokens.textPrimaryColor)
                 .padding(.horizontal, tokens.space(.sm))
                 .padding(.vertical, tokens.space(.xs))
-                .background(tokens.bgSurfaceColor)
+                .ferroQuietFill(tokens, rest: tokens.bgSurfaceColor)
                 .overlay(
                     RoundedRectangle(cornerRadius: tokens.buttonCornerRadius)
-                        .stroke(tokens.borderSubtleColor, lineWidth: 1)
+                        .stroke(tokens.borderSubtleColor, lineWidth: tokens.outlineWidth)
                 )
                 .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .ferroButtonStyle(tokens)
             .fixedSize()
             .help("Show earlier messages")
             .accessibilityLabel("Show earlier messages")

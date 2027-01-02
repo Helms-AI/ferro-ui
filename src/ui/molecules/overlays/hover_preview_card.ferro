@@ -67,6 +67,8 @@ pub fn push_hover_preview_card_html(mut out: str, mut x: HoverPreviewCard, t: Th
     let cls: str = "ui-hover-preview"
     if x.open { cls.push(" is-open") }
 
+    push_own_overlay_bg_css(mut st, x.base.theme)
+    push_own_overlay_border_css(mut st, x.base.theme)
     emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
     out.push(" data-theme=\""); push_html_esc(mut out, t.id)
     out.push("\">")

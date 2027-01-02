@@ -359,6 +359,20 @@ pub fn push_control_base_attrs(mut out: str, mut base: ControlBase) {
     push_control_base_attrs_styled(mut out, mut base, "")
 }
 
+/// A theme style colors every overlay. A control that the app gave its own background keeps it.
+@noinline
+pub fn push_own_overlay_bg_css(mut out: str, own: AtomThemeOverride) {
+    if !own.has_bg { return () }
+    out.push("--ui-style-overlay-bg:"); push_rgb_hex(mut out, own.bg); out.push(";")
+}
+
+/// The same for a control with its own border color.
+@noinline
+pub fn push_own_overlay_border_css(mut out: str, own: AtomThemeOverride) {
+    if !own.has_border { return () }
+    out.push("--ui-style-overlay-border:"); push_rgb_hex(mut out, own.border); out.push(";")
+}
+
 @noinline
 pub fn emit_control_base_open_styled(mut out: str, tag: str, base_cls: str, mut base: ControlBase, extra_style: str) {
     if out.len() == 18446744073709551615u64 { base.id = "" }
