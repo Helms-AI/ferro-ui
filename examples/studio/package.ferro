@@ -1,7 +1,7 @@
 /// `ui.studio`: Ferro UI GenUI Studio CLI & HTTP/SSE/WS server example package.
 Package {
     name: "ui.studio"
-    version: "0.8.0"
+    version: "0.8.1"
     caps: [.Env, .Fs, .Net, .Process, .Scheduler, .Stdio]
     deps: [
         Dep { name: "ui.core", source: .Path { path: "../../src/ui/core" } }
