@@ -364,6 +364,17 @@ final class TranscriptHarness {
         }
     }
 
+    /// Waits until the scroll view is shorter than `height`, which is how the Latest control shows.
+    /// The control appears a moment after a disclosure has grown, so `settle` alone can end too early.
+    func waitUntilShorter(than height: CGFloat, timeout: Duration = .seconds(4)) async {
+        let clock = ContinuousClock()
+        let deadline = clock.now + timeout
+        while clock.now < deadline, (scrollView?.frame.height ?? 0) >= height {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        await settle()
+    }
+
     private var geometry: [CGFloat] {
         [offset, contentHeight, viewportHeight, scrollView?.frame.height ?? 0]
     }

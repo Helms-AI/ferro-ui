@@ -17,7 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Spacing has a limit:** a theme's spacing steps stop at twice their default, so a wide theme cannot push controls off screen.
 - **No motion means no motion:** when a theme's durations are zero, transitions and looping indicators stop.
 - **Default web look:** button text is semibold, focus rings are 2px, disabled controls share one opacity, terminal prompts are green, the splitter is a 1px line with the same 8px drag area, and the current review cell uses the reasoning color.
-- **Default Swift look:** status fills, the collapsed rail and table row lines use the theme's own colors, the reasoning icon uses the reasoning color, and the prompt and search boxes show a focus ring.
+- **Default Swift look:** status fills, the collapsed rail and table row lines use the theme's own colors, the reasoning icon uses the reasoning color, and the prompt and search boxes show a thin gray outline while the person types in them (`FerroThemeTokens.fieldFocus`).
 
 ### Fixed
 - **Red words in the dark Ferro theme are readable:** links, slash commands, citation numbers, active labels and other words in the accent color use the theme's accent text color, on the web and in Swift. In dark Ferro that is coral `#ff978b`. The other built-in themes look the same. Icons, fills, borders and focus rings keep the accent, and so does a control with its own accent.

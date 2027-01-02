@@ -594,7 +594,7 @@ struct FerroChatThreadScrollTests {
         let fullHeight = harness.scrollView?.frame.height ?? 0
 
         harness.show(thread(messages, openDisclosureIn: "disclosure"))
-        await harness.settle()
+        await harness.waitUntilShorter(than: fullHeight)
         #expect(abs(harness.offset - resting) <= 1, "Opening a disclosure must not scroll the transcript")
         #expect(harness.distanceFromLatest > 400)
         #expect((harness.scrollView?.frame.height ?? 0) < fullHeight, "The end is out of view, so the Latest control shows")
@@ -613,7 +613,7 @@ struct FerroChatThreadScrollTests {
         #expect(harness.offset == 0)
 
         harness.click(x: 60, yFromBottom: harness.size.height - 88)
-        await harness.settle()
+        await harness.waitUntilShorter(than: fullHeight)
         #expect(harness.contentHeight > harness.viewportHeight + 200, "Open, the message is taller than the viewport")
         #expect(harness.offset == 0, "The header the person pressed must stay under the pointer")
         #expect((harness.scrollView?.frame.height ?? 0) < fullHeight, "The end is out of view, so the Latest control shows")
