@@ -1,0 +1,123 @@
+// Ferro UI: LiveScene holds a still picture until the scene's own script says it is ready.
+namespace ui.tests;
+
+priv fn ls_scene() -> LiveScene {
+    LiveScene.new(LiveSceneId.new("desk-view"), "Desk, 3D view", "/scenes/desk.js", "/scenes/desk.webp", LiveSceneHeight.Fixed(360u32))
+}
+
+priv fn ls_has_rule(rep: UiAuditReport, rule: str, needle: str) -> bool {
+    let i: u64 = 0u64
+    while i < rep.violations.len() {
+        if rep.violations[i].rule == rule && rep.violations[i].message.contains(needle) { return true }
+        i = i + 1u64
+    }
+    false
+}
+
+test "live_scene_01_html_shows_the_still_until_the_script_is_ready" {
+    let t: ThemeTokens = resolve_theme_by_id("ferro")
+    let html: str = ls_scene().render_html(t.clone())
+    assert html.contains("<figure class=\"ui-live-scene is-fixed\" id=\"desk-view\"")
+    assert html.contains("aria-label=\"Desk, 3D view\"")
+    assert html.contains("data-scene-state=\"loading\"")
+    assert html.contains("height:360px;")
+    assert html.contains("data-scene-mount")
+    assert html.contains("src=\"/scenes/desk.webp\" alt=\"Desk, 3D view\"")
+    assert html.contains("<script type=\"module\" src=\"/scenes/desk.js\"></script>")
+    assert ls_scene().audit().ok
+
+    // Only the script's "ready" state hides the picture. No other state, and no code in the page, does.
+    let css: str = emit_media_overlays_utilities_css()
+    assert css.contains(".ui-live-scene[data-scene-state=\"ready\"]>.lsc-still{visibility:hidden}")
+    assert css.split("lsc-still{visibility:hidden}").len() == 2u64
+    assert !html.contains("onerror") && !html.contains("onload")
+
+    let fill: LiveScene = ls_scene()
+    fill.height = LiveSceneHeight.Fill
+    let fill_html: str = fill.render_html(t)
+    assert fill_html.contains("ui-live-scene is-fill") && !fill_html.contains("height:360px")
+    assert fill.audit().ok
+}
+
+test "live_scene_02_values_are_escaped_and_foreign_scripts_are_refused" {
+    let t: ThemeTokens = resolve_theme_by_id("paper")
+    let x: LiveScene = LiveScene.new(LiveSceneId.new("v1"), "<b>\"Desk\"</b>", "scene.js?a=1&b=\"2", "still.png?x=\"><script>", LiveSceneHeight.Fixed(200u32))
+    let html: str = x.render_html(t.clone())
+    assert !html.contains("<b>") && html.contains("&lt;b&gt;&quot;Desk&quot;&lt;/b&gt;")
+    assert html.contains("src=\"scene.js?a=1&amp;b=&quot;2\"")
+    assert html.contains("still.png?x=&quot;&gt;&lt;script&gt;")
+
+    let good: Vec<str> = Vec.new()
+    good.push("scene.js"); good.push("./scene.js"); good.push("../js/scene.js"); good.push("/js/scene.js"); good.push("js/a:b.js"); good.push("/s.js?u=https://x")
+    let g: u64 = 0u64
+    while g < good.len() {
+        let ok: LiveScene = ls_scene()
+        ok.script_src = good[g]
+        assert ok.audit().ok
+        assert ok.render_html(t.clone()).contains("<script type=\"module\"")
+        g = g + 1u64
+    }
+
+    let bad: Vec<str> = Vec.new()
+    bad.push(""); bad.push("   "); bad.push("https://cdn.example/s.js"); bad.push("//cdn.example/s.js"); bad.push("/\\cdn.example/s.js")
+    bad.push("\\\\cdn.example\\s.js"); bad.push("/\t/cdn.example/s.js"); bad.push(" https://cdn.example/s.js"); bad.push("/\n/cdn.example/s.js")
+    bad.push("javascript:alert(1)"); bad.push("JavaScript:alert(1)"); bad.push("data:text/javascript,alert(1)"); bad.push("blob:https://x/1")
+    let b: u64 = 0u64
+    while b < bad.len() {
+        let no: LiveScene = ls_scene()
+        no.script_src = bad[b]
+        assert ls_has_rule(no.audit(), "A012", "script")
+        let out: str = no.render_html(t.clone())
+        // The page keeps the picture and runs nothing.
+        assert !out.contains("<script") && out.contains("lsc-still")
+        b = b + 1u64
+    }
+}
+
+test "live_scene_03_audit_fails_without_a_label_picture_or_usable_id" {
+    let t: ThemeTokens = resolve_theme_by_id("ferro")
+    let no_label: LiveScene = ls_scene()
+    no_label.label = "  "
+    assert ls_has_rule(no_label.audit(), "A009", "label")
+    assert no_label.audit_control().len() == 1u64
+
+    let stills: Vec<str> = Vec.new()
+    stills.push(""); stills.push("  "); stills.push("javascript:alert(1)"); stills.push("data:text/html,x"); stills.push("//cdn.example/a.png")
+    let i: u64 = 0u64
+    while i < stills.len() {
+        let no_still: LiveScene = ls_scene()
+        no_still.still_src = stills[i]
+        assert ls_has_rule(no_still.audit(), "A012", "still picture")
+        let html: str = no_still.render_html(t.clone())
+        // The label stands in for the picture, so the area is never blank.
+        assert !html.contains("<img") && html.contains("lsc-still lsc-text\">Desk, 3D view</div>")
+        i = i + 1u64
+    }
+
+    let bad_id: LiveScene = ls_scene()
+    bad_id.id = LiveSceneId.new("desk view")
+    assert ls_has_rule(bad_id.audit(), "A012", "id")
+    let flat: LiveScene = ls_scene()
+    flat.height = LiveSceneHeight.Fixed(0u32)
+    assert ls_has_rule(flat.audit(), "A012", "height")
+
+    let reg: ExtensionRegistry = ExtensionRegistry.new()
+    assert register_custom_control(mut reg, no_label, 1i32, t).len() == 1u64
+}
+
+test "live_scene_04_terminal_and_swiftui_show_the_label" {
+    let t: ThemeTokens = resolve_theme_by_id("ferro")
+    let b: AppShellBuilder = AppShellBuilder.new("Desk")
+    b.add_center_node(ls_scene().to_custom_node(t.clone()))
+    let shell: AppShellTemplate = b.build()
+    assert TuiAnsiRenderer.new().render_shell(shell.clone(), t.clone()).contains("Desk, 3D view")
+    let ir: str = SwiftUiIrRenderer.new().render_shell(shell.clone(), t.clone())
+    assert ir.contains("\"fallback_text\":\"Desk, 3D view\"")
+    assert ir.contains("\"control_kind\":\"live_scene\"")
+    assert ls_scene().render_ir_json().contains("\"height\":\"fixed\",\"height_px\":360")
+    assert HtmlCssRenderer.new().render_shell(shell, t.clone()).contains("data-control=\"live_scene\"")
+
+    let unnamed: LiveScene = ls_scene()
+    unnamed.label = ""
+    assert unnamed.render_tui(t).contains("Live scene")
+}
