@@ -4,6 +4,11 @@ All notable changes to **Ferro UI** (`Helms-AI/ferro-ui`) are documented in this
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Switch knobs are easy to see (web):** the knob stays white, unless white falls below 3:1 contrast on the switch and the theme's own color does not. Then it uses the theme's color. This changes switches that are on in Obsidian, Cobalt, High Contrast and themes with a light accent, and switches that are off in High Contrast, where the knob was invisible. The Mac components have no switch of their own.
+
 ## [0.10.0] - 2027-01-02
 
 ### Added

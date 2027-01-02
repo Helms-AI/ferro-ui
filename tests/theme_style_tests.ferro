@@ -310,3 +310,44 @@ test "a_page_with_a_live_scene_has_the_style_too" {
     assert html.contains("--ui-style-overlay-bg:var(--ui-overlay-bg)")
     assert emit_media_overlays_utilities_css().contains("border:var(--ui-style-border-w,1px) solid var(--ui-lsc-border,")
 }
+
+priv fn sty_knob(css: str, name: str) -> str {
+    let part: str = "${name}:"
+    if !css.contains(part) { return "" }
+    let rest: str = css[css.find(part) + part.len()..css.len()]
+    rest[0u64..rest.find(";")]
+}
+
+priv fn sty_hex(c: Rgb) -> str { let out: str = ""; push_rgb_hex(mut out, c); out }
+
+// 3:1 is the smallest contrast that WCAG 1.4.11 allows for the parts of a control.
+test "switch_knob_shows_on_every_accent" {
+    let t: ThemeTokens = resolve_theme_by_id("ferro")
+    t.accent = Rgb.new(255u8, 255u8, 255u8)
+    t.accent_fg = Rgb.new(0u8, 0u8, 0u8)
+    let css: str = ""
+    push_ui_theme_style_css(mut css, ":root", t, UiThemeStyle.for_tokens(t))
+    assert sty_knob(css, "--ui-knob-on") == "#000000"
+    assert sty_knob(css, "--ui-knob-off") == "#ffffff"
+}
+
+test "switch_knob_shows_in_built_in_themes" {
+    let changed: Vec<str> = ["obsidian", "cobalt", "high-contrast"]
+    let ids: Vec<str> = list_official_theme_ids()
+    let i: u64 = 0u64
+    while i < ids.len() {
+        let t: ThemeTokens = resolve_theme_by_id(ids[i])
+        let css: str = ""
+        push_ui_theme_style_css(mut css, ":root", t, UiThemeStyle.for_tokens(t))
+        let moved: bool = ids[i] == changed[0] || ids[i] == changed[1] || ids[i] == changed[2]
+        assert sty_knob(css, "--ui-knob-on") == if moved { sty_hex(t.accent_fg) } else { "#ffffff" }
+        assert sty_knob(css, "--ui-knob-off") == if ids[i] == "high-contrast" { sty_hex(t.bg_canvas) } else { "#ffffff" }
+        i = i + 1u64
+    }
+}
+
+test "switch_knob_reads_the_theme" {
+    let sheet: str = emit_deterministic_atom_css()
+    assert sheet.contains("background:var(--ui-knob-off,#fff)")
+    assert sheet.contains(".ui-toggle.is-checked .ui-toggle-thumb{background:var(--ui-knob-on,#fff);")
+}
