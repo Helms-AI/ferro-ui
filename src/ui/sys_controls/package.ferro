@@ -1,7 +1,7 @@
 /// `ui.sys_controls`: platform system control contracts, routing, and TCK (`@ferro/sys-controls@1`).
 Package {
     name: "ui.sys_controls"
-    version: "0.10.1"
+    version: "0.11.0"
     caps: []
     deps: [
         Dep { name: "ui.core" }
