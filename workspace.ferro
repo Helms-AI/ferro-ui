@@ -9,6 +9,7 @@ Workspace {
         "src/ui/templates",
         "src/ui/pages",
         "src/ui/sys_controls",
+        "src/ui/genui_protocol",
         "src/ui/genui",
         "src/ui/renderers",
         "src/ui/real-time",

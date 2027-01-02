@@ -6,8 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **`LiveScene` (`molecules/display`):** a sized place for a scene that the app's own script draws. It shows a still picture until the script sets `data-scene-state="ready"`, and keeps the picture if the script fails. It needs an id, a label, a module script, a still picture and a height (`Fixed` or `Fill`). It refuses scripts from other hosts. The terminal and SwiftUI outputs show the label. Include `emit_media_overlays_utilities_css`.
+- **Audit rule `A012`:** a live scene has no usable still picture, script address, id or height.
+- **`ui.genui_protocol` (new package, no host permissions):** the generative UI contract, the A2UI and OpenUI protocols, their test kit, the `LlmTransport` contract and the offline `ReplayLlmTransport`. They moved here from `ui.genui`, which depends on it, so a project that uses `ui.genui` needs no change.
+
 ### Changed
 - **Theme engine:** both UI packages and the bundled `theme.wasm` use ferro-theme `v0.7.0`. Built-in themes keep their colors.
+- **Web pages connect only when you ask (may need a change):** `HtmlCssRenderer` and `BrowserDomJsRuntime` no longer open a connection to `/api/realtime/sse` by themselves. An app that relied on it gives the address: `HtmlCssRenderer.new().with_realtime("/api/realtime/sse", "sse")`. `render_shell_with_runtime` with an address works as before. Without an address, a page still sends actions and switches themes, and `FerroUI.rtState.state` is `disconnected`.
+
+### Fixed
+- **Each package works on its own:** a project that depends on one package, such as `ui.renderers`, now type-checks. Before, it failed with hundreds of errors until the project listed almost every package. Every package declares what it uses, without cycles, and a test checks each one alone.
+  - `UiNode`, the components it holds and the code that draws them moved into `ui.core`. Component files are in `src/ui/core/nodes/<tier>/`. Names and behavior are the same.
+  - Run `ferro pkg lock` after you update. A project that loads the packages by local path must add `ui.genui_protocol` to its list.
 
 ## [0.9.0] - 2027-01-02
 

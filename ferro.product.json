@@ -11,6 +11,7 @@
     "src/ui/core/version.ferro",
     "src/ui/docs/package.ferro",
     "src/ui/genui/package.ferro",
+    "src/ui/genui_protocol/package.ferro",
     "src/ui/host_adapters/package.ferro",
     "src/ui/molecules/package.ferro",
     "src/ui/organisms/package.ferro",

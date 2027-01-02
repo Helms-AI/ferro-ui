@@ -9,5 +9,6 @@ Package {
         Dep { name: "ui.molecules" }
         Dep { name: "ui.organisms" }
         Dep { name: "ui.templates" }
+        Dep { name: "ui.renderers" }
     ]
 }

@@ -152,6 +152,44 @@ test "js_bridge_01_tck_all_providers_and_policy_guards" {
     assert boot_ws.contains("WebSocket")
 }
 
+test "events_04_page_opens_a_connection_only_when_the_app_gives_an_address" {
+    let t: ThemeTokens = FerroTheme.new().tokens()
+    let shell: AppShellTemplate = AppShellBuilder.new("Orders").build()
+    let snapshot: ThemeSnapshot = resolve_theme_snapshot(ThemePreferences.default(), ThemeEnvironment.default())
+    let pages: Vec<str> = Vec.new()
+    pages.push(HtmlCssRenderer.new().render_shell(shell.clone(), t.clone()))
+    pages.push(HtmlCssRenderer.new().render_snapshot(shell.clone(), snapshot.clone()))
+    pages.push(render_shell_with_runtime(shell.clone(), t.clone(), TextDir.Ltr, BrowserDomJsRuntime.new(), "", "sse"))
+    pages.push(render_shell_with_runtime(shell.clone(), t.clone(), TextDir.Ltr, BrowserDomJsRuntime.new(), "  ", "ws"))
+    let i: u64 = 0u64
+    while i < pages.len() {
+        let html: str = pages[i]
+        assert !html.contains("/api/realtime")
+        assert !html.contains("EventSource")
+        assert !html.contains("WebSocket")
+        // Actions, field changes and the theme switch still work, and an indicator does not claim to be connecting.
+        assert html.contains("data-ferro-runtime=\"browser-dom\"")
+        assert html.contains("fetch('/api/events'")
+        assert html.contains("addEventListener('click'")
+        assert html.contains("addEventListener('change'")
+        assert html.contains("data-ferro-on-change=\"switch_theme\"")
+        assert html.contains("rtState:{state:'disconnected'")
+        i = i + 1u64
+    }
+
+    let live: HtmlCssRenderer = HtmlCssRenderer.with_dir(TextDir.Rtl).with_realtime("/live/orders", "sse")
+    let live_pages: Vec<str> = Vec.new()
+    live_pages.push(live.render_shell(shell.clone(), t.clone()))
+    live_pages.push(live.render_snapshot(shell, snapshot))
+    let j: u64 = 0u64
+    while j < live_pages.len() {
+        assert live_pages[j].contains("dir=\"rtl\"")
+        assert live_pages[j].contains("data-rt-endpoint=\"/live/orders\"")
+        assert live_pages[j].contains("new EventSource(F.endpoint)")
+        j = j + 1u64
+    }
+}
+
 test "host_adapters_01_state_store_tck_and_pure_core_caps" {
     let mem: MemoryStateStore = MemoryStateStore.new()
     assert run_state_store_tck(mut mem).ok
