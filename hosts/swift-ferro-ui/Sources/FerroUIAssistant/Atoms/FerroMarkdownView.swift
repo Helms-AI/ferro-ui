@@ -9,6 +9,9 @@ public struct FerroMarkdownView: View {
     public let streaming: Bool
     public let tokens: FerroThemeTokens
 
+    /// The spacing of the app, which code keeps when a style changes the spacing of prose.
+    @Environment(\.lineSpacing) private var appLineSpacing
+
     public init(markdown: String, streaming: Bool = false, tokens: FerroThemeTokens) {
         self.markdown = markdown
         self.streaming = streaming
@@ -19,13 +22,14 @@ public struct FerroMarkdownView: View {
         let blocks = FerroMarkdownParser.parseBlocks(markdown, streaming: streaming)
         VStack(alignment: .leading, spacing: tokens.space(.sm)) {
             if blocks.isEmpty && streaming {
-                FerroStreamingCursor(height: 13, tokens: tokens)
+                FerroStreamingCursor(height: tokens.bodySize, tokens: tokens)
             } else {
                 ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
                     blockView(block, showCursor: streaming && index == blocks.count - 1)
                 }
             }
         }
+        .ferroLineSpacing(tokens.bodyLineSpacing(size: tokens.bodySize))
         .frame(maxWidth: .infinity, alignment: .leading)
         .textSelection(.enabled)
     }
@@ -35,12 +39,16 @@ public struct FerroMarkdownView: View {
         switch block {
         case .heading(let level, let inlines):
             let text = Text(
-                attributed(from: inlines, size: headingSize(level), weight: .semibold, color: tokens.textPrimaryColor, isHeading: true)
+                attributed(
+                    from: inlines, size: tokens.headingSize(level: level), weight: tokens.headingWeight,
+                    color: tokens.textPrimaryColor, isHeading: true
+                )
             )
+            .ferroLineSpacing(tokens.headingLineSpacing(size: tokens.headingSize(level: level)))
             if showCursor {
                 HStack(alignment: .lastTextBaseline, spacing: 3) {
                     text
-                    FerroStreamingCursor(height: headingSize(level) * 0.85, tokens: tokens)
+                    FerroStreamingCursor(height: tokens.headingSize(level: level) * 0.85, tokens: tokens)
                 }
                 .padding(.top, level == 1 ? 4 : 2)
             } else {
@@ -50,13 +58,13 @@ public struct FerroMarkdownView: View {
 
         case .paragraph(let inlines):
             let text = Text(
-                attributed(from: inlines, size: 13, weight: .regular, color: tokens.textPrimaryColor)
+                attributed(from: inlines, size: tokens.bodySize, weight: .regular, color: tokens.textPrimaryColor)
             )
             .fixedSize(horizontal: false, vertical: true)
             if showCursor {
                 HStack(alignment: .lastTextBaseline, spacing: 3) {
                     text
-                    FerroStreamingCursor(height: 13, tokens: tokens)
+                    FerroStreamingCursor(height: tokens.bodySize, tokens: tokens)
                 }
             } else {
                 text
@@ -70,6 +78,7 @@ public struct FerroMarkdownView: View {
                 showCursor: showCursor,
                 tokens: tokens
             )
+            .lineSpacing(appLineSpacing)
 
         case .unorderedList(let items):
             VStack(alignment: .leading, spacing: tokens.space(.xs)) {
@@ -77,16 +86,16 @@ public struct FerroMarkdownView: View {
                     let isTrailingItem = showCursor && index == items.count - 1
                     HStack(alignment: .top, spacing: tokens.space(.sm)) {
                         Text("•")
-                            .font(tokens.textFont(size: 13, weight: .semibold))
+                            .font(tokens.textFont(size: tokens.bodySize, weight: .semibold))
                             .foregroundStyle(tokens.textMutedColor)
                         if isTrailingItem {
                             HStack(alignment: .lastTextBaseline, spacing: 3) {
-                                Text(attributed(from: item, size: 13, weight: .regular, color: tokens.textPrimaryColor))
+                                Text(attributed(from: item, size: tokens.bodySize, weight: .regular, color: tokens.textPrimaryColor))
                                     .fixedSize(horizontal: false, vertical: true)
-                                FerroStreamingCursor(height: 13, tokens: tokens)
+                                FerroStreamingCursor(height: tokens.bodySize, tokens: tokens)
                             }
                         } else {
-                            Text(attributed(from: item, size: 13, weight: .regular, color: tokens.textPrimaryColor))
+                            Text(attributed(from: item, size: tokens.bodySize, weight: .regular, color: tokens.textPrimaryColor))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -104,12 +113,12 @@ public struct FerroMarkdownView: View {
                             .frame(minWidth: 18, alignment: .trailing)
                         if isTrailingItem {
                             HStack(alignment: .lastTextBaseline, spacing: 3) {
-                                Text(attributed(from: item, size: 13, weight: .regular, color: tokens.textPrimaryColor))
+                                Text(attributed(from: item, size: tokens.bodySize, weight: .regular, color: tokens.textPrimaryColor))
                                     .fixedSize(horizontal: false, vertical: true)
-                                FerroStreamingCursor(height: 13, tokens: tokens)
+                                FerroStreamingCursor(height: tokens.bodySize, tokens: tokens)
                             }
                         } else {
-                            Text(attributed(from: item, size: 13, weight: .regular, color: tokens.textPrimaryColor))
+                            Text(attributed(from: item, size: tokens.bodySize, weight: .regular, color: tokens.textPrimaryColor))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -134,7 +143,7 @@ public struct FerroMarkdownView: View {
                                 .frame(width: 14, height: 14)
                             if item.isDone {
                                 Image(systemName: "checkmark")
-                                    .font(.system(size: 9, weight: .bold))
+                                    .font(tokens.iconFont(size: 9, weight: .bold))
                                     .foregroundStyle(tokens.accentColor)
                             }
                         }
@@ -144,7 +153,7 @@ public struct FerroMarkdownView: View {
                         let taskText = Text(
                             attributed(
                                 from: item.inlines,
-                                size: 13,
+                                size: tokens.bodySize,
                                 weight: .regular,
                                 color: item.isDone ? tokens.textSecondaryColor : tokens.textPrimaryColor
                             )
@@ -153,7 +162,7 @@ public struct FerroMarkdownView: View {
                         if isTrailingItem {
                             HStack(alignment: .lastTextBaseline, spacing: 3) {
                                 taskText
-                                FerroStreamingCursor(height: 13, tokens: tokens)
+                                FerroStreamingCursor(height: tokens.bodySize, tokens: tokens)
                             }
                         } else {
                             taskText
@@ -168,13 +177,13 @@ public struct FerroMarkdownView: View {
             VStack(alignment: .leading, spacing: tokens.space(.xs)) {
                 ForEach(Array(lines.enumerated()), id: \.offset) { idx, line in
                     let lineText = Text(
-                        attributed(from: line, size: 13, weight: .regular, color: tokens.textSecondaryColor)
+                        attributed(from: line, size: tokens.bodySize, weight: .regular, color: tokens.textSecondaryColor)
                     )
                     .fixedSize(horizontal: false, vertical: true)
                     if showCursor && idx == lines.count - 1 {
                         HStack(alignment: .lastTextBaseline, spacing: 3) {
                             lineText
-                            FerroStreamingCursor(height: 13, tokens: tokens)
+                            FerroStreamingCursor(height: tokens.bodySize, tokens: tokens)
                         }
                     } else {
                         lineText
@@ -196,10 +205,10 @@ public struct FerroMarkdownView: View {
         case .table(let table):
             VStack(alignment: .leading, spacing: 6) {
                 FerroMarkdownTableView(table: table, tokens: tokens) { inlines, weight in
-                    attributed(from: inlines, size: 12, weight: weight, color: tokens.textPrimaryColor)
+                    attributed(from: inlines, size: tokens.bodySize - 1, weight: weight, color: tokens.textPrimaryColor)
                 }
                 if showCursor {
-                    FerroStreamingCursor(height: 13, tokens: tokens)
+                    FerroStreamingCursor(height: tokens.bodySize, tokens: tokens)
                 }
             }
 
@@ -210,18 +219,9 @@ public struct FerroMarkdownView: View {
                     .frame(height: 1)
                     .padding(.vertical, tokens.space(.xs))
                 if showCursor {
-                    FerroStreamingCursor(height: 13, tokens: tokens)
+                    FerroStreamingCursor(height: tokens.bodySize, tokens: tokens)
                 }
             }
-        }
-    }
-
-    private func headingSize(_ level: Int) -> CGFloat {
-        switch level {
-        case 1: 19
-        case 2: 16
-        case 3: 14
-        default: 13
         }
     }
 
@@ -267,7 +267,7 @@ public struct FerroMarkdownView: View {
 
             case .code(let value):
                 var part = AttributedString(" \(value) ")
-                part.font = tokens.monoFont(size: max(11, size - 1))
+                part.font = tokens.monoFont(size: isHeading ? max(11, size - 1) : tokens.codeSize(max(11, size - 1)))
                 part.foregroundColor = tokens.textPrimaryColor
                 part.backgroundColor = tokens.bgElevatedColor
                 result.append(part)
@@ -275,7 +275,7 @@ public struct FerroMarkdownView: View {
             case .link(let label, let url):
                 var part = AttributedString(label)
                 part.font = baseFont
-                part.foregroundColor = tokens.accentTextColor
+                part.foregroundColor = tokens.linkColor
                 part.underlineStyle = .single
                 if let parsed = URL(string: url) {
                     part.link = parsed
@@ -283,6 +283,7 @@ public struct FerroMarkdownView: View {
                 result.append(part)
             }
         }
+        if isHeading, let tracking = tokens.headingTracking(size: size) { result.tracking = tracking }
         return result
     }
 }
@@ -333,7 +334,7 @@ private struct FerroCodeBlockView: View {
                     .foregroundStyle(tokens.textSecondaryColor)
                 if isStreamingOpen {
                     Text("Streaming…")
-                        .font(tokens.textFont(size: 10))
+                        .font(tokens.captionFont(size: 10))
                         .foregroundStyle(tokens.textMutedColor)
                 }
                 Spacer()
@@ -347,13 +348,13 @@ private struct FerroCodeBlockView: View {
                 } label: {
                     HStack(spacing: tokens.space(.xs)) {
                         Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                            .font(.system(size: 10))
+                            .font(tokens.iconFont(size: 10))
                         Text(copied ? "Copied" : "Copy")
-                            .font(tokens.textFont(size: 11))
+                            .font(tokens.captionFont(size: 11))
                     }
                     .foregroundStyle(copied ? tokens.successColor : tokens.textSecondaryColor)
                 }
-                .buttonStyle(.plain)
+                .ferroButtonStyle(tokens)
                 .accessibilityLabel("Copy \(language) code")
             }
             .padding(.horizontal, 10)
@@ -366,12 +367,12 @@ private struct FerroCodeBlockView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(alignment: .bottom, spacing: 3) {
-                    Text(code)
-                        .font(tokens.monoFont(size: 12))
+                    Text(tokens.highlighted(code, language: language) ?? AttributedString(code))
+                        .font(tokens.monoFont(size: tokens.codeSize(12)))
                         .foregroundStyle(tokens.terminalFgColor)
                         .textSelection(.enabled)
                     if showCursor {
-                        FerroStreamingCursor(height: 12, tokens: tokens, color: tokens.terminalCursorColor)
+                        FerroStreamingCursor(height: tokens.codeSize(12), tokens: tokens, color: tokens.terminalCursorColor)
                             .padding(.bottom, 1)
                     }
                 }
@@ -381,9 +382,9 @@ private struct FerroCodeBlockView: View {
             .background(tokens.terminalBgColor)
         }
         .overlay(
-            RoundedRectangle(cornerRadius: tokens.cornerRadius)
-                .stroke(tokens.borderSubtleColor, lineWidth: 1)
+            RoundedRectangle(cornerRadius: tokens.cardCornerRadius)
+                .stroke(tokens.borderSubtleColor, lineWidth: tokens.outlineWidth)
         )
-        .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+        .clipShape(RoundedRectangle(cornerRadius: tokens.cardCornerRadius))
     }
 }

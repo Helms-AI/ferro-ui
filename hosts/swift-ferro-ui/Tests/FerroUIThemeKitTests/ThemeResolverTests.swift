@@ -85,7 +85,7 @@ struct ThemeResolverTests {
         #expect(reader.snapshot.revision == first.revision)
         reader.override = nil
         let expected = try resolver.resolve(
-            preferences: .init(theme: "ada.ink"), source: Data(edited.utf8),
+            preferences: .init(theme: "ada.ink"), source: Data(edited.utf8), style: nil,
             system: .current, contentRevision: reader.snapshot.contentRevision
         )
         #expect(reader.snapshot == expected)

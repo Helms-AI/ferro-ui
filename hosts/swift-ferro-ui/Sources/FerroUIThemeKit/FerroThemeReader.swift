@@ -5,7 +5,7 @@ import CryptoKit
 protocol FerroThemeResolving {
     @MainActor
     func resolve(
-        preferences: FerroThemePreferences, source: Data?,
+        preferences: FerroThemePreferences, source: Data?, style: FerroThemeStyleSource?,
         system: FerroThemeSystem, contentRevision: UInt64
     ) throws -> FerroThemeSnapshot
 }
@@ -41,12 +41,17 @@ public final class FerroThemeReader: ObservableObject {
     private struct Input: Equatable {
         let preferences: FerroThemePreferences
         let source: Data?
+        let style: FerroThemeStyleSource
         let system: FerroThemeSystem
 
         // Independent of file timestamps, replacement strategy and preferences revision.
         var contentRevision: UInt64 {
             guard let source else { return 0 }
-            return SHA256.hash(data: source).prefix(8).reduce(0) { ($0 << 8) | UInt64($1) }
+            var hash = SHA256()
+            hash.update(data: source)
+            // A theme without a style file keeps the revision it always had.
+            if case .file(let bytes) = style { hash.update(data: Data(SHA256.hash(data: bytes))) }
+            return hash.finalize().prefix(8).reduce(0) { ($0 << 8) | UInt64($1) }
         }
     }
 
@@ -70,9 +75,9 @@ public final class FerroThemeReader: ObservableObject {
         self.override = override
         self.resolver = resolver
         self.system = system
-        let initial = Input(preferences: .init(), source: nil, system: system())
+        let initial = Input(preferences: .init(), source: nil, style: .missing, system: system())
         applied = initial
-        snapshot = try resolver.resolve(preferences: initial.preferences, source: nil,
+        snapshot = try resolver.resolve(preferences: initial.preferences, source: nil, style: .missing,
                                         system: initial.system, contentRevision: 0)
         observeSystem()
         refresh()
@@ -85,19 +90,21 @@ public final class FerroThemeReader: ObservableObject {
             let preferences = try override ?? readPreferences()
             try preferences.validateID()
             let source: Data?
+            var style = FerroThemeStyleSource.missing
             if FerroThemeResolver.builtInIDs.contains(preferences.theme) {
                 source = nil
             } else {
                 let file = home.appending(path: "themes/\(preferences.theme).ferro-theme.json")
                 observeFile(file)
                 source = try read(file, error: .invalidTheme)
+                style = readStyle(home.appending(path: "themes/\(preferences.theme).ferro-style.json"))
             }
-            try apply(Input(preferences: preferences, source: source, system: current))
+            try apply(Input(preferences: preferences, source: source, style: style, system: current))
             if lastError != nil { lastError = nil }
         } catch {
             // A broken file must not block a change to Increase Contrast or Reduce Motion.
             if applied.system != current {
-                try? apply(Input(preferences: applied.preferences, source: applied.source, system: current))
+                try? apply(Input(preferences: applied.preferences, source: applied.source, style: applied.style, system: current))
             }
             let failure = error as? FerroThemeError ?? .invalidPreferences
             if lastError != failure { lastError = failure }
@@ -106,7 +113,7 @@ public final class FerroThemeReader: ObservableObject {
 
     private func apply(_ input: Input) throws {
         guard input != applied else { return }
-        let result = try resolver.resolve(preferences: input.preferences, source: input.source,
+        let result = try resolver.resolve(preferences: input.preferences, source: input.source, style: input.style,
                                           system: input.system, contentRevision: input.contentRevision)
         applied = input
         if snapshot != result { snapshot = result }
@@ -119,6 +126,23 @@ public final class FerroThemeReader: ObservableObject {
         if lstat(file.path, &info) != 0, errno == ENOENT, !sawPreferencesFile { return .init() }
         sawPreferencesFile = true
         return try JSONDecoder().decode(FerroThemePreferences.self, from: read(file, error: .invalidPreferences))
+    }
+
+    /// A style file is optional, so a bad one gives a reason and no error.
+    private func readStyle(_ file: URL) -> FerroThemeStyleSource {
+        // The theme file already has its folder watched, which also covers this file's creation.
+        _ = watch(file)
+        var info = stat()
+        if lstat(file.path, &info) != 0, errno == ENOENT { return .missing }
+        guard info.st_mode & S_IFMT == S_IFREG else { return .refused("The style file is not a regular file") }
+        guard info.st_size > 0, info.st_size <= FerroThemeResolver.byteLimit else {
+            return .refused("The style file is empty or larger than \(FerroThemeResolver.byteLimit) bytes")
+        }
+        // The checks run again on the open file, which may have been replaced since.
+        guard let bytes = try? read(file, error: .invalidTheme) else {
+            return .refused("The style file cannot be read")
+        }
+        return .file(bytes)
     }
 
     private func read(_ url: URL, error: FerroThemeError) throws -> Data {

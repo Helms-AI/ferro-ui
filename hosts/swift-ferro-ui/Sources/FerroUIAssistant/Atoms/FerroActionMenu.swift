@@ -37,28 +37,28 @@ public struct FerroActionMenu<MenuContent: View>: View {
         HStack(spacing: isCompact ? 4 : 6) {
             if let systemImage {
                 Image(systemName: systemImage)
-                    .font(.system(size: isCompact ? 10 : 11, weight: .medium))
+                    .font(tokens.iconFont(size: isCompact ? 10 : 11, weight: .medium))
                     .foregroundStyle(isDisabled ? tokens.textMutedColor : tokens.textSecondaryColor)
             }
             if !title.isEmpty {
                 Text(title)
-                    .font(tokens.textFont(size: isCompact ? 11 : 12, weight: .medium))
+                    .font(tokens.labelFont(size: isCompact ? 11 : 12, weight: .medium))
                     .foregroundStyle(isDisabled ? tokens.textMutedColor : tokens.textPrimaryColor)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
             Image(systemName: "chevron.down")
-                .font(.system(size: 9, weight: .semibold))
+                .font(tokens.iconFont(size: 9, weight: .semibold))
                 .foregroundStyle(tokens.textMutedColor)
         }
         .padding(.horizontal, isCompact ? 7 : 9)
         .padding(.vertical, isCompact ? 3 : 5)
-        .background(isHovering && !isDisabled ? tokens.bgElevatedColor : tokens.bgSurfaceColor)
+        .background(isHovering && !isDisabled ? tokens.hoverColor : tokens.bgSurfaceColor)
         .overlay(
             RoundedRectangle(cornerRadius: tokens.buttonCornerRadius)
                 .stroke(
                     isHovering && !isDisabled ? tokens.borderStrongColor : tokens.borderSubtleColor,
-                    lineWidth: 1
+                    lineWidth: tokens.outlineWidth
                 )
         )
         .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
@@ -78,6 +78,6 @@ public struct FerroActionMenu<MenuContent: View>: View {
             .accessibilityLabel(accessibilityLabelText)
         }
         .onHover { isHovering = $0 }
-        .opacity(isDisabled ? 0.6 : 1.0)
+        .opacity(isDisabled ? tokens.disabledOpacity(0.6) : 1.0)
     }
 }

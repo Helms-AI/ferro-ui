@@ -1,0 +1,165 @@
+// Ferro UI — The optional style file of a theme (@ferro/theme-style@1).
+// The engine resolves every value, also those that no file set. Components keep their
+// own look for those, so this type records which values the file itself chose.
+namespace ui;
+
+pub struct UiThemeStyle {
+    pub snapshot: ThemeStyleSnapshot,
+    /// The keys that change the look. Empty unless the status is Applied.
+    pub authored: Vec<str>,
+}
+
+// The contrast mode only matters for derived values, which no component reads.
+priv fn uts_mode(t: ThemeTokens) -> ThemeMode {
+    if t.id == "high-contrast" { return ThemeMode.HighContrast }
+    if t.is_dark { ThemeMode.Dark } else { ThemeMode.Light }
+}
+
+/// The style of a theme that has no style file.
+@noinline
+pub fn UiThemeStyle.for_tokens(t: ThemeTokens) -> UiThemeStyle {
+    let mode: ThemeMode = uts_mode(t)
+    let snapshot: ThemeStyleSnapshot = ThemeStyleSnapshot {
+        status: ThemeStyleStatus.None, reason: "", mode: mode, tokens: derive_theme_style_tokens(t, mode),
+    }
+    UiThemeStyle { snapshot: snapshot, authored: Vec.new() }
+}
+
+/// Resolve the style file that lies beside a theme. Pass None for a built-in theme and
+/// an empty source when there is no file. A bad style leaves the theme as it is, and
+/// `snapshot.status` and `snapshot.reason` say why.
+@noinline
+pub fn UiThemeStyle.resolve(theme: ThemeSnapshot, package: Option<ThemePackage>, source: str) -> UiThemeStyle {
+    let resolved: ThemeStyleSnapshot = resolve_theme_style(theme, package, source)
+    let plain: ThemeStyleTokens = resolve_theme_style(theme, Option<ThemePackage>.None, "").tokens
+    let out: UiThemeStyle = UiThemeStyle { snapshot: resolved, authored: Vec.new() }
+    if resolved.status != ThemeStyleStatus.Applied { return out }
+    match validate_theme_style_json(source) {
+        .Ok(file) => {
+            let i: u64 = 0u64
+            while i < file.variants.len() {
+                if file.variants[i].mode == resolved.mode {
+                    let j: u64 = 0u64
+                    while j < file.variants[i].assignments.len() {
+                        out.authored.push(file.variants[i].assignments[j].key)
+                        j = j + 1u64
+                    }
+                }
+                i = i + 1u64
+            }
+        },
+        .Err(_) => (),
+    }
+    out.add_pair("selected_fg", "selected_bg")
+    out.add_pair("diff_added", "diff_added_bg")
+    out.add_pair("diff_removed", "diff_removed_bg")
+    // The engine moves the link color only when it cannot be read on the new overlay.
+    if out.sets("overlay_bg") && !out.sets("link") && !uts_same(resolved.tokens.link, plain.link) { out.authored.push("link") }
+    out
+}
+
+priv fn uts_same(a: Rgb, b: Rgb) -> bool { a.r == b.r && a.g == b.g && a.b == b.b }
+
+impl UiThemeStyle {
+    /// Whether the file chose this value, or the engine fitted it to one that the file chose.
+    @noinline
+    pub fn sets(self, key: str) -> bool {
+        let i: u64 = 0u64
+        while i < self.authored.len() {
+            if self.authored[i] == key { return true }
+            i = i + 1u64
+        }
+        false
+    }
+
+    // The engine fits the other half of a text and background pair.
+    priv fn add_pair(mut self, fg: str, bg: str) {
+        let has_fg: bool = self.sets(fg)
+        let has_bg: bool = self.sets(bg)
+        if has_fg && !has_bg { self.authored.push(bg) }
+        if has_bg && !has_fg { self.authored.push(fg) }
+    }
+
+    /// The engine's snapshot with the list of values that the file chose.
+    @noinline
+    pub fn to_json(self, theme: ThemeSnapshot) -> str {
+        let raw: str = emit_theme_style_json(theme, self.snapshot)
+        let out: str = raw[0u64..raw.len() - 1u64]
+        out.push(",\"authored\":[")
+        let i: u64 = 0u64
+        while i < self.authored.len() {
+            if i > 0u64 { out.push(",") }
+            out.push("\""); push_ui_json_esc(mut out, self.authored[i]); out.push("\"")
+            i = i + 1u64
+        }
+        out.push("]}")
+        out
+    }
+}
+
+// Component sheets read these names. Each one exists only while the file sets its value,
+// so `var(--ui-style-hover-bg, <own color>)` falls back to the component's own look.
+@noinline
+priv fn uts_alias(mut out: str, style: UiThemeStyle, key: str, name: str, value: str, reset: bool) {
+    if !style.sets(key) { return () }
+    out.push("--ui-style-"); out.push(name); out.push(":")
+    if reset { out.push("initial") } else { out.push(value) }
+    out.push(";")
+}
+
+@noinline
+priv fn uts_push_aliases(mut out: str, style: UiThemeStyle, reset: bool) {
+    // These keys and names differ only in the joining character.
+    let same: Vec<str> = [
+        "overlay_bg", "overlay_border", "hover_bg", "pressed_bg", "selected_bg", "selected_fg", "link", "link_visited",
+        "heading_weight", "label_weight", "heading_tracking", "icon_caps",
+        "code_keyword", "code_string", "code_comment", "code_type", "code_function", "code_number",
+        "diff_added", "diff_added_bg", "diff_removed", "diff_removed_bg",
+    ]
+    let i: u64 = 0u64
+    while i < same.len() {
+        let name: str = ""
+        let k: u64 = 0u64
+        while k < same[i].len() {
+            let b: u8 = same[i].byte(k)
+            name.push_byte(if b == 95u8 { 45u8 } else { b })
+            k = k + 1u64
+        }
+        uts_alias(mut out, style, same[i], name, "var(--ui-${name})", reset)
+        i = i + 1u64
+    }
+    uts_alias(mut out, style, if style.sets("scrim_color") { "scrim_color" } else { "scrim_opacity_percent" }, "scrim", "var(--ui-scrim)", reset)
+    uts_alias(mut out, style, "border_width_px", "border-w", "var(--ui-border-w)", reset)
+    uts_alias(mut out, style, "focus_ring_offset_px", "focus-ring-offset", "var(--ui-focus-ring-offset)", reset)
+    uts_alias(mut out, style, "press_scale_percent", "press", "scale(var(--ui-press-scale))", reset)
+    uts_alias(mut out, style, "body_size_px", "body-size", "var(--ui-body-size)", reset)
+    uts_alias(mut out, style, "caption_size_px", "caption-size", "var(--ui-caption-size)", reset)
+    uts_alias(mut out, style, "code_size_px", "code-size", "var(--ui-code-size)", reset)
+    uts_alias(mut out, style, "body_line_height_percent", "body-line-height", "var(--ui-body-line-height)", reset)
+    uts_alias(mut out, style, "heading_line_height_percent", "heading-line-height", "var(--ui-heading-line-height)", reset)
+    uts_alias(mut out, style, "heading_size_px", "heading-size", "var(--ui-heading-size)", reset)
+    uts_alias(mut out, style, "heading_size_px", "heading-size-2", "calc(var(--ui-heading-size)*.85)", reset)
+    uts_alias(mut out, style, "heading_size_px", "heading-size-3", "calc(var(--ui-heading-size)*.75)", reset)
+    // Icons are drawn on a 24-unit grid and shown at 16 pixels.
+    uts_alias(mut out, style, "icon_stroke_percent", "icon-stroke", "calc(var(--ui-icon-stroke)*1.5)", reset)
+    uts_alias(mut out, style, "icon_caps", "icon-joins", if style.snapshot.tokens.icon_caps == IconCaps.Square { "miter" } else { "round" }, reset)
+}
+
+/// Write the style block that follows a theme block with the same selector.
+@noinline
+pub fn push_ui_theme_style_css(mut out: str, selector: str, t: ThemeTokens, style: UiThemeStyle) {
+    push_theme_style_css_vars(mut out, selector, t, style.snapshot.tokens)
+    if style.authored.len() == 0u64 { return () }
+    out.push(selector); out.push("{"); uts_push_aliases(mut out, style, false); out.push("}\n")
+    if style.sets("press_scale_percent") {
+        out.push("@media (prefers-reduced-motion:reduce){"); out.push(selector); out.push("{--ui-style-press:none}}\n")
+    }
+}
+
+/// Another theme on the same page takes back the values that the installed style set.
+@noinline
+pub fn push_ui_theme_style_reset_css(mut out: str, selector: str, t: ThemeTokens, style: UiThemeStyle) {
+    push_ui_theme_style_css(mut out, selector, t, UiThemeStyle.for_tokens(t))
+    if style.authored.len() == 0u64 { return () }
+    out.push(selector); out.push("{"); uts_push_aliases(mut out, style, true); out.push("}\n")
+}

@@ -55,6 +55,7 @@ extension FerroThemeTokens {
         details.fontSans = tokens.fontSans
         details.fontDisplay = tokens.fontDisplay
         details.fontMono = tokens.fontMono
+        details.style = FerroThemeStyleValues(snapshot.style)
         self = base.withDetails { $0 = details }
     }
 }

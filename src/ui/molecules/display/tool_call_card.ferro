@@ -48,8 +48,8 @@ pub fn push_tool_call_card_html(mut out: str, mut tc: ToolCallCard, t: ThemeToke
     out.push("<span class=\"ui-tc-st "); out.push(st_cls); out.push("\">"); out.push(gs_tool_status_label(tc.status)); out.push("</span>")
     out.push("<span class=\"ui-acc-chev\">"); push_inline_icon_svg(mut out, "chevron-right"); out.push("</span></div></summary>")
     out.push("<div class=\"ui-tc-body\"><div class=\"ui-tc-lbl\">Input</div><pre class=\"ui-tc-pre\">")
-    push_html_esc(mut out, tc.input_json); out.push("</pre><div class=\"ui-tc-lbl\">Output</div><pre class=\"ui-tc-pre\">")
-    push_html_esc(mut out, tc.output_json); out.push("</pre></div></details>")
+    push_code_line_html(mut out, tc.input_json, "json"); out.push("</pre><div class=\"ui-tc-lbl\">Output</div><pre class=\"ui-tc-pre\">")
+    push_code_line_html(mut out, tc.output_json, "json"); out.push("</pre></div></details>")
 }
 
 @noinline

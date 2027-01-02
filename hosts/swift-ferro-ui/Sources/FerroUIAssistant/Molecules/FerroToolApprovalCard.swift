@@ -24,10 +24,11 @@ public struct FerroToolApprovalCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: tokens.space(.sm)) {
                 Image(systemName: "shield.lefthalf.filled")
-                    .font(.system(size: 13))
+                    .font(tokens.iconFont(size: 13))
                     .foregroundStyle(tokens.warningColor)
                 Text(items.count == 1 ? "Approval Required" : "Approval Required (\(items.count))")
-                    .font(tokens.displayFont(size: 12))
+                    .font(tokens.titleFont(size: 12))
+                    .headingTracking(tokens, size: 12)
                     .foregroundStyle(tokens.textPrimaryColor)
                 Spacer()
             }
@@ -37,7 +38,7 @@ public struct FerroToolApprovalCard: View {
                     ForEach(items) { item in
                         VStack(alignment: .leading, spacing: tokens.space(.xs)) {
                             Text(item.title)
-                                .font(tokens.textFont(size: 12, weight: .medium))
+                                .font(tokens.labelFont(size: 12, weight: .medium))
                                 .foregroundStyle(tokens.textPrimaryColor)
                             Text(item.toolName)
                                 .font(tokens.monoFont(size: 11))
@@ -76,37 +77,37 @@ public struct FerroToolApprovalCard: View {
                 Spacer()
                 Button(action: onDecline) {
                     Text("Decline")
-                        .font(tokens.textFont(size: 12, weight: .medium))
+                        .font(tokens.labelFont(size: 12, weight: .medium))
                         .foregroundStyle(tokens.textSecondaryColor)
                         .padding(.horizontal, tokens.space(.md))
                         .padding(.vertical, 6)
-                        .background(tokens.bgSurfaceColor)
+                        .ferroQuietFill(tokens, rest: tokens.bgSurfaceColor)
                         .overlay(
                             RoundedRectangle(cornerRadius: tokens.buttonCornerRadius)
-                                .stroke(tokens.borderSubtleColor, lineWidth: 1)
+                                .stroke(tokens.borderSubtleColor, lineWidth: tokens.outlineWidth)
                         )
                         .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
                 }
-                .buttonStyle(.plain)
+                .ferroButtonStyle(tokens)
 
                 Button(action: onApprove) {
                     Text("Approve")
-                        .font(tokens.textFont(size: 12, weight: .semibold))
+                        .font(tokens.labelFont(size: 12, weight: .semibold))
                         .foregroundStyle(tokens.accentFgColor)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 6)
                         .background(tokens.accentColor)
                         .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
                 }
-                .buttonStyle(.plain)
+                .ferroButtonStyle(tokens)
             }
         }
         .padding(tokens.space(.md))
         .background(tokens.bgSurfaceColor)
         .overlay(
-            RoundedRectangle(cornerRadius: tokens.cornerRadius)
-                .stroke(tokens.warningColor.opacity(0.55), lineWidth: 1)
+            RoundedRectangle(cornerRadius: tokens.cardCornerRadius)
+                .stroke(tokens.warningColor.opacity(0.55), lineWidth: tokens.outlineWidth)
         )
-        .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+        .clipShape(RoundedRectangle(cornerRadius: tokens.cardCornerRadius))
     }
 }

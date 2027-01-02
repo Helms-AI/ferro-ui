@@ -10,7 +10,7 @@ private final class FakeResolver: FerroThemeResolving {
     var system = FerroThemeSystem(isDark: true)
 
     func resolve(
-        preferences: FerroThemePreferences, source: Data?,
+        preferences: FerroThemePreferences, source: Data?, style: FerroThemeStyleSource?,
         system: FerroThemeSystem, contentRevision: UInt64
     ) throws -> FerroThemeSnapshot {
         calls += 1

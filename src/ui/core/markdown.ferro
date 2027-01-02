@@ -248,6 +248,7 @@ pub fn push_markdown_blocks_html(mut out: str, md: str, streaming: bool) {
     let n: u64 = md.len()
     let pos: u64 = 0u64
     let in_code: bool = false
+    let code_lang: str = ""
     let in_ul: bool = false
     let in_ol: bool = false
     let in_task: bool = false
@@ -268,6 +269,7 @@ pub fn push_markdown_blocks_html(mut out: str, md: str, streaming: bool) {
             md_close_lists(mut out, mut in_ul, mut in_ol, mut in_task, mut in_quote, mut in_p)
             if !in_code {
                 let lang: str = md_slice(md, pos + 3u64, trim_end).trim()
+                code_lang = lang
                 let disp_lang: str = if lang.len() > 0u64 { lang } else { "text" }
                 out.push("<div class=\"md-codeblock\" data-lang=\"")
                 push_html_esc(mut out, disp_lang)
@@ -287,7 +289,7 @@ pub fn push_markdown_blocks_html(mut out: str, md: str, streaming: bool) {
         }
 
         if in_code {
-            md_push_esc_range(mut out, md, pos, trim_end)
+            push_code_line_html(mut out, md_slice(md, pos, trim_end), code_lang)
             out.push("\n")
             if eol >= n { break }
             pos = eol + 1u64

@@ -57,7 +57,8 @@ public struct FerroConversationScopeBar<
             if isCompact {
                 HStack(spacing: 6) {
                     Text(title)
-                        .font(tokens.displayFont(size: 12))
+                        .font(tokens.titleFont(size: 12))
+                        .headingTracking(tokens, size: 12)
                         .foregroundStyle(tokens.textPrimaryColor)
                         .lineLimit(1)
                     Spacer(minLength: 4)
@@ -77,7 +78,8 @@ public struct FerroConversationScopeBar<
             } else {
                 HStack(spacing: tokens.space(.sm)) {
                     Text(title)
-                        .font(tokens.displayFont(size: 12))
+                        .font(tokens.titleFont(size: 12))
+                        .headingTracking(tokens, size: 12)
                         .foregroundStyle(tokens.textPrimaryColor)
                         .fixedSize()
                     scopeSlot()
@@ -127,24 +129,24 @@ public struct FerroConversationScopeBar<
 
             Button(action: onTogglePin) {
                 Image(systemName: isPinned ? "pin.fill" : "pin")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(isPinned ? tokens.accentColor : tokens.textSecondaryColor)
+                    .font(tokens.iconFont(size: 11, weight: .medium))
+                    .foregroundStyle(isPinned ? tokens.selectedFgColor : tokens.textSecondaryColor)
                     .frame(width: 22, height: 22)
-                    .background(isPinned ? tokens.accentSoftColor : Color.clear)
+                    .ferroQuietFill(tokens, rest: isPinned ? tokens.selectedBgColor : .clear)
                     .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
             }
-            .buttonStyle(.plain)
+            .ferroButtonStyle(tokens)
             .help(isPinned ? "Unpin assistant" : "Pin assistant")
             .accessibilityLabel(isPinned ? "Unpin assistant" : "Pin assistant")
 
             Button(action: onCollapse) {
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(tokens.iconFont(size: 11, weight: .medium))
                     .foregroundStyle(tokens.textSecondaryColor)
                     .frame(width: 22, height: 22)
                     .rotationEffect(collapseRotation)
             }
-            .buttonStyle(.plain)
+            .ferroButtonStyle(tokens)
             .help("Collapse assistant")
             .accessibilityLabel("Collapse assistant")
         }

@@ -6,8 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Optional theme style file:** web and Swift components follow `<author>.<id>.ferro-style.json` when it is installed beside a theme. It can set overlay, link, hover and selected colors, corners, line widths, text sizes and weights, icon weight, code and diff colors, and the rest of the terminal colors. Without one, themes look as they did, apart from the two fixes below.
+- **Style files in Swift:** `FerroThemeReader` reads and watches the style file. `FerroThemeSnapshot.style` gives typed values, a status and a reason. `FerroThemeResolver.resolve(preferences:source:style:system:contentRevision:)` previews one. Existing initializers, calls and saved JSON still work.
+- **Style files on the web:** `UiThemeSelection.for_styled_package` loads a theme with its style, and `render_styled` draws it in the HTML and SwiftUI interface renderers.
+- **Code colors:** code blocks mark keywords, text, comments, types, functions and numbers, so a style can color them. Without a style they keep one color.
+
 ### Changed
-- **Theme engine:** both UI packages and the bundled `theme.wasm` use ferro-theme `v0.7.0`. Built-in themes keep their colors.
+- **Theme engine:** both UI packages and the bundled `theme.wasm` use ferro-theme `v0.7.1`. Built-in themes keep their colors.
+
+### Fixed
+- **Badges in toolbars and stacks (web):** a badge keeps its own height instead of stretching to the height of the row.
+- **Message actions in a narrow dock (Swift):** "Not helpful" stays on one line at the widest spacing. The token count moves to the next line.
 
 ## [0.9.0] - 2027-01-02
 

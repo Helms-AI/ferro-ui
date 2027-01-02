@@ -30,10 +30,10 @@ public struct FerroEdgeTabHandle: View {
             if vertical {
                 VStack(spacing: tokens.space(.sm)) {
                     Image(systemName: "line.3.horizontal")
-                        .font(.system(size: 10, weight: .medium))
+                        .font(tokens.iconFont(size: 10, weight: .medium))
                         .foregroundStyle(tokens.textMutedColor)
                     Text(title)
-                        .font(tokens.textFont(size: 11, weight: .medium))
+                        .font(tokens.labelFont(size: 11, weight: .medium))
                         .foregroundStyle(tokens.textPrimaryColor)
                         .fixedSize()
                         .rotationEffect(.degrees(-90))
@@ -48,18 +48,18 @@ public struct FerroEdgeTabHandle: View {
                 .padding(.vertical, 10)
                 .padding(.horizontal, 6)
                 .frame(maxHeight: .infinity)
-                .background(isHovering ? tokens.bgElevatedColor : tokens.bgRailColor)
+                .ferroQuietFill(tokens, rest: tokens.bgRailColor, isHovering: isHovering)
                 .overlay(
                     Rectangle()
-                        .stroke(tokens.borderSubtleColor, lineWidth: 1)
+                        .stroke(tokens.borderSubtleColor, lineWidth: tokens.borderWidth)
                 )
             } else {
                 HStack(spacing: tokens.space(.sm)) {
                     Image(systemName: "line.3.horizontal")
-                        .font(.system(size: 10, weight: .medium))
+                        .font(tokens.iconFont(size: 10, weight: .medium))
                         .foregroundStyle(tokens.textMutedColor)
                     Text(title)
-                        .font(tokens.textFont(size: 11, weight: .medium))
+                        .font(tokens.labelFont(size: 11, weight: .medium))
                         .foregroundStyle(tokens.textPrimaryColor)
                         .fixedSize()
                     if count > 0 {
@@ -71,15 +71,15 @@ public struct FerroEdgeTabHandle: View {
                 }
                 .padding(.horizontal, tokens.space(.md))
                 .padding(.vertical, 6)
-                .background(isHovering ? tokens.bgElevatedColor : tokens.bgRailColor)
+                .ferroQuietFill(tokens, rest: tokens.bgRailColor, isHovering: isHovering)
                 .overlay(
                     RoundedRectangle(cornerRadius: tokens.buttonCornerRadius)
-                        .stroke(tokens.borderSubtleColor, lineWidth: 1)
+                        .stroke(tokens.borderSubtleColor, lineWidth: tokens.outlineWidth)
                 )
                 .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
             }
         }
-        .buttonStyle(.plain)
+        .ferroButtonStyle(tokens)
         .onHover { isHovering = $0 }
         .accessibilityLabel(count > 0 ? "Expand \(title), \(count) items" : "Expand \(title)")
     }

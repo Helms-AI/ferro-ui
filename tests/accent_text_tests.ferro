@@ -77,10 +77,11 @@ test "custom_control_labels_use_accent_text" {
 }
 
 /// The sheet must try the control's own text color, then its own accent, then the theme.
+/// A theme style may come first on a selected row, where it also sets the background.
 priv fn act_control_follows(prefix: str, themed: str, custom: str) -> bool {
     let own: str = "--ui-"; own.push(prefix); own.push("-accent")
     let text: str = own.clone(); text.push("-text")
-    let rule: str = "color:var("; rule.push(text); rule.push(",var("); rule.push(own)
+    let rule: str = "var("; rule.push(text); rule.push(",var("); rule.push(own)
     rule.push(",var(--ui-accent-text,var(--ui-accent))))")
     let themed_fill: str = own.clone(); themed_fill.push(":#dc2626;")
     let themed_text: str = text.clone(); themed_text.push(":#ff978b;")

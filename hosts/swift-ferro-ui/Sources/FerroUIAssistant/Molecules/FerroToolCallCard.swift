@@ -40,14 +40,14 @@ public struct FerroToolCallCard: View {
                 if disclosureDuration == 0 {
                     isOpen.toggle()
                 } else {
-                    withAnimation(.easeInOut(duration: disclosureDuration)) {
+                    withAnimation(tokens.animation(duration: disclosureDuration)) {
                         isOpen.toggle()
                     }
                 }
             } label: {
                 HStack(spacing: tokens.space(.sm)) {
                     Image(systemName: "terminal")
-                        .font(.system(size: 11))
+                        .font(tokens.iconFont(size: 11))
                         .foregroundStyle(tokens.textSecondaryColor)
                     Text(trace.toolName)
                         .font(tokens.monoFont(size: 12, weight: .medium))
@@ -66,12 +66,12 @@ public struct FerroToolCallCard: View {
                             .fill(statusColor)
                             .frame(width: 6, height: 6)
                         Text(trace.status.label)
-                            .font(tokens.textFont(size: 11, weight: .medium))
+                            .font(tokens.labelFont(size: 11, weight: .medium))
                             .foregroundStyle(trace.status == .running ? tokens.accentTextColor : statusColor)
                     }
                     .fixedSize()
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(tokens.iconFont(size: 10, weight: .semibold))
                         .foregroundStyle(tokens.textMutedColor)
                         .rotationEffect(.degrees(isOpen ? 0 : -90))
                 }
@@ -79,7 +79,7 @@ public struct FerroToolCallCard: View {
                 .padding(.vertical, 7)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .ferroButtonStyle(tokens)
             .accessibilityLabel("\(trace.toolName), \(trace.status.label)")
 
             if isOpen {
@@ -123,10 +123,10 @@ public struct FerroToolCallCard: View {
         }
         .background(tokens.bgSurfaceColor)
         .overlay(
-            RoundedRectangle(cornerRadius: tokens.cornerRadius)
-                .stroke(tokens.borderSubtleColor, lineWidth: 1)
+            RoundedRectangle(cornerRadius: tokens.cardCornerRadius)
+                .stroke(tokens.borderSubtleColor, lineWidth: tokens.outlineWidth)
         )
-        .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+        .clipShape(RoundedRectangle(cornerRadius: tokens.cardCornerRadius))
     }
 
     private func payloadSection(
@@ -138,24 +138,24 @@ public struct FerroToolCallCard: View {
         VStack(alignment: .leading, spacing: tokens.space(.xs)) {
             HStack {
                 Text(label)
-                    .font(tokens.textFont(size: 11, weight: .medium))
+                    .font(tokens.labelFont(size: 11, weight: .medium))
                     .foregroundStyle(tokens.textSecondaryColor)
                 Spacer()
                 Button(action: onCopy) {
                     HStack(spacing: tokens.space(.xs)) {
                         Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                            .font(.system(size: 10))
+                            .font(tokens.iconFont(size: 10))
                         Text(copied ? "Copied" : "Copy")
-                            .font(tokens.textFont(size: 10))
+                            .font(tokens.captionFont(size: 10))
                     }
                     .foregroundStyle(copied ? tokens.successColor : tokens.textMutedColor)
                 }
-                .buttonStyle(.plain)
+                .ferroButtonStyle(tokens)
                 .accessibilityLabel("Copy \(label.lowercased()) JSON for \(trace.toolName)")
             }
             ScrollView(.horizontal, showsIndicators: false) {
-                Text(payload)
-                    .font(tokens.monoFont(size: 11))
+                Text(tokens.highlighted(payload, language: "json") ?? AttributedString(payload))
+                    .font(tokens.monoFont(size: tokens.codeSize(11)))
                     .foregroundStyle(tokens.terminalFgColor)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -164,7 +164,7 @@ public struct FerroToolCallCard: View {
             .background(tokens.terminalBgColor)
             .overlay(
                 RoundedRectangle(cornerRadius: tokens.cornerRadius)
-                    .stroke(tokens.borderSubtleColor, lineWidth: 1)
+                    .stroke(tokens.borderSubtleColor, lineWidth: tokens.outlineWidth)
             )
             .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
         }

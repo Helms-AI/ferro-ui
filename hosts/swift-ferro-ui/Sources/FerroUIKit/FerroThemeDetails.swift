@@ -52,6 +52,8 @@ public struct FerroThemeDetails: Equatable, Codable, Sendable {
     public var fontDisplay: String = "\"Syne\", -apple-system, BlinkMacSystemFont, sans-serif"
     public var fontMono: String =
         "\"IBM Plex Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    /// What the theme's style file chose. `nil` without one, and every control keeps its own look.
+    public var style: FerroThemeStyleValues?
 
     /// Spacing to draw with. A theme may set a step to as much as 128 points, which no control
     /// can hold, so a step stops at twice its default.
