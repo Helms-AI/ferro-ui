@@ -81,6 +81,7 @@ pub fn push_citation_inspector_html(mut out: str, mut x: CitationInspector, t: T
     st.push(";--ui-cinsp-accent:")
     push_rgb_hex(mut st, acc)
     st.push(";")
+    push_accent_text_css(mut st, "--ui-cinsp-accent-text", t, x.base.theme)
 
     let n: u64 = x.entries.len()
     emit_control_base_open_styled(mut out, "aside", "ui-citation-inspector", mut x.base, st)

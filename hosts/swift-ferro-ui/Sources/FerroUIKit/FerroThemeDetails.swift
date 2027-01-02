@@ -103,6 +103,18 @@ extension FerroRgb {
     }
 }
 
+extension FerroRgb {
+    /// This color when it is readable (4.5:1) on every background. Otherwise it takes in `text`,
+    /// 5% at a time, until it is. The theme engine derives its accent text the same way.
+    func readable(on backgrounds: [FerroRgb], mixing text: FerroRgb) -> FerroRgb {
+        for step in 0..<20 {
+            let candidate = text.blended(over: self, opacity: Double(step) / 20)
+            if backgrounds.allSatisfy(candidate.meetsWCAGAA) { return candidate }
+        }
+        return text
+    }
+}
+
 /// Reads a CSS font list, such as `"IBM Plex Mono", Menlo, monospace`.
 public enum FerroThemeFontList {
     /// Names that stand for the font the system supplies.

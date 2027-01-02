@@ -26,6 +26,8 @@ public extension FerroThemeTokens {
     var textSecondaryColor: Color { Color(ferro: textSecondary) }
     var textMutedColor: Color { Color(ferro: textMuted) }
     var accentColor: Color { Color(ferro: accent) }
+    /// Words and links in the accent color. Use `accentColor` for fills, borders and icons.
+    var accentTextColor: Color { Color(ferro: accentText) }
     var accentFgColor: Color { Color(ferro: accentFg) }
     var successColor: Color { Color(ferro: success) }
     var warningColor: Color { Color(ferro: warning) }

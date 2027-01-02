@@ -67,7 +67,7 @@ public struct FerroToolCallCard: View {
                             .frame(width: 6, height: 6)
                         Text(trace.status.label)
                             .font(tokens.textFont(size: 11, weight: .medium))
-                            .foregroundStyle(statusColor)
+                            .foregroundStyle(trace.status == .running ? tokens.accentTextColor : statusColor)
                     }
                     .fixedSize()
                     Image(systemName: "chevron.down")

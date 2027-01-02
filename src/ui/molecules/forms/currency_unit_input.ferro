@@ -142,6 +142,7 @@ pub fn push_currency_unit_input_html(mut out: str, mut x: CurrencyUnitInput, t: 
     st.push(";--ui-cui-accent:")
     push_rgb_hex(mut st, acc)
     st.push(";")
+    push_accent_text_css(mut st, "--ui-cui-accent-text", t, x.base.theme)
 
     let has_err: bool = x.error.len() > 0u64
     let is_prefix: bool = match x.unit_pos { .Prefix => true, .Suffix => false }

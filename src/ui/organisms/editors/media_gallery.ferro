@@ -74,6 +74,7 @@ pub fn push_media_gallery_html(mut out: str, mut x: MediaGallery, t: ThemeTokens
     st.push(";--ui-mgal-accent:")
     push_rgb_hex(mut st, acc)
     st.push(";")
+    push_accent_text_css(mut st, "--ui-mgal-accent-text", t, x.base.theme)
 
     emit_control_base_open_styled(mut out, "section", "ui-media-gallery", mut x.base, st)
     out.push(" role=\"region\" aria-label=\""); push_html_esc(mut out, x.aria_label)

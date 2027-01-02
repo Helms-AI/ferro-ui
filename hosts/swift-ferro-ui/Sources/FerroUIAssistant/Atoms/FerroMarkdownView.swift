@@ -275,7 +275,7 @@ public struct FerroMarkdownView: View {
             case .link(let label, let url):
                 var part = AttributedString(label)
                 part.font = baseFont
-                part.foregroundColor = tokens.accentColor
+                part.foregroundColor = tokens.accentTextColor
                 part.underlineStyle = .single
                 if let parsed = URL(string: url) {
                     part.link = parsed

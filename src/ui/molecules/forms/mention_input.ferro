@@ -67,6 +67,7 @@ pub fn push_mention_input_html(mut out: str, mut x: MentionInput, t: ThemeTokens
     st.push(";--ui-mnt-accent:")
     push_rgb_hex(mut st, acc)
     st.push(";")
+    push_accent_text_css(mut st, "--ui-mnt-accent-text", t, x.base.theme)
 
     let n: u64 = x.suggestions.len()
     let expanded: bool = x.open && n > 0u64

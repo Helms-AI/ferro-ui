@@ -308,7 +308,7 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
                     HStack(spacing: 10) {
                         Text(cmd.command)
                             .font(tokens.monoFont(size: 12, weight: .medium))
-                            .foregroundStyle(tokens.accentColor)
+                            .foregroundStyle(tokens.accentTextColor)
                             .fixedSize()
                         Text(cmd.description)
                             .font(tokens.textFont(size: 11))

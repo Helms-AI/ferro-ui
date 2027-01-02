@@ -65,6 +65,7 @@ pub fn push_marquee_ticker_html(mut out: str, mut x: MarqueeTicker, t: ThemeToke
     st.push(";--ui-mrqt-accent:")
     push_rgb_hex(mut st, acc)
     st.push(";")
+    push_accent_text_css(mut st, "--ui-mrqt-accent-text", t, x.base.theme)
 
     let cls: str = "ui-marquee-ticker"
     if x.paused { cls.push(" is-paused") }

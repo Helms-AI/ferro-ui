@@ -25,7 +25,8 @@ extension FerroThemeTokens {
             textSecondary: color(tokens.textSecondary), textMuted: color(tokens.textMuted),
             accent: color(tokens.accent), accentFg: color(tokens.accentFg),
             success: color(tokens.success), warning: color(tokens.warning), danger: color(tokens.danger),
-            radiusSm: Double(tokens.radiusSm), isDark: snapshot.mode != .light
+            radiusSm: Double(tokens.radiusSm), isDark: snapshot.mode != .light,
+            accentText: snapshot.engineAccentText.map(color)
         )
         var details = base.details
         details.bgRail = try color(tokens.bgRail)

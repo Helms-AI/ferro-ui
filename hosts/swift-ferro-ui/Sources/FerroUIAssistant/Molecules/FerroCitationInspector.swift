@@ -45,7 +45,7 @@ public struct FerroCitationInspector: View {
                             HStack(alignment: .top, spacing: tokens.space(.sm)) {
                                 Text("[\(citation.index)]")
                                     .font(tokens.monoFont(size: 11, weight: .semibold))
-                                    .foregroundStyle(tokens.accentColor)
+                                    .foregroundStyle(tokens.accentTextColor)
                                     .fixedSize()
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(citation.label)

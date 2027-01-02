@@ -43,6 +43,7 @@ pub fn push_back_to_top_html(mut out: str, mut x: BackToTop, t: ThemeTokens) {
     st.push(";--ui-btt-accent:")
     push_rgb_hex(mut st, acc)
     st.push(";")
+    push_accent_text_css(mut st, "--ui-btt-accent-text", t, x.base.theme)
 
     let disabled: bool = x.base.style.flags().is_disabled()
     let cls: str = if x.visible { "ui-back-to-top" } else { "ui-back-to-top is-hidden" }

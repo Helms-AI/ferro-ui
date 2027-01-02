@@ -710,7 +710,7 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                     }
                     .buttonStyle(.plain)
                     .font(tokens.textFont(size: 11, weight: message.feedback == .up ? .semibold : .regular))
-                    .foregroundStyle(message.feedback == .up ? tokens.accentColor : tokens.textMutedColor)
+                    .foregroundStyle(message.feedback == .up ? tokens.accentTextColor : tokens.textMutedColor)
 
                     Button("Not helpful") {
                         onFeedback(message, .down)
