@@ -1,9 +1,24 @@
 // Ferro UI — HtmlCssRenderer (@ferro/renderer@1).
 namespace ui;
 
-pub struct HtmlCssRenderer { pub tag: u8, pub dir: TextDir }
-pub fn HtmlCssRenderer.new() -> HtmlCssRenderer { HtmlCssRenderer { tag: 1u8, dir: TextDir.Ltr } }
-pub fn HtmlCssRenderer.with_dir(dir: TextDir) -> HtmlCssRenderer { HtmlCssRenderer { tag: 1u8, dir: dir } }
+// The page opens a real-time connection only when `realtime_endpoint` is set. Use `with_realtime` to set it.
+pub struct HtmlCssRenderer {
+    pub tag: u8,
+    pub dir: TextDir,
+    pub realtime_endpoint: str,
+    pub transport_kind: str,
+}
+pub fn HtmlCssRenderer.new() -> HtmlCssRenderer { HtmlCssRenderer.with_dir(TextDir.Ltr) }
+pub fn HtmlCssRenderer.with_dir(dir: TextDir) -> HtmlCssRenderer {
+    HtmlCssRenderer { tag: 1u8, dir: dir, realtime_endpoint: "", transport_kind: "sse" }
+}
+
+impl HtmlCssRenderer {
+    // `transport_kind` is "sse" or "ws".
+    fn with_realtime(self, endpoint: str, transport_kind: str) -> HtmlCssRenderer {
+        HtmlCssRenderer { tag: self.tag, dir: self.dir, realtime_endpoint: endpoint, transport_kind: transport_kind }
+    }
+}
 
 impl UiRenderer for HtmlCssRenderer {
     fn renderer_id(self) -> str { "html-css" }
@@ -11,7 +26,7 @@ impl UiRenderer for HtmlCssRenderer {
         let s: AppShellTemplate = shell
         let t: ThemeTokens = tokens
         let raw: str = render_shell_mode(0u8, mut s, mut t, self.dir)
-        inject_js_runtime_bootstrap(raw, BrowserDomJsRuntime.new(), "/api/realtime/sse", "sse")
+        inject_js_runtime_bootstrap(raw, BrowserDomJsRuntime.new(), self.realtime_endpoint, self.transport_kind)
     }
 }
 
@@ -66,7 +81,7 @@ impl UiStyledRenderer for HtmlCssRenderer {
         let s: AppShellTemplate = shell
         let t: ThemeTokens = snapshot.tokens
         let raw: str = render_resolved_shell(0u8, mut s, mut t, self.dir, "", style)
-        let html: str = inject_js_runtime_bootstrap(raw, BrowserDomJsRuntime.new(), "/api/realtime/sse", "sse")
+        let html: str = inject_js_runtime_bootstrap(raw, BrowserDomJsRuntime.new(), self.realtime_endpoint, self.transport_kind)
         let css: str = emit_document_css(snapshot.density, snapshot.safe_area)
         if snapshot.reduced_motion {
             // Remain reduced when another registry sheet wins the cascade.

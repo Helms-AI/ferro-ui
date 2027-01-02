@@ -164,7 +164,7 @@ test "genui_studio_04_studio_binary_cli_smoke" {
     assert sh.contains("ui-assistant-dock")
     assert sh.contains("md-code-copy")
     assert sh.contains("chat-stop")
-    assert sh.contains("Atomic Docs (359)")
+    assert sh.contains("Atomic Docs (360)")
     assert sh.contains(".ui-dropdown-btn")
     assert sh.contains(".ui-schema-data-form")
     assert sh.contains(".ui-block-editor")
@@ -249,7 +249,7 @@ test "genui_studio_05_single_instance_pid_reload" {
 
     let l2: str = std.sys.Fs.read_str(log2)
     assert l2.contains("listening at http://127.0.0.1:4197")
-    assert l2.contains("components=359")
+    assert l2.contains("components=360")
 
     // Cleanup instance 2 and temp files
     let stop2_cmd: str = "kill -TERM "

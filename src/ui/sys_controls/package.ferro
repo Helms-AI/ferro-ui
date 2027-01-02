@@ -3,5 +3,7 @@ Package {
     name: "ui.sys_controls"
     version: "0.9.0"
     caps: []
-    deps: []
+    deps: [
+        Dep { name: "ui.core" }
+    ]
 }

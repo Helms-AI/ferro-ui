@@ -1,0 +1,76 @@
+// Ferro UI: every package under `src/ui` type-checks with only the packages its manifest declares.
+namespace ui.tests;
+
+priv fn pd_ferro_bin() -> str {
+    let b: str = std.sys.Env.var("FERRO_BIN")
+    if b.len() > 0u64 { return b }
+    "ferro"
+}
+
+// Directory names under `src/ui` that hold a manifest, so a new package is covered as soon as it exists.
+priv fn pd_package_dirs() -> Vec<str> {
+    let out: Vec<str> = Vec.new()
+    let listing: str = std.sys.Fs.list_dir("src/ui")
+    let name: str = ""
+    let i: u64 = 0u64
+    while i <= listing.len() {
+        if i == listing.len() || listing.byte(i) == 10u8 {
+            if name.len() > 0u64 && std.sys.Fs.exists("src/ui/${name}/package.ferro") { out.push(name) }
+            name = ""
+        } else {
+            name.push_byte(listing.byte(i))
+        }
+        i = i + 1u64
+    }
+    out
+}
+
+// `ferro check <package>` loads that package and its declared dependencies, and nothing else.
+test "packages_01_each_package_checks_with_only_its_declared_dependencies" {
+    if !std.sys.Fs.exists("src/ui/core/package.ferro") { return () }
+    let fbin: str = pd_ferro_bin()
+    let dirs: Vec<str> = pd_package_dirs()
+    assert dirs.len() >= 12u64
+    let failed: str = ""
+    let i: u64 = 0u64
+    while i < dirs.len() {
+        let dir: str = dirs[i]
+        if std.sys.Process.exec_sh("'${fbin}' check --json 'src/ui/${dir}' >/dev/null 2>&1") != 0i32 {
+            failed.push(" "); failed.push(dir)
+        }
+        i = i + 1u64
+    }
+    if failed.len() > 0u64 { std.sys.Stdio.write_err("packages that use undeclared packages:${failed}\n") }
+    assert failed.len() == 0u64
+}
+
+// A package missing from this list keeps its old version when the next release is cut.
+test "packages_02_a_release_changes_the_version_of_every_package" {
+    if !std.sys.Fs.exists("ferro.product.json") { return () }
+    let product: str = std.sys.Fs.read_str("ferro.product.json")
+    let dirs: Vec<str> = pd_package_dirs()
+    let missing: str = ""
+    let i: u64 = 0u64
+    while i < dirs.len() {
+        let dir: str = dirs[i]
+        if !product.contains("\"src/ui/${dir}/package.ferro\"") { missing.push(" "); missing.push(dir) }
+        i = i + 1u64
+    }
+    if missing.len() > 0u64 { std.sys.Stdio.write_err("packages missing from ferro.product.json:${missing}\n") }
+    assert missing.len() == 0u64
+}
+
+test "packages_03_every_package_has_the_release_version" {
+    if !std.sys.Fs.exists("VERSION") { return () }
+    let version: str = std.sys.Fs.read_str("VERSION").trim()
+    let dirs: Vec<str> = pd_package_dirs()
+    let wrong: str = ""
+    let i: u64 = 0u64
+    while i < dirs.len() {
+        let dir: str = dirs[i]
+        if !std.sys.Fs.read_str("src/ui/${dir}/package.ferro").contains("version: \"${version}\"") { wrong.push(" "); wrong.push(dir) }
+        i = i + 1u64
+    }
+    if wrong.len() > 0u64 { std.sys.Stdio.write_err("packages without version ${version}:${wrong}\n") }
+    assert wrong.len() == 0u64
+}

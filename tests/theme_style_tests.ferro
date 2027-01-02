@@ -292,3 +292,21 @@ test "tooltips_use_the_overlay_color" {
     let rule: str = css[css.find("[data-tooltip]:hover::after")..css.len()]
     assert rule[0u64..rule.find("}")].contains("background:var(--ui-style-overlay-bg,var(--ui-bg-elevated))")
 }
+
+test "icons_and_notes_stay_readable_on_a_selected_row" {
+    let css: str = emit_data_mgmt_css()
+    css.push(emit_nav_overlays_css()); css.push(emit_inputs_editors_css()); css.push(emit_dev_productivity_css())
+    assert css.contains(".tv-item.is-selected .tv-chev,.tv-item.is-selected .tv-ic{color:var(--ui-style-selected-fg,var(--ui-text-muted))}")
+    assert css.contains(".ui-cp-item.is-selected .ui-cp-desc{color:var(--ui-style-selected-fg,var(--ui-text-secondary))}")
+}
+
+test "a_page_with_a_live_scene_has_the_style_too" {
+    let selection: UiThemeSelection = sty_selection(sty_read("sunset.ferro-style.json"), "full")
+    let scene: LiveScene = LiveScene.new(LiveSceneId.new("globe"), "A turning globe", "/scene.js", "/scene.webp", LiveSceneHeight.Fixed(240u32))
+    let shell: AppShellBuilder = AppShellBuilder.new("Scene")
+    shell.add_center_node(scene.to_custom_node(selection.tokens()))
+    let html: str = HtmlCssRenderer.new().render_styled(shell.build(), selection.snapshot(), selection.style())
+    assert html.contains("ui-live-scene")
+    assert html.contains("--ui-style-overlay-bg:var(--ui-overlay-bg)")
+    assert emit_media_overlays_utilities_css().contains("border:var(--ui-style-border-w,1px) solid var(--ui-lsc-border,")
+}
