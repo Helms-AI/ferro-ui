@@ -364,6 +364,18 @@ final class TranscriptHarness {
         }
     }
 
+    /// Waits until the Latest control takes height from the transcript. It appears after the
+    /// content has settled, and a busy computer can need longer for that than `settle()` waits.
+    func showsLatestControl(below fullHeight: CGFloat, timeout: Duration = .seconds(4)) async -> Bool {
+        let clock = ContinuousClock()
+        let deadline = clock.now + timeout
+        while (scrollView?.frame.height ?? 0) >= fullHeight {
+            guard clock.now < deadline else { return false }
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        return true
+    }
+
     private var geometry: [CGFloat] {
         [offset, contentHeight, viewportHeight, scrollView?.frame.height ?? 0]
     }
