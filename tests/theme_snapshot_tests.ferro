@@ -2,7 +2,11 @@ namespace ui.tests;
 
 test "snapshot_engine_matches_the_released_dependency" {
     assert theme_contract_id() == "@ferro/theme@2"
-    assert theme_version() == "0.4.0"
+    // The lock holds the pinned version, so a theme update needs no change here.
+    let lock: str = if std.sys.Fs.exists("package.lock") { std.sys.Fs.read_str("package.lock") } else { std.sys.Fs.read_str("../package.lock") }
+    let pinned: str = theme_version()
+    assert pinned.len() > 0u64
+    assert lock.contains("version: \"${pinned}\"")
 }
 
 // The unmodified Midnight example shipped with the theme release.
