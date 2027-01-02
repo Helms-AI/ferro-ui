@@ -3,10 +3,10 @@ Lock {
     LockedDep {
       name: "theme"
       url: "https://github.com/Helms-AI/ferro-theme.git"
-      version: "0.5.0"
-      ref: "refs/tags/v0.5.0"
-      commit: "2e0e5432086383b0477d694e491eda5da07027c2"
-      hash: "blake3:8c3457cb701f59feb71f742cfb3a743e777fb87b7963268d7d901e7aaac8c237"
+      version: "0.6.1"
+      ref: "refs/tags/v0.6.1"
+      commit: "37be101c24704aa32c6e75aa510935a672ea8f38"
+      hash: "blake3:5125ad883f7d60b64000835c9b753481f86bd22191c5e3b70f9af40b969bee49"
     }
   ]
 }

@@ -69,6 +69,7 @@ pub fn push_code_editor_html(mut out: str, mut x: CodeEditor, t: ThemeTokens) {
     st.push(";--ui-ced-accent:")
     push_rgb_hex(mut st, acc)
     st.push(";")
+    push_accent_text_css(mut st, "--ui-ced-accent-text", t, x.base.theme)
 
     let ro: bool = x.readonly || x.base.style.flags().is_readonly()
     let disabled: bool = x.base.style.flags().is_disabled()

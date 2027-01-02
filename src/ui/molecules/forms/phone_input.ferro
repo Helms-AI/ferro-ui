@@ -70,6 +70,7 @@ pub fn push_phone_input_html(mut out: str, mut x: PhoneInput, t: ThemeTokens) {
     st.push(";--ui-phn-accent:")
     push_rgb_hex(mut st, acc)
     st.push(";")
+    push_accent_text_css(mut st, "--ui-phn-accent-text", t, x.base.theme)
 
     let has_err: bool = x.error.len() > 0u64
     let disabled: bool = x.base.style.flags().is_disabled()

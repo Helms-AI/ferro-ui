@@ -154,6 +154,7 @@ pub fn push_cascader_html(mut out: str, mut x: Cascader, t: ThemeTokens) {
     st.push(";--ui-csc-accent:")
     push_rgb_hex(mut st, acc)
     st.push(";")
+    push_accent_text_css(mut st, "--ui-csc-accent-text", t, x.base.theme)
 
     let disabled: bool = x.base.style.flags().is_disabled()
     let cls: str = if x.open { "ui-cascader is-open" } else { "ui-cascader" }

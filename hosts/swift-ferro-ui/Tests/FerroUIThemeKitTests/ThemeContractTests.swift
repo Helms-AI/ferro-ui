@@ -38,11 +38,11 @@ func sampleSnapshot(id: String, contentRevision: UInt64) throws -> FerroThemeSna
 
 struct ThemeContractTests {
     @Test func releasedEngineIsBundledUnchanged() throws {
-        // ferro-theme v0.5.0, SHA256SUMS.txt
+        // ferro-theme v0.6.1, SHA256SUMS.txt
         let url = try #require(Bundle.module.url(forResource: "theme", withExtension: "wasm"))
         let digest = SHA256.hash(data: try Data(contentsOf: url))
         #expect(digest.map { String(format: "%02x", $0) }.joined() ==
-                "6b20b335369b7f7365f55ced8547ac6a2da7933b0e8b02bdc334ad6b16fe5fac")
+                "30287b0d807c6bd7c44117f75595b400eeab9f3e68c62ff7d1566a8d01a5381a")
     }
 
     @Test func typedSnapshot() throws {
@@ -55,6 +55,19 @@ struct ThemeContractTests {
         #expect(snapshot.mode == .dark)
         #expect(snapshot.density == .touch)
         #expect(snapshot.reducedMotion)
+    }
+
+    @Test func snapshotsWithoutAccentTextStayReadable() throws {
+        let snapshot = try sampleSnapshot(id: "ada.ink", contentRevision: 1)
+        #expect(snapshot.accentText == snapshot.tokens.textPrimary)
+    }
+
+    @Test func theEngineSuppliesAccentText() throws {
+        let snapshot = try FerroThemeResolver.shared.resolve(
+            preferences: .init(theme: "ferro"), system: .init(isDark: true)
+        )
+        #expect(snapshot.accentText == "#ff978b")
+        #expect(snapshot.tokens.accent == "#dc2626")
     }
 
     @Test func preferencesWireFormat() throws {

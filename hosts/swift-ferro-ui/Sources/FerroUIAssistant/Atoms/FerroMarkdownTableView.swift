@@ -65,7 +65,7 @@ struct FerroMarkdownTableView: View {
             }
             .overlay(alignment: .top) {
                 if !isHeader {
-                    Rectangle().fill(tokens.borderSubtleColor).frame(height: 1)
+                    Rectangle().fill(tokens.borderRowColor).frame(height: 1)
                 }
             }
     }

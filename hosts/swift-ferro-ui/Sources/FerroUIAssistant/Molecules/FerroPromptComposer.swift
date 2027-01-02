@@ -75,6 +75,7 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
     }
 
     @State private var slashListHeight: CGFloat = 0
+    @FocusState private var isPromptFocused: Bool
 
     private var isInputDisabled: Bool {
         guard let disabledReason else { return false }
@@ -100,7 +101,7 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: tokens.space(.sm)) {
             if !attachments.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
@@ -110,7 +111,7 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
                                     .font(.system(size: 10))
                                     .foregroundStyle(tokens.textMutedColor)
                                 Text(name)
-                                    .font(.system(size: 11))
+                                    .font(tokens.textFont(size: 11))
                                     .foregroundStyle(tokens.textPrimaryColor)
                                     .lineLimit(1)
                                     .truncationMode(.middle)
@@ -130,10 +131,10 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
                             .padding(.vertical, 3)
                             .background(tokens.bgElevatedColor)
                             .overlay(
-                                RoundedRectangle(cornerRadius: tokens.cornerRadius)
+                                RoundedRectangle(cornerRadius: tokens.badgeCornerRadius)
                                     .stroke(tokens.borderSubtleColor, lineWidth: 1)
                             )
-                            .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+                            .clipShape(RoundedRectangle(cornerRadius: tokens.badgeCornerRadius))
                         }
                     }
                 }
@@ -164,7 +165,7 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
 
             if let disabledReason, isInputDisabled {
                 Text(disabledReason)
-                    .font(.system(size: 11))
+                    .font(tokens.textFont(size: 11))
                     .foregroundStyle(tokens.textMutedColor)
                     .accessibilityLabel(disabledReason)
             }
@@ -219,28 +220,33 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
                             .allowsHitTesting(false)
                     }
                     TextEditor(text: $draft)
-                        .font(.system(size: 13))
+                        .font(tokens.textFont(size: 13))
                         .foregroundStyle(tokens.textPrimaryColor)
                         .scrollContentBackground(.hidden)
                         .disabled(isInputDisabled)
                         .padding(.vertical, FerroPromptBoxMetrics.textInset)
+                        .focused($isPromptFocused)
                         .accessibilityLabel("Prompt input")
                 }
             }
-            .padding(4)
+            .padding(tokens.space(.xs))
             .background(tokens.bgCanvasColor)
             .overlay(
-                RoundedRectangle(cornerRadius: tokens.cornerRadius)
-                    .stroke(tokens.borderStrongColor, lineWidth: 1)
+                RoundedRectangle(cornerRadius: tokens.inputCornerRadius)
+                    // The clip below hides the outer half of the line.
+                    .stroke(
+                        isPromptFocused ? tokens.focusRingColor : tokens.borderStrongColor,
+                        lineWidth: isPromptFocused ? 4 : 1
+                    )
             )
-            .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+            .clipShape(RoundedRectangle(cornerRadius: tokens.inputCornerRadius))
     }
 
     /// Text set the way the editor sets it, so the placeholder sits where typed text appears
     /// and the hidden copy of the draft is as tall as the editor's text.
     private func promptText(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 13))
+            .font(tokens.textFont(size: 13))
             .padding(.horizontal, FerroPromptBoxMetrics.lineInset)
             .padding(.vertical, FerroPromptBoxMetrics.textInset)
             .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -301,16 +307,16 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
                 } label: {
                     HStack(spacing: 10) {
                         Text(cmd.command)
-                            .font(.system(size: 12, weight: .medium, design: .monospaced))
-                            .foregroundStyle(tokens.accentColor)
+                            .font(tokens.monoFont(size: 12, weight: .medium))
+                            .foregroundStyle(tokens.accentTextColor)
                             .fixedSize()
                         Text(cmd.description)
-                            .font(.system(size: 11))
+                            .font(tokens.textFont(size: 11))
                             .foregroundStyle(tokens.textSecondaryColor)
                             .lineLimit(1)
                         Spacer(minLength: 4)
                     }
-                    .padding(.horizontal, 8)
+                    .padding(.horizontal, tokens.space(.sm))
                     .padding(.vertical, 5)
                     .contentShape(Rectangle())
                 }
@@ -425,17 +431,17 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
                     Image(systemName: "stop.fill")
                         .font(.system(size: 10))
                     Text("Stop")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(tokens.textFont(size: 12, weight: .semibold))
                 }
                 .foregroundStyle(tokens.textPrimaryColor)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, tokens.space(.md))
                 .padding(.vertical, 5)
                 .background(tokens.bgElevatedColor)
                 .overlay(
-                    RoundedRectangle(cornerRadius: tokens.cornerRadius)
+                    RoundedRectangle(cornerRadius: tokens.buttonCornerRadius)
                         .stroke(tokens.borderStrongColor, lineWidth: 1)
                 )
-                .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+                .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
             }
             .buttonStyle(.plain)
             .fixedSize()
@@ -445,13 +451,13 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
                     Image(systemName: "arrow.up")
                         .font(.system(size: 10, weight: .bold))
                     Text("Send")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(tokens.textFont(size: 12, weight: .semibold))
                 }
                 .foregroundStyle(canSend ? tokens.accentFgColor : tokens.textMutedColor)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, tokens.space(.md))
                 .padding(.vertical, 5)
                 .background(canSend ? tokens.accentColor : tokens.bgElevatedColor)
-                .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+                .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
             }
             .buttonStyle(.plain)
             .disabled(!canSend)

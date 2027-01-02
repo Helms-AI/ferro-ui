@@ -22,48 +22,48 @@ public struct FerroToolApprovalCard: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
+            HStack(spacing: tokens.space(.sm)) {
                 Image(systemName: "shield.lefthalf.filled")
                     .font(.system(size: 13))
                     .foregroundStyle(tokens.warningColor)
                 Text(items.count == 1 ? "Approval Required" : "Approval Required (\(items.count))")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(tokens.displayFont(size: 12))
                     .foregroundStyle(tokens.textPrimaryColor)
                 Spacer()
             }
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: tokens.space(.sm)) {
                     ForEach(items) { item in
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: tokens.space(.xs)) {
                             Text(item.title)
-                                .font(.system(size: 12, weight: .medium))
+                                .font(tokens.textFont(size: 12, weight: .medium))
                                 .foregroundStyle(tokens.textPrimaryColor)
                             Text(item.toolName)
-                                .font(.system(size: 11, design: .monospaced))
+                                .font(tokens.monoFont(size: 11))
                                 .foregroundStyle(tokens.textSecondaryColor)
                             if !item.arguments.isEmpty {
                                 VStack(alignment: .leading, spacing: 2) {
                                     ForEach(Array(item.arguments.enumerated()), id: \.offset) { _, arg in
-                                        HStack(alignment: .top, spacing: 8) {
+                                        HStack(alignment: .top, spacing: tokens.space(.sm)) {
                                             Text(arg.key)
-                                                .font(.system(size: 11, design: .monospaced))
-                                                .foregroundStyle(tokens.textMutedColor)
+                                                .font(tokens.monoFont(size: 11))
+                                                .foregroundStyle(tokens.terminalMutedColor)
                                                 .frame(minWidth: 72, alignment: .leading)
                                             Text(arg.value)
-                                                .font(.system(size: 11, design: .monospaced))
-                                                .foregroundStyle(tokens.textPrimaryColor)
+                                                .font(tokens.monoFont(size: 11))
+                                                .foregroundStyle(tokens.terminalFgColor)
                                                 .textSelection(.enabled)
                                                 .frame(maxWidth: .infinity, alignment: .leading)
                                         }
                                     }
                                 }
-                                .padding(8)
-                                .background(tokens.bgCanvasColor)
+                                .padding(tokens.space(.sm))
+                                .background(tokens.terminalBgColor)
                                 .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
                             }
                         }
-                        .padding(8)
+                        .padding(tokens.space(.sm))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(tokens.bgElevatedColor.opacity(0.6))
                         .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
@@ -72,36 +72,36 @@ public struct FerroToolApprovalCard: View {
             }
             .frame(maxHeight: 220)
 
-            HStack(spacing: 8) {
+            HStack(spacing: tokens.space(.sm)) {
                 Spacer()
                 Button(action: onDecline) {
                     Text("Decline")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(tokens.textFont(size: 12, weight: .medium))
                         .foregroundStyle(tokens.textSecondaryColor)
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, tokens.space(.md))
                         .padding(.vertical, 6)
                         .background(tokens.bgSurfaceColor)
                         .overlay(
-                            RoundedRectangle(cornerRadius: tokens.cornerRadius)
+                            RoundedRectangle(cornerRadius: tokens.buttonCornerRadius)
                                 .stroke(tokens.borderSubtleColor, lineWidth: 1)
                         )
-                        .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+                        .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
                 }
                 .buttonStyle(.plain)
 
                 Button(action: onApprove) {
                     Text("Approve")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(tokens.textFont(size: 12, weight: .semibold))
                         .foregroundStyle(tokens.accentFgColor)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 6)
                         .background(tokens.accentColor)
-                        .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+                        .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(12)
+        .padding(tokens.space(.md))
         .background(tokens.bgSurfaceColor)
         .overlay(
             RoundedRectangle(cornerRadius: tokens.cornerRadius)
