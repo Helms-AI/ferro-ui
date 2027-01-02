@@ -145,10 +145,18 @@ priv fn uts_push_aliases(mut out: str, style: UiThemeStyle, reset: bool) {
     uts_alias(mut out, style, "icon_caps", "icon-joins", if style.snapshot.tokens.icon_caps == IconCaps.Square { "miter" } else { "round" }, reset)
 }
 
+/// Whether the theme chose a heading font. Every theme starts with the same default, which
+/// headings do not use, so a theme that keeps it looks the same on a page that loads that font.
+@noinline
+pub fn theme_sets_heading_font(t: ThemeTokens) -> bool {
+    t.font_display.len() > 0u64 && t.font_display != FerroTheme.new().tokens().font_display
+}
+
 /// Write the style block that follows a theme block with the same selector.
 @noinline
 pub fn push_ui_theme_style_css(mut out: str, selector: str, t: ThemeTokens, style: UiThemeStyle) {
     push_theme_style_css_vars(mut out, selector, t, style.snapshot.tokens)
+    if theme_sets_heading_font(t) { out.push(selector); out.push("{--ui-heading-font:var(--ui-font-display)}\n") }
     if style.authored.len() == 0u64 { return () }
     out.push(selector); out.push("{"); uts_push_aliases(mut out, style, false); out.push("}\n")
     if style.sets("press_scale_percent") {
@@ -156,10 +164,11 @@ pub fn push_ui_theme_style_css(mut out: str, selector: str, t: ThemeTokens, styl
     }
 }
 
-/// Another theme on the same page takes back the values that the installed style set.
+/// Another theme on the same page takes back what the active theme and its style set.
 @noinline
-pub fn push_ui_theme_style_reset_css(mut out: str, selector: str, t: ThemeTokens, style: UiThemeStyle) {
+pub fn push_ui_theme_style_reset_css(mut out: str, selector: str, t: ThemeTokens, active: ThemeTokens, style: UiThemeStyle) {
     push_ui_theme_style_css(mut out, selector, t, UiThemeStyle.for_tokens(t))
+    if theme_sets_heading_font(active) && !theme_sets_heading_font(t) { out.push(selector); out.push("{--ui-heading-font:initial}\n") }
     if style.authored.len() == 0u64 { return () }
     out.push(selector); out.push("{"); uts_push_aliases(mut out, style, true); out.push("}\n")
 }

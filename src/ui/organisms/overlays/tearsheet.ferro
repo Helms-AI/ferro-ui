@@ -111,6 +111,8 @@ pub fn push_tearsheet_html(mut out: str, mut x: Tearsheet, t: ThemeTokens) {
     if x.open { cls.push(" is-open") }
     if x.wide { cls.push(" is-wide") }
 
+    push_own_overlay_bg_css(mut st, x.base.theme)
+    push_own_overlay_border_css(mut st, x.base.theme)
     emit_control_base_open_styled(mut out, "section", cls, mut x.base, st)
     out.push(" role=\"dialog\" aria-modal=\"true\" aria-label=\""); push_html_esc(mut out, x.title)
     out.push("\" data-theme=\""); push_html_esc(mut out, t.id)

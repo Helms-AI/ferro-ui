@@ -158,6 +158,8 @@ pub fn push_cascader_html(mut out: str, mut x: Cascader, t: ThemeTokens) {
 
     let disabled: bool = x.base.style.flags().is_disabled()
     let cls: str = if x.open { "ui-cascader is-open" } else { "ui-cascader" }
+    push_own_overlay_bg_css(mut st, x.base.theme)
+    push_own_overlay_border_css(mut st, x.base.theme)
     emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
     out.push(" data-theme=\""); push_html_esc(mut out, t.id)
     out.push("\"><label class=\"csc-label\" for=\"csc_")

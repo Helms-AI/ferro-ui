@@ -65,7 +65,7 @@ test "style_block_follows_the_theme_block_everywhere" {
         let plain: str = ""
         push_theme_css_vars(mut plain, selector, mut t)
         let reset: str = ""
-        push_ui_theme_style_reset_css(mut reset, selector, t, selection.style())
+        push_ui_theme_style_reset_css(mut reset, selector, t, selection.tokens(), selection.style())
         assert html.contains(reset)
         assert html.find(plain) < html.find(reset)
         // A switch to a built-in theme takes back what the installed style set.
@@ -213,4 +213,82 @@ test "terminal_text_uses_the_palette" {
     let plain: str = ""
     push_terminal_text_html(mut plain, "73 passed [31m")
     assert plain == "73 passed [31m"
+}
+
+priv fn sty_shell_css(t: ThemeTokens) -> str {
+    let css: str = ""
+    push_shell_theme_css(mut css, mut t)
+    css
+}
+
+test "headings_use_the_heading_font_a_theme_chose" {
+    let t: ThemeTokens = sty_selection("", "full").tokens()
+    t.font_display = "Menlo"
+    let css: str = sty_shell_css(t)
+    assert sty_count(css, "--ui-heading-font:var(--ui-font-display)") == 1u64
+    // Every built-in theme on the same page takes it back.
+    assert sty_count(css, "--ui-heading-font:initial") == list_official_theme_ids().len()
+    let sheet: str = sty_html(sty_selection("", "full"))
+    sheet.push(emit_document_css(resolve_density_by_id("comfortable"), SafeAreaTokens.web()))
+    sheet.push(emit_inputs_editors_css()); sheet.push(emit_nav_overlays_css()); sheet.push(emit_page_framing_css())
+    let headings: Vec<str> = [".ui-title{", ".ui-h2{", ".ui-modal-title{", ".ui-card-title{", ".ph-title{", ".ui-md-body h1{", ".ui-md-body h2{", ".ui-md-body h3{"]
+    let i: u64 = 0u64
+    while i < headings.len() {
+        let rest: str = sheet[sheet.find(headings[i])..sheet.len()]
+        assert rest[0u64..rest.find("}")].contains("font-family:var(--ui-heading-font,inherit)")
+        i = i + 1u64
+    }
+}
+
+// Syne is the default heading font of every theme. A page that loads it must not change.
+test "headings_keep_the_text_font_in_built_in_themes" {
+    let ids: Vec<str> = list_official_theme_ids()
+    let i: u64 = 0u64
+    while i < ids.len() {
+        assert !sty_shell_css(resolve_theme_by_id(ids[i])).contains("--ui-heading-font:")
+        i = i + 1u64
+    }
+}
+
+priv fn sty_count(text: str, part: str) -> u64 {
+    let rest: str = text
+    let n: u64 = 0u64
+    let at: u64 = rest.find(part)
+    while at < rest.len() {
+        n = n + 1u64
+        rest = rest[at + part.len()..rest.len()]
+        at = rest.find(part)
+    }
+    n
+}
+
+test "style_overlay_colors_reach_controls_that_set_their_own" {
+    let css: str = ""
+    css.push(emit_forms_overlays_nav_css()); css.push(emit_selection_data_nav_css())
+    css.push(emit_authoring_scheduling_ai_css()); css.push(emit_media_overlays_utilities_css())
+    let colors: Vec<str> = ["ddb-bg", "pc-bg", "blp-bg", "mnt-bg", "csc-bg", "epk-bg", "mgm-bg", "hpc-bg", "gtr-bg", "tsh-bg", "ash-bg"]
+    let i: u64 = 0u64
+    while i < colors.len() {
+        assert css.contains("var(--ui-style-overlay-bg,var(--ui-${colors[i]},")
+        i = i + 1u64
+    }
+    let borders: Vec<str> = ["ddb", "mb", "mnt", "csc", "epk", "mgm", "hpc", "tsh", "ash"]
+    i = 0u64
+    while i < borders.len() {
+        assert css.contains("var(--ui-style-overlay-border,var(--ui-${borders[i]}-border,")
+        i = i + 1u64
+    }
+    // A color that the app gave to one control still wins.
+    let t: ThemeTokens = FerroTheme.new().tokens()
+    let menu: DropdownButton = DropdownButton.new("m", "Export", ButtonTone.Secondary)
+    assert !menu.render_html(t.clone()).contains("--ui-style-")
+    menu.base.with_bg(Rgb.new(1u8, 2u8, 3u8))
+    assert menu.render_html(t.clone()).contains("--ui-style-overlay-bg:#010203;")
+}
+
+test "tooltips_use_the_overlay_color" {
+    let css: str = sty_html(sty_selection("", "full"))
+    css.push(emit_document_css(resolve_density_by_id("comfortable"), SafeAreaTokens.web()))
+    let rule: str = css[css.find("[data-tooltip]:hover::after")..css.len()]
+    assert rule[0u64..rule.find("}")].contains("background:var(--ui-style-overlay-bg,var(--ui-bg-elevated))")
 }
