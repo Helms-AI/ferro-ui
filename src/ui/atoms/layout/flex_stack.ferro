@@ -26,11 +26,11 @@ pub enum ScrollAxis { Vertical, Horizontal, Both }
 @noinline
 priv fn lay_gap_var(g: GapScale) -> str {
     match g {
-        .Xs => "var(--ui-space-xs)",
-        .Sm => "var(--ui-space-sm)",
-        .Md => "var(--ui-space-md)",
-        .Lg => "var(--ui-space-lg)",
-        .Xl => "var(--ui-space-xl)",
+        .Xs => "var(--ui-step-xs,var(--ui-space-xs))",
+        .Sm => "var(--ui-step-sm,var(--ui-space-sm))",
+        .Md => "var(--ui-step-md,var(--ui-space-md))",
+        .Lg => "var(--ui-step-lg,var(--ui-space-lg))",
+        .Xl => "var(--ui-step-xl,var(--ui-space-xl))",
     }
 }
 

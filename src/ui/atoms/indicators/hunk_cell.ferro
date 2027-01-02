@@ -23,13 +23,14 @@ priv fn hc_status_str(s: HunkStatus) -> str {
 
 @noinline
 priv fn hc_status_rgb(t: ThemeTokens, s: HunkStatus) -> Rgb {
-    match s { .Pass => t.success, .Current => t.accent, .Deferred => t.warning, .Pending => t.border_subtle }
+    match s { .Pass => t.atoms.hunk.pass, .Current => t.atoms.hunk.current, .Deferred => t.atoms.hunk.deferred, .Pending => t.atoms.hunk.pending }
 }
 
 @noinline
 priv fn hc_render_html(mut x: HunkCell, t: ThemeTokens) -> str {
     let col: Rgb = hc_status_rgb(t, x.status)
-    let st: str = "background:"; push_rgb_hex(mut st, col); st.push(";")
+    let variable: str = "--ui-hunk-"; variable.push(hc_status_str(x.status))
+    let st: str = "background:"; push_theme_color_css(mut st, variable, false, col); st.push(";")
     let out: str = ""
     emit_control_base_open_styled(mut out, "span", "ui-hunk-cell", mut x.base, st)
     out.push(" data-hunk=\""); out.push_u64(x.index.to_u64())

@@ -28,19 +28,19 @@ public struct FerroEdgeTabHandle: View {
     public var body: some View {
         Button(action: action) {
             if vertical {
-                VStack(spacing: 8) {
+                VStack(spacing: tokens.space(.sm)) {
                     Image(systemName: "line.3.horizontal")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(tokens.textMutedColor)
                     Text(title)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(tokens.textFont(size: 11, weight: .medium))
                         .foregroundStyle(tokens.textPrimaryColor)
                         .fixedSize()
                         .rotationEffect(.degrees(-90))
                         .frame(width: 16, height: max(56, CGFloat(title.count) * 7.2))
                     if count > 0 {
                         Text("\(count)")
-                            .font(.system(size: 10, design: .monospaced))
+                            .font(tokens.monoFont(size: 10))
                             .foregroundStyle(tokens.textMutedColor)
                             .fixedSize()
                     }
@@ -48,35 +48,35 @@ public struct FerroEdgeTabHandle: View {
                 .padding(.vertical, 10)
                 .padding(.horizontal, 6)
                 .frame(maxHeight: .infinity)
-                .background(isHovering ? tokens.bgElevatedColor : tokens.bgSurfaceColor)
+                .background(isHovering ? tokens.bgElevatedColor : tokens.bgRailColor)
                 .overlay(
                     Rectangle()
                         .stroke(tokens.borderSubtleColor, lineWidth: 1)
                 )
             } else {
-                HStack(spacing: 8) {
+                HStack(spacing: tokens.space(.sm)) {
                     Image(systemName: "line.3.horizontal")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(tokens.textMutedColor)
                     Text(title)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(tokens.textFont(size: 11, weight: .medium))
                         .foregroundStyle(tokens.textPrimaryColor)
                         .fixedSize()
                     if count > 0 {
                         Text("\(count)")
-                            .font(.system(size: 10, design: .monospaced))
+                            .font(tokens.monoFont(size: 10))
                             .foregroundStyle(tokens.textMutedColor)
                             .fixedSize()
                     }
                 }
-                .padding(.horizontal, 12)
+                .padding(.horizontal, tokens.space(.md))
                 .padding(.vertical, 6)
-                .background(isHovering ? tokens.bgElevatedColor : tokens.bgSurfaceColor)
+                .background(isHovering ? tokens.bgElevatedColor : tokens.bgRailColor)
                 .overlay(
-                    RoundedRectangle(cornerRadius: tokens.cornerRadius)
+                    RoundedRectangle(cornerRadius: tokens.buttonCornerRadius)
                         .stroke(tokens.borderSubtleColor, lineWidth: 1)
                 )
-                .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+                .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
             }
         }
         .buttonStyle(.plain)
