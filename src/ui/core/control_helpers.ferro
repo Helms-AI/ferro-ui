@@ -309,3 +309,12 @@ pub fn push_theme_color_css(mut out: str, variable: str, overridden: bool, color
     if overridden { push_rgb_hex(mut out, color); return () }
     out.push("var("); out.push(variable); out.push(","); push_rgb_hex(mut out, color); out.push(")")
 }
+
+/// Writes the color for a control's words and links. An accent set on the instance is used as is.
+/// Otherwise it is the theme's readable accent text.
+@noinline
+pub fn push_accent_text_css(mut out: str, variable: str, t: ThemeTokens, ov: AtomThemeOverride) {
+    out.push(variable); out.push(":")
+    push_rgb_hex(mut out, if ov.has_accent { ov.accent } else { t.accent_text })
+    out.push(";")
+}

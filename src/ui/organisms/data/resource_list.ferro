@@ -82,6 +82,7 @@ pub fn push_resource_list_html(mut out: str, mut x: ResourceList, t: ThemeTokens
     st.push(";--ui-rlst-accent:")
     push_rgb_hex(mut st, acc)
     st.push(";")
+    push_accent_text_css(mut st, "--ui-rlst-accent-text", t, x.base.theme)
 
     let total: u64 = rlst_effective_count(x)
 

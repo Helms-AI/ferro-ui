@@ -11,6 +11,11 @@ public struct FerroThemeSnapshot: Decodable, Equatable, Sendable {
     public let revision: UInt64
     public let contentRevision: UInt64
     public let tokens: FerroResolvedTokens
+    /// `accent_text` as the engine sent it. Engines before ferro-theme v0.6 send none.
+    package let engineAccentText: String?
+
+    /// Hex color for words and links in the accent color; the primary text color if the engine sent none.
+    public var accentText: String { engineAccentText ?? tokens.textPrimary }
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion = "schema_version"
@@ -18,6 +23,7 @@ public struct FerroThemeSnapshot: Decodable, Equatable, Sendable {
         case id, name, mode, density, revision, tokens
         case reducedMotion = "reduced_motion"
         case contentRevision = "content_revision"
+        case engineAccentText = "accent_text"
     }
 }
 

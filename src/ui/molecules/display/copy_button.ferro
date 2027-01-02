@@ -48,6 +48,7 @@ pub fn push_copy_button_html(mut out: str, mut x: CopyButton, t: ThemeTokens) {
     st.push(";--ui-cpyb-accent:")
     push_rgb_hex(mut st, acc)
     st.push(";")
+    push_accent_text_css(mut st, "--ui-cpyb-accent-text", t, x.base.theme)
 
     let shown_label: str = if x.copied { x.copied_label } else { x.label }
     let icon_name: str = if x.copied { "check" } else { "copy" }

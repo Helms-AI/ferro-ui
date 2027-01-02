@@ -75,6 +75,7 @@ pub fn push_repeatable_field_array_html(mut out: str, mut x: RepeatableFieldArra
     st.push(";--ui-rfa-accent:")
     push_rgb_hex(mut st, acc)
     st.push(";")
+    push_accent_text_css(mut st, "--ui-rfa-accent-text", t, x.base.theme)
 
     let n: u64 = x.rows.len()
     let disabled: bool = x.base.style.flags().is_disabled()

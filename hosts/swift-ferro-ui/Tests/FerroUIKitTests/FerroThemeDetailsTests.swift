@@ -6,6 +6,16 @@ import Testing
 @Suite("Theme details")
 struct FerroThemeDetailsTests {
 
+    /// Midnight with its accent text replaced, or left out.
+    private func snapshot(accentText: String?) throws -> FerroThemeSnapshot {
+        let tests = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        let file = tests.appendingPathComponent("../../../../examples/themes/midnight.snapshot.json")
+        var root = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        #expect(root["accent_text"] != nil)
+        root["accent_text"] = accentText
+        return try JSONDecoder().decode(FerroThemeSnapshot.self, from: JSONSerialization.data(withJSONObject: root))
+    }
+
     /// Midnight, with some of its token values replaced.
     private func snapshot(_ changes: [String: Any] = [:], reducedMotion: Bool = false) throws -> FerroThemeSnapshot {
         let tests = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
@@ -129,6 +139,79 @@ struct FerroThemeDetailsTests {
                 #expect(pair.0.contrastRatio(against: pair.1) >= needed, "\(preset.rawValue) pair \(index)")
             }
         }
+    }
+
+    @Test("Accent text is readable on every background of every built-in theme")
+    func accentTextContrast() {
+        #expect(FerroThemeTokens.ferro.accentText.hexString == "#ff978b")
+        for preset in FerroThemePreset.allCases {
+            let tokens = preset.tokens
+            let needed = preset == .highContrast ? 7.0 : 4.5
+            if preset != .ferro { #expect(tokens.accentText == tokens.accent, "\(preset.rawValue)") }
+            for background in [tokens.bgCanvas, tokens.bgSurface, tokens.bgElevated] {
+                #expect(tokens.accentText.contrastRatio(against: background) >= needed, "\(preset.rawValue)")
+            }
+        }
+    }
+
+    @Test("Accent text comes from the snapshot, and is derived when an earlier engine left it out")
+    func accentTextFromSnapshot() throws {
+        let current = try snapshot()
+        #expect(try FerroThemeTokens(snapshot: current).accentText.hexString == current.accentText)
+        let chosen = try snapshot(accentText: "#abcdef")
+        #expect(chosen.accentText == "#abcdef")
+        #expect(try FerroThemeTokens(snapshot: chosen).accentText.hexString == "#abcdef")
+
+        // Blue #1d4ed8 is too dark to read on Midnight.
+        let earlier = try FerroThemeTokens(snapshot: snapshot(accentText: nil))
+        #expect(earlier.accentText != earlier.accent)
+        #expect(earlier.accentText.hexString == current.accentText, "The same color the engine derives")
+        for background in [earlier.bgCanvas, earlier.bgSurface, earlier.bgElevated] {
+            #expect(earlier.accentText.meetsWCAGAA(against: background))
+        }
+    }
+
+    @Test("Accent text that is not a color is rejected like any other bad color")
+    func malformedAccentText() throws {
+        let bad = try snapshot(accentText: "coral")
+        #expect(throws: FerroThemeError.invalidSnapshot) { try FerroThemeTokens(snapshot: bad) }
+    }
+
+    @Test("Tokens made without accent text get a readable one, and a given one is kept")
+    func accentTextInitializer() {
+        func make(accent: FerroRgb, accentText: FerroRgb? = nil) -> FerroThemeTokens {
+            let base = FerroThemeTokens.ferro
+            return FerroThemeTokens(
+                bgCanvas: base.bgCanvas, bgSurface: base.bgSurface, bgElevated: base.bgElevated,
+                borderSubtle: base.borderSubtle, borderStrong: base.borderStrong, textPrimary: base.textPrimary,
+                textSecondary: base.textSecondary, textMuted: base.textMuted, accent: accent,
+                accentFg: base.accentFg, success: base.success, warning: base.warning, danger: base.danger,
+                radiusSm: 4, isDark: true, accentText: accentText
+            )
+        }
+        let dark = make(accent: FerroThemeTokens.ferro.accent)
+        #expect(dark.accentText != dark.accent)
+        #expect(dark.accentText.meetsWCAGAA(against: dark.bgElevated))
+        #expect(dark.accentText.r > dark.accentText.b, "It keeps the hue of the accent")
+        let light = make(accent: FerroRgb(r: 0xFF, g: 0xD4, b: 0x00))
+        #expect(light.accentText == light.accent, "A readable accent is used as is")
+        let own = FerroRgb(r: 1, g: 2, b: 3)
+        let given = make(accent: own, accentText: own)
+        #expect(given.accentText == own)
+        #expect(given.withDetails { $0.buttonRadius = 9 }.accentText == own)
+    }
+
+    @Test("Tokens saved before accent text existed still decode")
+    func earlierAccentTextJSON() throws {
+        let data = try JSONEncoder().encode(FerroThemeTokens.ferro)
+        #expect(try JSONDecoder().decode(FerroThemeTokens.self, from: data).accentText == FerroThemeTokens.ferro.accentText)
+        var saved = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        saved["accentText"] = nil
+        let decoded = try JSONDecoder().decode(
+            FerroThemeTokens.self, from: JSONSerialization.data(withJSONObject: saved)
+        )
+        #expect(decoded.details == FerroThemeTokens.ferro.details)
+        #expect(decoded.accentText.meetsWCAGAA(against: decoded.bgElevated))
     }
 
     @Test("A font list gives its first installed family, or the system font")

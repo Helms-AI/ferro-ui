@@ -461,7 +461,7 @@ priv fn genui_push_custom_node(mut out_nodes: Vec<UiNode>, kind: str, id: str, s
     let cprops: str = "{\"label\":\""
     push_ui_json_esc(mut cprops, lbl)
     cprops.push("\"}")
-    let f_html: str = "<span class=\"ui-sparkline\" style=\"font:12px var(--ui-font-mono);color:var(--ui-accent)\">"
+    let f_html: str = "<span class=\"ui-sparkline\" style=\"font:12px var(--ui-font-mono);color:var(--ui-accent-text,var(--ui-accent))\">"
     push_html_esc(mut f_html, lbl)
     f_html.push(" ▁▃▅▇</span>")
     let f_txt: str = "["
