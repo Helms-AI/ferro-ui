@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **`LiveScene` (`molecules/display`):** a sized place for a scene that the app's own script draws. It shows a still picture until the script sets `data-scene-state="ready"`, and keeps the picture if the script fails. It needs an id, a label, a module script, a still picture and a height (`Fixed` or `Fill`). It refuses scripts from other hosts. The terminal and SwiftUI outputs show the label. Include `emit_media_overlays_utilities_css`.
+- **Audit rule `A012`:** a live scene has no usable still picture, script address, id or height.
 - **Swift controls follow the whole theme:** `FerroThemeTokens.details` carries a theme's corners, spacing, motion, fonts, soft status fills, focus ring, rail and row colors, and terminal colors. Existing initializers and saved JSON still work.
 - **Styles for controls that had none (web):** edge tabs, the ruler, review cells, the reserve meter and `Surface`.
 - **Accent text color (Swift):** `FerroThemeTokens.accentText`, its SwiftUI color `accentTextColor` and `FerroThemeSnapshot.accentText` give the color for words and links in the accent color. Existing initializers, saved JSON and snapshots without the value still work and get a readable color.
