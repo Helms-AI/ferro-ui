@@ -4,7 +4,7 @@ Pluggable, themeable, performance-first cross-platform UI framework written in p
 
 ## Architecture
 
-- **Strict Atomic Design (1 Component Per `.ferro` File):** `core/` → `atoms/` → `molecules/` → `organisms/` → `templates/` → `pages/` in typed pure Ferro (`0` React, `0` Node, `0` vtables, `0` cycles), enforced mechanically by `ferro-architect audit-atomic --json .`.
+- **Strict Atomic Design (1 Component Per `.ferro` File):** `core/` → `atoms/` → `molecules/` → `organisms/` → `templates/` → `pages/` in typed pure Ferro (`0` React, `0` Node, `0` vtables, `0` cycles), enforced mechanically by `ferro-ctl architecture check`.
 - **Standalone Brand-Neutral Theme Engine (`@ferro/theme@2`):** Consumes `Helms-AI/ferro-theme` with 7 WCAG 2.1 AA/AAA themes (`ferro`, `ferro-light`, `obsidian`, `paper`, `cobalt`, `cobalt-light`, `high-contrast`) and per-instance `AtomThemeOverride` on `ControlBase`.
 - **Pluggable Renderers (`@ferro/renderer@1`):** One `UiNode` tree rendered via `html-css`, `tui-ansi` (24-bit TrueColor terminal), and `swiftui-ir` (native SwiftUI).
 - **Anti-AI-Slop Static Enforcement:** `UiAuditVisitor` (`A001`–`A010`) verifies badge budgets, single primary CTA per surface, persistent form labels, concise placeholders (`<= 40` chars), SafeArea clearance, and `AtomThemeOverride` WCAG contrast.
