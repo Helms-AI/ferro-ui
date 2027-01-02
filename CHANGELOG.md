@@ -4,7 +4,7 @@ All notable changes to **Ferro UI** (`Helms-AI/ferro-ui`) are documented in this
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.10.0] - 2027-01-02
 
 ### Added
 - **Optional theme style file:** web and Swift components follow `<author>.<id>.ferro-style.json` when it is installed beside a theme. It can set overlay, link, hover and selected colors, corners, line widths, text sizes and weights, icon weight, code and diff colors, and the rest of the terminal colors. Without one, themes look as they did, apart from the fixes below.
