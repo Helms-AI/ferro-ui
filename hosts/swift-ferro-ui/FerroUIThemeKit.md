@@ -4,7 +4,7 @@ Use the repository root for a Swift 6 package targeting macOS 14 or later. Pin t
 
 SwiftPM includes the engine in the target's resource bundle. When assembling an app by hand, copy the entire generated `*_FerroUIThemeKit.bundle` into `Contents/Resources` alongside the app's other resources. Verify the packaged app away from the build directory.
 
-The bundled [ferro-theme v0.6.1](https://github.com/Helms-AI/ferro-theme/releases/tag/v0.6.1) engine is the unmodified `theme.wasm` release asset. The test `releasedEngineIsBundledUnchanged` checks the SwiftPM copy against the digest from the release's `SHA256SUMS.txt`. JavaScriptCore compiles it once per process and creates a fresh instance for each resolution.
+The bundled [ferro-theme v0.7.0](https://github.com/Helms-AI/ferro-theme/releases/tag/v0.7.0) engine is the unmodified `theme.wasm` release asset. The test `releasedEngineIsBundledUnchanged` checks the SwiftPM copy against the digest from the release's `SHA256SUMS.txt`. JavaScriptCore compiles it once per process and creates a fresh instance for each resolution.
 
 ## Follow the shared appearance
 
