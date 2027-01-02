@@ -59,3 +59,18 @@ test "packages_02_a_release_changes_the_version_of_every_package" {
     if missing.len() > 0u64 { std.sys.Stdio.write_err("packages missing from ferro.product.json:${missing}\n") }
     assert missing.len() == 0u64
 }
+
+test "packages_03_every_package_has_the_release_version" {
+    if !std.sys.Fs.exists("VERSION") { return () }
+    let version: str = std.sys.Fs.read_str("VERSION").trim()
+    let dirs: Vec<str> = pd_package_dirs()
+    let wrong: str = ""
+    let i: u64 = 0u64
+    while i < dirs.len() {
+        let dir: str = dirs[i]
+        if !std.sys.Fs.read_str("src/ui/${dir}/package.ferro").contains("version: \"${version}\"") { wrong.push(" "); wrong.push(dir) }
+        i = i + 1u64
+    }
+    if wrong.len() > 0u64 { std.sys.Stdio.write_err("packages without version ${version}:${wrong}\n") }
+    assert wrong.len() == 0u64
+}
