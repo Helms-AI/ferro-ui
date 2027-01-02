@@ -1,46 +1,8 @@
-// Ferro UI — Pluggable @ferro/llm-transport@1 Providers & Prompt-to-GenUI Pipeline (Zero Vtables).
-// Concrete transports: ReplayLlmTransport (offline deterministic), OllamaHttpTransport (live local Ollama),
-// and OpenAiSseTransport (Workshop llm-gateway / OpenAI-compatible HTTP endpoints).
+// Ferro UI — Live @ferro/llm-transport@1 Providers (Zero Vtables).
+// The contract and the offline ReplayLlmTransport are in `ui.genui_protocol`.
 namespace ui;
 
-pub struct LlmPromptRequest {
-    pub model: str,
-    pub system_prompt: str,
-    pub user_prompt: str,
-    pub catalog_json: str,
-    pub protocol_id: str,
-}
-
-pub trait LlmTransport {
-    fn transport_id(self) -> str
-    fn stream_genui(mut self, req: LlmPromptRequest) -> Result<Vec<str>, str>
-}
-
 // ---- Shared JSON Payload Builders & Response Extractors ----
-
-@noinline
-priv fn llm_unescape_json_str(raw: str, q_start: u64, end: u64) -> str {
-    let out: str = ""
-    let i: u64 = q_start + 1u64
-    while i < end {
-        let b: u8 = raw.byte(i)
-        if b == 34u8 { break }
-        if b == 92u8 && i + 1u64 < end {
-            let nx: u8 = raw.byte(i + 1u64)
-            if nx == 34u8 { out.push_byte(34u8) }
-            else if nx == 92u8 { out.push_byte(92u8) }
-            else if nx == 110u8 { out.push_byte(10u8) }
-            else if nx == 114u8 { out.push_byte(13u8) }
-            else if nx == 116u8 { out.push_byte(9u8) }
-            else { out.push_byte(nx) }
-            i = i + 2u64
-        } else {
-            out.push_byte(b)
-            i = i + 1u64
-        }
-    }
-    out
-}
 
 @noinline
 priv fn llm_extract_json_str_field(raw: str, key_pat: str) -> Option<str> {
@@ -70,28 +32,6 @@ priv fn llm_extract_json_str_field(raw: str, key_pat: str) -> Option<str> {
 }
 
 @noinline
-pub fn extract_jsonl_frames(raw_text: str) -> Vec<str> {
-    let out: Vec<str> = Vec.new()
-    let n: u64 = raw_text.len()
-    let start: u64 = 0u64
-    let i: u64 = 0u64
-    while i <= n {
-        if i == n || raw_text.byte(i) == 10u8 {
-            if i > start {
-                let line: str = genui_slice(raw_text, start, i).trim()
-                let ln: u64 = line.len()
-                if ln >= 2u64 && line.byte(0u64) == 123u8 && line.byte(ln - 1u64) == 125u8 {
-                    out.push(line)
-                }
-            }
-            start = i + 1u64
-        }
-        i = i + 1u64
-    }
-    out
-}
-
-@noinline
 pub fn ollama_build_request_json(req: LlmPromptRequest) -> str {
     let out: str = "{\"model\":\""
     push_ui_json_esc(mut out, req.model)
@@ -115,62 +55,7 @@ pub fn openai_build_request_json(req: LlmPromptRequest) -> str {
     out
 }
 
-@noinline
-priv fn llm_default_system_prompt(protocol_id: str, catalog_json: str) -> str {
-    let out: str = "You are a Ferro UI GenUI generator. Emit ONLY valid JSONL frames for protocol "
-    out.push(protocol_id)
-    out.push(" using ONLY allowed components from this catalog: ")
-    out.push(catalog_json)
-    out.push(". Never emit markdown prose.")
-    out
-}
-
-// ---- 1. ReplayLlmTransport (Deterministic Offline A2UI & OpenUI) ----
-
-@derive(Copy)
-pub struct ReplayLlmTransport { pub tag: u8 }
-pub fn ReplayLlmTransport.new() -> ReplayLlmTransport { ReplayLlmTransport { tag: 1u8 } }
-
-impl LlmTransport for ReplayLlmTransport {
-    fn transport_id(self) -> str { "replay" }
-
-    fn stream_genui(mut self, req: LlmPromptRequest) -> Result<Vec<str>, str> {
-        let prompt: str = req.user_prompt.trim()
-        if prompt.len() == 0u64 {
-            return Result<Vec<str>, str>.Err("empty user prompt")
-        }
-        let frames: Vec<str> = Vec.new()
-        let esc_p: str = ""
-        push_ui_json_esc(mut esc_p, prompt)
-        let esc_m: str = ""
-        push_ui_json_esc(mut esc_m, if req.model.len() > 0u64 { req.model } else { "replay" })
-
-        if req.protocol_id.contains("openui") {
-            frames.push("{\"type\":\"component\",\"surface\":\"llm_surf\",\"id\":\"llm_root\",\"kind\":\"Column\",\"children\":[\"llm_hdr\",\"llm_kpi\",\"llm_btn\"]}")
-            let f_hdr: str = "{\"type\":\"component\",\"surface\":\"llm_surf\",\"id\":\"llm_hdr\",\"kind\":\"Text\",\"text\":\""
-            f_hdr.push(esc_p); f_hdr.push("\",\"props\":{\"variant\":\"heading\"}}")
-            frames.push(f_hdr)
-            let f_kpi: str = "{\"type\":\"component\",\"surface\":\"llm_surf\",\"id\":\"llm_kpi\",\"kind\":\"MetricCard\",\"label\":\"LLM GenUI (OpenUI)\",\"text\":{\"bind\":\"/llm/status\"},\"props\":{\"detail\":\"model: "
-            f_kpi.push(esc_m); f_kpi.push(" · @ferro/llm-transport@1\"}}")
-            frames.push(f_kpi)
-            frames.push("{\"type\":\"component\",\"surface\":\"llm_surf\",\"id\":\"llm_btn\",\"kind\":\"Button\",\"label\":\"Refresh View\",\"action\":\"refresh_genui\",\"props\":{\"tone\":\"secondary\"}}")
-            frames.push("{\"type\":\"state\",\"surface\":\"llm_surf\",\"path\":\"/llm/status\",\"value\":\"Healthy · 0 violations\"}")
-            frames.push("{\"type\":\"render\",\"surface\":\"llm_surf\",\"root\":\"llm_root\"}")
-        } else {
-            let f_su: str = "{\"surfaceUpdate\":{\"surfaceId\":\"llm_surf\",\"components\":[{\"id\":\"llm_root\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"llm_hdr\",\"llm_kpi\",\"llm_btn\"]}}}},{\"id\":\"llm_hdr\",\"component\":{\"Text\":{\"text\":{\"literalString\":\""
-            f_su.push(esc_p)
-            f_su.push("\"},\"variant\":\"heading\"}}},{\"id\":\"llm_kpi\",\"component\":{\"MetricCard\":{\"label\":{\"literalString\":\"LLM GenUI (A2UI)\"},\"text\":{\"path\":\"/llm/status\"},\"detail\":\"model: ")
-            f_su.push(esc_m)
-            f_su.push(" · @ferro/llm-transport@1\"}}},{\"id\":\"llm_btn\",\"component\":{\"Button\":{\"label\":{\"literalString\":\"Refresh View\"},\"action\":\"refresh_genui\",\"tone\":\"secondary\"}}}]}}")
-            frames.push(f_su)
-            frames.push("{\"dataModelUpdate\":{\"surfaceId\":\"llm_surf\",\"contents\":[{\"key\":\"/llm/status\",\"valueString\":\"Healthy · 0 violations\"}]}}")
-            frames.push("{\"beginRendering\":{\"surfaceId\":\"llm_surf\",\"root\":\"llm_root\"}}")
-        }
-        Result<Vec<str>, str>.Ok(frames)
-    }
-}
-
-// ---- 2. OllamaHttpTransport (Live Local Ollama HTTP) ----
+// ---- 1. OllamaHttpTransport (Live Local Ollama HTTP) ----
 
 pub struct OllamaHttpTransport {
     pub endpoint: str,
@@ -233,7 +118,7 @@ impl LlmTransport for OllamaHttpTransport {
     }
 }
 
-// ---- 3. OpenAiSseTransport (Workshop llm-gateway / OpenAI-Compatible) ----
+// ---- 2. OpenAiSseTransport (Workshop llm-gateway / OpenAI-Compatible) ----
 
 pub struct OpenAiSseTransport {
     pub endpoint: str,
@@ -297,7 +182,7 @@ impl LlmTransport for OpenAiSseTransport {
     }
 }
 
-// ---- 4. AppleFoundationModelsTransport (macOS 26+ FoundationModels.framework) ----
+// ---- 3. AppleFoundationModelsTransport (macOS 26+ FoundationModels.framework) ----
 
 pub struct AppleFoundationModelsTransport {
     pub is_mock: bool,
@@ -405,7 +290,7 @@ impl LlmTransport for AppleFoundationModelsTransport {
     }
 }
 
-// ---- 5. AcpHarnessTransport (Local Harness Detection + ACP / CLI Fallback) ----
+// ---- 4. AcpHarnessTransport (Local Harness Detection + ACP / CLI Fallback) ----
 
 pub struct AcpHarnessTransport {
     pub is_scripted: bool,
@@ -537,7 +422,7 @@ impl LlmTransport for AcpHarnessTransport {
     }
 }
 
-// ---- 6. AutoLocalLlmTransport (Chain of Responsibility) ----
+// ---- 5. AutoLocalLlmTransport (Chain of Responsibility) ----
 
 pub struct AutoLocalLlmTransport {
     pub ollama: OllamaHttpTransport,
@@ -613,47 +498,6 @@ impl LlmTransport for AutoLocalLlmTransport {
             },
             .Err(e) => Result<Vec<str>, str>.Err(e),
         }
-    }
-}
-
-// ---- End-to-End Prompt -> LLM -> GenUI -> UiAuditVisitor Pipeline ----
-
-pub fn run_prompt_to_genui<L: LlmTransport, P: GenUiProtocol>(
-    mut llm: L,
-    proto: P,
-    prompt: str,
-    model: str,
-    tokens: ThemeTokens,
-    reg: ExtensionRegistry,
-) -> Result<UiNode, str> {
-    let pid: str = proto.protocol_id()
-    let cat: str = proto.export_catalog(reg)
-    let req: LlmPromptRequest = LlmPromptRequest {
-        model: model,
-        system_prompt: llm_default_system_prompt(pid, cat),
-        user_prompt: prompt,
-        catalog_json: cat,
-        protocol_id: pid,
-    }
-    let frames: Vec<str> = match llm.stream_genui(req) {
-        .Ok(fs) => fs,
-        .Err(e) => { return Result<UiNode, str>.Err(e) },
-    }
-    let store: GenUiSurfaceStore = GenUiSurfaceStore.new()
-    let i: u64 = 0u64
-    while i < frames.len() {
-        match genui_ingest(proto, mut store, frames[i]) {
-            .Ok(_) => {},
-            .Err(e) => { return Result<UiNode, str>.Err(e) },
-        }
-        i = i + 1u64
-    }
-    if store.last_surface_id.len() == 0u64 {
-        return Result<UiNode, str>.Err("llm stream committed no genui surface")
-    }
-    match genui_materialize(store, store.last_surface_id, tokens, reg) {
-        .Ok(node) => Result<UiNode, str>.Ok(node),
-        .Err(_) => Result<UiNode, str>.Err("generated UI failed UiAuditVisitor Anti-AI-Slop firewall"),
     }
 }
 
