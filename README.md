@@ -1,4 +1,4 @@
-# Helms-AI / ferro-ui (`v0.8.0`)
+# Helms-AI / ferro-ui (`v0.8.1`)
 
 Pluggable, themeable, performance-first cross-platform UI framework written in pure **Ferro**, built on [Helms-AI/ferro](https://github.com/Helms-AI/ferro) (`v0.5.2`), [Helms-AI/ferro-theme](https://github.com/Helms-AI/ferro-theme) (`v0.4.0`, `@ferro/theme@2`), and [Helms-AI/ferro-plugger](https://github.com/Helms-AI/ferro-plugger) (`v0.5.0`).
 

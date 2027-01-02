@@ -1,0 +1,60 @@
+namespace app;
+
+@noinline
+pub fn trains(theme_id: str) -> AppShellTemplate {
+    let app: AppShellBuilder = AppShellBuilder.new("Platform 2")
+    app.with_theme(theme_id)
+
+    let nav: Vec<SidebarNavItem> = Vec.new()
+    nav.push(SidebarNavItem { id: "now", label: "Departures", active: true })
+    nav.push(SidebarNavItem { id: "in", label: "Arrivals", active: false })
+    nav.push(SidebarNavItem { id: "late", label: "Delays", active: false })
+    app.add_sidebar_node(UiNode.SidebarNav(SidebarNav { title: "Station", items: nav, footer: Vec.new() }))
+
+    let bar: Vec<UiNode> = Vec.new()
+    let add: UiButton = UiButton.primary("tell", "Tell passengers", "tell_passengers")
+    ui_push_button(mut bar, mut add)
+    app.add_toolbar(Toolbar { id: "bar", items: bar })
+
+    app.add_center_node(UiNode.MetricCard(MetricCard.new("Next train", "08:14", "Coast line, 6 coaches")))
+    app.add_center_node(UiNode.MetricCard(MetricCard.new("On time", "9 of 10", "One waits for a driver")))
+
+    let rows: Vec<ListRow> = Vec.new()
+    let r1: ListRow = ListRow.new("t1", "Coast line", "08:14, 6 coaches")
+    r1.badges.push(UiBadge.new("Boarding", BadgeKind.Status))
+    rows.push(r1)
+    let r2: ListRow = ListRow.new("t2", "Hill line", "08:22, 3 coaches")
+    r2.badges.push(UiBadge.new("On time", BadgeKind.Status))
+    rows.push(r2)
+    let r3: ListRow = ListRow.new("t3", "City loop", "08:25, 4 coaches")
+    r3.badges.push(UiBadge.new("Late", BadgeKind.Status))
+    rows.push(r3)
+    let cols: Vec<str> = Vec.new()
+    cols.push("Train")
+    cols.push("Status")
+    app.add_center_node(UiNode.DataTable(DataTable.new("trains", cols, rows)))
+    app.build()
+}
+
+pub fn main() -> u8 {
+    let which: str = std.sys.Env.raw_arg(1u64)
+    let id: str = std.sys.Env.raw_arg(2u64)
+    let t: ThemeTokens = resolve_theme_by_id(id)
+    let shell: AppShellTemplate = trains(id)
+    if which == "audit" {
+        let rep: UiAuditReport = audit_document(create_document_with_factory(MacOsSystemControlFactory.new(), "trains", "Platform 2", shell))
+        let i: u64 = 0u64
+        while i < rep.violations.len() {
+            std.sys.Stdio.write_out(rep.violations[i].rule)
+            std.sys.Stdio.write_out(" ")
+            std.sys.Stdio.write_out(rep.violations[i].message)
+            std.sys.Stdio.write_out("\n")
+            i = i + 1u64
+        }
+        std.sys.Stdio.write_out(if rep.ok { "ok\n" } else { "failed\n" })
+        return 0u8
+    }
+    let out: str = if which == "tui" { TuiAnsiRenderer.new().render_shell(shell, t) } else if which == "swift" { SwiftUiIrRenderer.new().render_shell(shell, t) } else { HtmlCssRenderer.new().render_shell(shell, t) }
+    std.sys.Stdio.write_out(out)
+    0u8
+}

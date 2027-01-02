@@ -1,0 +1,11 @@
+[48;2;19;23;32m[38;2;220;38;38m+--- [38;2;241;245;249mNight shift [ferro][38;2;220;38;38m ---+[0m
+  [38;2;220;38;38m[Give a task] [0m
+[38;2;138;149;170m  Agents[0m
+[38;2;220;38;38m  > Running[0m
+[38;2;161;173;191m    Waiting for you[0m
+[38;2;161;173;191m    Done[0m
+[38;2;220;38;38m  * Running: [38;2;241;245;249m3[0m
+[38;2;220;38;38m  * Done tonight: [38;2;241;245;249m12[0m
+[38;2;241;245;249m  - Fix the login test[38;2;161;173;191m  4 minutes so far[38;2;52;211;153m(Running) [0m[0m
+[38;2;241;245;249m  - Update the docs[38;2;161;173;191m  Which version do you mean?[38;2;52;211;153m(Waiting) [0m[0m
+[38;2;241;245;249m  - Remove old flags[38;2;161;173;191m  18 files changed[38;2;52;211;153m(Done) [0m[0m

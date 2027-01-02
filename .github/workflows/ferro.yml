@@ -19,7 +19,7 @@ jobs:
       architect-version: "0.5.0"
       version-file: src/ui/core/version.ferro
       pure-ferro-dirs: src tests
-      smoke-cmd: "swift test --package-path hosts/swift-ferro-ui"
+      smoke-cmd: "swift test --package-path hosts/swift-ferro-ui && swift test"
       workflows-ref: v1.4.0
   backmerge:
     needs: [ferro]
