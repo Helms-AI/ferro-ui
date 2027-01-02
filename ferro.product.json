@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "profile": "lib",
+  "name": "Ferro UI",
+  "slug": "ferro-ui",
+  "version_files": [
+    "examples/pure_consumer/package.ferro",
+    "examples/studio/package.ferro",
+    "src/ui/atoms/package.ferro",
+    "src/ui/core/package.ferro",
+    "src/ui/core/version.ferro",
+    "src/ui/docs/package.ferro",
+    "src/ui/genui/package.ferro",
+    "src/ui/host_adapters/package.ferro",
+    "src/ui/molecules/package.ferro",
+    "src/ui/organisms/package.ferro",
+    "src/ui/pages/package.ferro",
+    "src/ui/real-time/package.ferro",
+    "src/ui/renderers/package.ferro",
+    "src/ui/sys_controls/package.ferro",
+    "src/ui/templates/package.ferro",
+    "README.md"
+  ],
+  "pure_ferro": ["src", "tests"],
+  "tests": [
+    ["ferro", "check", "."],
+    ["ferro", "test", "."],
+    ["swift", "test", "--package-path", "hosts/swift-ferro-ui"],
+    ["swift", "test"]
+  ]
+}

@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Accent text color (Swift):** `FerroThemeTokens.accentText`, its SwiftUI color `accentTextColor` and `FerroThemeSnapshot.accentText` give the color for words and links in the accent color. Existing initializers, saved JSON and snapshots without the value still work and get a readable color.
 
 ### Changed
+- This library is checked, tested and released with `ferro-kit` and the shared pipeline, like every other Ferro repository.
 - **Theme engine:** both UI packages and the bundled `theme.wasm` use ferro-theme `v0.6.1`.
 - **Web controls follow the whole theme:** buttons, inputs, badges, toggles, cards, rows, sidebars, terminals, logs and code blocks read the values the theme engine already sends. A theme with square corners is now square everywhere except meters, scroll thumbs, dots and toggles.
 - **Spacing has a limit:** a theme's spacing steps stop at twice their default, so a wide theme cannot push controls off screen.
