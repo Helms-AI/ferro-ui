@@ -1,4 +1,6 @@
-// Ferro UI — node.
+// Ferro UI — UiNode: the closed set of built-in components, plus `Stack` and `Custom`.
+// This file must load after the components it holds. Files load in name order, so it sits beside their tier folders.
+// With Ferro 0.5.2, a `UiNode` that loads before them compiles, but reads the wrong fields at run time.
 namespace ui;
 
 pub enum UiNode {

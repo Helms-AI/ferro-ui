@@ -8,5 +8,8 @@ Package {
         Dep { name: "ui.atoms" }
         Dep { name: "ui.molecules" }
         Dep { name: "ui.organisms" }
+        Dep { name: "ui.sys_controls" }
+        Dep { name: "ui.renderers" }
+        Dep { name: "ui.genui_protocol" }
     ]
 }

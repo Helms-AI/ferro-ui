@@ -4,6 +4,7 @@ Package {
     version: "0.8.1"
     caps: []
     deps: [
+        Dep { name: "ui.core" }
         Dep { name: "ui.genui" }
     ]
 }

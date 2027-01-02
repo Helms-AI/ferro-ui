@@ -1,0 +1,112 @@
+// Ferro UI — @ferro/llm-transport@1 contract, offline replay provider and prompt-to-UI pipeline.
+// Uses no files, processes or environment variables. Live transports are in `ui.genui`.
+namespace ui;
+
+pub struct LlmPromptRequest {
+    pub model: str,
+    pub system_prompt: str,
+    pub user_prompt: str,
+    pub catalog_json: str,
+    pub protocol_id: str,
+}
+
+pub trait LlmTransport {
+    fn transport_id(self) -> str
+    fn stream_genui(mut self, req: LlmPromptRequest) -> Result<Vec<str>, str>
+}
+
+@noinline
+priv fn llm_default_system_prompt(protocol_id: str, catalog_json: str) -> str {
+    let out: str = "You are a Ferro UI GenUI generator. Emit ONLY valid JSONL frames for protocol "
+    out.push(protocol_id)
+    out.push(" using ONLY allowed components from this catalog: ")
+    out.push(catalog_json)
+    out.push(". Never emit markdown prose.")
+    out
+}
+
+// ---- ReplayLlmTransport (Deterministic Offline A2UI & OpenUI) ----
+
+@derive(Copy)
+pub struct ReplayLlmTransport { pub tag: u8 }
+pub fn ReplayLlmTransport.new() -> ReplayLlmTransport { ReplayLlmTransport { tag: 1u8 } }
+
+impl LlmTransport for ReplayLlmTransport {
+    fn transport_id(self) -> str { "replay" }
+
+    fn stream_genui(mut self, req: LlmPromptRequest) -> Result<Vec<str>, str> {
+        let prompt: str = req.user_prompt.trim()
+        if prompt.len() == 0u64 {
+            return Result<Vec<str>, str>.Err("empty user prompt")
+        }
+        let frames: Vec<str> = Vec.new()
+        let esc_p: str = ""
+        push_ui_json_esc(mut esc_p, prompt)
+        let esc_m: str = ""
+        push_ui_json_esc(mut esc_m, if req.model.len() > 0u64 { req.model } else { "replay" })
+
+        if req.protocol_id.contains("openui") {
+            frames.push("{\"type\":\"component\",\"surface\":\"llm_surf\",\"id\":\"llm_root\",\"kind\":\"Column\",\"children\":[\"llm_hdr\",\"llm_kpi\",\"llm_btn\"]}")
+            let f_hdr: str = "{\"type\":\"component\",\"surface\":\"llm_surf\",\"id\":\"llm_hdr\",\"kind\":\"Text\",\"text\":\""
+            f_hdr.push(esc_p); f_hdr.push("\",\"props\":{\"variant\":\"heading\"}}")
+            frames.push(f_hdr)
+            let f_kpi: str = "{\"type\":\"component\",\"surface\":\"llm_surf\",\"id\":\"llm_kpi\",\"kind\":\"MetricCard\",\"label\":\"LLM GenUI (OpenUI)\",\"text\":{\"bind\":\"/llm/status\"},\"props\":{\"detail\":\"model: "
+            f_kpi.push(esc_m); f_kpi.push(" · @ferro/llm-transport@1\"}}")
+            frames.push(f_kpi)
+            frames.push("{\"type\":\"component\",\"surface\":\"llm_surf\",\"id\":\"llm_btn\",\"kind\":\"Button\",\"label\":\"Refresh View\",\"action\":\"refresh_genui\",\"props\":{\"tone\":\"secondary\"}}")
+            frames.push("{\"type\":\"state\",\"surface\":\"llm_surf\",\"path\":\"/llm/status\",\"value\":\"Healthy · 0 violations\"}")
+            frames.push("{\"type\":\"render\",\"surface\":\"llm_surf\",\"root\":\"llm_root\"}")
+        } else {
+            let f_su: str = "{\"surfaceUpdate\":{\"surfaceId\":\"llm_surf\",\"components\":[{\"id\":\"llm_root\",\"component\":{\"Column\":{\"children\":{\"explicitList\":[\"llm_hdr\",\"llm_kpi\",\"llm_btn\"]}}}},{\"id\":\"llm_hdr\",\"component\":{\"Text\":{\"text\":{\"literalString\":\""
+            f_su.push(esc_p)
+            f_su.push("\"},\"variant\":\"heading\"}}},{\"id\":\"llm_kpi\",\"component\":{\"MetricCard\":{\"label\":{\"literalString\":\"LLM GenUI (A2UI)\"},\"text\":{\"path\":\"/llm/status\"},\"detail\":\"model: ")
+            f_su.push(esc_m)
+            f_su.push(" · @ferro/llm-transport@1\"}}},{\"id\":\"llm_btn\",\"component\":{\"Button\":{\"label\":{\"literalString\":\"Refresh View\"},\"action\":\"refresh_genui\",\"tone\":\"secondary\"}}}]}}")
+            frames.push(f_su)
+            frames.push("{\"dataModelUpdate\":{\"surfaceId\":\"llm_surf\",\"contents\":[{\"key\":\"/llm/status\",\"valueString\":\"Healthy · 0 violations\"}]}}")
+            frames.push("{\"beginRendering\":{\"surfaceId\":\"llm_surf\",\"root\":\"llm_root\"}}")
+        }
+        Result<Vec<str>, str>.Ok(frames)
+    }
+}
+
+// ---- End-to-End Prompt -> LLM -> GenUI -> UiAuditVisitor Pipeline ----
+
+pub fn run_prompt_to_genui<L: LlmTransport, P: GenUiProtocol>(
+    mut llm: L,
+    proto: P,
+    prompt: str,
+    model: str,
+    tokens: ThemeTokens,
+    reg: ExtensionRegistry,
+) -> Result<UiNode, str> {
+    let pid: str = proto.protocol_id()
+    let cat: str = proto.export_catalog(reg)
+    let req: LlmPromptRequest = LlmPromptRequest {
+        model: model,
+        system_prompt: llm_default_system_prompt(pid, cat),
+        user_prompt: prompt,
+        catalog_json: cat,
+        protocol_id: pid,
+    }
+    let frames: Vec<str> = match llm.stream_genui(req) {
+        .Ok(fs) => fs,
+        .Err(e) => { return Result<UiNode, str>.Err(e) },
+    }
+    let store: GenUiSurfaceStore = GenUiSurfaceStore.new()
+    let i: u64 = 0u64
+    while i < frames.len() {
+        match genui_ingest(proto, mut store, frames[i]) {
+            .Ok(_) => {},
+            .Err(e) => { return Result<UiNode, str>.Err(e) },
+        }
+        i = i + 1u64
+    }
+    if store.last_surface_id.len() == 0u64 {
+        return Result<UiNode, str>.Err("llm stream committed no genui surface")
+    }
+    match genui_materialize(store, store.last_surface_id, tokens, reg) {
+        .Ok(node) => Result<UiNode, str>.Ok(node),
+        .Err(_) => Result<UiNode, str>.Err("generated UI failed UiAuditVisitor Anti-AI-Slop firewall"),
+    }
+}

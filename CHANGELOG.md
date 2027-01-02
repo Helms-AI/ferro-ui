@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Styles for controls that had none (web):** edge tabs, the ruler, review cells, the reserve meter and `Surface`.
 - **Accent text color (Swift):** `FerroThemeTokens.accentText`, its SwiftUI color `accentTextColor` and `FerroThemeSnapshot.accentText` give the color for words and links in the accent color. Existing initializers, saved JSON and snapshots without the value still work and get a readable color.
 
+- **`ui.genui_protocol` (new package, no host permissions):** the generative UI contract, the A2UI and OpenUI protocols, their test kit, the `LlmTransport` contract and the offline `ReplayLlmTransport`. They moved here from `ui.genui`, which depends on it, so a project that uses `ui.genui` needs no change.
+
 ### Changed
 - This library is checked, tested and released with `ferro-kit` and the shared pipeline, like every other Ferro repository.
 - **Theme engine:** both UI packages and the bundled `theme.wasm` use ferro-theme `v0.6.1`.
@@ -22,6 +24,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - **Red words in the dark Ferro theme are readable:** links, slash commands, citation numbers, active labels and other words in the accent color use the theme's accent text color, on the web and in Swift. In dark Ferro that is coral `#ff978b`. The other built-in themes look the same. Icons, fills, borders and focus rings keep the accent, and so does a control with its own accent.
+- **Each package works on its own:** a project that depends on one package, such as `ui.renderers`, now type-checks. Before, it failed with hundreds of errors until the project listed almost every package. Every package declares what it uses, without cycles, and a test checks each one alone.
+  - `UiNode`, the components it holds and the code that draws them moved into `ui.core`. Component files are in `src/ui/core/nodes/<tier>/`. Names and behavior are the same.
+  - Run `ferro pkg lock` after you update. A project that loads the packages by local path must add `ui.genui_protocol` to its list.
 
 ## [0.8.1] - 2027-01-01
 
