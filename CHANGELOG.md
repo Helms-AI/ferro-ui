@@ -6,23 +6,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **`LiveScene` (`molecules/display`):** a sized place for a scene that the app's own script draws. It shows a still picture until the script sets `data-scene-state="ready"`, and keeps the picture if the script fails. It needs an id, a label, a module script, a still picture and a height (`Fixed` or `Fill`). It refuses scripts from other hosts. The terminal and SwiftUI outputs show the label. Include `emit_media_overlays_utilities_css`.
+- **Audit rule `A012`:** a live scene has no usable still picture, script address, id or height.
+- **`ui.genui_protocol` (new package, no host permissions):** the generative UI contract, the A2UI and OpenUI protocols, their test kit, the `LlmTransport` contract and the offline `ReplayLlmTransport`. They moved here from `ui.genui`, which depends on it, so a project that uses `ui.genui` needs no change.
+
 ### Changed
 - **Theme engine:** both UI packages and the bundled `theme.wasm` use ferro-theme `v0.7.0`. Built-in themes keep their colors.
+- **Web pages connect only when you ask (may need a change):** `HtmlCssRenderer` and `BrowserDomJsRuntime` no longer open a connection to `/api/realtime/sse` by themselves. An app that relied on it gives the address: `HtmlCssRenderer.new().with_realtime("/api/realtime/sse", "sse")`. `render_shell_with_runtime` with an address works as before. Without an address, a page still sends actions and switches themes, and `FerroUI.rtState.state` is `disconnected`.
+
+### Fixed
+- **Each package works on its own:** a project that depends on one package, such as `ui.renderers`, now type-checks. Before, it failed with hundreds of errors until the project listed almost every package. Every package declares what it uses, without cycles, and a test checks each one alone.
+  - `UiNode`, the components it holds and the code that draws them moved into `ui.core`. Component files are in `src/ui/core/nodes/<tier>/`. Names and behavior are the same.
+  - Run `ferro pkg lock` after you update. A project that loads the packages by local path must add `ui.genui_protocol` to its list.
 
 ## [0.9.0] - 2027-01-02
 
 ### Added
-- **`LiveScene` (`molecules/display`):** a sized place for a scene that the app's own script draws. It shows a still picture until the script sets `data-scene-state="ready"`, and keeps the picture if the script fails. It needs an id, a label, a module script, a still picture and a height (`Fixed` or `Fill`). It refuses scripts from other hosts. The terminal and SwiftUI outputs show the label. Include `emit_media_overlays_utilities_css`.
-- **Audit rule `A012`:** a live scene has no usable still picture, script address, id or height.
 - **Swift controls follow the whole theme:** `FerroThemeTokens.details` carries a theme's corners, spacing, motion, fonts, soft status fills, focus ring, rail and row colors, and terminal colors. Existing initializers and saved JSON still work.
 - **Styles for controls that had none (web):** edge tabs, the ruler, review cells, the reserve meter and `Surface`.
 - **Accent text color (Swift):** `FerroThemeTokens.accentText`, its SwiftUI color `accentTextColor` and `FerroThemeSnapshot.accentText` give the color for words and links in the accent color. Existing initializers, saved JSON and snapshots without the value still work and get a readable color.
 
-- **`ui.genui_protocol` (new package, no host permissions):** the generative UI contract, the A2UI and OpenUI protocols, their test kit, the `LlmTransport` contract and the offline `ReplayLlmTransport`. They moved here from `ui.genui`, which depends on it, so a project that uses `ui.genui` needs no change.
-
 ### Changed
 - This library is checked, tested and released with `ferro-kit` and the shared pipeline, like every other Ferro repository.
-- **Web pages connect only when you ask (may need a change):** `HtmlCssRenderer` and `BrowserDomJsRuntime` no longer open a connection to `/api/realtime/sse` by themselves. An app that relied on it gives the address: `HtmlCssRenderer.new().with_realtime("/api/realtime/sse", "sse")`. `render_shell_with_runtime` with an address works as before. Without an address, a page still sends actions and switches themes, and `FerroUI.rtState.state` is `disconnected`.
 - **Theme engine:** both UI packages and the bundled `theme.wasm` use ferro-theme `v0.6.1`.
 - **Web controls follow the whole theme:** buttons, inputs, badges, toggles, cards, rows, sidebars, terminals, logs and code blocks read the values the theme engine already sends. A theme with square corners is now square everywhere except meters, scroll thumbs, dots and toggles.
 - **Spacing has a limit:** a theme's spacing steps stop at twice their default, so a wide theme cannot push controls off screen.
@@ -32,9 +38,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - **Red words in the dark Ferro theme are readable:** links, slash commands, citation numbers, active labels and other words in the accent color use the theme's accent text color, on the web and in Swift. In dark Ferro that is coral `#ff978b`. The other built-in themes look the same. Icons, fills, borders and focus rings keep the accent, and so does a control with its own accent.
-- **Each package works on its own:** a project that depends on one package, such as `ui.renderers`, now type-checks. Before, it failed with hundreds of errors until the project listed almost every package. Every package declares what it uses, without cycles, and a test checks each one alone.
-  - `UiNode`, the components it holds and the code that draws them moved into `ui.core`. Component files are in `src/ui/core/nodes/<tier>/`. Names and behavior are the same.
-  - Run `ferro pkg lock` after you update. A project that loads the packages by local path must add `ui.genui_protocol` to its list.
 
 ## [0.8.1] - 2027-01-01
 
