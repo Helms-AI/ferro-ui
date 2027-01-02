@@ -4,7 +4,7 @@ All notable changes to **Ferro UI** (`Helms-AI/ferro-ui`) are documented in this
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.9.0] - 2027-01-02
 
 ### Added
 - **Swift controls follow the whole theme:** `FerroThemeTokens.details` carries a theme's corners, spacing, motion, fonts, soft status fills, focus ring, rail and row colors, and terminal colors. Existing initializers and saved JSON still work.
