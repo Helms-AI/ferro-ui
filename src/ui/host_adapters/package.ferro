@@ -6,6 +6,6 @@ Package {
     caps: [.Fs, .Process]
     deps: [
         Dep { name: "ui.core" }
-        Dep { name: "theme", source: .Git { url: "github:Helms-AI/ferro-theme", tag: "v0.6.1" } }
+        Dep { name: "theme", source: .Git { url: "github:Helms-AI/ferro-theme", tag: "v0.7.0" } }
     ]
 }

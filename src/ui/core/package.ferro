@@ -6,6 +6,6 @@ Package {
     version: "0.8.1"
     caps: []
     deps: [
-        Dep { name: "theme", source: .Git { url: "github:Helms-AI/ferro-theme", tag: "v0.6.1" } }
+        Dep { name: "theme", source: .Git { url: "github:Helms-AI/ferro-theme", tag: "v0.7.0" } }
     ]
 }
