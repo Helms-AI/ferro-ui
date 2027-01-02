@@ -371,8 +371,8 @@ public struct FerroChatThread<MessageAttachment: View, TrailingFeed: View>: View
                 RoundedRectangle(cornerRadius: tokens.inputCornerRadius)
                     // The clip below hides the outer half of the line.
                     .stroke(
-                        isSearchFocused ? tokens.focusRingColor : tokens.borderSubtleColor,
-                        lineWidth: isSearchFocused ? 4 : 1
+                        isSearchFocused ? tokens.fieldFocusColor : tokens.borderSubtleColor,
+                        lineWidth: isSearchFocused ? 2 : 1
                     )
             )
             .clipShape(RoundedRectangle(cornerRadius: tokens.inputCornerRadius))
