@@ -91,6 +91,12 @@ public struct FerroThemeDetails: Equatable, Codable, Sendable {
     }
 }
 
+extension FerroThemeTokens {
+    /// Outline of the prompt and search fields while the person types in them. It is gray because
+    /// an accent color such as red reads as an error around a field.
+    public var fieldFocus: FerroRgb { textMuted }
+}
+
 extension FerroRgb {
     /// This color at `opacity`, flattened onto `background`.
     func blended(over background: FerroRgb, opacity: Double) -> FerroRgb {

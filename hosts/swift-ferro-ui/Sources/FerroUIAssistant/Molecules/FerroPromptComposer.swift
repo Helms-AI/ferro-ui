@@ -235,8 +235,8 @@ public struct FerroPromptComposer<LeadingControls: View, TrailingControls: View>
                 RoundedRectangle(cornerRadius: tokens.inputCornerRadius)
                     // The clip below hides the outer half of the line.
                     .stroke(
-                        isPromptFocused ? tokens.focusRingColor : tokens.borderStrongColor,
-                        lineWidth: isPromptFocused ? 4 : 1
+                        isPromptFocused ? tokens.fieldFocusColor : tokens.borderStrongColor,
+                        lineWidth: isPromptFocused ? 2 : 1
                     )
             )
             .clipShape(RoundedRectangle(cornerRadius: tokens.inputCornerRadius))
