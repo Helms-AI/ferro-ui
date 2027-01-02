@@ -61,6 +61,7 @@ pub fn push_guided_tour_html(mut out: str, mut x: GuidedTour, t: ThemeTokens) {
     st.push(";--ui-gtr-accent:")
     push_rgb_hex(mut st, acc)
     st.push(";")
+    push_accent_text_css(mut st, "--ui-gtr-accent-text", t, x.base.theme)
 
     let cls: str = "ui-guided-tour"
     if x.open { cls.push(" is-open") }

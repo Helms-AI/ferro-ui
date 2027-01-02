@@ -69,19 +69,13 @@ priv fn itrm_kind_cls(kind: TerminalLineKind) -> str {
 
 @noinline
 pub fn push_interactive_terminal_html(mut out: str, mut x: InteractiveTerminal, t: ThemeTokens) {
-    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_primary)
-    let bg: Rgb = resolve_atom_bg(t, x.base.theme, t.bg_elevated)
-    let brd: Rgb = resolve_atom_border(t, x.base.theme, t.border_subtle)
-    let acc: Rgb = resolve_atom_accent(t, x.base.theme)
-    let st: str = "--ui-itrm-fg:"
-    push_rgb_hex(mut st, fg)
-    st.push(";--ui-itrm-bg:")
-    push_rgb_hex(mut st, bg)
-    st.push(";--ui-itrm-border:")
-    push_rgb_hex(mut st, brd)
-    st.push(";--ui-itrm-accent:")
-    push_rgb_hex(mut st, acc)
-    st.push(";")
+    // Theme colors come from the stylesheet. Only values set on this instance are written inline.
+    let ov: AtomThemeOverride = x.base.theme
+    let st: str = ""
+    if ov.has_fg { st.push("--ui-itrm-fg:"); push_rgb_hex(mut st, ov.fg); st.push(";") }
+    if ov.has_bg { st.push("--ui-itrm-bg:"); push_rgb_hex(mut st, ov.bg); st.push(";") }
+    if ov.has_border { st.push("--ui-itrm-border:"); push_rgb_hex(mut st, ov.border); st.push(";") }
+    if ov.has_accent { st.push("--ui-itrm-accent:"); push_rgb_hex(mut st, ov.accent); st.push(";") }
 
     let cls: str = "ui-interactive-terminal"
     if x.running { cls.push(" is-running") }
@@ -150,7 +144,7 @@ impl InteractiveTerminal {
     @noinline fn render_html(self, t: ThemeTokens) -> str { let x: InteractiveTerminal = self; itrm_render_html(mut x, t) }
 
     @noinline fn render_tui(self, t: ThemeTokens) -> str {
-        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_primary)
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.terminal.fg)
         let out: str = ""
         push_ansi_fg(mut out, fg)
         out.push(self.title)

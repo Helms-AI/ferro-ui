@@ -57,7 +57,7 @@ public struct FerroConversationScopeBar<
             if isCompact {
                 HStack(spacing: 6) {
                     Text(title)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(tokens.displayFont(size: 12))
                         .foregroundStyle(tokens.textPrimaryColor)
                         .lineLimit(1)
                     Spacer(minLength: 4)
@@ -75,9 +75,9 @@ public struct FerroConversationScopeBar<
                     trailingSlot()
                 }
             } else {
-                HStack(spacing: 8) {
+                HStack(spacing: tokens.space(.sm)) {
                     Text(title)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(tokens.displayFont(size: 12))
                         .foregroundStyle(tokens.textPrimaryColor)
                         .fixedSize()
                     scopeSlot()
@@ -104,7 +104,7 @@ public struct FerroConversationScopeBar<
     }
 
     private var dockControls: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: tokens.space(.xs)) {
             FerroActionMenu(
                 title: isCompact ? "" : dockEdge.label,
                 systemImage: dockSymbol(dockEdge),
@@ -130,8 +130,8 @@ public struct FerroConversationScopeBar<
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(isPinned ? tokens.accentColor : tokens.textSecondaryColor)
                     .frame(width: 22, height: 22)
-                    .background(isPinned ? tokens.accentColor.opacity(0.14) : Color.clear)
-                    .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+                    .background(isPinned ? tokens.accentSoftColor : Color.clear)
+                    .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
             }
             .buttonStyle(.plain)
             .help(isPinned ? "Unpin assistant" : "Pin assistant")

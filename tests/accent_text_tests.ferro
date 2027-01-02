@@ -1,0 +1,168 @@
+// Words and links in the accent color must stay readable. Icons, fills, borders and rings keep the accent.
+namespace ui.tests;
+
+test "accent_text_is_readable_on_every_background_of_every_official_theme" {
+    let ids: Vec<str> = list_official_theme_ids()
+    assert ids.len() == 7u64
+    let i: u64 = 0u64
+    while i < ids.len() {
+        let t: ThemeTokens = resolve_theme_by_id(ids[i])
+        let need: u64 = if ids[i] == "high-contrast" { 700u64 } else { 450u64 }
+        assert wcag_contrast_x100(t.accent_text, t.bg_canvas) >= need
+        assert wcag_contrast_x100(t.accent_text, t.bg_surface) >= need
+        assert wcag_contrast_x100(t.accent_text, t.bg_elevated) >= need
+        assert wcag_contrast_x100(t.accent_text, t.accent_soft) >= need
+        i = i + 1u64
+    }
+}
+
+priv fn act_matches(text: str, at: u64, part: str) -> bool {
+    if at + part.len() > text.len() { return false }
+    let i: u64 = 0u64
+    while i < part.len() {
+        if text.byte(at + i) != part.byte(i) { return false }
+        i = i + 1u64
+    }
+    true
+}
+
+/// The selector of the rule that holds the byte at `at`.
+priv fn act_selector(css: str, at: u64) -> str {
+    let open: u64 = at
+    while open > 0u64 && css.byte(open) != 123u8 { open = open - 1u64 }
+    let start: u64 = open
+    while start > 0u64 && css.byte(start - 1u64) != 125u8 && css.byte(start - 1u64) != 10u8 { start = start - 1u64 }
+    let out: str = ""
+    while start < open { out.push_byte(css.byte(start)); start = start + 1u64 }
+    out
+}
+
+/// Rules whose color only reaches a glyph or an icon.
+priv fn act_is_icon_rule(selector: str) -> bool {
+    selector == ".tkb-mv:hover" || selector == ".fab-tog" || selector == ".ui-dz-ic" || selector == ".ui-card-ic"
+        || selector == ".mt-spark" || selector == ".md-task-item.is-done .md-task-box" || selector == ".epk-ic"
+        || selector == ".hgrd-row.is-expanded .hgrd-toggle" || selector == ".blke-bullet" || selector == ".rsp-icon"
+}
+
+test "only_icon_rules_use_the_plain_accent_as_text_color" {
+    let css: str = ctv_sheets()
+    let wrong: str = ""
+    let icons: u64 = 0u64
+    let i: u64 = 1u64
+    while i < css.len() {
+        // `color:` as a whole property name, so not `border-color:`.
+        if css.byte(i) == 99u8 && (css.byte(i - 1u64) == 59u8 || css.byte(i - 1u64) == 123u8) && act_matches(css, i, "color:var(--ui-") {
+            let end: u64 = i
+            let value: str = ""
+            while end < css.len() && css.byte(end) != 59u8 && css.byte(end) != 125u8 { value.push_byte(css.byte(end)); end = end + 1u64 }
+            let plain: bool = value.contains("var(--ui-accent)") && !value.contains("--ui-info")
+            if plain && !value.contains("var(--ui-accent-text,var(--ui-accent))") {
+                let selector: str = act_selector(css, i)
+                if act_is_icon_rule(selector) { icons = icons + 1u64 } else { wrong.push(selector); wrong.push("\n") }
+            }
+            i = end
+        }
+        i = i + 1u64
+    }
+    if wrong.len() > 0u64 { std.sys.Stdio.write_err(wrong) }
+    assert wrong.len() == 0u64
+    assert icons == 10u64
+}
+
+test "custom_control_labels_use_accent_text" {
+    let nodes: Vec<UiNode> = Vec.new()
+    genui_push_custom_node(mut nodes, "spark", "s1", "center.main", "Trend")
+    let html: str = match nodes[0u64] { .Custom { kind, id, slot, props_json, fallback_html, fallback_text } => fallback_html, _ => "" }
+    assert html.contains("color:var(--ui-accent-text,var(--ui-accent))")
+}
+
+/// The sheet must try the control's own text color, then its own accent, then the theme.
+priv fn act_control_follows(prefix: str, themed: str, custom: str) -> bool {
+    let own: str = "--ui-"; own.push(prefix); own.push("-accent")
+    let text: str = own.clone(); text.push("-text")
+    let rule: str = "color:var("; rule.push(text); rule.push(",var("); rule.push(own)
+    rule.push(",var(--ui-accent-text,var(--ui-accent))))")
+    let themed_fill: str = own.clone(); themed_fill.push(":#dc2626;")
+    let themed_text: str = text.clone(); themed_text.push(":#ff978b;")
+    let custom_fill: str = own; custom_fill.push(":#010203;")
+    let custom_text: str = text; custom_text.push(":#010203;")
+    let ok: bool = ctv_sheets().contains(rule) && themed.contains(themed_fill) && themed.contains(themed_text)
+        && custom.contains(custom_fill) && custom.contains(custom_text)
+    if !ok { std.sys.Stdio.write_err(prefix); std.sys.Stdio.write_err("\n") }
+    ok
+}
+
+test "controls_with_their_own_accent_keep_it_and_otherwise_use_accent_text" {
+    let t: ThemeTokens = FerroTheme.new().tokens()
+    let own: Rgb = Rgb.new(1u8, 2u8, 3u8)
+    let ok: bool = true
+    let btt: BackToTop = BackToTop.new("b", "Top")
+    let btt_own: BackToTop = BackToTop.new("b", "Top")
+    btt_own.base.with_accent(own)
+    if !act_control_follows("btt", btt.render_html(t.clone()), btt_own.render_html(t.clone())) { ok = false }
+    let cpyb: CopyButton = CopyButton.new("b", "Copy", "v")
+    let cpyb_own: CopyButton = CopyButton.new("b", "Copy", "v")
+    cpyb_own.base.with_accent(own)
+    if !act_control_follows("cpyb", cpyb.render_html(t.clone()), cpyb_own.render_html(t.clone())) { ok = false }
+    let cinsp: CitationInspector = CitationInspector.new("b", "Sources")
+    let cinsp_own: CitationInspector = CitationInspector.new("b", "Sources")
+    cinsp_own.base.with_accent(own)
+    if !act_control_follows("cinsp", cinsp.render_html(t.clone()), cinsp_own.render_html(t.clone())) { ok = false }
+    let mrqt: MarqueeTicker = MarqueeTicker.new("b", "News")
+    let mrqt_own: MarqueeTicker = MarqueeTicker.new("b", "News")
+    mrqt_own.base.with_accent(own)
+    if !act_control_follows("mrqt", mrqt.render_html(t.clone()), mrqt_own.render_html(t.clone())) { ok = false }
+    let prsb: PersonaBadge = PersonaBadge.new("b", "Ada", "Editor")
+    let prsb_own: PersonaBadge = PersonaBadge.new("b", "Ada", "Editor")
+    prsb_own.base.with_accent(own)
+    if !act_control_follows("prsb", prsb.render_html(t.clone()), prsb_own.render_html(t.clone())) { ok = false }
+    let csc: Cascader = Cascader.new("b", "Region", "Pick one")
+    let csc_own: Cascader = Cascader.new("b", "Region", "Pick one")
+    csc_own.base.with_accent(own)
+    if !act_control_follows("csc", csc.render_html(t.clone()), csc_own.render_html(t.clone())) { ok = false }
+    let cui: CurrencyUnitInput = CurrencyUnitInput.new("b", "Price", "0")
+    let cui_own: CurrencyUnitInput = CurrencyUnitInput.new("b", "Price", "0")
+    cui_own.base.with_accent(own)
+    if !act_control_follows("cui", cui.render_html(t.clone()), cui_own.render_html(t.clone())) { ok = false }
+    let mnt: MentionInput = MentionInput.new("b", "Note", "Write")
+    let mnt_own: MentionInput = MentionInput.new("b", "Note", "Write")
+    mnt_own.base.with_accent(own)
+    if !act_control_follows("mnt", mnt.render_html(t.clone()), mnt_own.render_html(t.clone())) { ok = false }
+    let phn: PhoneInput = PhoneInput.new("b", "Phone", "Number")
+    let phn_own: PhoneInput = PhoneInput.new("b", "Phone", "Number")
+    phn_own.base.with_accent(own)
+    if !act_control_follows("phn", phn.render_html(t.clone()), phn_own.render_html(t.clone())) { ok = false }
+    let rfa: RepeatableFieldArray = RepeatableFieldArray.new("b", "Links")
+    let rfa_own: RepeatableFieldArray = RepeatableFieldArray.new("b", "Links")
+    rfa_own.base.with_accent(own)
+    if !act_control_follows("rfa", rfa.render_html(t.clone()), rfa_own.render_html(t.clone())) { ok = false }
+    let hpc: HoverPreviewCard = HoverPreviewCard.new("b", "PR 87", "Title")
+    let hpc_own: HoverPreviewCard = HoverPreviewCard.new("b", "PR 87", "Title")
+    hpc_own.base.with_accent(own)
+    if !act_control_follows("hpc", hpc.render_html(t.clone()), hpc_own.render_html(t.clone())) { ok = false }
+    let rlst: ResourceList = ResourceList.new("b", "Files")
+    let rlst_own: ResourceList = ResourceList.new("b", "Files")
+    rlst_own.base.with_accent(own)
+    if !act_control_follows("rlst", rlst.render_html(t.clone()), rlst_own.render_html(t.clone())) { ok = false }
+    let ced: CodeEditor = CodeEditor.new("b", "a.ferro", "ferro", "x")
+    let ced_own: CodeEditor = CodeEditor.new("b", "a.ferro", "ferro", "x")
+    ced_own.base.with_accent(own)
+    if !act_control_follows("ced", ced.render_html(t.clone()), ced_own.render_html(t.clone())) { ok = false }
+    let mgal: MediaGallery = MediaGallery.new("b", "Photos")
+    let mgal_own: MediaGallery = MediaGallery.new("b", "Photos")
+    mgal_own.base.with_accent(own)
+    if !act_control_follows("mgal", mgal.render_html(t.clone()), mgal_own.render_html(t.clone())) { ok = false }
+    let rpv: ReportViewer = ReportViewer.new("b", "Report")
+    let rpv_own: ReportViewer = ReportViewer.new("b", "Report")
+    rpv_own.base.with_accent(own)
+    if !act_control_follows("rpv", rpv.render_html(t.clone()), rpv_own.render_html(t.clone())) { ok = false }
+    let mgm: MegaMenu = MegaMenu.new("b", "Main")
+    let mgm_own: MegaMenu = MegaMenu.new("b", "Main")
+    mgm_own.base.with_accent(own)
+    if !act_control_follows("mgm", mgm.render_html(t.clone()), mgm_own.render_html(t.clone())) { ok = false }
+    let gtr: GuidedTour = GuidedTour.new("b", "Tour")
+    let gtr_own: GuidedTour = GuidedTour.new("b", "Tour")
+    gtr_own.base.with_accent(own)
+    if !act_control_follows("gtr", gtr.render_html(t.clone()), gtr_own.render_html(t.clone())) { ok = false }
+    assert ok
+}

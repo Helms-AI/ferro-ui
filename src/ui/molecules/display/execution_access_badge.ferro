@@ -56,14 +56,21 @@ priv fn eab_bg_rgb(t: ThemeTokens, level: ExecutionAccessLevel) -> Rgb {
 }
 
 @noinline
+priv fn eab_css_variable(level: ExecutionAccessLevel, role: str) -> str {
+    let out: str = match level { .ReadOnly => "--ui-autonomy-ro-", .Workspace => "--ui-autonomy-ws-", .Unrestricted => "--ui-autonomy-unrestricted-" }
+    out.push(role)
+    out
+}
+
+@noinline
 pub fn push_exec_access_badge_html(mut out: str, mut x: ExecutionAccessBadge, t: ThemeTokens) {
     let slug: str = execution_access_slug(x.level)
     let lbl: str = execution_access_label(x.level)
     let fg: Rgb = resolve_atom_fg(t, x.base.theme, eab_fg_rgb(t, x.level))
     let bg: Rgb = resolve_atom_bg(t, x.base.theme, eab_bg_rgb(t, x.level))
-    let fg_hex: str = ""
-    push_rgb_hex(mut fg_hex, fg)
-    let brd_hex: str = if x.base.theme.has_border { let bh: str = ""; push_rgb_hex(mut bh, x.base.theme.border); bh } else { fg_hex }
+    let fg_css: str = ""
+    push_theme_color_css(mut fg_css, eab_css_variable(x.level, "fg"), x.base.theme.has_fg, fg)
+    let brd_css: str = if x.base.theme.has_border { let bh: str = ""; push_rgb_hex(mut bh, x.base.theme.border); bh } else { fg_css }
     let action: str = if x.settings_action.len() > 0u64 { x.settings_action } else { "open_access_settings" }
     let cls: str = "ui-exec-access ui-exec-"
     cls.push(slug)
@@ -71,10 +78,10 @@ pub fn push_exec_access_badge_html(mut out: str, mut x: ExecutionAccessBadge, t:
     emit_control_base_open(mut out, "div", cls, mut x.base)
     out.push(" data-theme=\""); push_html_esc(mut out, t.id)
     out.push("\"><span class=\"ui-eab-pill\" data-access-level=\""); out.push(slug)
-    out.push("\" style=\"color:"); out.push(fg_hex)
-    out.push(";background:"); push_rgb_hex(mut out, bg)
-    out.push(";border-color:"); out.push(brd_hex)
-    out.push(";\"><span class=\"ui-eab-dot\" aria-hidden=\"true\" style=\"background:"); out.push(fg_hex)
+    out.push("\" style=\"color:"); out.push(fg_css)
+    out.push(";background:"); push_theme_color_css(mut out, eab_css_variable(x.level, "bg"), x.base.theme.has_bg, bg)
+    out.push(";border-color:"); out.push(brd_css)
+    out.push(";\"><span class=\"ui-eab-dot\" aria-hidden=\"true\" style=\"background:"); out.push(fg_css)
     out.push(";\"></span>"); out.push(lbl)
     out.push("</span><button type=\"button\" class=\"ui-eab-settings\" data-action=\"")
     push_html_esc(mut out, action)

@@ -15,8 +15,8 @@ pub fn ZoneLockIndicator.new(id: str, reason: str, allowed_zones: str) -> ZoneLo
 
 @noinline
 priv fn zli_render_html(mut x: ZoneLockIndicator, t: ThemeTokens) -> str {
-    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.text_muted)
-    let st: str = "color:"; push_rgb_hex(mut st, fg); st.push(";")
+    let fg: Rgb = resolve_atom_fg(t, x.base.theme, t.atoms.zone_lock.reason_fg)
+    let st: str = "color:"; push_theme_color_css(mut st, "--ui-zonelock-reason", x.base.theme.has_fg, fg); st.push(";")
     let out: str = ""
     emit_control_base_open_styled(mut out, "span", "ui-zone-lock", mut x.base, st)
     out.push(" data-allowed-zones=\""); push_html_esc(mut out, x.allowed_zones)
@@ -28,7 +28,7 @@ priv fn zli_render_html(mut x: ZoneLockIndicator, t: ThemeTokens) -> str {
 impl ZoneLockIndicator {
     @noinline fn render_html(self, t: ThemeTokens) -> str { let x: ZoneLockIndicator = self; zli_render_html(mut x, t) }
     @noinline fn render_tui(self, t: ThemeTokens) -> str {
-        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.text_muted)
+        let fg: Rgb = resolve_atom_fg(t, self.base.theme, t.atoms.zone_lock.reason_fg)
         let out: str = ""
         push_ansi_fg(mut out, fg); out.push("[locked] "); out.push(self.reason); out.push("\x1b[0m"); out
     }

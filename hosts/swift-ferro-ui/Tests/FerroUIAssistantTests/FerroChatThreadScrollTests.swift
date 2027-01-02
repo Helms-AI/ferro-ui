@@ -597,7 +597,7 @@ struct FerroChatThreadScrollTests {
         await harness.settle()
         #expect(abs(harness.offset - resting) <= 1, "Opening a disclosure must not scroll the transcript")
         #expect(harness.distanceFromLatest > 400)
-        #expect((harness.scrollView?.frame.height ?? 0) < fullHeight, "The end is out of view, so the Latest control shows")
+        #expect(await harness.showsLatestControl(below: fullHeight), "The end is out of view, so the Latest control shows")
     }
 
     /// Opens the first disclosure of a transcript's only message with a click and checks that
@@ -616,7 +616,7 @@ struct FerroChatThreadScrollTests {
         await harness.settle()
         #expect(harness.contentHeight > harness.viewportHeight + 200, "Open, the message is taller than the viewport")
         #expect(harness.offset == 0, "The header the person pressed must stay under the pointer")
-        #expect((harness.scrollView?.frame.height ?? 0) < fullHeight, "The end is out of view, so the Latest control shows")
+        #expect(await harness.showsLatestControl(below: fullHeight), "The end is out of view, so the Latest control shows")
     }
 
     @Test("A reasoning trace the person opens while following stays where it is")

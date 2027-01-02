@@ -277,7 +277,7 @@ public struct FerroAssistantDock<
                     onDecline: { onDeclineTools?() }
                 )
                 .padding(.horizontal, 10)
-                .padding(.vertical, 8)
+                .padding(.vertical, tokens.space(.sm))
                 .background(tokens.bgCanvasColor)
             }
 

@@ -42,7 +42,7 @@ public struct FerroActionMenu<MenuContent: View>: View {
             }
             if !title.isEmpty {
                 Text(title)
-                    .font(.system(size: isCompact ? 11 : 12, weight: .medium))
+                    .font(tokens.textFont(size: isCompact ? 11 : 12, weight: .medium))
                     .foregroundStyle(isDisabled ? tokens.textMutedColor : tokens.textPrimaryColor)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -55,13 +55,13 @@ public struct FerroActionMenu<MenuContent: View>: View {
         .padding(.vertical, isCompact ? 3 : 5)
         .background(isHovering && !isDisabled ? tokens.bgElevatedColor : tokens.bgSurfaceColor)
         .overlay(
-            RoundedRectangle(cornerRadius: tokens.cornerRadius)
+            RoundedRectangle(cornerRadius: tokens.buttonCornerRadius)
                 .stroke(
                     isHovering && !isDisabled ? tokens.borderStrongColor : tokens.borderSubtleColor,
                     lineWidth: 1
                 )
         )
-        .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+        .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .overlay {

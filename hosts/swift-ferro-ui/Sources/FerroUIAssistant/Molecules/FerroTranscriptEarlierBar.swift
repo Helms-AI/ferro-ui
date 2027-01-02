@@ -13,11 +13,11 @@ struct FerroTranscriptEarlierBar: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: tokens.space(.sm)) {
             // Narrow docks drop the count instead of clipping it.
             ViewThatFits(in: .horizontal) {
                 Text(Self.summary(hiddenCount: hiddenCount))
-                    .font(.system(size: 11))
+                    .font(tokens.textFont(size: 11))
                     .foregroundStyle(tokens.textMutedColor)
                     .lineLimit(1)
                     .fixedSize()
@@ -26,21 +26,21 @@ struct FerroTranscriptEarlierBar: View {
             .accessibilityHidden(true)
             Spacer(minLength: 0)
             Button(action: onShowEarlier) {
-                HStack(spacing: 4) {
+                HStack(spacing: tokens.space(.xs)) {
                     Image(systemName: "arrow.up")
                         .font(.system(size: 10, weight: .medium))
                     Text("Show earlier")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(tokens.textFont(size: 11, weight: .medium))
                 }
                 .foregroundStyle(tokens.textPrimaryColor)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
+                .padding(.horizontal, tokens.space(.sm))
+                .padding(.vertical, tokens.space(.xs))
                 .background(tokens.bgSurfaceColor)
                 .overlay(
-                    RoundedRectangle(cornerRadius: tokens.cornerRadius)
+                    RoundedRectangle(cornerRadius: tokens.buttonCornerRadius)
                         .stroke(tokens.borderSubtleColor, lineWidth: 1)
                 )
-                .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+                .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

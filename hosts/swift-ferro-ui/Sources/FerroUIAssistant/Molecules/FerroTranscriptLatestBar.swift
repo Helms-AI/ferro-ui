@@ -9,7 +9,7 @@ struct FerroTranscriptLatestBar: View {
     let onLatest: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: tokens.space(.sm)) {
             if hasNewContent {
                 // Narrow docks drop words instead of clipping them.
                 ViewThatFits(in: .horizontal) {
@@ -21,21 +21,21 @@ struct FerroTranscriptLatestBar: View {
             }
             Spacer(minLength: 0)
             Button(action: onLatest) {
-                HStack(spacing: 4) {
+                HStack(spacing: tokens.space(.xs)) {
                     Image(systemName: "arrow.down")
                         .font(.system(size: 10, weight: .medium))
                     Text("Latest")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(tokens.textFont(size: 11, weight: .medium))
                 }
                 .foregroundStyle(tokens.textPrimaryColor)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
+                .padding(.horizontal, tokens.space(.sm))
+                .padding(.vertical, tokens.space(.xs))
                 .background(tokens.bgSurfaceColor)
                 .overlay(
-                    RoundedRectangle(cornerRadius: tokens.cornerRadius)
+                    RoundedRectangle(cornerRadius: tokens.buttonCornerRadius)
                         .stroke(tokens.borderSubtleColor, lineWidth: 1)
                 )
-                .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+                .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -44,7 +44,7 @@ struct FerroTranscriptLatestBar: View {
             .accessibilityLabel("Go to the latest message")
             .accessibilityValue(hasNewContent ? "New messages below" : "")
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, tokens.space(.md))
         .padding(.vertical, 5)
         .frame(maxWidth: .infinity)
         .background(tokens.bgSurfaceColor)
@@ -66,7 +66,7 @@ struct FerroTranscriptLatestBar: View {
         HStack(spacing: 5) {
             newContentDot
             Text(text)
-                .font(.system(size: 11))
+                .font(tokens.textFont(size: 11))
                 .foregroundStyle(tokens.textSecondaryColor)
                 .lineLimit(1)
                 .fixedSize()

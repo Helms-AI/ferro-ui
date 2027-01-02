@@ -1,0 +1,247 @@
+// Each value that the theme engine emits for a component must change that component.
+namespace ui.tests;
+
+priv fn ctv_sheets() -> str {
+    let shell: AppShellTemplate = AppShellBuilder.new("Theme").build()
+    let out: str = HtmlCssRenderer.new().render_shell(shell, FerroTheme.new().tokens())
+    let t: ThemeTokens = FerroTheme.new().tokens()
+    out.push(ExecutionAccessBadge.new("a1", ExecutionAccessLevel.ReadOnly, "").render_html(t.clone()))
+    out.push(ExecutionAccessBadge.new("a2", ExecutionAccessLevel.Workspace, "").render_html(t.clone()))
+    out.push(ExecutionAccessBadge.new("a3", ExecutionAccessLevel.Unrestricted, "").render_html(t.clone()))
+    out.push(ZoneLockIndicator.new("z1", "Locked by policy", "left").render_html(t))
+    out.push(emit_deterministic_atom_css())
+    out.push(emit_composites_css())
+    out.push(emit_data_mgmt_css())
+    out.push(emit_dev_productivity_css())
+    out.push(emit_ds_atoms_css())
+    out.push(emit_ds_identity_css())
+    out.push(emit_ds_layout_css())
+    out.push(emit_enterprise_diagrams_boards_css())
+    out.push(emit_enterprise_documents_media_css())
+    out.push(emit_enterprise_editors_css())
+    out.push(emit_enterprise_grid_suite_css())
+    out.push(emit_enterprise_inputs_pro_css())
+    out.push(emit_enterprise_nav_chrome_css())
+    out.push(emit_enterprise_overlays_feedback_css())
+    out.push(emit_enterprise_pro_css())
+    out.push(emit_enterprise_selectors_css())
+    out.push(emit_enterprise_workflow_css())
+    out.push(emit_genui_studio_css())
+    out.push(emit_inputs_editors_css())
+    out.push(emit_nav_overlays_css())
+    out.push(emit_overlays_pro_css())
+    out.push(emit_workspace_pro_css())
+    out.push(emit_adaptive_containers_css())
+    out.push(emit_advanced_framing_css())
+    out.push(emit_app_framing_css())
+    out.push(emit_app_shells_pro_css())
+    out.push(emit_desktop_frames_css())
+    out.push(emit_enterprise_frames_css())
+    out.push(emit_enterprise_shells_css())
+    out.push(emit_layout_composer_css())
+    out.push(emit_layout_frames_pro_css())
+    out.push(emit_layout_milestone_css())
+    out.push(emit_layout_milestone_72_css())
+    out.push(emit_layout_milestone_75_css())
+    out.push(emit_layout_milestone_78_css())
+    out.push(emit_layout_milestone_81_css())
+    out.push(emit_layout_milestone_84_css())
+    out.push(emit_layout_milestone_87_css())
+    out.push(emit_layout_milestone_90_css())
+    out.push(emit_layout_milestone_93_css())
+    out.push(emit_layout_milestone_96_css())
+    out.push(emit_layout_polish_css())
+    out.push(emit_layout_shells_css())
+    out.push(emit_layouts_css())
+    out.push(emit_master_frames_css())
+    out.push(emit_page_framing_css())
+    out.push(emit_pro_containers_css())
+    out.push(emit_pro_layouts_css())
+    out.push(emit_pro_shells_css())
+    out.push(emit_pro_workspace_css())
+    out.push(emit_spatial_framing_css())
+    out.push(emit_stage_framing_css())
+    out.push(emit_workspace_framing_css())
+    out.push(emit_workspace_grids_css())
+    out.push(emit_workspace_layouts_css())
+    out.push(emit_workspace_shells_css())
+    out.push(emit_dock_assistant_css())
+    out.push(emit_forms_overlays_nav_css())
+    out.push(emit_selection_data_nav_css())
+    out.push(emit_authoring_scheduling_ai_css())
+    out.push(emit_media_overlays_utilities_css())
+    out
+}
+
+priv fn ctv_component_variables() -> Vec<str> {
+    let out: Vec<str> = Vec.new()
+    out.push("--ui-btn-radius")
+    out.push("--ui-btn-border-w")
+    out.push("--ui-btn-font-weight")
+    out.push("--ui-btn-px")
+    out.push("--ui-btn-py")
+    out.push("--ui-input-bg")
+    out.push("--ui-input-border")
+    out.push("--ui-input-radius")
+    out.push("--ui-input-border-w")
+    out.push("--ui-badge-radius")
+    out.push("--ui-badge-border-w")
+    out.push("--ui-badge-font-size")
+    out.push("--ui-badge-font-weight")
+    out.push("--ui-toggle-track-w")
+    out.push("--ui-toggle-track-h")
+    out.push("--ui-toggle-thumb")
+    out.push("--ui-surface-radius")
+    out.push("--ui-surface-pad")
+    out.push("--ui-focus-ring-w")
+    out.push("--ui-opacity-disabled")
+    out.push("--ui-border-row")
+    out.push("--ui-bg-rail")
+    out.push("--ui-edgetab-bg")
+    out.push("--ui-edgetab-border")
+    out.push("--ui-edgetab-grip")
+    out.push("--ui-edgetab-edge")
+    out.push("--ui-edgetab-edge-w")
+    out.push("--ui-edgetab-w")
+    out.push("--ui-edgetab-radius")
+    out.push("--ui-zonelock-reason")
+    out.push("--ui-ruler-minor")
+    out.push("--ui-ruler-major")
+    out.push("--ui-ruler-baseline")
+    out.push("--ui-ruler-label")
+    out.push("--ui-ruler-h")
+    out.push("--ui-ruler-label-size")
+    out.push("--ui-hunk-w")
+    out.push("--ui-hunk-h")
+    out.push("--ui-hunk-radius")
+    out.push("--ui-reserve-notch")
+    out.push("--ui-reserve-track")
+    out.push("--ui-reserve-h")
+    out.push("--ui-reserve-notch-w")
+    out.push("--ui-splitter-visual")
+    out.push("--ui-autonomy-ro-fg")
+    out.push("--ui-autonomy-ro-bg")
+    out.push("--ui-autonomy-ws-fg")
+    out.push("--ui-autonomy-ws-bg")
+    out.push("--ui-autonomy-unrestricted-fg")
+    out.push("--ui-autonomy-unrestricted-bg")
+    out.push("--ui-term-bg")
+    out.push("--ui-term-fg")
+    out.push("--ui-term-cursor")
+    out.push("--ui-term-selection")
+    out.push("--ui-term-red")
+    out.push("--ui-term-green")
+    out.push("--ui-term-blue")
+    out.push("--ui-term-muted")
+    out
+}
+
+test "component_css_reads_every_emitted_component_variable" {
+    let sheets: str = ctv_sheets()
+    let vars: str = emit_theme_css_vars(FerroTheme.new().tokens())
+    let names: Vec<str> = ctv_component_variables()
+    let missing: str = ""
+    let i: u64 = 0u64
+    while i < names.len() {
+        let decl: str = names[i]; decl.push(": ")
+        assert vars.contains(decl)
+        let bare: str = "var("; bare.push(names[i]); bare.push(")")
+        let with_default: str = "var("; with_default.push(names[i]); with_default.push(",")
+        if !sheets.contains(bare) && !sheets.contains(with_default) { missing.push(names[i]); missing.push(" ") }
+        i = i + 1u64
+    }
+    if missing.len() > 0u64 { std.sys.Stdio.write_err(missing) }
+    assert missing.len() == 0u64
+}
+
+// Meters, scroll thumbs and the phone outline keep their own shape; every other corner follows the theme.
+test "component_css_has_square_corners_when_the_theme_is_square" {
+    let sheets: str = ctv_sheets()
+    assert !sheets.contains("border-radius:4px;background:transparent")
+    assert !sheets.contains(".ui-chk-box{width:16px;height:16px;margin-top:2px;border-radius:4px")
+    assert !sheets.contains("border-radius:6px")
+    assert !sheets.contains("border-radius:12px 12px 0 0")
+    assert sheets.contains("border-radius:calc(var(--ui-radius-sm)*.75)")
+    let square: str = emit_theme_css_vars(RadiusThemePatch.new(0u32).patch_tokens(FerroTheme.new().tokens()))
+    assert square.contains("--ui-btn-radius: 0px") && square.contains("--ui-surface-radius: 0px")
+}
+
+test "component_css_has_no_fixed_transition_times" {
+    let sheets: str = ctv_sheets()
+    assert !sheets.contains("transform .15s") && !sheets.contains("background .15s") && !sheets.contains("width .1")
+    assert !sheets.contains("140ms")
+}
+
+test "component_css_density_still_sizes_controls" {
+    let css: str = emit_deterministic_atom_css()
+    assert css.contains(".ui-btn,.ui-input,.ui-select,.ui-theme-sel{height:var(--ui-ctrl-h,34px);padding:var(--ui-ctrl-py,6px) var(--ui-ctrl-px,12px);font-size:var(--ui-font-size,14px)}")
+}
+
+test "terminal_colors_follow_the_theme_unless_the_instance_overrides_them" {
+    let t: ThemeTokens = FerroTheme.new().tokens()
+    let plain: InteractiveTerminal = InteractiveTerminal.new("ctv_term", "Shell", "/")
+    assert !plain.render_html(t.clone()).contains("--ui-itrm-bg")
+    let custom: InteractiveTerminal = InteractiveTerminal.new("ctv_term", "Shell", "/")
+    custom.base.with_bg(Rgb.new(1u8, 2u8, 3u8))
+    let html: str = custom.render_html(t)
+    assert html.contains("--ui-itrm-bg:#010203") && !html.contains("--ui-itrm-fg")
+}
+
+test "terminal_text_stays_readable_in_every_official_theme" {
+    let ids: Vec<str> = list_official_theme_ids()
+    let i: u64 = 0u64
+    while i < ids.len() {
+        let t: ThemeTokens = resolve_theme_by_id(ids[i])
+        let need: u64 = if ids[i] == "high-contrast" { 700u64 } else { 450u64 }
+        assert wcag_contrast_x100(t.terminal.fg, t.terminal.bg) >= need
+        assert wcag_contrast_x100(t.terminal.ansi_green, t.terminal.bg) >= need
+        assert wcag_contrast_x100(t.terminal.ansi_red, t.terminal.bg) >= need
+        assert wcag_contrast_x100(t.terminal.ansi_muted, t.terminal.bg) >= need
+        i = i + 1u64
+    }
+}
+
+test "review_cells_and_reserve_meter_use_their_own_theme_colors" {
+    let t: ThemeTokens = FerroTheme.new().tokens()
+    assert HunkCell.new("h1", 1u32, HunkStatus.Current).render_html(t.clone()).contains("background:var(--ui-hunk-current,#a78bfa)")
+    assert HunkCell.new("h2", 2u32, HunkStatus.Pending).render_html(t.clone()).contains("background:var(--ui-hunk-pending,#3e4860)")
+    assert ReserveTickBar.new("r1", 20u32, 80u32, "Quota").render_html(t.clone()).contains("background:var(--ui-reserve-fill,#dc2626)")
+    let custom: ReserveTickBar = ReserveTickBar.new("r2", 20u32, 80u32, "Quota")
+    custom.base.with_accent(Rgb.new(1u8, 2u8, 3u8))
+    assert custom.render_html(t).contains("background:#010203")
+}
+
+test "access_badge_follows_a_theme_switch" {
+    let t: ThemeTokens = FerroTheme.new().tokens()
+    let html: str = ExecutionAccessBadge.new("a1", ExecutionAccessLevel.Workspace, "").render_html(t)
+    assert html.contains("color:var(--ui-autonomy-ws-fg,#fbbf24)")
+    assert html.contains("background:var(--ui-autonomy-ws-bg,")
+}
+
+// Checkboxes keep a small corner so that they never look like radio buttons.
+test "checkbox_corners_stay_small_in_a_round_theme" {
+    assert emit_inputs_editors_css().contains("border-radius:min(var(--ui-radius-sm),4px)")
+}
+
+test "splitter_draws_a_thin_line_and_can_show_hover" {
+    let t: ThemeTokens = FerroTheme.new().tokens()
+    let plain: SplitterHandle = SplitterHandle.new("s1", SplitterOrientation.Vertical, 200u32, 100u32, 400u32, 200u32, 16u32, "")
+    assert !plain.render_html(t.clone()).contains("background:")
+    let custom: SplitterHandle = plain
+    custom.base.with_border_color(Rgb.new(1u8, 2u8, 3u8))
+    assert custom.render_html(t).contains("--ui-splitter-hover:#010203")
+}
+
+// A theme with no motion sets its durations to zero. Loops then run for 0s, which draws no movement.
+test "looping_animations_stop_when_the_theme_has_no_motion" {
+    let sheets: str = ctv_sheets()
+    assert sheets.contains("animation:ui-spin min(.8s,calc(var(--ui-dur-slow,400ms)*1000)) linear infinite")
+    assert !sheets.contains("animation:ui-pulse 1.6s") && !sheets.contains("animation:ui-blink 1s")
+}
+
+// Spacing may reach 128px in a theme, so every step stops at twice its default.
+test "spacing_steps_are_capped_once_in_the_shell_sheet" {
+    let css: str = ctv_sheets()
+    assert css.contains("--ui-step-xs:min(var(--ui-space-xs),8px)")
+    assert css.contains("--ui-step-xl:min(var(--ui-space-xl),48px)")
+}

@@ -84,6 +84,7 @@ pub fn push_persona_badge_html(mut out: str, mut x: PersonaBadge, t: ThemeTokens
     st.push(";--ui-prsb-accent:")
     push_rgb_hex(mut st, acc)
     st.push(";")
+    push_accent_text_css(mut st, "--ui-prsb-accent-text", t, x.base.theme)
 
     let cls: str = if x.compact { "ui-persona-badge is-compact" } else { "ui-persona-badge" }
     emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
