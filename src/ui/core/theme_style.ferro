@@ -152,10 +152,27 @@ pub fn theme_sets_heading_font(t: ThemeTokens) -> bool {
     t.font_display.len() > 0u64 && t.font_display != FerroTheme.new().tokens().font_display
 }
 
+/// The knob of a switch on its track. It is white. When white falls below 3:1 on the track and
+/// the theme's own color for that place does not, it takes the theme's color.
+@noinline
+pub fn switch_knob_color(track: Rgb, own: Rgb) -> Rgb {
+    let white: Rgb = Rgb.new(255u8, 255u8, 255u8)
+    if wcag_contrast_x100(white, track) < 300u64 && wcag_contrast_x100(own, track) >= 300u64 { own } else { white }
+}
+
+@noinline
+priv fn uts_push_knob(mut out: str, selector: str, t: ThemeTokens) {
+    out.push(selector)
+    out.push("{--ui-knob-on:"); push_rgb_hex(mut out, switch_knob_color(t.accent, t.accent_fg))
+    out.push(";--ui-knob-off:"); push_rgb_hex(mut out, switch_knob_color(t.border_strong, t.bg_canvas))
+    out.push(";}\n")
+}
+
 /// Write the style block that follows a theme block with the same selector.
 @noinline
 pub fn push_ui_theme_style_css(mut out: str, selector: str, t: ThemeTokens, style: UiThemeStyle) {
     push_theme_style_css_vars(mut out, selector, t, style.snapshot.tokens)
+    uts_push_knob(mut out, selector, t)
     if theme_sets_heading_font(t) { out.push(selector); out.push("{--ui-heading-font:var(--ui-font-display)}\n") }
     if style.authored.len() == 0u64 { return () }
     out.push(selector); out.push("{"); uts_push_aliases(mut out, style, false); out.push("}\n")
