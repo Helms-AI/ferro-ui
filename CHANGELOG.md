@@ -4,6 +4,11 @@ All notable changes to **Ferro UI** (`Helms-AI/ferro-ui`) are documented in this
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **Theme engine:** both UI packages and the bundled `theme.wasm` use ferro-theme `v0.7.0`. Built-in themes keep their colors.
+
 ## [0.9.0] - 2027-01-02
 
 ### Added
@@ -13,7 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - This library is checked, tested and released with `ferro-kit` and the shared pipeline, like every other Ferro repository.
-- **Theme engine:** both UI packages and the bundled `theme.wasm` use ferro-theme `v0.7.0`. Built-in themes keep their colors.
+- **Theme engine:** both UI packages and the bundled `theme.wasm` use ferro-theme `v0.6.1`.
 - **Web controls follow the whole theme:** buttons, inputs, badges, toggles, cards, rows, sidebars, terminals, logs and code blocks read the values the theme engine already sends. A theme with square corners is now square everywhere except meters, scroll thumbs, dots and toggles.
 - **Spacing has a limit:** a theme's spacing steps stop at twice their default, so a wide theme cannot push controls off screen.
 - **No motion means no motion:** when a theme's durations are zero, transitions and looping indicators stop.
