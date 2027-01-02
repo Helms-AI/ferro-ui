@@ -1,7 +1,7 @@
 /// `ui.genui`: live LLM transports, assistant streaming, atomic composer and harness discovery. The protocols are in `ui.genui_protocol`.
 Package {
     name: "ui.genui"
-    version: "0.10.0"
+    version: "0.10.1"
     caps: [.Env, .Fs, .Process]
     deps: [
         Dep { name: "ui.core" }
