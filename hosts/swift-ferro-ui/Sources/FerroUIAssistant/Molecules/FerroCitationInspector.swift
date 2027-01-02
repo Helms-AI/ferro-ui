@@ -21,20 +21,20 @@ public struct FerroCitationInspector: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: tokens.space(.sm)) {
             HStack {
                 Text(title)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(tokens.displayFont(size: 12))
                     .foregroundStyle(tokens.textPrimaryColor)
                 Spacer()
                 Text(citations.count == 1 ? "1 source" : "\(citations.count) sources")
-                    .font(.system(size: 11))
+                    .font(tokens.textFont(size: 11))
                     .foregroundStyle(tokens.textMutedColor)
             }
 
             if citations.isEmpty {
                 Text("No citations attached")
-                    .font(.system(size: 12))
+                    .font(tokens.textFont(size: 12))
                     .foregroundStyle(tokens.textMutedColor)
             } else {
                 VStack(alignment: .leading, spacing: 6) {
@@ -42,29 +42,29 @@ public struct FerroCitationInspector: View {
                         Button {
                             onOpenCitation(citation)
                         } label: {
-                            HStack(alignment: .top, spacing: 8) {
+                            HStack(alignment: .top, spacing: tokens.space(.sm)) {
                                 Text("[\(citation.index)]")
-                                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                                    .font(tokens.monoFont(size: 11, weight: .semibold))
                                     .foregroundStyle(tokens.accentColor)
                                     .fixedSize()
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(citation.label)
-                                        .font(.system(size: 12, weight: .medium))
+                                        .font(tokens.textFont(size: 12, weight: .medium))
                                         .foregroundStyle(tokens.textPrimaryColor)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                     if !citation.sourcePath.isEmpty {
                                         Text(citation.sourcePath)
-                                            .font(.system(size: 11, design: .monospaced))
+                                            .font(tokens.monoFont(size: 11))
                                             .foregroundStyle(tokens.textMutedColor)
                                             .lineLimit(1)
                                             .truncationMode(.middle)
                                     }
                                     if !citation.excerpt.isEmpty {
                                         Text(citation.excerpt)
-                                            .font(.system(size: 11))
+                                            .font(tokens.textFont(size: 11))
                                             .foregroundStyle(tokens.textSecondaryColor)
                                             .lineLimit(2)
-                                            .padding(.leading, 8)
+                                            .padding(.leading, tokens.space(.sm))
                                             .overlay(alignment: .leading) {
                                                 Rectangle()
                                                     .fill(tokens.borderStrongColor)
@@ -74,7 +74,7 @@ public struct FerroCitationInspector: View {
                                     }
                                 }
                             }
-                            .padding(8)
+                            .padding(tokens.space(.sm))
                             .background(tokens.bgElevatedColor.opacity(0.45))
                             .overlay(
                                 RoundedRectangle(cornerRadius: tokens.cornerRadius)

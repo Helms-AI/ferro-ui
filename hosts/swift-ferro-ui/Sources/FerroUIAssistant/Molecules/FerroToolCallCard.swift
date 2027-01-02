@@ -12,7 +12,9 @@ public struct FerroToolCallCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.ferroTranscriptDisclosure) private var transcriptDisclosure
 
-    private static let disclosureDuration: TimeInterval = 0.14
+    private var disclosureDuration: TimeInterval {
+        tokens.disclosureDuration(reduceMotion: reduceMotion)
+    }
 
     public init(trace: FerroChatToolTrace, tokens: FerroThemeTokens) {
         self.trace = trace
@@ -33,40 +35,38 @@ public struct FerroToolCallCard: View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
                 if !isOpen {
-                    transcriptDisclosure?.personOpened(
-                        settlingAfter: reduceMotion ? 0 : Self.disclosureDuration
-                    )
+                    transcriptDisclosure?.personOpened(settlingAfter: disclosureDuration)
                 }
-                if reduceMotion {
+                if disclosureDuration == 0 {
                     isOpen.toggle()
                 } else {
-                    withAnimation(.easeInOut(duration: Self.disclosureDuration)) {
+                    withAnimation(.easeInOut(duration: disclosureDuration)) {
                         isOpen.toggle()
                     }
                 }
             } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: tokens.space(.sm)) {
                     Image(systemName: "terminal")
                         .font(.system(size: 11))
                         .foregroundStyle(tokens.textSecondaryColor)
                     Text(trace.toolName)
-                        .font(.system(size: 12, weight: .medium, design: .monospaced))
+                        .font(tokens.monoFont(size: 12, weight: .medium))
                         .foregroundStyle(tokens.textPrimaryColor)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     Spacer(minLength: 6)
                     if trace.durationMs > 0 {
                         Text("\(trace.durationMs) ms")
-                            .font(.system(size: 11, design: .monospaced))
+                            .font(tokens.monoFont(size: 11))
                             .foregroundStyle(tokens.textMutedColor)
                             .fixedSize()
                     }
-                    HStack(spacing: 4) {
+                    HStack(spacing: tokens.space(.xs)) {
                         Circle()
                             .fill(statusColor)
                             .frame(width: 6, height: 6)
                         Text(trace.status.label)
-                            .font(.system(size: 11, weight: .medium))
+                            .font(tokens.textFont(size: 11, weight: .medium))
                             .foregroundStyle(statusColor)
                     }
                     .fixedSize()
@@ -87,7 +87,7 @@ public struct FerroToolCallCard: View {
                     .fill(tokens.borderSubtleColor)
                     .frame(height: 1)
 
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: tokens.space(.sm)) {
                     if !trace.inputJSON.isEmpty {
                         payloadSection(
                             label: "Input",
@@ -135,18 +135,18 @@ public struct FerroToolCallCard: View {
         copied: Bool,
         onCopy: @escaping () -> Void
     ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: tokens.space(.xs)) {
             HStack {
                 Text(label)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(tokens.textFont(size: 11, weight: .medium))
                     .foregroundStyle(tokens.textSecondaryColor)
                 Spacer()
                 Button(action: onCopy) {
-                    HStack(spacing: 4) {
+                    HStack(spacing: tokens.space(.xs)) {
                         Image(systemName: copied ? "checkmark" : "doc.on.doc")
                             .font(.system(size: 10))
                         Text(copied ? "Copied" : "Copy")
-                            .font(.system(size: 10))
+                            .font(tokens.textFont(size: 10))
                     }
                     .foregroundStyle(copied ? tokens.successColor : tokens.textMutedColor)
                 }
@@ -155,13 +155,13 @@ public struct FerroToolCallCard: View {
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 Text(payload)
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(tokens.textPrimaryColor)
+                    .font(tokens.monoFont(size: 11))
+                    .foregroundStyle(tokens.terminalFgColor)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(8)
+                    .padding(tokens.space(.sm))
             }
-            .background(tokens.bgCanvasColor)
+            .background(tokens.terminalBgColor)
             .overlay(
                 RoundedRectangle(cornerRadius: tokens.cornerRadius)
                     .stroke(tokens.borderSubtleColor, lineWidth: 1)

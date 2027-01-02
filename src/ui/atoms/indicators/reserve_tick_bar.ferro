@@ -18,14 +18,16 @@ pub fn ReserveTickBar.new(id: str, value_pct: u32, tick_pct: u32, label: str) ->
 
 @noinline
 priv fn rtb_render_html(mut x: ReserveTickBar, t: ThemeTokens) -> str {
-    let fill: Rgb = if x.value_pct >= x.tick_pct { t.warning } else { resolve_atom_accent(t, x.base.theme) }
+    let past_reserve: bool = x.value_pct >= x.tick_pct
+    let fill: Rgb = if past_reserve { t.warning } else if x.base.theme.has_accent { x.base.theme.accent } else { t.atoms.reserve_tick.fill }
     let out: str = ""
     emit_control_base_open(mut out, "div", "ui-reserve-tick-bar", mut x.base)
     out.push(" role=\"progressbar\" aria-label=\""); push_html_esc(mut out, x.label)
     out.push("\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-valuenow=\""); out.push_u64(x.value_pct.to_u64())
     out.push("\" data-theme=\""); push_html_esc(mut out, t.id)
     out.push("\"><div class=\"ui-rtb-fill\" style=\"width:"); out.push_u64(x.value_pct.to_u64())
-    out.push("%;background:"); push_rgb_hex(mut out, fill)
+    out.push("%;background:")
+    push_theme_color_css(mut out, if past_reserve { "--ui-warning" } else { "--ui-reserve-fill" }, !past_reserve && x.base.theme.has_accent, fill)
     out.push("\"></div><div class=\"ui-rtb-tick\" style=\"left:"); out.push_u64(x.tick_pct.to_u64()); out.push("%\"></div></div>")
     out
 }

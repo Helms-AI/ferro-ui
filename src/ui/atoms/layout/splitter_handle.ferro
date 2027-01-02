@@ -49,22 +49,13 @@ pub fn SplitterHandle.new(
 @noinline
 pub fn push_splitter_handle_html(mut out: str, mut x: SplitterHandle, t: ThemeTokens) {
     let is_v: bool = match x.orientation { .Vertical => true, .Horizontal => false }
-    let hair: Rgb = resolve_atom_bg(t, x.base.theme, t.atoms.splitter.hairline)
-    let hover: Rgb = resolve_atom_border(t, x.base.theme, t.atoms.splitter.hover_track)
-    let active: Rgb = if x.base.theme.has_accent { x.base.theme.accent } else { t.atoms.splitter.active_accent }
-    let hair_hex: str = ""
-    push_rgb_hex(mut hair_hex, hair)
-    let st: str = "--ui-splitter-hairline:"
-    st.push(hair_hex)
-    st.push(";--ui-splitter-hover:")
-    push_rgb_hex(mut st, hover)
-    st.push(";--ui-splitter-active:")
-    push_rgb_hex(mut st, active)
-    st.push(";--ui-splitter-hit:"); st.push_u64(t.atoms.splitter.hit_target_px.to_u64())
-    st.push("px;--ui-splitter-visual:"); st.push_u64(t.atoms.splitter.visual_px.to_u64())
-    st.push("px;background:"); st.push(hair_hex); st.push(";")
-
-    let cls: str = if is_v { "ui-split-handle ui-split-handle-v" } else { "ui-split-handle ui-split-handle-h" }
+    // Theme colors and sizes come from the stylesheet. Only values set on this instance are written inline.
+    let ov: AtomThemeOverride = x.base.theme
+    let st: str = ""
+    if ov.has_bg { st.push("--ui-splitter-hairline:"); push_rgb_hex(mut st, ov.bg); st.push(";") }
+    if ov.has_border { st.push("--ui-splitter-hover:"); push_rgb_hex(mut st, ov.border); st.push(";") }
+    if ov.has_accent { st.push("--ui-splitter-active:"); push_rgb_hex(mut st, ov.accent); st.push(";") }
+    let cls: str = if is_v { "ui-splitter ui-split-handle ui-split-handle-v" } else { "ui-splitter ui-split-handle ui-split-handle-h" }
     emit_control_base_open_styled(mut out, "div", cls, mut x.base, st)
     out.push(" role=\"separator\" aria-orientation=\"")
     out.push(if is_v { "vertical" } else { "horizontal" })

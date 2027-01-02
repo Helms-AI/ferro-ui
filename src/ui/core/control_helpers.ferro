@@ -301,3 +301,11 @@ pub fn push_kbd_keycaps_html(mut out: str, keys: str) {
     }
     out.push("</span>")
 }
+
+/// Writes a color for an inline style. A value set on the instance is written as is.
+/// Otherwise the style reads the theme variable, so it follows a theme switch in the browser.
+@noinline
+pub fn push_theme_color_css(mut out: str, variable: str, overridden: bool, color: Rgb) {
+    if overridden { push_rgb_hex(mut out, color); return () }
+    out.push("var("); out.push(variable); out.push(","); push_rgb_hex(mut out, color); out.push(")")
+}

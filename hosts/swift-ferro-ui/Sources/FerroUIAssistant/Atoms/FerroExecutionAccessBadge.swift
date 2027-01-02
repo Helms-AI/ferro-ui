@@ -27,6 +27,14 @@ public struct FerroExecutionAccessBadge: View {
         }
     }
 
+    private var fillColor: Color {
+        switch level {
+        case .readOnly: tokens.successSoftColor
+        case .workspace: tokens.warningSoftColor
+        case .unrestricted: tokens.dangerSoftColor
+        }
+    }
+
     public var body: some View {
         HStack(spacing: 6) {
             HStack(spacing: 5) {
@@ -34,18 +42,18 @@ public struct FerroExecutionAccessBadge: View {
                     .fill(indicatorColor)
                     .frame(width: 6, height: 6)
                 Text(level.label)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(tokens.textFont(size: 11, weight: .medium))
                     .foregroundStyle(tokens.textPrimaryColor)
                     .lineLimit(1)
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, tokens.space(.sm))
             .padding(.vertical, 3)
-            .background(indicatorColor.opacity(tokens.isDark ? 0.14 : 0.10))
+            .background(fillColor)
             .overlay(
-                RoundedRectangle(cornerRadius: tokens.cornerRadius)
+                RoundedRectangle(cornerRadius: tokens.badgeCornerRadius)
                     .stroke(indicatorColor.opacity(0.45), lineWidth: 1)
             )
-            .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+            .clipShape(RoundedRectangle(cornerRadius: tokens.badgeCornerRadius))
             .fixedSize()
             .help(level.shortDescription)
             .accessibilityElement(children: .combine)
@@ -56,9 +64,9 @@ public struct FerroExecutionAccessBadge: View {
                     Image(systemName: "gearshape")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(isHoveringAction ? tokens.textPrimaryColor : tokens.textSecondaryColor)
-                        .padding(4)
+                        .padding(tokens.space(.xs))
                         .background(isHoveringAction ? tokens.bgElevatedColor : Color.clear)
-                        .clipShape(RoundedRectangle(cornerRadius: tokens.cornerRadius))
+                        .clipShape(RoundedRectangle(cornerRadius: tokens.buttonCornerRadius))
                 }
                 .buttonStyle(.plain)
                 .fixedSize()

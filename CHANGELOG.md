@@ -4,6 +4,19 @@ All notable changes to **Ferro UI** (`Helms-AI/ferro-ui`) are documented in this
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Swift controls follow the whole theme:** `FerroThemeTokens.details` carries a theme's corners, spacing, motion, fonts, soft status fills, focus ring, rail and row colors, and terminal colors. Existing initializers and saved JSON still work.
+- **Styles for controls that had none (web):** edge tabs, the ruler, review cells, the reserve meter and `Surface`.
+
+### Changed
+- **Web controls follow the whole theme:** buttons, inputs, badges, toggles, cards, rows, sidebars, terminals, logs and code blocks read the values the theme engine already sends. A theme with square corners is now square everywhere except meters, scroll thumbs, dots and toggles.
+- **Spacing has a limit:** a theme's spacing steps stop at twice their default, so a wide theme cannot push controls off screen.
+- **No motion means no motion:** when a theme's durations are zero, transitions and looping indicators stop.
+- **Default web look:** button text is semibold, focus rings are 2px, disabled controls share one opacity, terminal prompts are green, the splitter is a 1px line with the same 8px drag area, and the current review cell uses the reasoning color.
+- **Default Swift look:** status fills, the collapsed rail and table row lines use the theme's own colors, the reasoning icon uses the reasoning color, and the prompt and search boxes show a focus ring.
+
 ## [0.8.1] - 2027-01-01
 
 ### Added
