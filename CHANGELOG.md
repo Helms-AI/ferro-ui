@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.11.0] - 2027-01-02
+
 ### Added
 - **Version label (Mac):** `FerroVersionLabel(BuildIdentity.version)` in `FerroUIWindow` shows the app's version as quiet text, such as `0.5.0` or `0.6.0 Preview`. A click copies the full version for a bug report.
 
