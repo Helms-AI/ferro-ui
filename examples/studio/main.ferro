@@ -730,7 +730,7 @@ priv fn st_run_serve(
         }
     }
     let _ = st_write_pid_file(pid_file.clone(), self_pid)
-    let _ = std.sys.Net.set_nonblocking(fd, true)
+    let _ = try std.sys.Net.set_nonblocking(fd, true)
     let poller: std.sys.Poller = std.sys.Poll.open() catch {
         _ => {
             std.sys.Stdio.write_err("studio: failed to open poller\n")
@@ -756,7 +756,7 @@ priv fn st_run_serve(
             .Ok(c) => c,
             .Err(_) => { continue },
         }
-        let _ = std.sys.Net.set_nonblocking(cfd, false)
+        let _ = try std.sys.Net.set_nonblocking(cfd, false)
         let rx: std.bytes.Bytes = std.bytes.Bytes.new()
         let _ = try std.sys.Net.recv_upto(cfd, mut rx, 32768u64)
         let raw: str = st_bytes_to_str(rx)
